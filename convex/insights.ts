@@ -486,16 +486,17 @@ export const adminOverview = query({
 });
 
 export const adminUsersPage = query({
-  args: { paginationOpts: paginationOptsValidator },
+  args: { paginationOpts: paginationOptsValidator, accountFilter: v.optional(v.union(v.literal("signedIn"), v.literal("local"))) },
   returns: paginationResultValidator(adminUserRowValidator),
   handler: async (ctx, args) => {
     if (!(await isAdmin(ctx))) return { page: [], isDone: true, continueCursor: "" };
 
-    const profilesPage = await ctx.db
-      .query("profiles")
-      .withIndex("by_updated_at")
-      .order("desc")
-      .paginate(args.paginationOpts);
+    const profilesQuery = args.accountFilter === "signedIn"
+      ? ctx.db.query("profiles").withIndex("by_auth_user_and_updated_at", (q) => q.gt("authUserId", undefined))
+      : args.accountFilter === "local"
+        ? ctx.db.query("profiles").withIndex("by_auth_user_and_updated_at", (q) => q.eq("authUserId", undefined))
+        : ctx.db.query("profiles").withIndex("by_updated_at");
+    const profilesPage = await profilesQuery.order("desc").paginate(args.paginationOpts);
     const page = await Promise.all(profilesPage.page.map((profile) => buildAdminUserRow(ctx, profile)));
     return { ...profilesPage, page };
   }

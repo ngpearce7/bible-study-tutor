@@ -68,3 +68,31 @@ test("admin directory includes saved plan days and distinguishes bookmarks from 
     planReadings: 3, plansFollowing: 1, chaptersRead: 2, bookmarks: 1, bibleNotes: 1
   });
 });
+
+test("signed-in pagination skips local profiles and returns the next account page on one request", async () => {
+  const t = convexTest(schema, modules);
+  const adminId = await t.run((ctx) => ctx.db.insert("users", {}));
+  process.env.ADMIN_USER_IDS = adminId;
+  await t.run(async (ctx) => {
+    for (let index = 0; index < 37; index += 1) {
+      const userId = index < 17 ? await ctx.db.insert("users", { email: `reader${index}@example.org` }) : undefined;
+      await ctx.db.insert("profiles", {
+        ...(userId ? { authUserId: userId } : {}), clientKey: `page:${index}`,
+        displayName: `Reader ${index}`, createdAt: index, updatedAt: index
+      });
+    }
+  });
+  const admin = t.withIdentity({ subject: `${adminId}|session` });
+  const first = await admin.query(api.insights.adminUsersPage, { accountFilter: "signedIn", paginationOpts: { numItems: 15, cursor: null } });
+  expect(first.page).toHaveLength(15);
+  expect(first.page.every((user) => user.signedIn)).toBe(true);
+  expect(first.isDone).toBe(false);
+  const next = await admin.query(api.insights.adminUsersPage, { accountFilter: "signedIn", paginationOpts: { numItems: 15, cursor: first.continueCursor } });
+  expect(next.page).toHaveLength(2);
+  expect(next.isDone).toBe(true);
+  expect(new Set([...first.page, ...next.page].map((user) => user.profileId)).size).toBe(17);
+  const local = await admin.query(api.insights.adminUsersPage, { accountFilter: "local", paginationOpts: { numItems: 15, cursor: null } });
+  expect(local.page).toHaveLength(15);
+  expect(local.page.every((user) => !user.signedIn)).toBe(true);
+  expect((await t.query(api.insights.adminUsersPage, { accountFilter: "signedIn", paginationOpts: { numItems: 15, cursor: null } })).page).toEqual([]);
+});

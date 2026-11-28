@@ -89,6 +89,7 @@ export const AdminDashboard = memo(function AdminDashboard({
   adminUsers,
   adminUsersCanLoadMore,
   adminUsersStatus,
+  onAdminAccountFilterChange,
   adminUserDetail,
   adminAuditLog,
   adminMaintenanceStatus,
@@ -116,6 +117,7 @@ export const AdminDashboard = memo(function AdminDashboard({
   adminUsers: any[];
   adminUsersCanLoadMore: boolean;
   adminUsersStatus: string;
+  onAdminAccountFilterChange: (filter: "signedIn" | "local" | undefined) => void;
   adminUserDetail: any;
   adminAuditLog: any[];
   adminMaintenanceStatus: string;
@@ -215,7 +217,7 @@ export const AdminDashboard = memo(function AdminDashboard({
             <Text style={[styles.feedbackTitle, darkMode && styles.accountDarkTitle]}>User directory</Text>
           </View>
           <Text style={[styles.helpIntro, darkMode && styles.accountDarkMutedText]}>Stats totals saved activity; use Active 7d to find recently active profiles.</Text>
-          <AdminUserDirectory styles={styles} users={adminUsers} canLoadMore={adminUsersCanLoadMore} paginationStatus={adminUsersStatus} selectedProfileId={selectedProfileId} maintenanceStatus={adminMaintenanceStatus} cleanupArmed={cleanupArmed} cleanupBusy={cleanupBusy} onCancelCleanup={onCancelCleanup} onSelect={onSelectProfile} onLoadMore={onLoadMoreAdminUsers} onCleanupLocalProfiles={onCleanupLocalProfiles} onSetSuspension={onSetProfileSuspension} phoneLayout={phoneLayout} darkMode={darkMode} />
+          <AdminUserDirectory onAccountFilterChange={onAdminAccountFilterChange} styles={styles} users={adminUsers} canLoadMore={adminUsersCanLoadMore} paginationStatus={adminUsersStatus} selectedProfileId={selectedProfileId} maintenanceStatus={adminMaintenanceStatus} cleanupArmed={cleanupArmed} cleanupBusy={cleanupBusy} onCancelCleanup={onCancelCleanup} onSelect={onSelectProfile} onLoadMore={onLoadMoreAdminUsers} onCleanupLocalProfiles={onCleanupLocalProfiles} onSetSuspension={onSetProfileSuspension} phoneLayout={phoneLayout} darkMode={darkMode} />
         </Card>
         <Card style={[styles.adminDashboardCard, phoneLayout && styles.phoneAdminDashboardCard, darkMode && styles.accountDarkMainCard]}>
           <View style={styles.feedbackHeader}>
@@ -418,6 +420,7 @@ function AdminFeedbackList({ styles, feedback, onMarkStatus, phoneLayout = false
 }
 
 function AdminUserDirectory({
+  onAccountFilterChange,
   styles,
   users,
   canLoadMore,
@@ -438,6 +441,7 @@ function AdminUserDirectory({
   users: any[];
   canLoadMore: boolean;
   paginationStatus: string;
+  onAccountFilterChange: (filter: "signedIn" | "local" | undefined) => void;
   selectedProfileId: any;
   maintenanceStatus: string;
   cleanupArmed: boolean;
@@ -546,7 +550,10 @@ function AdminUserDirectory({
           ].map(([key, label]) => (
             <Pressable
               key={key}
-              onPress={() => setFilter(key as typeof filter)}
+              onPress={() => {
+                setFilter(key as typeof filter);
+                onAccountFilterChange(key === "signedIn" || key === "local" ? key : undefined);
+              }}
               style={[styles.feedbackCategoryChip, darkMode && styles.helpDarkCategoryChip, filter === key && styles.activeFeedbackCategoryChip]}
             >
               <Text style={[styles.feedbackCategoryText, darkMode && styles.homeDarkResumeButtonText, filter === key && styles.activeFeedbackCategoryText]}>{label}</Text>
@@ -556,7 +563,7 @@ function AdminUserDirectory({
         <Text style={[styles.adminDirectorySummary, darkMode && styles.accountDarkMutedText]}>
           {searchQuery.length >= 2
             ? searchedUsers === undefined ? "Searching all accounts…" : `Showing ${visibleUsers.length} of ${filteredUsers.length} matching accounts`
-            : `Showing ${visibleUsers.length} of ${filteredUsers.length} matching users · ${users.length} loaded`}
+            : `Showing ${visibleUsers.length} matching users${canLoadMore ? " · more available" : ""}${paginationStatus === "LoadingFirstPage" ? " · loading…" : ""}`}
         </Text>
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: cleanupBusy, busy: cleanupBusy }} disabled={cleanupBusy} onPress={onCleanupLocalProfiles} style={[styles.adminDirectoryShowMore, darkMode && styles.homeDarkResumeButton, cleanupBusy && { opacity: 0.6 }]}>
           <Ionicons name="sparkles-outline" size={16} color={darkMode ? "#d4a768" : colors.oliveDark} />

@@ -2074,11 +2074,12 @@ function HomeScreen() {
   const memoryStats = useQuery(api.memory.stats, shouldLoadMemoryHistory ? { profileId: activeProfileId } : "skip");
   const adminOverview = useQuery(api.insights.adminOverview, shouldLoadAdminOverview ? { now: studyReviewNow } : "skip");
   const accountDeletionRequest = useQuery(api.insights.deletionRequestForProfile, shouldLoadAccountDeletionRequest ? { profileId: activeProfileId } : "skip");
+  const [adminAccountFilter, setAdminAccountFilter] = useState<"signedIn" | "local" | undefined>(undefined);
   const {
     results: adminUsers,
     status: adminUsersStatus,
     loadMore: loadMoreAdminUsers
-  } = usePaginatedQuery(api.insights.adminUsersPage, shouldLoadAdminDetails ? {} : "skip", { initialNumItems: 15 });
+  } = usePaginatedQuery(api.insights.adminUsersPage, shouldLoadAdminDetails ? { accountFilter: adminAccountFilter } : "skip", { initialNumItems: 15 });
   const adminUserDetail = useQuery(api.insights.adminUserDetail, shouldLoadAdminDetails && selectedAdminProfileId ? { profileId: selectedAdminProfileId, now: studyReviewNow } : "skip");
   const adminAuditLog = useQuery(api.insights.adminAuditLog, shouldLoadAdminDetails ? { limit: 20 } : "skip");
 
@@ -12105,6 +12106,7 @@ function HomeScreen() {
               adminUsers={Array.isArray(adminUsers) ? adminUsers : []}
               adminUsersCanLoadMore={adminUsersStatus === "CanLoadMore"}
               adminUsersStatus={adminUsersStatus}
+              onAdminAccountFilterChange={setAdminAccountFilter}
               adminUserDetail={adminUserDetail}
               adminAuditLog={Array.isArray(adminAuditLog) ? adminAuditLog : []}
               adminMaintenanceStatus={adminMaintenanceStatus}

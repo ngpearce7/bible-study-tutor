@@ -291,8 +291,8 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     admin: {
       title: "Admin help",
       icon: "analytics-outline",
-      summary: "Admin insights shows feedback, activity, popular passages, profile health, and security review signals.",
-      tips: ["Use User directory to inspect signed-in, active, suspended, or local/test profiles.", "Use Security watch to review blocked activity and mark profiles reviewed.", "Signed-in and active profiles are more useful than raw profile count while testing."]
+      summary: "Admin brings together queues, user profiles, activity trends, and system health.",
+      tips: ["Use Inbox to review feedback, blocked activity, and account deletion requests.", "Use Users to find an account by name, full email, or username.", "Use System to check provider reliability, cleanup progress, and the audit log."]
     },
     help: {
       title: "Help screen",

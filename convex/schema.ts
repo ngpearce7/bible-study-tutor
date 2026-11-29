@@ -162,6 +162,7 @@ export default defineSchema({
     .searchIndex("search_display_name", { searchField: "displayName" })
     .index("by_friend_code", ["friendCode"])
     .index("by_updated_at", ["updatedAt"])
+    .index("by_suspended_at", ["suspendedAt"])
     .index("by_auth_user_and_updated_at", ["authUserId", "updatedAt"]),
   sessions: defineTable({
     profileId: v.id("profiles"),
@@ -447,10 +448,17 @@ export default defineSchema({
     tab: v.optional(v.string()),
     device: v.optional(v.string()),
     status: v.union(v.literal("new"), v.literal("reviewed"), v.literal("actioned"), v.literal("ignored")),
+    adminNote: v.optional(v.string()),
     createdAt: v.number()
   })
     .index("by_profile_created", ["profileId", "createdAt"])
     .index("by_status_created", ["status", "createdAt"])
+    .index("by_category_and_created_at", ["category", "createdAt"])
+    .index("by_tab_and_created_at", ["tab", "createdAt"])
+    .index("by_status_and_category_and_created_at", ["status", "category", "createdAt"])
+    .index("by_status_and_tab_and_created_at", ["status", "tab", "createdAt"])
+    .index("by_category_and_tab_and_created_at", ["category", "tab", "createdAt"])
+    .index("by_status_and_category_and_tab_and_created_at", ["status", "category", "tab", "createdAt"])
     .index("by_created", ["createdAt"]),
   usageEvents: defineTable({
     profileId: v.id("profiles"),
@@ -481,7 +489,8 @@ export default defineSchema({
     updatedAt: v.number()
   })
     .index("by_dimension_key", ["dimensionKey"])
-    .index("by_day_key", ["dayKey"]),
+    .index("by_day_key", ["dayKey"])
+    .index("by_event_type_and_day_key", ["eventType", "dayKey"]),
   publicAnalyticsEvents: defineTable({
     eventType: v.union(
       v.literal("public_page_view"),
@@ -592,7 +601,8 @@ export default defineSchema({
     completedAt: v.optional(v.number())
   })
     .index("by_profile_status", ["profileId", "status"])
-    .index("by_status_requested", ["status", "requestedAt"]),
+    .index("by_status_requested", ["status", "requestedAt"])
+    .index("by_status_and_completed_at_and_requested_at", ["status", "completedAt", "requestedAt"]),
   cleanupJobs: defineTable({
     kind: v.union(v.literal("profile"), v.literal("circle"), v.literal("post")),
     profileId: v.optional(v.id("profiles")),
@@ -601,7 +611,7 @@ export default defineSchema({
     postId: v.optional(v.id("communityPosts")),
     deletionRequestId: v.optional(v.id("accountDeletionRequests")),
     requestedBy: v.optional(v.id("users")),
-    cleanupReason: v.optional(v.literal("automatic_empty_local")),
+    cleanupReason: v.optional(v.union(v.literal("automatic_empty_local"), v.literal("admin_empty_local"))),
     phase: v.string(),
     status: v.union(v.literal("pending"), v.literal("running"), v.literal("complete"), v.literal("failed")),
     attempts: v.optional(v.number()),
@@ -611,18 +621,40 @@ export default defineSchema({
   })
     .index("by_status_and_created_at", ["status", "createdAt"])
     .index("by_profile_and_status", ["profileId", "status"])
+    .index("by_deletion_request_id", ["deletionRequestId"])
     .index("by_circle_and_status", ["circleId", "status"])
     .index("by_post_and_status", ["postId", "status"]),
+  adminGuestCleanupRuns: defineTable({
+    adminUserId: v.id("users"),
+    actorLabel: v.string(),
+    status: v.union(v.literal("running"), v.literal("completed"), v.literal("failed")),
+    scanned: v.number(),
+    queued: v.number(),
+    removed: v.number(),
+    kept: v.number(),
+    failed: v.number(),
+    pendingJobIds: v.array(v.id("cleanupJobs")),
+    cursor: v.optional(v.string()),
+    scanDone: v.boolean(),
+    error: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number()
+  })
+    .index("by_created_at", ["createdAt"])
+    .index("by_status", ["status"]),
   adminAuditLog: defineTable({
     adminUserId: v.id("users"),
     action: v.string(),
     targetProfileId: v.optional(v.id("profiles")),
     targetUserId: v.optional(v.id("users")),
     targetEmail: v.optional(v.string()),
+    actorLabel: v.optional(v.string()),
+    targetLabel: v.optional(v.string()),
     details: v.optional(v.string()),
     createdAt: v.number()
   })
     .index("by_created", ["createdAt"])
+    .index("by_action_and_created_at", ["action", "createdAt"])
     .index("by_admin_created", ["adminUserId", "createdAt"]),
   securityEvents: defineTable({
     profileId: v.id("profiles"),

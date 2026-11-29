@@ -53,12 +53,23 @@ const usageBooks = new Set([
   "Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"
 ]);
 const publicAnalyticsSources = new Set(["seo_page", "seo_cta", "home_hero", "home_glance", "home_starter", "main_menu", "study", "bible", "study_method_switcher", "share_button", "copy_link", "email", "username"]);
+const DAY_MS = 24 * 60 * 60 * 1000;
+const feedbackStatus = v.union(v.literal("new"), v.literal("reviewed"), v.literal("actioned"), v.literal("ignored"));
+const directoryAccountFilter = v.union(v.literal("signedIn"), v.literal("local"));
+const directoryActivityFilter = v.union(v.literal("active"), v.literal("suspended"), v.literal("deletion"));
+const directoryFilters = {
+  accountFilter: v.optional(directoryAccountFilter),
+  directoryFilter: v.optional(directoryActivityFilter),
+  now: v.optional(v.number())
+};
+const EMPTY_PAGE = { page: [], isDone: true, continueCursor: "" };
 const USERNAME_AUTH_DOMAIN = "username.biblestudytutor.local";
 const adminUserRowValidator = v.object({
   profileId: v.id("profiles"),
   authUserId: v.optional(v.id("users")),
   displayName: v.string(),
   email: v.optional(v.string()),
+  username: v.optional(v.string()),
   signedIn: v.boolean(),
   emailVerified: v.boolean(),
   createdAt: v.number(),
@@ -381,8 +392,8 @@ export const adminOverview = query({
   handler: async (ctx, args) => {
     if (!(await isAdmin(ctx))) return null;
 
-    const sevenDaysAgo = (args.now ?? 0) - 7 * 24 * 60 * 60 * 1000;
-    const sevenDayKey = utcDayKey(sevenDaysAgo);
+    const sevenDaysAgo = (args.now ?? 0) - 7 * DAY_MS;
+    const sevenDayKey = utcDayKey((args.now ?? 0) - 6 * DAY_MS);
     const [events, publicEvents, usageDaily, publicDaily, reliabilityDaily, feedback, newFeedbackRows, profiles, studyStats, deletionRequests, securityEvents] = await Promise.all([
       ctx.db.query("usageEvents").withIndex("by_created").order("desc").take(500),
       ctx.db.query("publicAnalyticsEvents").withIndex("by_created", (q) => q.gte("createdAt", sevenDaysAgo)).order("desc").take(5000),
@@ -485,83 +496,164 @@ export const adminOverview = query({
   }
 });
 
+function matchesAdminDirectory(row: AdminUserRow, filters: {
+  accountFilter?: "signedIn" | "local";
+  directoryFilter?: "active" | "suspended" | "deletion";
+  now?: number;
+}) {
+  if (filters.accountFilter && row.signedIn !== (filters.accountFilter === "signedIn")) return false;
+  if (filters.directoryFilter === "active") return row.lastActiveAt >= (filters.now ?? 0) - 7 * DAY_MS;
+  if (filters.directoryFilter === "suspended") return !!row.suspendedAt;
+  if (filters.directoryFilter === "deletion") return row.deletionStatus === "pending";
+  return true;
+}
+
+async function hasRecentAdminDirectoryActivity(ctx: QueryCtx, profile: Doc<"profiles">, since: number) {
+  if (Math.max(profile.updatedAt, profile.lastSeenAt ?? 0) >= since) return true;
+  const id = profile._id;
+  const activity = await Promise.all([
+    ctx.db.query("usageEvents").withIndex("by_profile_created", (q) => q.eq("profileId", id).gte("createdAt", since)).first(),
+    ctx.db.query("sessions").withIndex("by_profile_completed", (q) => q.eq("profileId", id).gte("completedAt", since)).first(),
+    ctx.db.query("drafts").withIndex("by_profile_updated", (q) => q.eq("profileId", id).gte("updatedAt", since)).first(),
+    ctx.db.query("memoryVerses").withIndex("by_profile_updated", (q) => q.eq("profileId", id).gte("updatedAt", since)).first(),
+    ctx.db.query("checkins").withIndex("by_profile_created", (q) => q.eq("profileId", id).gte("createdAt", since)).first(),
+    ctx.db.query("feedback").withIndex("by_profile_created", (q) => q.eq("profileId", id).gte("createdAt", since)).first()
+  ]);
+  return activity.some((row) => row !== null);
+}
+
+type AdminUserRow = Awaited<ReturnType<typeof buildAdminUserRow>>;
+
 export const adminUsersPage = query({
-  args: { paginationOpts: paginationOptsValidator, accountFilter: v.optional(v.union(v.literal("signedIn"), v.literal("local"))) },
+  args: { paginationOpts: paginationOptsValidator, ...directoryFilters },
   returns: paginationResultValidator(adminUserRowValidator),
   handler: async (ctx, args) => {
-    if (!(await isAdmin(ctx))) return { page: [], isDone: true, continueCursor: "" };
+    if (!(await isAdmin(ctx))) return EMPTY_PAGE;
 
-    const profilesQuery = args.accountFilter === "signedIn"
-      ? ctx.db.query("profiles").withIndex("by_auth_user_and_updated_at", (q) => q.gt("authUserId", undefined))
-      : args.accountFilter === "local"
-        ? ctx.db.query("profiles").withIndex("by_auth_user_and_updated_at", (q) => q.eq("authUserId", undefined))
-        : ctx.db.query("profiles").withIndex("by_updated_at");
+    if (args.directoryFilter === "deletion") {
+      const requests = await ctx.db.query("accountDeletionRequests")
+        .withIndex("by_status_requested", (q) => q.eq("status", "pending"))
+        .order("asc").paginate(args.paginationOpts);
+      const profiles = await Promise.all(requests.page.map((request) => ctx.db.get(request.profileId)));
+      const rows = await Promise.all(profiles.filter((profile) => profile !== null).map((profile) => buildAdminUserRow(ctx, profile)));
+      return { ...requests, page: rows.filter((row) => matchesAdminDirectory(row, args)) };
+    }
+
+    const profilesQuery = args.directoryFilter === "suspended"
+      ? ctx.db.query("profiles").withIndex("by_suspended_at", (q) => q.gt("suspendedAt", undefined))
+      : args.accountFilter === "signedIn"
+        ? ctx.db.query("profiles").withIndex("by_auth_user_and_updated_at", (q) => q.gt("authUserId", undefined))
+        : args.accountFilter === "local"
+          ? ctx.db.query("profiles").withIndex("by_auth_user_and_updated_at", (q) => q.eq("authUserId", undefined))
+          : ctx.db.query("profiles").withIndex("by_updated_at");
     const profilesPage = await profilesQuery.order("desc").paginate(args.paginationOpts);
-    const page = await Promise.all(profilesPage.page.map((profile) => buildAdminUserRow(ctx, profile)));
-    return { ...profilesPage, page };
+    const candidates = await Promise.all(profilesPage.page.map(async (profile) => {
+      if (args.directoryFilter === "active" && !await hasRecentAdminDirectoryActivity(ctx, profile, (args.now ?? 0) - 7 * DAY_MS)) return null;
+      return await buildAdminUserRow(ctx, profile);
+    }));
+    return { ...profilesPage, page: candidates.filter((row): row is AdminUserRow => row !== null && matchesAdminDirectory(row, args)) };
   }
 });
 
 export const adminSearchUsers = query({
-  args: { term: v.string() },
+  args: { term: v.string(), ...directoryFilters },
   returns: v.array(adminUserRowValidator),
   handler: async (ctx, args) => {
     if (!(await isAdmin(ctx))) return [];
-    const term = args.term.trim().slice(0, 100);
+    const term = args.term.trim().slice(0, 254);
     if (term.length < 2) return [];
-    const profiles = term.includes("@") ? [] : await ctx.db
-      .query("profiles")
-      .withSearchIndex("search_display_name", (q) => q.search("displayName", term))
-      .take(15);
-    const profileIds = new Set(profiles.map((profile) => profile._id));
-    const email = term.toLowerCase();
-    if (email.includes("@")) {
-      const user = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).unique();
-      if (user) {
-        const profile = await ctx.db.query("profiles").withIndex("by_auth_user_id", (q) => q.eq("authUserId", user._id)).unique();
-        if (profile) profileIds.add(profile._id);
+    const normalized = term.toLowerCase();
+
+    if (normalized.includes("@") && !normalized.startsWith("@")) {
+      const user = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", normalized)).first();
+      const profile = user && await ctx.db.query("profiles").withIndex("by_auth_user_id", (q) => q.eq("authUserId", user._id)).first();
+      const row = profile && await buildAdminUserRow(ctx, profile);
+      return row && matchesAdminDirectory(row, args) ? [row] : [];
+    }
+
+    const username = normalized.replace(/^@/, "");
+    let exact = await ctx.db.query("profiles")
+      .withIndex("by_normalized_username", (q) => q.eq("normalizedUsername", username)).unique();
+    if (!exact) {
+      const legacyUser = await ctx.db.query("users")
+        .withIndex("email", (q) => q.eq("email", `${username}@${USERNAME_AUTH_DOMAIN}`)).first();
+      if (legacyUser) {
+        exact = await ctx.db.query("profiles").withIndex("by_auth_user_id", (q) => q.eq("authUserId", legacyUser._id)).first();
       }
     }
-    const usernameProfile = await ctx.db.query("profiles")
-      .withIndex("by_normalized_username", (q) => q.eq("normalizedUsername", email))
-      .unique();
-    if (usernameProfile) profileIds.add(usernameProfile._id);
-    const matches = await Promise.all(Array.from(profileIds).slice(0, 15).map((profileId) => ctx.db.get(profileId)));
-    return await Promise.all(matches.filter((profile): profile is Doc<"profiles"> => !!profile).map((profile) => buildAdminUserRow(ctx, profile)));
+    const nameMatches = normalized.startsWith("@") ? [] : await ctx.db.query("profiles")
+      .withSearchIndex("search_display_name", (q) => q.search("displayName", term)).take(15);
+    const candidates = exact ? [exact, ...nameMatches.filter((profile) => profile._id !== exact._id)] : nameMatches;
+    const rows = await Promise.all(candidates.slice(0, 15).map((profile) => buildAdminUserRow(ctx, profile)));
+    return rows.filter((row) => matchesAdminDirectory(row, args));
   }
+});
+
+const adminFeedbackRow = v.object({
+  _id: v.id("feedback"),
+  _creationTime: v.number(),
+  profileId: v.id("profiles"),
+  category: feedbackCategory,
+  message: v.string(),
+  tab: v.optional(v.string()),
+  device: v.optional(v.string()),
+  status: feedbackStatus,
+  adminNote: v.optional(v.string()),
+  createdAt: v.number()
 });
 
 export const adminFeedbackPage = query({
   args: {
-    status: v.optional(v.union(v.literal("new"), v.literal("reviewed"), v.literal("actioned"), v.literal("ignored"))),
+    status: v.optional(feedbackStatus),
+    category: v.optional(feedbackCategory),
+    tab: v.optional(v.string()),
+    order: v.optional(v.union(v.literal("asc"), v.literal("desc"))),
     paginationOpts: paginationOptsValidator
   },
-  returns: paginationResultValidator(v.any()),
-  handler: async (ctx, args) => {
-    if (!(await isAdmin(ctx))) return { page: [], isDone: true, continueCursor: "" };
-    return args.status
-      ? await ctx.db.query("feedback")
-          .withIndex("by_status_created", (q) => q.eq("status", args.status!))
-          .order("desc")
-          .paginate(args.paginationOpts)
-      : await ctx.db.query("feedback")
-          .withIndex("by_created")
-          .order("desc")
-          .paginate(args.paginationOpts);
+  returns: paginationResultValidator(adminFeedbackRow),
+  handler: async (ctx, { status, category, tab, order, paginationOpts }) => {
+    if (!(await isAdmin(ctx))) return EMPTY_PAGE;
+    const feedback = ctx.db.query("feedback");
+    const filtered = status && category && tab
+      ? feedback.withIndex("by_status_and_category_and_tab_and_created_at", (q) => q.eq("status", status).eq("category", category).eq("tab", tab))
+      : status && category
+        ? feedback.withIndex("by_status_and_category_and_created_at", (q) => q.eq("status", status).eq("category", category))
+        : status && tab
+          ? feedback.withIndex("by_status_and_tab_and_created_at", (q) => q.eq("status", status).eq("tab", tab))
+          : category && tab
+            ? feedback.withIndex("by_category_and_tab_and_created_at", (q) => q.eq("category", category).eq("tab", tab))
+            : status
+              ? feedback.withIndex("by_status_created", (q) => q.eq("status", status))
+              : category
+                ? feedback.withIndex("by_category_and_created_at", (q) => q.eq("category", category))
+                : tab
+                  ? feedback.withIndex("by_tab_and_created_at", (q) => q.eq("tab", tab))
+                  : feedback.withIndex("by_created");
+    return await filtered.order(order ?? "desc").paginate(paginationOpts);
   }
 });
 
-async function buildAdminUserRow(ctx: QueryCtx, profile: Doc<"profiles">) {
-  const [user, passwordAccount, aggregate, sessions, drafts, checkins, memoryVerses, feedback, usageEvents, pendingDeletion, readerState, planCompletions, bookmarks, highlights, customPlans] = await Promise.all([
+async function readAdminProfileActivity(ctx: QueryCtx, profileId: Id<"profiles">) {
+  return await Promise.all([
+    ctx.db.query("sessions").withIndex("by_profile_completed", (q) => q.eq("profileId", profileId)).order("desc").take(501),
+    ctx.db.query("drafts").withIndex("by_profile_updated", (q) => q.eq("profileId", profileId)).order("desc").take(501),
+    ctx.db.query("checkins").withIndex("by_profile_created", (q) => q.eq("profileId", profileId)).order("desc").take(501),
+    ctx.db.query("memoryVerses").withIndex("by_profile_updated", (q) => q.eq("profileId", profileId)).order("desc").take(501),
+    ctx.db.query("feedback").withIndex("by_profile_created", (q) => q.eq("profileId", profileId)).order("desc").take(501),
+    ctx.db.query("usageEvents").withIndex("by_profile_created", (q) => q.eq("profileId", profileId)).order("desc").take(501)
+  ]);
+}
+
+async function buildAdminUserRow(
+  ctx: QueryCtx,
+  profile: Doc<"profiles">,
+  activity = readAdminProfileActivity(ctx, profile._id)
+) {
+  const [user, passwordAccount, aggregate, activityRows, pendingDeletion, readerState, planCompletions, bookmarks, highlights, customPlans] = await Promise.all([
     profile.authUserId ? ctx.db.get(profile.authUserId) : Promise.resolve(null),
     profile.authUserId ? ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", profile.authUserId!).eq("provider", "password")).first() : Promise.resolve(null),
     ctx.db.query("studyStats").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).unique(),
-    ctx.db.query("sessions").withIndex("by_profile_completed", (q) => q.eq("profileId", profile._id)).order("desc").take(501),
-    ctx.db.query("drafts").withIndex("by_profile_updated", (q) => q.eq("profileId", profile._id)).order("desc").take(501),
-    ctx.db.query("checkins").withIndex("by_profile_created", (q) => q.eq("profileId", profile._id)).order("desc").take(501),
-    ctx.db.query("memoryVerses").withIndex("by_profile_updated", (q) => q.eq("profileId", profile._id)).order("desc").take(501),
-    ctx.db.query("feedback").withIndex("by_profile_created", (q) => q.eq("profileId", profile._id)).order("desc").take(501),
-    ctx.db.query("usageEvents").withIndex("by_profile_created", (q) => q.eq("profileId", profile._id)).order("desc").take(501),
+    activity,
     ctx.db.query("accountDeletionRequests").withIndex("by_profile_status", (q) => q.eq("profileId", profile._id).eq("status", "pending")).first(),
     ctx.db.query("bibleReaderStates").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).unique(),
     ctx.db.query("bibleReadingPlanCompletions").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).take(61),
@@ -569,6 +661,7 @@ async function buildAdminUserRow(ctx: QueryCtx, profile: Doc<"profiles">) {
     ctx.db.query("bibleVerseHighlights").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).take(101),
     ctx.db.query("customBibleReadingPlans").withIndex("by_profile", (q) => q.eq("profileId", profile._id)).take(31)
   ]);
+  const [sessions, drafts, checkins, memoryVerses, feedback, usageEvents] = activityRows;
   const savedReadChapters = readerState?.readChapters ?? profile.bibleReaderState?.readChapters ?? {};
   const savedBookmarks = readerState?.bookmarksMigrated ? bookmarks : profile.bibleReaderState?.bookmarks ?? bookmarks;
   const followedPlanIds = readerState?.plansMigrated
@@ -580,6 +673,7 @@ async function buildAdminUserRow(ctx: QueryCtx, profile: Doc<"profiles">) {
     : profile.bibleReaderState?.readingPlanProgress?.completedDays.length ?? 0;
   const lastActiveAt = Math.max(
     profile.updatedAt || profile.createdAt,
+    profile.lastSeenAt ?? 0,
     sessions[0]?.completedAt || 0,
     drafts[0]?.updatedAt || 0,
     checkins[0]?.createdAt || 0,
@@ -592,6 +686,7 @@ async function buildAdminUserRow(ctx: QueryCtx, profile: Doc<"profiles">) {
     authUserId: profile.authUserId,
     displayName: profile.displayName,
     email: visibleAuthEmail(user?.email),
+    username: profile.username || usernameFromCredential(user?.email) || undefined,
     signedIn: !!profile.authUserId,
     emailVerified: !!passwordAccount?.emailVerified && !!visibleAuthEmail(user?.email) && passwordAccount.emailVerified.toLowerCase() === user?.email?.toLowerCase(),
     createdAt: profile.createdAt,
@@ -619,32 +714,61 @@ async function buildAdminUserRow(ctx: QueryCtx, profile: Doc<"profiles">) {
   };
 }
 
+const adminUserDetailValidator = adminUserRowValidator.extend({
+  activeSessions: v.number(),
+  writeVolume: v.object({
+    lastHour: v.number(),
+    lastDay: v.number(),
+    blockedEvents: v.number(),
+    latestBlockedAt: v.optional(v.number())
+  }),
+  counts: v.object({
+    studies: v.number(),
+    drafts: v.number(),
+    checkins: v.number(),
+    memoryVerses: v.number(),
+    memoryReviews: v.number(),
+    plansFollowing: v.number(),
+    planReadings: v.number(),
+    chaptersRead: v.number(),
+    bookmarks: v.number(),
+    bibleNotes: v.number(),
+    highlights: v.number(),
+    customPlans: v.number(),
+    feedback: v.number(),
+    events: v.number()
+  }),
+  latestFeedback: v.array(v.object({
+    _id: v.id("feedback"), category: feedbackCategory, status: feedbackStatus,
+    tab: v.optional(v.string()), createdAt: v.number()
+  })),
+  recentActivity: v.array(v.object({
+    _id: v.id("usageEvents"), eventType: v.string(), book: v.optional(v.string()), methodId: v.optional(v.string()),
+    tab: v.optional(v.string()), createdAt: v.number()
+  })),
+  recentSecurityEvents: v.array(v.object({
+    _id: v.id("securityEvents"), eventType: v.string(), details: v.optional(v.string()), createdAt: v.number()
+  }))
+});
+
 export const adminUserDetail = query({
-  args: {
-    profileId: v.id("profiles"), now: v.optional(v.number())
-  },
-  returns: v.any(),
-  handler: async (ctx, args) => {
+  args: { profileId: v.id("profiles"), now: v.optional(v.number()) },
+  returns: v.union(v.null(), adminUserDetailValidator),
+  handler: async (ctx, { profileId, now = 0 }) => {
     if (!(await isAdmin(ctx))) return null;
 
-    const profile = await ctx.db.get(args.profileId);
+    const profile = await ctx.db.get(profileId);
     if (!profile) return null;
 
-    const [user, sessions, drafts, checkins, memoryVerses, feedback, usageEvents, securityEvents, deletionRequests, authSessions] = await Promise.all([
-      profile.authUserId ? ctx.db.get(profile.authUserId) : Promise.resolve(null),
-      ctx.db.query("sessions").withIndex("by_profile", (q) => q.eq("profileId", args.profileId)).take(500),
-      ctx.db.query("drafts").withIndex("by_profile", (q) => q.eq("profileId", args.profileId)).take(500),
-      ctx.db.query("checkins").withIndex("by_profile", (q) => q.eq("profileId", args.profileId)).take(500),
-      ctx.db.query("memoryVerses").withIndex("by_profile", (q) => q.eq("profileId", args.profileId)).take(500),
-      ctx.db.query("feedback").withIndex("by_profile_created", (q) => q.eq("profileId", args.profileId)).take(500),
-      ctx.db.query("usageEvents").withIndex("by_profile_created", (q) => q.eq("profileId", args.profileId)).take(500),
-      ctx.db.query("securityEvents").withIndex("by_profile_created", (q) => q.eq("profileId", args.profileId)).order("desc").take(50),
-      ctx.db.query("accountDeletionRequests").withIndex("by_profile_status", (q) => q.eq("profileId", args.profileId).eq("status", "pending")).take(1),
+    const activity = readAdminProfileActivity(ctx, profileId);
+    const [row, [sessions, drafts, checkins, memoryVerses, feedback, usageEvents], securityEvents, authSessions] = await Promise.all([
+      buildAdminUserRow(ctx, profile, activity),
+      activity,
+      ctx.db.query("securityEvents").withIndex("by_profile_created", (q) => q.eq("profileId", profileId)).order("desc").take(50),
       profile.authUserId ? ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", profile.authUserId!)).take(100) : Promise.resolve([])
     ]);
-    const now = (args.now ?? 0);
     const oneHourAgo = now - 60 * 60 * 1000;
-    const oneDayAgo = now - 24 * 60 * 60 * 1000;
+    const oneDayAgo = now - DAY_MS;
     const writeTimestamps = [
       ...sessions.map((item) => item.completedAt),
       ...drafts.map((item) => item.updatedAt),
@@ -652,31 +776,15 @@ export const adminUserDetail = query({
       ...memoryVerses.map((item) => item.updatedAt),
       ...feedback.map((item) => item.createdAt),
       ...usageEvents.map((item) => item.createdAt)
-    ].filter((timestamp) => typeof timestamp === "number" && Number.isFinite(timestamp));
-    const lastActiveAt = Math.max(
-      profile.updatedAt || profile.createdAt,
-      ...sessions.map((item) => item.completedAt),
-      ...drafts.map((item) => item.updatedAt),
-      ...checkins.map((item) => item.createdAt),
-      ...memoryVerses.map((item) => item.updatedAt),
-      ...feedback.map((item) => item.createdAt),
-      ...usageEvents.map((item) => item.createdAt)
-    );
+    ];
+    const {
+      studies, drafts: draftCount, checkins: checkinCount, memoryVerses: memoryVerseCount, memoryReviews,
+      plansFollowing, planReadings, chaptersRead, bookmarks, bibleNotes, highlights, customPlans, feedback: feedbackCount, events
+    } = row;
 
     return {
-      profileId: profile._id,
-      displayName: profile.displayName,
-      email: visibleAuthEmail(user?.email),
-      signedIn: !!profile.authUserId,
-      createdAt: profile.createdAt,
-      updatedAt: profile.updatedAt,
-      lastActiveAt,
-      activeSessions: authSessions.length,
-      deletionStatus: deletionRequests[0]?.status || "",
-      suspendedAt: profile.suspendedAt,
-      suspensionReason: profile.suspensionReason,
-      securityReviewedAt: profile.securityReviewedAt,
-      securityReviewNote: profile.securityReviewNote,
+      ...row,
+      activeSessions: authSessions.filter((session) => session.expirationTime > now).length,
       writeVolume: {
         lastHour: writeTimestamps.filter((timestamp) => timestamp >= oneHourAgo).length,
         lastDay: writeTimestamps.filter((timestamp) => timestamp >= oneDayAgo).length,
@@ -684,42 +792,30 @@ export const adminUserDetail = query({
         latestBlockedAt: securityEvents[0]?.createdAt
       },
       counts: {
-        studies: sessions.length,
-        drafts: drafts.length,
-        checkins: checkins.length,
-        memoryVerses: memoryVerses.length,
-        feedback: feedback.length,
-        events: usageEvents.length
+        studies, drafts: draftCount, checkins: checkinCount, memoryVerses: memoryVerseCount, memoryReviews,
+        plansFollowing, planReadings, chaptersRead, bookmarks, bibleNotes, highlights, customPlans, feedback: feedbackCount, events
       },
-      latestFeedback: feedback
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .slice(0, 5)
-        .map((item) => ({
-          _id: item._id,
-          category: item.category,
-          status: item.status,
-          tab: item.tab,
-          createdAt: item.createdAt
-        })),
-      recentActivity: usageEvents
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .slice(0, 8)
-        .map((item) => ({
-          _id: item._id,
-          eventType: item.eventType,
-          book: item.book,
-          methodId: item.methodId,
-          tab: item.tab,
-          createdAt: item.createdAt
-        })),
-      recentSecurityEvents: securityEvents
-        .slice(0, 8)
-        .map((item) => ({
-          _id: item._id,
-          eventType: item.eventType,
-          details: item.details,
-          createdAt: item.createdAt
-        }))
+      latestFeedback: feedback.slice(0, 5).map((item) => ({
+        _id: item._id,
+        category: item.category,
+        status: item.status,
+        tab: item.tab,
+        createdAt: item.createdAt
+      })),
+      recentActivity: usageEvents.slice(0, 8).map((item) => ({
+        _id: item._id,
+        eventType: item.eventType,
+        book: item.book,
+        methodId: item.methodId,
+        tab: item.tab,
+        createdAt: item.createdAt
+      })),
+      recentSecurityEvents: securityEvents.slice(0, 8).map((item) => ({
+        _id: item._id,
+        eventType: item.eventType,
+        details: item.details,
+        createdAt: item.createdAt
+      }))
     };
   }
 });
@@ -740,21 +836,289 @@ export const adminAuditLog = query({
   }
 });
 
+const adminDeletionStatus = v.union(
+  v.literal("pending"), v.literal("processing"), v.literal("completed"), v.literal("failed"), v.literal("cancelled")
+);
+const adminDeletionRow = v.object({
+  _id: v.id("accountDeletionRequests"),
+  profileId: v.id("profiles"),
+  displayName: v.string(),
+  email: v.optional(v.string()),
+  note: v.optional(v.string()),
+  requestedAt: v.number(),
+  reviewedAt: v.optional(v.number()),
+  completedAt: v.optional(v.number()),
+  jobUpdatedAt: v.optional(v.number()),
+  status: adminDeletionStatus
+});
+
+export const adminDeletionPage = query({
+  args: { status: v.optional(adminDeletionStatus), paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(adminDeletionRow),
+  handler: async (ctx, { status, paginationOpts }) => {
+    if (!(await isAdmin(ctx))) return EMPTY_PAGE;
+    const requests = ctx.db.query("accountDeletionRequests");
+    const matched = status === "pending" || status === "cancelled"
+      ? requests.withIndex("by_status_requested", (q) => q.eq("status", status))
+      : status === "processing" || status === "failed"
+        ? requests.withIndex("by_status_and_completed_at_and_requested_at", (q) => q.eq("status", "approved").eq("completedAt", undefined))
+        : status === "completed"
+          ? requests.withIndex("by_status_and_completed_at_and_requested_at", (q) => q.eq("status", "approved").gt("completedAt", undefined))
+          : requests;
+    const result = await matched.order(status === "pending" ? "asc" : "desc").paginate(paginationOpts);
+    const page = await Promise.all(result.page.map(async (request) => {
+      const job = request.status === "approved" && !request.completedAt
+        ? await ctx.db.query("cleanupJobs").withIndex("by_deletion_request_id", (q) => q.eq("deletionRequestId", request._id)).order("desc").first()
+        : null;
+      const state = request.status !== "approved" ? request.status
+        : request.completedAt !== undefined || job?.status === "complete" ? "completed"
+          : job?.status === "failed" || !job ? "failed"
+            : "processing";
+      return {
+        _id: request._id,
+        profileId: request.profileId,
+        displayName: request.displayName,
+        email: request.email,
+        note: request.note,
+        requestedAt: request.requestedAt,
+        reviewedAt: request.reviewedAt,
+        completedAt: request.completedAt,
+        jobUpdatedAt: job?.updatedAt,
+        status: state
+      } as const;
+    }));
+    return { ...result, page: status ? page.filter((request) => request.status === status) : page };
+  }
+});
+
+const adminSecurityRow = v.object({
+  _id: v.id("securityEvents"),
+  profileId: v.id("profiles"),
+  profileName: v.string(),
+  profileEmail: v.optional(v.string()),
+  suspendedAt: v.optional(v.number()),
+  securityReviewedAt: v.optional(v.number()),
+  eventType: v.string(),
+  details: v.optional(v.string()),
+  createdAt: v.number(),
+  unreviewed: v.boolean()
+});
+
+function hasNewSecurityEvent(event: Doc<"securityEvents">, profile: Doc<"profiles">) {
+  return profile.securityReviewedAt === undefined || event.createdAt > profile.securityReviewedAt;
+}
+
+function latestSecurityEventsInPage(events: Doc<"securityEvents">[]) {
+  const latest = new Map<Id<"profiles">, Doc<"securityEvents">>();
+  for (const event of events) {
+    if (!latest.has(event.profileId)) latest.set(event.profileId, event);
+  }
+  return [...latest.values()];
+}
+
+async function buildAdminSecurityRow(ctx: QueryCtx, event: Doc<"securityEvents">, profile: Doc<"profiles">) {
+  const user = profile.authUserId ? await ctx.db.get(profile.authUserId) : null;
+  return {
+    _id: event._id,
+    profileId: profile._id,
+    profileName: profile.displayName,
+    profileEmail: visibleAuthEmail(user?.email),
+    suspendedAt: profile.suspendedAt,
+    securityReviewedAt: profile.securityReviewedAt,
+    eventType: event.eventType,
+    details: event.details,
+    createdAt: event.createdAt,
+    unreviewed: hasNewSecurityEvent(event, profile)
+  };
+}
+
+export const adminSecurityPage = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+    review: v.optional(v.union(v.literal("unreviewed"), v.literal("all")))
+  },
+  returns: paginationResultValidator(adminSecurityRow),
+  handler: async (ctx, { paginationOpts, review }) => {
+    if (!(await isAdmin(ctx))) return EMPTY_PAGE;
+    const events = await ctx.db.query("securityEvents").withIndex("by_created").order("desc").paginate(paginationOpts);
+    const page = await Promise.all(latestSecurityEventsInPage(events.page).map(async (event) => {
+      const [profile, latest] = await Promise.all([
+        ctx.db.get(event.profileId),
+        ctx.db.query("securityEvents").withIndex("by_profile_created", (q) => q.eq("profileId", event.profileId)).order("desc").first()
+      ]);
+      if (!profile || latest?._id !== event._id) return null;
+      if (review === "unreviewed" && !hasNewSecurityEvent(event, profile)) return null;
+      return await buildAdminSecurityRow(ctx, event, profile);
+    }));
+    return { ...events, page: page.filter((event) => event !== null) };
+  }
+});
+
+const inboxCountLimit = 100;
+const inboxSecurityScanLimit = 500;
+export const adminInbox = query({
+  args: {},
+  returns: v.union(v.null(), v.object({
+    pendingDeletions: v.number(),
+    pendingDeletionsCapped: v.boolean(),
+    newFeedback: v.number(),
+    newFeedbackCapped: v.boolean(),
+    unreviewedSecurity: v.number(),
+    unreviewedSecurityCapped: v.boolean(),
+    securityPreview: v.array(adminSecurityRow)
+  })),
+  handler: async (ctx) => {
+    if (!(await isAdmin(ctx))) return null;
+    const [deletions, feedback, security] = await Promise.all([
+      ctx.db.query("accountDeletionRequests").withIndex("by_status_requested", (q) => q.eq("status", "pending")).take(inboxCountLimit + 1),
+      ctx.db.query("feedback").withIndex("by_status_created", (q) => q.eq("status", "new")).take(inboxCountLimit + 1),
+      ctx.db.query("securityEvents").withIndex("by_created").order("desc").take(inboxSecurityScanLimit + 1)
+    ]);
+    const recentCases = latestSecurityEventsInPage(security.slice(0, inboxSecurityScanLimit));
+    const reviewCandidates = await Promise.all(recentCases.map(async (event) => {
+      const profile = await ctx.db.get(event.profileId);
+      return profile && hasNewSecurityEvent(event, profile) ? { profile, event } : null;
+    }));
+    const unreviewed = reviewCandidates.filter((candidate) => candidate !== null);
+    const securityPreview = await Promise.all(unreviewed.slice(0, 3).map(({ profile, event }) => buildAdminSecurityRow(ctx, event, profile)));
+    return {
+      pendingDeletions: Math.min(deletions.length, inboxCountLimit),
+      pendingDeletionsCapped: deletions.length > inboxCountLimit,
+      newFeedback: Math.min(feedback.length, inboxCountLimit),
+      newFeedbackCapped: feedback.length > inboxCountLimit,
+      unreviewedSecurity: unreviewed.length,
+      unreviewedSecurityCapped: security.length > inboxSecurityScanLimit,
+      securityPreview
+    };
+  }
+});
+
+const adminAuditRow = v.object({
+  _id: v.id("adminAuditLog"),
+  adminUserId: v.id("users"),
+  action: v.string(),
+  targetProfileId: v.optional(v.id("profiles")),
+  targetUserId: v.optional(v.id("users")),
+  targetEmail: v.optional(v.string()),
+  actorLabel: v.string(),
+  targetLabel: v.optional(v.string()),
+  details: v.optional(v.string()),
+  createdAt: v.number()
+});
+
+export const adminAuditPage = query({
+  args: {
+    action: v.optional(v.string()),
+    from: v.optional(v.number()),
+    through: v.optional(v.number()),
+    paginationOpts: paginationOptsValidator
+  },
+  returns: paginationResultValidator(adminAuditRow),
+  handler: async (ctx, { action, from, through, paginationOpts }) => {
+    if (!(await isAdmin(ctx))) return EMPTY_PAGE;
+    const start = from ?? 0;
+    const end = through ?? Number.MAX_SAFE_INTEGER;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) return EMPTY_PAGE;
+    const records = ctx.db.query("adminAuditLog");
+    const query = action
+      ? records.withIndex("by_action_and_created_at", (q) => q.eq("action", action).gte("createdAt", start).lte("createdAt", end))
+      : records.withIndex("by_created", (q) => q.gte("createdAt", start).lte("createdAt", end));
+    const result = await query.order("desc").paginate(paginationOpts);
+    const page = await Promise.all(result.page.map(async ({ _creationTime, ...entry }) => ({
+      ...entry,
+      actorLabel: entry.actorLabel ?? await adminUserLabel(ctx, entry.adminUserId),
+      targetLabel: entry.targetLabel ?? await adminTargetLabel(ctx, entry)
+    })));
+    return { ...result, page };
+  }
+});
+
+export const adminTrends = query({
+  args: { days: v.union(v.literal(7), v.literal(30)), now: v.number() },
+  returns: v.union(v.null(), v.object({
+    days: v.number(),
+    rows: v.array(v.object({ day: v.string(), activeProfiles: v.number(), completedStudies: v.number(), planDays: v.number() })),
+    activeProfilesSampled: v.boolean(),
+    usageSampled: v.boolean()
+  })),
+  handler: async (ctx, { days, now }) => {
+    if (!(await isAdmin(ctx))) return null;
+    if (!Number.isFinite(now) || now < 0 || now > 8.64e15) return null;
+    const start = Math.floor(now / DAY_MS) * DAY_MS - (days - 1) * DAY_MS;
+    const startKey = utcDayKey(start);
+    const endKey = utcDayKey(now);
+    const limit = 5000;
+    const completionTotals = (eventType: string) => ctx.db.query("usageAnalyticsDaily")
+      .withIndex("by_event_type_and_day_key", (q) => q.eq("eventType", eventType).gte("dayKey", startKey).lte("dayKey", endKey))
+      .order("desc").take(limit + 1);
+    const [events, studies, planDays] = await Promise.all([
+      ctx.db.query("usageEvents").withIndex("by_created", (q) => q.gte("createdAt", start).lte("createdAt", now)).order("desc").take(limit + 1),
+      completionTotals("study_completed"),
+      completionTotals("bible_reading_plan_day_completed")
+    ]);
+    const buckets = new Map(Array.from({ length: days }, (_, index) => [
+      utcDayKey(start + index * DAY_MS),
+      { profiles: new Set<Id<"profiles">>(), completedStudies: 0, planDays: 0 }
+    ]));
+    for (const event of events.slice(0, limit)) buckets.get(utcDayKey(event.createdAt))?.profiles.add(event.profileId);
+    for (const total of studies.slice(0, limit)) {
+      const bucket = buckets.get(total.dayKey);
+      if (bucket) bucket.completedStudies += total.count;
+    }
+    for (const total of planDays.slice(0, limit)) {
+      const bucket = buckets.get(total.dayKey);
+      if (bucket) bucket.planDays += total.count;
+    }
+    return {
+      days,
+      rows: Array.from(buckets, ([day, bucket]) => ({
+        day, activeProfiles: bucket.profiles.size, completedStudies: bucket.completedStudies, planDays: bucket.planDays
+      })),
+      activeProfilesSampled: events.length > limit,
+      usageSampled: studies.length > limit || planDays.length > limit
+    };
+  }
+});
+
 export const markFeedbackStatus = mutation({
   args: {
     feedbackId: v.id("feedback"),
-    status: v.union(v.literal("new"), v.literal("reviewed"), v.literal("actioned"), v.literal("ignored"))
+    status: feedbackStatus,
+    adminNote: v.optional(v.string())
   },
-  returns: v.any(),
+  returns: v.boolean(),
   handler: async (ctx, args) => {
     const adminUserId = await requireAdminUserId(ctx);
     const feedback = await ctx.db.get(args.feedbackId);
-    await ctx.db.patch(args.feedbackId, { status: args.status });
+    if (!feedback) return false;
+    await ctx.db.patch(args.feedbackId, args.adminNote === undefined
+      ? { status: args.status }
+      : { status: args.status, adminNote: clampOptionalText(args.adminNote, 1500) });
     await logAdminAction(ctx, {
       adminUserId,
       action: "feedback_status_changed",
-      targetProfileId: feedback?.profileId,
+      targetProfileId: feedback.profileId,
+      targetLabel: `Feedback · ${feedback._id}`,
       details: `Marked feedback ${args.status}`
+    });
+    return true;
+  }
+});
+
+export const saveAdminFeedbackNote = mutation({
+  args: { feedbackId: v.id("feedback"), note: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { feedbackId, note }) => {
+    const adminUserId = await requireAdminUserId(ctx);
+    const feedback = await ctx.db.get(feedbackId);
+    if (!feedback) return false;
+    await ctx.db.patch(feedbackId, { adminNote: clampOptionalText(note, 1500) });
+    await logAdminAction(ctx, {
+      adminUserId,
+      action: "feedback_note_updated",
+      targetProfileId: feedback.profileId,
+      targetLabel: `Feedback · ${feedback._id}`,
+      details: "Updated internal feedback note"
     });
     return true;
   }
@@ -782,14 +1146,12 @@ export const setProfileSuspensionAsAdmin = mutation({
       ? {
           suspendedAt: now,
           suspendedBy: adminUserId,
-          suspensionReason: clampOptionalText(args.reason, 500) || "Manual admin pause",
-          updatedAt: now
+          suspensionReason: clampOptionalText(args.reason, 500) || "Manual admin pause"
         }
       : {
           suspendedAt: undefined,
           suspendedBy: undefined,
-          suspensionReason: undefined,
-          updatedAt: now
+          suspensionReason: undefined
         });
     await logAdminAction(ctx, {
       adminUserId,
@@ -818,8 +1180,7 @@ export const markProfileSecurityReviewedAsAdmin = mutation({
     await ctx.db.patch(args.profileId, {
       securityReviewedAt: now,
       securityReviewedBy: adminUserId,
-      securityReviewNote: note || undefined,
-      updatedAt: now
+      securityReviewNote: note || undefined
     });
     await logAdminAction(ctx, {
       adminUserId,
@@ -870,15 +1231,13 @@ export const approveDeletionRequestAsAdmin = mutation({
     if (!request || request.status !== "pending") return false;
 
     const profile = await ctx.db.get(request.profileId);
-    if (profile?.authUserId) {
-      const user = await ctx.db.get(profile.authUserId);
-      if (user && isAdminUserId(user._id)) throw new Error("Admin accounts cannot be deleted from this panel.");
-    }
+    const targetUserId = profile?.authUserId || request.authUserId;
+    if (targetUserId && isAdminUserId(targetUserId)) throw new Error("Admin accounts cannot be deleted from this panel.");
 
     const now = Date.now();
     await enqueueProfileCleanupJob(ctx, {
       profileId: request.profileId,
-      authUserId: profile?.authUserId || request.authUserId,
+      authUserId: targetUserId,
       deletionRequestId: request._id,
       requestedBy: adminUserId
     });
@@ -891,7 +1250,7 @@ export const approveDeletionRequestAsAdmin = mutation({
       adminUserId,
       action: "account_deletion_queued",
       targetProfileId: request.profileId,
-      targetUserId: profile?.authUserId || request.authUserId,
+      targetUserId,
       targetEmail: request.email,
       details: "Admin approved account deletion; bounded cleanup job queued"
     });
@@ -934,6 +1293,165 @@ export const cleanupEmptyLocalProfilesAsAdmin = mutation({
     });
 
     return { queued, kept, jobIds, isDone: page.isDone, continueCursor: page.continueCursor };
+  }
+});
+
+const adminCleanupPreviewLimit = 30;
+export const adminCleanupPreview = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ eligible: v.number(), kept: v.number(), scanned: v.number(), limited: v.boolean() })),
+  handler: async (ctx) => {
+    if (!(await isAdmin(ctx))) return null;
+    const profiles = await ctx.db.query("profiles").withIndex("by_auth_user_id", (q) => q.eq("authUserId", undefined))
+      .take(adminCleanupPreviewLimit + 1);
+    const protectedProfiles = await Promise.all(profiles.slice(0, adminCleanupPreviewLimit).map((profile) => localProfileHasSavedContent(ctx, profile._id)));
+    const kept = protectedProfiles.filter(Boolean).length;
+    return {
+      eligible: protectedProfiles.length - kept,
+      kept,
+      scanned: protectedProfiles.length,
+      limited: profiles.length > adminCleanupPreviewLimit
+    };
+  }
+});
+
+export const startAdminGuestCleanup = mutation({
+  args: {},
+  returns: v.id("adminGuestCleanupRuns"),
+  handler: async (ctx) => {
+    const adminUserId = await requireAdminUserId(ctx);
+    const active = await ctx.db.query("adminGuestCleanupRuns").withIndex("by_status", (q) => q.eq("status", "running")).first();
+    if (active) return active._id;
+
+    const now = Date.now();
+    const actorLabel = await adminUserLabel(ctx, adminUserId);
+    const runId = await ctx.db.insert("adminGuestCleanupRuns", {
+      adminUserId, actorLabel, status: "running", scanned: 0, queued: 0, removed: 0, kept: 0, failed: 0,
+      pendingJobIds: [], scanDone: false, createdAt: now, updatedAt: now
+    });
+    await logAdminAction(ctx, {
+      adminUserId,
+      action: "guest_cleanup_started",
+      targetLabel: `Guest cleanup · ${runId}`,
+      details: "Started scanning for empty guest profiles"
+    });
+    await ctx.scheduler.runAfter(0, internal.insights.runAdminGuestCleanup, { runId });
+    return runId;
+  }
+});
+
+const adminCleanupRunRow = v.object({
+  _id: v.id("adminGuestCleanupRuns"),
+  status: v.union(v.literal("running"), v.literal("completed"), v.literal("failed")),
+  scanned: v.number(),
+  queued: v.number(),
+  removed: v.number(),
+  kept: v.number(),
+  failed: v.number(),
+  pending: v.number(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+  actorLabel: v.string()
+});
+export const adminCleanupHistory = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(adminCleanupRunRow),
+  handler: async (ctx, { paginationOpts }) => {
+    if (!(await isAdmin(ctx))) return EMPTY_PAGE;
+    const runs = await ctx.db.query("adminGuestCleanupRuns").withIndex("by_created_at").order("desc").paginate(paginationOpts);
+    return {
+      ...runs,
+      page: runs.page.map(({ _id, status, scanned, queued, removed, kept, failed, pendingJobIds, createdAt, updatedAt, actorLabel }) => ({
+        _id, status, scanned, queued, removed, kept, failed, pending: pendingJobIds.length, createdAt, updatedAt, actorLabel
+      }))
+    };
+  }
+});
+
+export const runAdminGuestCleanup = internalMutation({
+  args: { runId: v.id("adminGuestCleanupRuns") },
+  returns: v.null(),
+  handler: async (ctx, { runId }) => {
+    const run = await ctx.db.get(runId);
+    if (!run || run.status !== "running") return null;
+    try {
+      const delay = await ctx.runMutation(internal.insights.advanceAdminGuestCleanup, { runId });
+      if (delay !== null) await ctx.scheduler.runAfter(delay, internal.insights.runAdminGuestCleanup, { runId });
+    } catch (error) {
+      await ctx.db.patch(runId, {
+        status: "failed",
+        updatedAt: Date.now(),
+        error: error instanceof Error ? error.message.slice(0, 500) : "Cleanup scan failed"
+      });
+      await logAdminAction(ctx, {
+        adminUserId: run.adminUserId,
+        action: "guest_cleanup_finished",
+        targetLabel: `Guest cleanup · ${runId}`,
+        details: "Guest cleanup stopped after a scanning error"
+      });
+    }
+    return null;
+  }
+});
+
+export const advanceAdminGuestCleanup = internalMutation({
+  args: { runId: v.id("adminGuestCleanupRuns") },
+  returns: v.union(v.null(), v.number()),
+  handler: async (ctx, { runId }) => {
+    const run = await ctx.db.get(runId);
+    if (!run || run.status !== "running") return null;
+    const now = Date.now();
+
+    if (run.pendingJobIds.length) {
+      let { removed, kept, failed } = run;
+      const pending: Id<"cleanupJobs">[] = [];
+      for (const id of run.pendingJobIds) {
+        const job = await ctx.db.get(id);
+        if (!job || job.status === "failed") failed += 1;
+        else if (job.status === "complete") {
+          if (job.profileId && await ctx.db.get(job.profileId)) kept += 1;
+          else removed += 1;
+        } else pending.push(id);
+      }
+      if (pending.length !== run.pendingJobIds.length) {
+        await ctx.db.patch(runId, { removed, kept, failed, pendingJobIds: pending, updatedAt: now });
+      }
+      return pending.length ? 1000 : 0;
+    }
+
+    if (run.scanDone) {
+      await ctx.db.patch(runId, { status: run.failed ? "failed" : "completed", updatedAt: now });
+      await logAdminAction(ctx, {
+        adminUserId: run.adminUserId,
+        action: "guest_cleanup_finished",
+        targetLabel: `Guest cleanup · ${runId}`,
+        details: `Guest cleanup finished. Removed ${run.removed}, kept ${run.kept}, failed ${run.failed}.`
+      });
+      return null;
+    }
+
+    const page = await ctx.db.query("profiles")
+      .withIndex("by_auth_user_id", (q) => q.eq("authUserId", undefined).lte("_creationTime", run._creationTime))
+      .order("asc").paginate({ numItems: 10, cursor: run.cursor ?? null });
+    const pendingJobIds: Id<"cleanupJobs">[] = [];
+    let kept = run.kept;
+    for (const profile of page.page) {
+      if (await localProfileHasSavedContent(ctx, profile._id)) {
+        kept += 1;
+        continue;
+      }
+      const job = await enqueueProfileCleanupJob(ctx, {
+        profileId: profile._id,
+        requestedBy: run.adminUserId,
+        cleanupReason: "admin_empty_local"
+      });
+      pendingJobIds.push(job.jobId);
+    }
+    await ctx.db.patch(runId, {
+      scanned: run.scanned + page.page.length, kept, queued: run.queued + pendingJobIds.length, pendingJobIds,
+      cursor: page.continueCursor, scanDone: page.isDone, updatedAt: now
+    });
+    return pendingJobIds.length ? 1000 : 0;
   }
 });
 
@@ -1331,7 +1849,7 @@ function clampNumber(value: number | undefined, min: number, max: number) {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-async function localProfileHasSavedContent(ctx: MutationCtx, profileId: Id<"profiles">) {
+async function localProfileHasSavedContent(ctx: QueryCtx | MutationCtx, profileId: Id<"profiles">) {
   const profile = await ctx.db.get(profileId);
   if (profile?.authUserId) return true;
   if (profile?.recoveryDigest) return true;
@@ -1429,7 +1947,7 @@ async function enqueueProfileCleanupJob(
     authUserId?: Id<"users">;
     deletionRequestId?: Id<"accountDeletionRequests">;
     requestedBy?: Id<"users">;
-    cleanupReason?: "automatic_empty_local";
+    cleanupReason?: "automatic_empty_local" | "admin_empty_local";
   }
 ) {
   const pending = await ctx.db
@@ -1449,6 +1967,7 @@ async function enqueueProfileCleanupJob(
         authUserId: args.authUserId ?? existing.authUserId,
         deletionRequestId: args.deletionRequestId ?? existing.deletionRequestId,
         requestedBy: args.requestedBy ?? existing.requestedBy,
+        cleanupReason: args.deletionRequestId ? undefined : existing.cleanupReason,
         updatedAt: Date.now()
       });
     }
@@ -1479,10 +1998,12 @@ export const runCleanupJob = internalMutation({
     const job = await ctx.db.get(args.jobId);
     if (!job || job.status === "complete") return null;
 
-    if (job.cleanupReason === "automatic_empty_local") {
+    if (job.cleanupReason) {
       const profile = job.profileId ? await ctx.db.get(job.profileId) : null;
       const lastUseOrGrace = Math.max(profile?.lastSeenAt ?? 0, profile?.retentionGraceStartedAt ?? 0);
-      if (!profile || profile.authUserId || Date.now() - lastUseOrGrace < EMPTY_LOCAL_RETENTION_MS || await localProfileHasSavedContent(ctx, profile._id)) {
+      if (!profile || profile.authUserId
+        || (job.cleanupReason === "automatic_empty_local" && Date.now() - lastUseOrGrace < EMPTY_LOCAL_RETENTION_MS)
+        || await localProfileHasSavedContent(ctx, profile._id)) {
         await ctx.db.patch(job._id, { status: "complete", updatedAt: Date.now() });
         return null;
       }
@@ -1693,6 +2214,25 @@ async function deleteDocuments(ctx: MutationCtx, rows: Array<{ _id: any } | null
   for (const row of rows) if (row) await ctx.db.delete(row._id);
 }
 
+async function adminUserLabel(ctx: QueryCtx | MutationCtx, id: Id<"users">) {
+  const user = await ctx.db.get(id);
+  return visibleAuthEmail(user?.email) || user?.name || usernameFromCredential(user?.email) || String(id);
+}
+
+async function adminTargetLabel(ctx: QueryCtx | MutationCtx, target: {
+  targetProfileId?: Id<"profiles">;
+  targetUserId?: Id<"users">;
+  targetEmail?: string;
+}) {
+  if (target.targetEmail) return target.targetEmail;
+  if (target.targetProfileId) {
+    const profile = await ctx.db.get(target.targetProfileId);
+    if (profile?.displayName) return profile.displayName;
+  }
+  if (target.targetUserId) return await adminUserLabel(ctx, target.targetUserId);
+  return target.targetProfileId;
+}
+
 async function logAdminAction(
   ctx: MutationCtx,
   args: {
@@ -1701,15 +2241,22 @@ async function logAdminAction(
     targetProfileId?: Id<"profiles">;
     targetUserId?: Id<"users">;
     targetEmail?: string;
+    targetLabel?: string;
     details?: string;
   }
 ) {
+  const [actorLabel, targetLabel] = await Promise.all([
+    adminUserLabel(ctx, args.adminUserId),
+    args.targetLabel ?? adminTargetLabel(ctx, args)
+  ]);
   await ctx.db.insert("adminAuditLog", {
     adminUserId: args.adminUserId,
     action: clampText(args.action, 80),
     targetProfileId: args.targetProfileId,
     targetUserId: args.targetUserId,
     targetEmail: clampOptionalText(args.targetEmail, 254),
+    actorLabel: clampOptionalText(actorLabel, 254),
+    targetLabel: clampOptionalText(targetLabel, 254),
     details: clampOptionalText(args.details, 500),
     createdAt: Date.now()
   });

@@ -42,7 +42,7 @@ assert(community.includes("circleFeedPage = query") && community.includes(".pagi
 assert(insights.includes("runCleanupJob = internalMutation"), "cleanup must run as a resumable internal job");
 assert(insights.includes("CLEANUP_BATCH_SIZE") && !insights.includes("deleteProfileData("), "destructive cleanup must be bounded and must not use the legacy bulk helper");
 assert(insights.includes("paginationOptsValidator") && insights.includes(".paginate(args.paginationOpts)"), "admin users must use Convex pagination");
-assert(app.includes("usePaginatedQuery(api.insights.adminUsersPage"), "admin directory must consume paginated results");
+assert(read("components/AdminUsers.tsx").includes("usePaginatedQuery(api.insights.adminUsersPage"), "admin directory must consume paginated results");
 assert(!/\(api\s+as\s+any\)/.test(app), "client Convex API casts must stay removed");
 
 for (const [path, source] of [

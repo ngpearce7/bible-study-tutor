@@ -44,7 +44,7 @@ import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/u
 import { theme } from "@/components/theme";
 import type { AdminStats } from "@/components/AdminDashboard";
 import { CustomStudyReviewControl, FormattedNoteText } from "@/components/StudyReviewHelpers";
-import { useAction, useConvex, usePaginatedQuery, useQuery as useRawQuery } from "convex/react";
+import { useAction, useConvex, useQuery as useRawQuery } from "convex/react";
 import { useMutation, useQuery } from "@/data/profileClient";
 import { Component, Suspense, createElement, lazy, memo, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
 import { Alert, Animated, AppState, Easing, Image, ImageBackground, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
@@ -912,14 +912,8 @@ function HomeScreen() {
   const recordMemoryHistoryEvent = useMutation(api.memory.recordHistoryEvent);
   const submitFeedback = useMutation(api.insights.submitFeedback);
   const recordUsage = useMutation(api.insights.recordUsage);
-  const markFeedbackStatus = useMutation(api.insights.markFeedbackStatus);
   const requestAccountDeletion = useMutation(api.insights.requestAccountDeletion);
   const cancelAccountDeletionRequest = useMutation(api.insights.cancelAccountDeletionRequest);
-  const approveDeletionRequestAsAdmin = useMutation(api.insights.approveDeletionRequestAsAdmin);
-  const cancelDeletionRequestAsAdmin = useMutation(api.insights.cancelDeletionRequestAsAdmin);
-  const cleanupEmptyLocalProfilesAsAdmin = useMutation(api.insights.cleanupEmptyLocalProfilesAsAdmin);
-  const setProfileSuspensionAsAdmin = useMutation(api.insights.setProfileSuspensionAsAdmin);
-  const markProfileSecurityReviewedAsAdmin = useMutation(api.insights.markProfileSecurityReviewedAsAdmin);
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
   const { signIn, signOut } = useAuthActions();
   const [profileId, setProfileId] = useState<any>(null);
@@ -931,11 +925,6 @@ function HomeScreen() {
   const [accountStatus, setAccountStatus] = useState("");
   const [deletionStatus, setDeletionStatus] = useState("");
   const [deletionConfirmArmed, setDeletionConfirmArmed] = useState(false);
-  const [pendingAdminDeletionRequestId, setPendingAdminDeletionRequestId] = useState("");
-  const [localProfileCleanupArmed, setLocalProfileCleanupArmed] = useState(false);
-  const [localProfileCleanupBusy, setLocalProfileCleanupBusy] = useState(false);
-  const localProfileCleanupInFlight = useRef(false);
-  const [adminMaintenanceStatus, setAdminMaintenanceStatus] = useState("");
   const [passwordStatus, setPasswordStatus] = useState("");
   const [currentAccountPassword, setCurrentAccountPassword] = useState("");
   const [newAccountPassword, setNewAccountPassword] = useState("");
@@ -976,7 +965,7 @@ function HomeScreen() {
   const [incomingShareSource, setIncomingShareSource] = useState("");
   const [openLegalSection, setOpenLegalSection] = useState<LegalSection>("");
   const [accountPrivacyOpen, setAccountPrivacyOpen] = useState(false);
-  const [selectedAdminProfileId, setSelectedAdminProfileId] = useState<any>(null);
+  const [selectedAdminProfileId, setSelectedAdminProfileId] = useState<Id<"profiles"> | null>(null);
   const [tab, setTab] = useState<Tab>("home");
   const recoveryAvailable = useRawQuery(api.accountability.recoveryAvailable, tab === "account" && !isAuthenticated && authFlow === "signIn" ? {} : "skip");
   const autoNav = useAutoHideNavigation(tab);
@@ -1986,14 +1975,13 @@ function HomeScreen() {
   const shouldLoadEncouragements = profileMatchesActiveState && (tab === "account" || tab === "accountability" || tab === "journal");
   const shouldLoadCommunityConnections = COMMUNITY_CIRCLES_ENABLED && profileMatchesActiveState && isAuthenticated && (tab === "accountability" || tab === "study");
   const shouldLoadAccountDeletionRequest = profileMatchesActiveState && tab === "account";
-  const shouldLoadAdminDetails = profileMatchesActiveState && tab === "admin";
   const shouldLoadCurrentStudyDraft = profileMatchesActiveState && (tab === "study" || !!loadedDraftKey);
   const shouldRenderJournal = tab === "journal";
   const shouldRenderMemoryHistory = tab === "memory" && memoryView === "history";
   const shouldLoadMemoryVerses = profileMatchesActiveState && (tab === "study" || tab === "bible" || tab === "memory" || tab === "journal" || tab === "account");
   const shouldLoadHomeMemorySummary = profileMatchesActiveState && tab === "home";
   const shouldLoadMemoryHistory = profileMatchesActiveState && shouldRenderMemoryHistory;
-  const shouldLoadAdminOverview = profileMatchesActiveState && (tab === "account" || tab === "admin");
+  const shouldLoadAdminOverview = isAuthenticated && profileMatchesActiveState && (tab === "account" || tab === "admin");
   const timezoneOffsetMinutes = new Date(studyReviewNow).getTimezoneOffset();
   // Rhythm and weekly totals change at the local day boundary, not each minute.
   const statsDayNow = new Date(studyReviewNow).setHours(12, 0, 0, 0);
@@ -2011,7 +1999,7 @@ function HomeScreen() {
   const drafts = useQuery(api.study.recentDrafts, shouldLoadStudyLists ? { profileId: activeProfileId, limit: 12 } : "skip");
   const dueStudyReviews = useQuery(api.study.dueStudyReviews, shouldLoadDueStudyReviews ? { profileId: activeProfileId, now: studyReviewNow, limit: 10 } : "skip");
 
-  const shouldRefreshDateSensitiveViews = shouldLoadDueStudyReviews || shouldLoadStudyStats || tab === "bible" || tab === "plans" || tab === "memory";
+  const shouldRefreshDateSensitiveViews = shouldLoadDueStudyReviews || shouldLoadStudyStats || tab === "admin" || tab === "bible" || tab === "plans" || tab === "memory";
   useEffect(() => {
     if (!shouldRefreshDateSensitiveViews) return;
     setStudyReviewNow(Date.now());
@@ -2072,16 +2060,13 @@ function HomeScreen() {
   }, [activeProfileId, memoryVerses, pendingHomeMemoryReviewProfileId, profileMatchesActiveState, tab]);
   const memoryHistory = useQuery(api.memory.listHistory, shouldLoadMemoryHistory ? { profileId: activeProfileId, limit: 120 } : "skip");
   const memoryStats = useQuery(api.memory.stats, shouldLoadMemoryHistory ? { profileId: activeProfileId } : "skip");
-  const adminOverview = useQuery(api.insights.adminOverview, shouldLoadAdminOverview ? { now: studyReviewNow } : "skip");
+  const adminOverviewTime = Math.floor(studyReviewNow / (15 * 60_000)) * 15 * 60_000;
+  const queriedAdminOverview = useQuery(api.insights.adminOverview, shouldLoadAdminOverview ? { now: adminOverviewTime } : "skip");
+  const adminOverview = useRefreshingValue(shouldLoadAdminOverview ? String(activeProfileId) : null, queriedAdminOverview);
+  useEffect(() => {
+    if (tab !== "admin" || !shouldLoadAdminOverview) setSelectedAdminProfileId(null);
+  }, [tab, shouldLoadAdminOverview]);
   const accountDeletionRequest = useQuery(api.insights.deletionRequestForProfile, shouldLoadAccountDeletionRequest ? { profileId: activeProfileId } : "skip");
-  const [adminAccountFilter, setAdminAccountFilter] = useState<"signedIn" | "local" | undefined>(undefined);
-  const {
-    results: adminUsers,
-    status: adminUsersStatus,
-    loadMore: loadMoreAdminUsers
-  } = usePaginatedQuery(api.insights.adminUsersPage, shouldLoadAdminDetails ? { accountFilter: adminAccountFilter } : "skip", { initialNumItems: 15 });
-  const adminUserDetail = useQuery(api.insights.adminUserDetail, shouldLoadAdminDetails && selectedAdminProfileId ? { profileId: selectedAdminProfileId, now: studyReviewNow } : "skip");
-  const adminAuditLog = useQuery(api.insights.adminAuditLog, shouldLoadAdminDetails ? { limit: 20 } : "skip");
 
   useEffect(() => {
     if (!profileMatchesActiveState || !memoryReviewSortsHydrated) return;
@@ -4235,110 +4220,6 @@ function HomeScreen() {
       setDeletionStatus("Deletion request cancelled.");
     } catch {
       setDeletionStatus("Could not cancel the deletion request.");
-    }
-  }
-
-  async function approveAdminDeletionRequest(requestId: any) {
-    if (pendingAdminDeletionRequestId !== requestId) {
-      setPendingAdminDeletionRequestId(requestId);
-      return;
-    }
-
-    try {
-      await approveDeletionRequestAsAdmin({ requestId });
-      setPendingAdminDeletionRequestId("");
-    } catch {
-      setPendingAdminDeletionRequestId("");
-    }
-  }
-
-  async function cancelAdminDeletionRequest(requestId: any) {
-    try {
-      await cancelDeletionRequestAsAdmin({ requestId });
-      setPendingAdminDeletionRequestId("");
-    } catch {
-      setPendingAdminDeletionRequestId("");
-    }
-  }
-
-  async function cleanupEmptyLocalProfiles() {
-    if (localProfileCleanupInFlight.current) return;
-    if (!localProfileCleanupArmed) {
-      setLocalProfileCleanupArmed(true);
-      setAdminMaintenanceStatus("Tap again to clean all empty local/test profiles. Profiles with saved content will be kept.");
-      return;
-    }
-
-    localProfileCleanupInFlight.current = true;
-    setLocalProfileCleanupBusy(true);
-    setAdminMaintenanceStatus("Cleaning empty local/test profiles...");
-    let removed = 0;
-    let kept = 0;
-    let failed = 0;
-    try {
-      let cursor: string | undefined;
-      let isDone = false;
-      let batches = 0;
-      while (!isDone && batches < 1000) {
-        const result = await cleanupEmptyLocalProfilesAsAdmin({ cursor });
-        kept += result.kept;
-        isDone = result.isDone;
-        cursor = result.continueCursor;
-        batches += 1;
-        if (result.jobIds.length > 0) {
-          const deadline = Date.now() + 120_000;
-          while (true) {
-            const progress = await convexClient.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds: result.jobIds });
-            setAdminMaintenanceStatus(`Cleaning local/test profiles… ${removed + progress.removed} removed, ${kept + progress.kept} kept, ${progress.pending} still processing${failed + progress.failed ? `, ${failed + progress.failed} failed` : ""}.`);
-            if (progress.pending === 0) {
-              removed += progress.removed;
-              kept += progress.kept;
-              failed += progress.failed;
-              break;
-            }
-            if (Date.now() >= deadline) {
-              setLocalProfileCleanupArmed(false);
-              setAdminMaintenanceStatus(`Cleanup is still running in the background. ${removed + progress.removed} profiles removed so far; completion could not yet be confirmed. Run cleanup again later to check remaining profiles.`);
-              return;
-            }
-            await new Promise(resolve => setTimeout(resolve, 1000));
-          }
-        }
-        if (!isDone) setAdminMaintenanceStatus(`Scanning local/test profiles… ${removed} removed, ${kept} kept.`);
-      }
-      setLocalProfileCleanupArmed(false);
-      setSelectedAdminProfileId(null);
-      setAdminMaintenanceStatus(!isDone
-        ? `Cleanup paused after ${batches} batches. Removed ${removed} profiles; ${failed} failed. Run cleanup again to finish.`
-        : failed > 0
-          ? `Cleanup finished with errors. Removed ${removed} empty local/test profiles; ${failed} could not be removed. Kept ${kept} profiles. Please try again for the remaining profiles.`
-          : `Cleanup complete. ${removed > 0 ? `Removed ${removed} empty local/test profile${removed === 1 ? "" : "s"}.` : "No empty local/test profiles needed removal."} Kept ${kept} profiles. Signed-in accounts were not included.`);
-    } catch {
-      setLocalProfileCleanupArmed(false);
-      setAdminMaintenanceStatus(`Could not confirm cleanup completion. ${removed} removals confirmed; any queued cleanup may still be running. Check your connection and administrator access, then try again.`);
-    } finally {
-      localProfileCleanupInFlight.current = false;
-      setLocalProfileCleanupBusy(false);
-    }
-  }
-
-  async function setAdminProfileSuspension(args: { profileId: any; suspended: boolean; reason?: string }) {
-    setAdminMaintenanceStatus(args.suspended ? "Suspending profile..." : "Restoring profile...");
-    try {
-      await setProfileSuspensionAsAdmin(args);
-      setAdminMaintenanceStatus(args.suspended ? "Profile suspended. Writes are paused for that user." : "Profile restored. The user can save again.");
-    } catch {
-      setAdminMaintenanceStatus("Could not update that profile. Make sure Convex has the latest functions deployed.");
-    }
-  }
-
-  async function markAdminProfileSecurityReviewed(args: { profileId: any; note?: string }) {
-    setAdminMaintenanceStatus("Marking profile reviewed...");
-    try {
-      await markProfileSecurityReviewedAsAdmin(args);
-      setAdminMaintenanceStatus("Profile security activity marked reviewed.");
-    } catch {
-      setAdminMaintenanceStatus("Could not mark that profile reviewed. Make sure Convex has the latest functions deployed.");
     }
   }
 
@@ -12121,33 +12002,18 @@ function HomeScreen() {
           >
             <Suspense fallback={<Card style={[styles.mainCard, adminDarkMode && styles.accountDarkMainCard]}><Text style={[styles.body, adminDarkMode && styles.accountDarkText]}>Loading admin insights...</Text></Card>}>
               <LazyAdminDashboard
-              adminStats={adminStats}
-              adminUsers={Array.isArray(adminUsers) ? adminUsers : []}
-              adminUsersCanLoadMore={adminUsersStatus === "CanLoadMore"}
-              adminUsersStatus={adminUsersStatus}
-              onAdminAccountFilterChange={setAdminAccountFilter}
-              adminUserDetail={adminUserDetail}
-              adminAuditLog={Array.isArray(adminAuditLog) ? adminAuditLog : []}
-              adminMaintenanceStatus={adminMaintenanceStatus}
-              cleanupArmed={localProfileCleanupArmed}
-              cleanupBusy={localProfileCleanupBusy}
-              onCancelCleanup={() => { setLocalProfileCleanupArmed(false); setAdminMaintenanceStatus(""); }}
-              pendingConfirmId={pendingAdminDeletionRequestId}
-              selectedProfileId={selectedAdminProfileId}
-              compactLayout={compactLayout}
-              phoneLayout={phoneLayout}
-              darkMode={adminDarkMode}
-              styles={styles}
-              MetricComponent={Metric}
-              onApproveDeletion={approveAdminDeletionRequest}
-              onCancelDeletion={cancelAdminDeletionRequest}
-              onCleanupLocalProfiles={cleanupEmptyLocalProfiles}
-              onMarkFeedbackStatus={markFeedbackStatus}
-              onLoadMoreAdminUsers={() => loadMoreAdminUsers(15)}
-              onOpenAccount={() => setTab("account")}
-              onSelectProfile={setSelectedAdminProfileId}
-              onMarkSecurityReviewed={markAdminProfileSecurityReviewed}
-              onSetProfileSuspension={setAdminProfileSuspension}
+                adminStats={adminStats}
+                loading={authLoading || (isAuthenticated && adminOverview === undefined)}
+                selectedProfileId={selectedAdminProfileId}
+                onSelectProfile={setSelectedAdminProfileId}
+                onOpenAccount={() => setTab("account")}
+                readScroll={() => appScrollYRef.current}
+                restoreScroll={(y) => requestAnimationFrame(() => appScrollRef.current?.scrollTo({ y, animated: false }))}
+                now={studyReviewNow}
+                compactLayout={compactLayout}
+                phoneLayout={phoneLayout}
+                darkMode={adminDarkMode}
+                MetricComponent={Metric}
               />
             </Suspense>
           </TabErrorBoundary>

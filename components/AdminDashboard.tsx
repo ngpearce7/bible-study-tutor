@@ -458,6 +458,7 @@ function AdminUserDirectory({
   const searchQuery = searchTerm.trim();
   const searchedUsers = useQuery(api.insights.adminSearchUsers, searchQuery.length >= 2 ? { term: searchQuery } : "skip");
   const [filter, setFilter] = useState<"all" | "signedIn" | "local" | "active" | "deletion" | "suspended">("all");
+  const [sortOrder, setSortOrder] = useState<"recent" | "oldest" | "name" | "newest" | "activity">("recent");
   const [visibleCount, setVisibleCount] = useState(15);
   const [pendingLoad, setPendingLoad] = useState<{ filter: string; loadedCount: number; matchCount: number; pages: number } | null>(null);
   const [loadMoreMessage, setLoadMoreMessage] = useState("");
@@ -490,13 +491,23 @@ function AdminUserDirectory({
       return matchesSearch && matchesFilter;
     });
   }, [filter, searchQuery, searchedUsers, sevenDaysAgo, users]);
-  const visibleUsers = filteredUsers.slice(0, visibleCount);
+  const sortedUsers = useMemo(() => [...filteredUsers].sort((a, b) => {
+    const byName = String(a.displayName || "Bible student").localeCompare(String(b.displayName || "Bible student"), undefined, { sensitivity: "base", numeric: true });
+    const activityTotal = (user: any) => ["studies", "plansFollowing", "planReadings", "chaptersRead", "memoryVerses", "memoryReviews", "bookmarks", "bibleNotes", "highlights", "customPlans", "checkins", "drafts", "feedback"].reduce((total, key) => total + (Number(user[key]) || 0), 0);
+    const primary = sortOrder === "name" ? byName
+      : sortOrder === "oldest" ? (a.lastActiveAt || 0) - (b.lastActiveAt || 0)
+        : sortOrder === "newest" ? (b.createdAt || 0) - (a.createdAt || 0)
+          : sortOrder === "activity" ? activityTotal(b) - activityTotal(a)
+            : (b.lastActiveAt || 0) - (a.lastActiveAt || 0);
+    return primary || byName || String(a.profileId).localeCompare(String(b.profileId));
+  }), [filteredUsers, sortOrder]);
+  const visibleUsers = sortedUsers.slice(0, visibleCount);
 
   useEffect(() => {
     setVisibleCount(15);
     setPendingLoad(null);
     setLoadMoreMessage("");
-  }, [filter, searchTerm]);
+  }, [filter, searchTerm, sortOrder]);
 
   useEffect(() => {
     if (!pendingLoad || pendingLoad.filter !== filter || searchQuery.length >= 2) return;
@@ -560,6 +571,23 @@ function AdminUserDirectory({
             </Pressable>
           ))}
         </View>
+        <Text style={[styles.adminDirectorySummary, darkMode && styles.accountDarkMutedText]}>Sort users</Text>
+        <View style={styles.adminDirectoryFilterRow}>
+          {([
+            ["recent", "Last active: newest"],
+            ["oldest", "Last active: oldest"],
+            ["name", "Name A–Z"],
+            ["newest", "Newest accounts"],
+            ["activity", "Most saved activity"]
+          ] as const).map(([key, label]) => (
+            <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: sortOrder === key }}
+              onPress={() => setSortOrder(key)}
+              style={[styles.feedbackCategoryChip, darkMode && styles.helpDarkCategoryChip, sortOrder === key && styles.activeFeedbackCategoryChip]}>
+              <Text style={[styles.feedbackCategoryText, darkMode && styles.homeDarkResumeButtonText, sortOrder === key && styles.activeFeedbackCategoryText]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {canLoadMore && searchQuery.length < 2 && <Text style={[styles.adminDirectorySummary, darkMode && styles.accountDarkMutedText]}>Sorting loaded users. Load more to include older profiles.</Text>}
         <Text style={[styles.adminDirectorySummary, darkMode && styles.accountDarkMutedText]}>
           {searchQuery.length >= 2
             ? searchedUsers === undefined ? "Searching all accounts…" : `Showing ${visibleUsers.length} of ${filteredUsers.length} matching accounts`

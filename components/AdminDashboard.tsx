@@ -529,7 +529,7 @@ function AdminUserDirectory({
     }
   }, [canLoadMore, filter, filteredUsers.length, onLoadMore, paginationStatus, pendingLoad, searchQuery.length, users.length]);
 
-  if (users.length === 0 && searchQuery.length < 2) return <Text style={[styles.helpIntro, darkMode && styles.accountDarkMutedText]}>No users found yet.</Text>;
+  if (users.length === 0 && searchQuery.length < 2 && !maintenanceStatus && !cleanupBusy) return <Text style={[styles.helpIntro, darkMode && styles.accountDarkMutedText]}>No users found yet.</Text>;
 
   return (
     <View style={styles.adminFeedbackList}>
@@ -598,7 +598,11 @@ function AdminUserDirectory({
           <Text style={[styles.feedbackCategoryText, darkMode && styles.homeDarkResumeButtonText]}>{cleanupBusy ? "Cleaning profiles…" : cleanupArmed ? "Confirm cleanup of all empty profiles" : "Clean all empty local/test profiles"}</Text>
         </Pressable>
         {cleanupArmed && !cleanupBusy && <Pressable accessibilityRole="button" onPress={onCancelCleanup} style={styles.adminDirectoryShowMore}><Text style={[styles.feedbackCategoryText, darkMode && styles.homeDarkResumeButtonText]}>Cancel cleanup</Text></Pressable>}
-        {!!maintenanceStatus && <Text accessibilityLiveRegion="polite" style={[styles.adminDirectorySummary, darkMode && styles.accountDarkMutedText]}>{maintenanceStatus}</Text>}
+        {!!maintenanceStatus && (
+          <View style={[styles.adminDirectoryTools, { backgroundColor: colors.soft }, darkMode && styles.accountDarkInsetBox]}>
+            <Text accessibilityLiveRegion="polite" style={[styles.adminDirectorySummary, darkMode && styles.accountDarkText]}>{maintenanceStatus}</Text>
+          </View>
+        )}
       </View>
 
       {visibleUsers.length === 0 ? (

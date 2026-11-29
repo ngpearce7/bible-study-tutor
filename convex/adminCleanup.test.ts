@@ -29,8 +29,17 @@ test("cleanup removes empty guests and preserves accounts and saved reader conte
     await ctx.db.patch(signed, { authUserId: adminId });
     return { empty, bookmark, highlighted, plan, reader, legacy, signed };
   });
-  await expect(admin.mutation(api.insights.cleanupEmptyLocalProfilesAsAdmin, {})).resolves.toMatchObject({ queued: 1, kept: 5, isDone: true });
+  const result = await admin.mutation(api.insights.cleanupEmptyLocalProfilesAsAdmin, {});
+  expect(result).toMatchObject({ queued: 1, kept: 5, isDone: true });
+  expect(result.jobIds).toHaveLength(1);
+  expect(await admin.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds: result.jobIds }))
+    .toEqual({ removed: 0, kept: 0, pending: 1, failed: 0 });
+  const repeated = await admin.mutation(api.insights.cleanupEmptyLocalProfilesAsAdmin, {});
+  expect(repeated.queued).toBe(0);
+  expect(repeated.jobIds).toEqual(result.jobIds);
   await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+  expect(await admin.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds: result.jobIds }))
+    .toEqual({ removed: 1, kept: 0, pending: 0, failed: 0 });
   await t.run(async ctx => {
     expect(await ctx.db.get(ids.empty)).toBeNull();
     for (const id of [ids.bookmark, ids.highlighted, ids.plan, ids.reader, ids.legacy, ids.signed]) expect(await ctx.db.get(id)).not.toBeNull();
@@ -38,7 +47,31 @@ test("cleanup removes empty guests and preserves accounts and saved reader conte
     expect(jobs).toHaveLength(1);
     expect(jobs[0].status).toBe("complete");
   });
-  await expect(admin.mutation(api.insights.cleanupEmptyLocalProfilesAsAdmin, {})).resolves.toMatchObject({ queued: 0, kept: 5, isDone: true });
+  await expect(admin.mutation(api.insights.cleanupEmptyLocalProfilesAsAdmin, {})).resolves.toMatchObject({ queued: 0, kept: 5, jobIds: [], isDone: true });
+});
+
+test("cleanup feedback distinguishes failed and preserved jobs and restricts access", async () => {
+  const t = convexTest(schema, modules);
+  const adminId = await t.run(ctx => ctx.db.insert("users", {}));
+  const otherId = await t.run(ctx => ctx.db.insert("users", {}));
+  process.env.ADMIN_USER_IDS = adminId;
+  const admin = t.withIdentity({ subject: `${adminId}|session` });
+  const other = t.withIdentity({ subject: `${otherId}|session` });
+  const jobIds = await t.run(async ctx => {
+    const profileId = await ctx.db.insert("profiles", { clientKey: "preserved", displayName: "Kept", createdAt: 1, updatedAt: 1 });
+    return await Promise.all((["failed", "complete", "running"] as const).map(status => ctx.db.insert("cleanupJobs", {
+      kind: "profile", profileId, requestedBy: adminId, phase: "profile", status, createdAt: 1, updatedAt: 1
+    })));
+  });
+  expect(await admin.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds }))
+    .toEqual({ removed: 0, kept: 1, pending: 1, failed: 1 });
+  expect(await admin.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds: [] }))
+    .toEqual({ removed: 0, kept: 0, pending: 0, failed: 0 });
+  await expect(t.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds })).rejects.toThrow();
+  await expect(other.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds })).rejects.toThrow();
+  await expect(admin.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds: Array(21).fill(jobIds[0]) })).rejects.toThrow("one cleanup batch");
+  process.env.ADMIN_USER_IDS = `${adminId},${otherId}`;
+  await expect(other.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds })).rejects.toThrow("unavailable");
 });
 
 test("one confirmed cleanup can queue every empty local profile across pages", async () => {

@@ -4272,31 +4272,50 @@ function HomeScreen() {
     localProfileCleanupInFlight.current = true;
     setLocalProfileCleanupBusy(true);
     setAdminMaintenanceStatus("Cleaning empty local/test profiles...");
+    let removed = 0;
+    let kept = 0;
+    let failed = 0;
     try {
-      let queued = 0;
-      let kept = 0;
       let cursor: string | undefined;
       let isDone = false;
       let batches = 0;
       while (!isDone && batches < 1000) {
         const result = await cleanupEmptyLocalProfilesAsAdmin({ cursor });
-        queued += result.queued;
         kept += result.kept;
         isDone = result.isDone;
         cursor = result.continueCursor;
         batches += 1;
-        if (!isDone) setAdminMaintenanceStatus(`Scanning local/test profiles… ${queued} empty queued, ${kept} with saved content kept.`);
+        if (result.jobIds.length > 0) {
+          const deadline = Date.now() + 120_000;
+          while (true) {
+            const progress = await convexClient.query(api.insights.localProfileCleanupStatusAsAdmin, { jobIds: result.jobIds });
+            setAdminMaintenanceStatus(`Cleaning local/test profiles… ${removed + progress.removed} removed, ${kept + progress.kept} kept, ${progress.pending} still processing${failed + progress.failed ? `, ${failed + progress.failed} failed` : ""}.`);
+            if (progress.pending === 0) {
+              removed += progress.removed;
+              kept += progress.kept;
+              failed += progress.failed;
+              break;
+            }
+            if (Date.now() >= deadline) {
+              setLocalProfileCleanupArmed(false);
+              setAdminMaintenanceStatus(`Cleanup is still running in the background. ${removed + progress.removed} profiles removed so far; completion could not yet be confirmed. Run cleanup again later to check remaining profiles.`);
+              return;
+            }
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+        }
+        if (!isDone) setAdminMaintenanceStatus(`Scanning local/test profiles… ${removed} removed, ${kept} kept.`);
       }
       setLocalProfileCleanupArmed(false);
       setSelectedAdminProfileId(null);
       setAdminMaintenanceStatus(!isDone
-        ? `Paused after ${batches} batches. Queued ${queued} empty profiles; run cleanup again to finish.`
-        : queued > 0
-          ? `Queued all ${queued} empty local/test profile${queued === 1 ? "" : "s"} for cleanup. The directory will update as cleanup finishes. Kept ${kept} with saved content.`
-          : `No empty local/test profiles were queued. Kept ${kept} with saved content; signed-in accounts are never included.`);
+        ? `Cleanup paused after ${batches} batches. Removed ${removed} profiles; ${failed} failed. Run cleanup again to finish.`
+        : failed > 0
+          ? `Cleanup finished with errors. Removed ${removed} empty local/test profiles; ${failed} could not be removed. Kept ${kept} profiles. Please try again for the remaining profiles.`
+          : `Cleanup complete. ${removed > 0 ? `Removed ${removed} empty local/test profile${removed === 1 ? "" : "s"}.` : "No empty local/test profiles needed removal."} Kept ${kept} profiles. Signed-in accounts were not included.`);
     } catch {
       setLocalProfileCleanupArmed(false);
-      setAdminMaintenanceStatus("Cleanup failed. Check administrator access and that the latest Convex functions are deployed, then try again.");
+      setAdminMaintenanceStatus(`Could not confirm cleanup completion. ${removed} removals confirmed; any queued cleanup may still be running. Check your connection and administrator access, then try again.`);
     } finally {
       localProfileCleanupInFlight.current = false;
       setLocalProfileCleanupBusy(false);

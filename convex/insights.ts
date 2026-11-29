@@ -901,7 +901,7 @@ export const approveDeletionRequestAsAdmin = mutation({
 
 export const cleanupEmptyLocalProfilesAsAdmin = mutation({
   args: { cursor: v.optional(v.string()) },
-  returns: v.object({ queued: v.number(), kept: v.number(), isDone: v.boolean(), continueCursor: v.string() }),
+  returns: v.object({ queued: v.number(), kept: v.number(), jobIds: v.array(v.id("cleanupJobs")), isDone: v.boolean(), continueCursor: v.string() }),
   handler: async (ctx, args) => {
     const adminUserId = await requireAdminUserId(ctx);
     const page = await ctx.db
@@ -913,6 +913,7 @@ export const cleanupEmptyLocalProfilesAsAdmin = mutation({
       .paginate({ numItems: 20, cursor: args.cursor ?? null });
     let queued = 0;
     let kept = 0;
+    const jobIds: Id<"cleanupJobs">[] = [];
 
     for (const profile of page.page) {
       const hasContent = await localProfileHasSavedContent(ctx, profile._id);
@@ -922,6 +923,7 @@ export const cleanupEmptyLocalProfilesAsAdmin = mutation({
       }
 
       const job = await enqueueProfileCleanupJob(ctx, { profileId: profile._id, requestedBy: adminUserId });
+      jobIds.push(job.jobId);
       if (job.created) queued += 1;
     }
 
@@ -931,7 +933,30 @@ export const cleanupEmptyLocalProfilesAsAdmin = mutation({
       details: `Queued ${queued} empty local/test profile${queued === 1 ? "" : "s"} for cleanup; kept ${kept} local profile${kept === 1 ? "" : "s"} with saved content`
     });
 
-    return { queued, kept, isDone: page.isDone, continueCursor: page.continueCursor };
+    return { queued, kept, jobIds, isDone: page.isDone, continueCursor: page.continueCursor };
+  }
+});
+
+export const localProfileCleanupStatusAsAdmin = query({
+  args: { jobIds: v.array(v.id("cleanupJobs")) },
+  returns: v.object({ removed: v.number(), kept: v.number(), pending: v.number(), failed: v.number() }),
+  handler: async (ctx, { jobIds }) => {
+    const adminUserId = await requireAdminUserId(ctx);
+    if (jobIds.length > 20) throw new Error("Check one cleanup batch at a time");
+    const counts = { removed: 0, kept: 0, pending: 0, failed: 0 };
+    for (const jobId of new Set(jobIds)) {
+      const job = await ctx.db.get(jobId);
+      if (!job || job.kind !== "profile" || job.requestedBy !== adminUserId) {
+        throw new Error("Cleanup job is unavailable");
+      }
+      if (job.status === "complete") {
+        // Automatic jobs can finish without deleting a profile that became active.
+        if (job.profileId && await ctx.db.get(job.profileId)) counts.kept += 1;
+        else counts.removed += 1;
+      } else if (job.status === "failed") counts.failed += 1;
+      else counts.pending += 1;
+    }
+    return counts;
   }
 });
 

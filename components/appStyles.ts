@@ -1952,26 +1952,6 @@ export const styles = StyleSheet.create({
     borderColor: theme.brand.navy,
     flexShrink: 0
   },
-  readerPlanCompletedStatus: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexShrink: 0,
-    gap: 5,
-    justifyContent: "center",
-    minHeight: 38,
-    paddingHorizontal: 4
-  },
-  readerPlanCompletedStatusDark: {
-    backgroundColor: "transparent"
-  },
-  readerPlanCompletedStatusText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  readerPlanCompletedStatusTextDark: {
-    color: "#dcebc8"
-  },
   readerBottomNavButton: {
     alignItems: "center",
     backgroundColor: colors.panel,

@@ -474,28 +474,20 @@ export function BibleReaderPassage({
                 <Text style={[styles.inlineReaderBookmarkText, phoneLayout && styles.phoneReaderPlanCompletionButtonText, darkMode && styles.homeDarkResumeButtonText]}>{exitPlanReadingLabel}</Text>
               </Pressable>
             )}
-            {activeReadingPlanDayCompleted ? (
-              <View
-                accessibilityRole="text"
-                style={[
-                  styles.readerPlanCompletedStatus,
-                  darkMode && styles.readerPlanCompletedStatusDark
-                ]}
-              >
-                <Ionicons name="checkmark-circle" size={15} color={darkMode ? "#b8d992" : colors.oliveDark} />
-                <Text style={[styles.readerPlanCompletedStatusText, phoneLayout && styles.phoneReaderPlanCompletionButtonText, darkMode && styles.readerPlanCompletedStatusTextDark]}>{phoneLayout ? "Complete" : "Reading complete"}</Text>
-              </View>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Mark ${activeReadingPlanDay.reference} complete in the active reading plan`}
-                onPress={onMarkActiveReadingPlanDayComplete}
-                style={[styles.inlineReaderBookmarkButton, phoneLayout && styles.phoneReaderPlanCompletionPrimaryButton, styles.readerPlanCompleteButton]}
-              >
-                <Ionicons name="checkmark-circle-outline" size={15} color="white" />
-                <Text style={[styles.activeReaderReadButtonText, phoneLayout && styles.phoneReaderPlanCompletionButtonText]}>{phoneLayout ? "Complete" : (planReadingMode ? "Complete reading" : "Mark today complete")}</Text>
-              </Pressable>
-            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={activeReadingPlanDayCompleted
+                ? `${activeReadingPlanDay.reference} already complete in the active reading plan`
+                : `Mark ${activeReadingPlanDay.reference} complete in the active reading plan`}
+              disabled={activeReadingPlanDayCompleted}
+              onPress={onMarkActiveReadingPlanDayComplete}
+              style={[styles.inlineReaderBookmarkButton, phoneLayout && styles.phoneReaderPlanCompletionPrimaryButton, styles.readerPlanCompleteButton]}
+            >
+              <Ionicons name={activeReadingPlanDayCompleted ? "checkmark-circle" : "checkmark-circle-outline"} size={15} color="white" />
+              <Text style={[styles.activeReaderReadButtonText, phoneLayout && styles.phoneReaderPlanCompletionButtonText]}>
+                {phoneLayout ? "Complete" : activeReadingPlanDayCompleted ? "Reading complete" : planReadingMode ? "Complete reading" : "Mark today complete"}
+              </Text>
+            </Pressable>
           </View>
         </View>
       )}

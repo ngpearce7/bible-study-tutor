@@ -3723,7 +3723,7 @@ function HomeScreen() {
       return true;
     } catch (error) {
       if (error instanceof WritingSyncOff) {
-        setSaveStatus(recoveryPersisted ? "Draft saved on this device. Writing sync is off in Account." : "Writing sync is off. Keep this screen open to avoid losing changes.");
+        setSaveStatus(recoveryPersisted ? "Draft saved on this device. Writing sync is off in Account → Privacy & data." : "Writing sync is off. Keep this screen open to avoid losing changes.");
         return recoveryPersisted;
       }
       setSaveStatus(recoveryPersisted
@@ -7664,7 +7664,7 @@ function HomeScreen() {
     const note = bookmarkNoteDraft.trim();
     if (note && isAuthenticated && activeProfileId) {
       try { await writing.request(activeProfileId, false); }
-      catch { setReaderMemoryStatus("Note not submitted. Writing sync is off in Account."); return; }
+      catch { setReaderMemoryStatus("Note not submitted. Writing sync is off in Account → Privacy & data."); return; }
     }
     setBibleBookmarks((current) => {
       const next = current
@@ -11470,8 +11470,6 @@ function HomeScreen() {
               <Eyebrow>Account & access</Eyebrow>
               <Text style={[styles.title, accountDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, your profile` : "Your account"}</Text>
               <Text style={[styles.titleSupport, accountDarkMode && styles.accountDarkMutedText]}>{isAuthenticated ? "Manage your profile, sign-in details, and preferences." : "Sign in or create an account to keep your studies across devices."}</Text>
-              {writing.settings}
-              {services?.settings}
               <View style={[styles.accountSection, styles.accountAccessSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
                 <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>{isAuthenticated ? "Your account" : authFlow === "signIn" ? "Sign in" : authFlow === "verifyEmail" ? "Verify your email" : "Create account"}</Text>
                 {isAuthenticated ? (
@@ -11879,18 +11877,24 @@ function HomeScreen() {
                   onPress={() => setRememberedAccountPrivacyOpen((open) => !open)}
                   style={styles.accountCollapsibleHeader}
                   accessibilityRole="button"
+                  accessibilityState={{ expanded: accountPrivacyOpen }}
+                  accessibilityHint={services ? "Includes writing sync and journal encryption." : undefined}
                   accessibilityLabel={accountPrivacyOpen ? "Hide privacy and data" : "Show privacy and data"}
                 >
                   <View style={styles.accountCollapsibleTitleBlock}>
                     <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>Privacy & data</Text>
                     <Text style={[styles.helpIntro, styles.accountCollapsibleSummary, accountDarkMode && styles.accountDarkMutedText]}>
-                      Legal details, saved data summary, and account deletion controls.
+                      {services
+                        ? "Writing sync, journal encryption, saved data, legal details, and account deletion."
+                        : "Legal details, saved data summary, and account deletion controls."}
                     </Text>
                   </View>
                   <Ionicons name={accountPrivacyOpen ? "chevron-up-outline" : "chevron-down-outline"} size={19} color={accountDarkMode ? "#bbb8b4" : colors.muted} />
                 </Pressable>
                 {accountPrivacyOpen && (
                   <View style={styles.accountCollapsibleBody}>
+                    {writing.settings}
+                    {services?.settings}
                     {isAuthenticated && (
                       <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
                         <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Your saved data</Text>

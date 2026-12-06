@@ -5,7 +5,8 @@ import type { Id } from "../convex/_generated/dataModel";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import { PRIVACY_POLICY_SECTIONS } from "../data/journalPilotLegal";
 import { JournalContext, JournalPilotContext, WritingSyncOff } from "../data/journalContext";
-import { useMutation, useQuery } from "../data/profileClient";
+// The signed-in pilot mounts before HomeScreen initializes the guest device key.
+import { useMutation, useQuery } from "convex/react";
 
 export function useWritingConsent(profileId: Id<"profiles"> | null) {
   const pilot = useContext(JournalPilotContext);

@@ -1,3 +1,4 @@
+import { requireWritingConsent } from "./privateFields";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -424,6 +425,7 @@ export const shareCheckin = mutation({
   returns: v.any(),
   handler: async (ctx, args) => {
     const profile = await authorizeSignedInProfile(ctx, args.profileId);
+    requireWritingConsent(profile);
     assertProfileCanWrite(profile);
 
     if (args.checkinId) {
@@ -455,6 +457,7 @@ export const shareInsight = mutation({
   returns: v.any(),
   handler: async (ctx, args) => {
     const profile = await authorizeSignedInProfile(ctx, args.profileId);
+    requireWritingConsent(profile);
     assertProfileCanWrite(profile);
     return await shareCommunityNote(ctx, {
       profile,
@@ -552,6 +555,7 @@ export const updatePost = mutation({
   returns: v.any(),
   handler: async (ctx, args) => {
     const profile = await authorizeSignedInProfile(ctx, args.profileId);
+    requireWritingConsent(profile);
     assertProfileCanWrite(profile);
     const post = await ctx.db.get(args.postId);
     if (!post) return false;
@@ -562,7 +566,7 @@ export const updatePost = mutation({
     await ctx.db.patch(args.postId, { note: nextNote });
     if (post.checkinId) {
       const checkin = await ctx.db.get(post.checkinId);
-      if (checkin && checkin.profileId === args.profileId) {
+      if (checkin && !profile.journalVerifier && checkin.profileId === args.profileId) {
         await ctx.db.patch(checkin._id, { note: clampText(args.note, 4000) });
       }
     }

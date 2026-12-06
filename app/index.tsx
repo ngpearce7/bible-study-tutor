@@ -12,7 +12,7 @@ import { CustomPlanBuilder } from "@/components/CustomPlanBuilder";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
 import { createReaderSyncQueue } from "@/data/readerSync";
-import { hydratePrivateStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
+import { clearRecoveryCache, hydratePrivateStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
 import { setStorageProfile, importLegacyDevicePreferences } from "@/data/feedbackPreferences";
 import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -46,7 +46,8 @@ import type { AdminStats } from "@/components/AdminDashboard";
 import { CustomStudyReviewControl, FormattedNoteText } from "@/components/StudyReviewHelpers";
 import { useAction, useConvex, useQuery as useRawQuery } from "convex/react";
 import { useMutation, useQuery } from "@/data/profileClient";
-import { Component, Suspense, createElement, lazy, memo, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
+import { JournalContext, JournalPilotContext, PilotServicesContext, WritingSyncOff } from "@/data/journalContext";
+import { useContext, Component, Suspense, createElement, lazy, memo, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
 import { Alert, Animated, AppState, Easing, Image, ImageBackground, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 type Tab = "home" | "study" | "bible" | "plans" | "methods" | "memory" | "accountability" | "journal" | "account" | "help" | "admin";
@@ -851,20 +852,41 @@ function formatBibleReadingPlanCompletionCount(count: number) {
   return `Completed ${normalized} times`;
 }
 
+const JournalPrivacy = lazy(() => import("@/components/JournalPrivacy"));
+const standardWriting = {
+  request: async (_id: string, _automatic: boolean) => {},
+  canSync: () => true, settings: null, dialog: null
+};
+
 export default function Home() {
   const auth = useConvexAuth();
   const userId = useRawQuery(api.accountability.currentUser, auth.isAuthenticated ? {} : "skip");
-  return <HomeScreen key={auth.isLoading || (auth.isAuthenticated && userId === undefined) ? "connecting" : userId || "guest"} />;
+  const pilot = useRawQuery(api.journal.status, auth.isAuthenticated ? {} : "skip");
+  if (auth.isAuthenticated && (pilot === undefined || userId === undefined)) return <Text>Connecting…</Text>;
+  if (!pilot) return <HomeScreen key={auth.isLoading ? "connecting" : userId || "guest"} />;
+  return <Suspense fallback={<Text>Loading journal privacy…</Text>}>
+    <JournalPrivacy key={pilot.profile} state={pilot}><HomeScreen /></JournalPrivacy>
+  </Suspense>;
 }
 
 function HomeScreen() {
+  const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
+  const [profileId, setProfileId] = useState<any>(null);
+  const [profileAuthState, setProfileAuthState] = useState<boolean | null>(null);
+  const activeProfileId = profileAuthState === isAuthenticated ? profileId : null;
+  const services = useContext(PilotServicesContext);
+  const writing = services?.writing ?? standardWriting;
+  const pilot = useContext(JournalPilotContext);
+  const journalKey = useContext(JournalContext);
+  const [localStorageWarning, setLocalStorageWarning] = useState(false);
+  useEffect(() => () => clearRecoveryCache(), []);
   const { width, height } = useWindowDimensions();
   const ensureProfile = useMutation(api.study.ensureProfile);
-  const saveSession = useMutation(api.study.saveSession);
+  const saveSession = useMutation(api.study.saveSession, services?.writing.request);
   const scheduleStudyReviewMutation = useMutation(api.study.scheduleStudyReview);
   const removeStudyReviewMutation = useMutation(api.study.removeStudyReview);
-  const completeStudyReviewMutation = useMutation(api.study.completeStudyReview);
-  const saveDraft = useMutation(api.study.saveDraft);
+  const completeStudyReviewMutation = useMutation(api.study.completeStudyReview, services?.writing.request);
+  const saveDraft = useMutation(api.study.saveDraft, services?.writing.request);
   const deleteDraftMutation = useMutation(api.study.deleteDraft);
   const deleteSessionMutation = useMutation(api.study.deleteSession);
   const savePlan = useMutation(api.accountability.savePlan);
@@ -872,7 +894,7 @@ function HomeScreen() {
   const saveScriptureInsertSettings = useMutation(api.accountability.saveScriptureInsertSettings);
   const saveUiPreference = useMutation(api.accountability.saveUiPreference);
   const saveMemoryMilestoneGoals = useMutation(api.accountability.saveMemoryMilestoneGoals);
-  const saveBibleReaderState = useMutation(api.accountability.saveBibleReaderState);
+  const saveBibleReaderState = useMutation(api.accountability.saveBibleReaderState, services?.writing.request);
   const setBibleVerseHighlights = useMutation(api.bibleHighlights.setHighlights);
   const convexClient = useConvex();
   const ensureStudyStats = useMutation(api.statistics.ensureStats);
@@ -882,9 +904,9 @@ function HomeScreen() {
   const dismissEmailVerificationNotice = useMutation(api.emailVerification.dismissEmailVerificationNotice);
   const requestEmailChange = useAction(api.emailVerification.requestEmailChange);
   const confirmEmailChange = useMutation(api.emailVerification.confirmEmailChange);
-  const saveCheckin = useMutation(api.accountability.saveCheckin);
+  const saveCheckin = useMutation(api.accountability.saveCheckin, services?.writing.request);
   const deleteCheckinMutation = useMutation(api.accountability.deleteCheckin);
-  const updateCheckin = useMutation(api.accountability.updateCheckin);
+  const updateCheckin = useMutation(api.accountability.updateCheckin, services?.writing.request);
   const createCommunityCircle = useMutation(api.community.createCircle);
   const joinCommunityCircle = useMutation(api.community.joinCircle);
   const inviteCommunityFriend = useMutation(api.community.inviteFriendByEmail);
@@ -892,14 +914,14 @@ function HomeScreen() {
   const ensureCommunityFriendCode = useMutation(api.community.ensureFriendCode);
   const acceptCommunityFriend = useMutation(api.community.acceptFriend);
   const removeCommunityFriend = useMutation(api.community.removeFriend);
-  const shareCheckinToCircle = useMutation(api.community.shareCheckin);
-  const shareStudyInsightToCommunity = useMutation(api.community.shareInsight);
+  const shareCheckinToCircle = useMutation(api.community.shareCheckin, services?.writing.request);
+  const shareStudyInsightToCommunity = useMutation(api.community.shareInsight, services?.writing.request);
   const reactToCommunityPost = useMutation(api.community.reactToPost);
   const removeCommunityPost = useMutation(api.community.removePost);
-  const updateCommunityPost = useMutation(api.community.updatePost);
+  const updateCommunityPost = useMutation(api.community.updatePost, services?.writing.request);
   const leaveCommunityCircle = useMutation(api.community.leaveCircle);
   const deleteCommunityCircle = useMutation(api.community.deleteCircle);
-  const saveMemoryVerse = useMutation(api.memory.saveVerse);
+  const saveMemoryVerse = useMutation(api.memory.saveVerse, services?.writing.request);
   const createMemoryCollectionMutation = useMutation(api.memory.createCollection);
   const recordMemoryPractice = useMutation(api.memory.recordPractice);
   const removeMemoryVerse = useMutation(api.memory.remove);
@@ -914,12 +936,9 @@ function HomeScreen() {
   const recordUsage = useMutation(api.insights.recordUsage);
   const requestAccountDeletion = useMutation(api.insights.requestAccountDeletion);
   const cancelAccountDeletionRequest = useMutation(api.insights.cancelAccountDeletionRequest);
-  const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
   const { signIn, signOut } = useAuthActions();
-  const [profileId, setProfileId] = useState<any>(null);
   const [deviceClientKey, setDeviceClientKey] = useState("");
   const [highlightServiceReadyProfileId, setHighlightServiceReadyProfileId] = useState("");
-  const [profileAuthState, setProfileAuthState] = useState<boolean | null>(null);
   const [displayName, setDisplayName] = useState("Bible student");
   const [accountEmail, setAccountEmail] = useState("");
   const [accountStatus, setAccountStatus] = useState("");
@@ -1144,7 +1163,7 @@ function HomeScreen() {
   const [passageStatus, setPassageStatus] = useState("Loading passage...");
   const [passageReloadKey, setPassageReloadKey] = useState(0);
   const [loadedDraftKey, setLoadedDraftKey] = useState("");
-  const [saveStatus, setSaveStatus] = useState("Drafts save automatically once you begin writing.");
+  const [saveStatus, setSaveStatus] = useState(pilot ? "Local recovery may save as you type. Journal drafts require writing sync." : "Drafts save automatically once you begin writing.");
   const [printWorksheetRequest, setPrintWorksheetRequest] = useState<PrintableWorksheetRequest | null>(null);
   const [pendingStudyWorksheetPrint, setPendingStudyWorksheetPrint] = useState(false);
   const [printWorksheetMethodId, setPrintWorksheetMethodId] = useState(methods[0]?.id || "");
@@ -1533,9 +1552,11 @@ function HomeScreen() {
         });
       })
       .then(async (nextProfileId) => {
-        await hydratePrivateStorage();
         if (cancelled) return;
-        setStorageProfile(String(nextProfileId));
+        const recovered = await hydratePrivateStorage(String(nextProfileId), pilot).catch(() => false);
+        if (cancelled) return;
+        setLocalStorageWarning(!recovered);
+        setStorageProfile(String(nextProfileId), pilot);
         if (readRecoveryValue(`bible-study-tutor-study-recovery-reader-${nextProfileId}`)) setReaderSyncError("This device has reader changes that were not confirmed saved. Choose which copy to keep.");
         setProfileId(nextProfileId);
         setProfileAuthState(isAuthenticated);
@@ -1551,7 +1572,7 @@ function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [appInitializationAllowed, authLoading, authName, ensureProfile, isAuthenticated, profileInitializationAttempt]);
+  }, [appInitializationAllowed, authLoading, authName, ensureProfile, isAuthenticated, profileInitializationAttempt, pilot]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || profileConnectionState !== "error") return;
@@ -1847,7 +1868,6 @@ function HomeScreen() {
     return () => clearTimeout(timeout);
   }, [circleStatus]);
 
-  const activeProfileId = profileAuthState === isAuthenticated ? profileId : null;
 
   useEffect(() => {
     if (!activeProfileId || isAuthenticated) return;
@@ -3280,7 +3300,7 @@ function HomeScreen() {
       setStepIndex(0);
       setStudyPhase("study");
       setLoadedDraftKey(currentStudyKey);
-      setSaveStatus("Drafts save automatically once you begin writing.");
+      setSaveStatus(pilot ? "Local recovery may save as you type. Journal drafts require writing sync." : "Drafts save automatically once you begin writing.");
       setShareNote("");
       return;
     }
@@ -3701,7 +3721,11 @@ function HomeScreen() {
         setSaveStatus(`Draft saved at ${formatStudySavedTime(recoveryUpdatedAt)}`);
       }
       return true;
-    } catch {
+    } catch (error) {
+      if (error instanceof WritingSyncOff) {
+        setSaveStatus(recoveryPersisted ? "Draft saved on this device. Writing sync is off in Account." : "Writing sync is off. Keep this screen open to avoid losing changes.");
+        return recoveryPersisted;
+      }
       setSaveStatus(recoveryPersisted
         ? "Could not sync yet. Your latest changes are saved on this device; retry when connected."
         : "Could not sync or save on this device. Keep this screen open and retry when connected.");
@@ -3752,10 +3776,10 @@ function HomeScreen() {
         minutes: Math.max(5, sessionAnswers.filter((item) => item.answer.trim()).length * 6),
         answers: sessionAnswers
       });
-    } catch {
+    } catch (error) {
       suppressStudyDraftSaveRef.current = false;
       setIsCompletingStudy(false);
-      setSaveStatus("We could not save your study. Your writing is still here—check your connection and try again.");
+      setSaveStatus(error instanceof WritingSyncOff ? "Study not submitted. Enable writing sync in Account to save it to Journal." : "We could not save your study. Your writing is still here—check your connection and try again.");
       return;
     }
 
@@ -4029,7 +4053,7 @@ function HomeScreen() {
       setSavedStudySummary(null);
       clearStudyWorkspace();
       setLoadedDraftKey("");
-      setSaveStatus("Drafts save automatically once you begin writing.");
+      setSaveStatus(pilot ? "Local recovery may save as you type. Journal drafts require writing sync." : "Drafts save automatically once you begin writing.");
     });
   }
 
@@ -4078,7 +4102,7 @@ function HomeScreen() {
       setStudyPhase("study");
       setSavedStudySummary(null);
       setLoadedDraftKey("");
-      setSaveStatus("Drafts save automatically once you begin writing.");
+      setSaveStatus(pilot ? "Local recovery may save as you type. Journal drafts require writing sync." : "Drafts save automatically once you begin writing.");
     });
   }
 
@@ -4487,8 +4511,8 @@ function HomeScreen() {
       );
       trackUsage("checkin_saved", { tab: "accountability" });
       setCheckinNote("");
-    } catch {
-      setCommunityStatus("Could not save that encouragement. Please try again.");
+    } catch (error) {
+      setCommunityStatus(error instanceof WritingSyncOff ? error.message : "Could not save that encouragement. Please try again.");
     } finally {
       setIsSavingCheckin(false);
     }
@@ -4809,11 +4833,11 @@ function HomeScreen() {
       cancelEditRecentCheckin();
       setCommunityStatus(
         Array.isArray(checkin.sharedTo) && checkin.sharedTo.length > 0
-          ? "Encouragement and shared post updated."
+          ? journalKey ? "Private encouragement updated. Edit shared posts separately." : "Encouragement and shared post updated."
           : "Encouragement updated."
       );
-    } catch {
-      setCommunityStatus("Could not update that encouragement.");
+    } catch (error) {
+      setCommunityStatus(error instanceof WritingSyncOff ? error.message : "Could not update that encouragement.");
     } finally {
       setIsSavingRecentCheckinEdit(false);
     }
@@ -4897,6 +4921,8 @@ function HomeScreen() {
       setReflectionPrayer("");
       setReflectionNextStep("");
       setRememberedJournalFilter("all");
+    } catch (error) {
+      setReflectionStatus(error instanceof WritingSyncOff ? error.message : "Could not save this reflection.");
     } finally {
       setIsSavingReflection(false);
     }
@@ -5004,8 +5030,8 @@ function HomeScreen() {
       setShareInsightPostedReady(true);
       setShareInsightStatus(`Insight posted to ${activeShareInsightTargetName || "your selected connection"}.`);
       trackUsage("study_insight_posted", { reference: passageText?.reference || passage, tab: "study" });
-    } catch {
-      setShareInsightStatus("Could not post that insight. Check the selected friend or circle.");
+    } catch (error) {
+      setShareInsightStatus(error instanceof WritingSyncOff ? error.message : "Could not post that insight. Check the selected friend or circle.");
     }
   }
 
@@ -5280,7 +5306,9 @@ function HomeScreen() {
     try {
       await updateCheckin({ profileId: activeProfileId, checkinId: entry._id, note: nextNote });
       cancelEditJournalEntry();
-      setJournalStatus("Journal entry updated");
+      setJournalStatus(journalKey && entry.sharedTo?.length ? "Private entry updated. Edit shared posts separately." : "Journal entry updated");
+    } catch (error) {
+      setJournalStatus(error instanceof WritingSyncOff ? error.message : "Could not save this entry.");
     } finally {
       setIsSavingJournalEdit(false);
     }
@@ -5461,8 +5489,8 @@ function HomeScreen() {
       setActiveStudyReviewId("");
       setStudyReviewNote("");
       setStudyReviewStatus("Review saved.");
-    } catch {
-      setStudyReviewStatus("Could not save review. Try again in a moment.");
+    } catch (error) {
+      setStudyReviewStatus(error instanceof WritingSyncOff ? error.message : "Could not save review. Try again in a moment.");
     }
   }
 
@@ -5593,8 +5621,8 @@ function HomeScreen() {
       trackUsage("memory_saved", { reference: request.reference, translation: request.translationName, tab: request.source });
       if (request.source === "study") setSelectedVerseKeys([]);
       setMemoryAssignPrompt(null);
-    } catch {
-      statusSetter("Could not save to Memory. Check your connection and try again.");
+    } catch (error) {
+      statusSetter(error instanceof WritingSyncOff ? error.message : "Could not save to Memory. Check your connection and try again.");
     } finally {
       setMemoryAssignPromptSaving(false);
     }
@@ -5625,8 +5653,8 @@ function HomeScreen() {
       });
       if (request.source === "study") setSelectedVerseKeys([]);
       setMemoryCollectionPrompt(null);
-    } catch {
-      statusSetter("Could not save to Memory. Check your connection and try again.");
+    } catch (error) {
+      statusSetter(error instanceof WritingSyncOff ? error.message : "Could not save to Memory. Check your connection and try again.");
     }
   }
 
@@ -5852,8 +5880,8 @@ function HomeScreen() {
       setMemoryStatus(`${reference} was recently added.`);
       trackUsage("memory_saved", { reference, translation: passageText.translation_name, tab: "study" });
       setSelectedVerseKeys([]);
-    } catch {
-      setMemoryStatus("Could not save to Memory. Check your connection and try again.");
+    } catch (error) {
+      setMemoryStatus(error instanceof WritingSyncOff ? error.message : "Could not save to Memory. Check your connection and try again.");
     }
   }
 
@@ -5903,8 +5931,8 @@ function HomeScreen() {
         book: readerBook,
         chapter: readerChapter
       });
-    } catch {
-      setReaderMemoryStatus("Could not save to Memory. Check your connection and try again.");
+    } catch (error) {
+      setReaderMemoryStatus(error instanceof WritingSyncOff ? error.message : "Could not save to Memory. Check your connection and try again.");
     }
   }
 
@@ -6514,8 +6542,8 @@ function HomeScreen() {
       });
       closeMemoryMeditation();
       setMemoryStatus(`Saved. Carry ${verse.reference} with you today${firstName ? `, ${firstName}` : ""}.`);
-    } catch {
-      setMemoryStatus("Could not save that meditation. Please try again.");
+    } catch (error) {
+      setMemoryStatus(error instanceof WritingSyncOff ? error.message : "Could not save that meditation. Please try again.");
     }
   }
 
@@ -7632,8 +7660,12 @@ function HomeScreen() {
     });
   }
 
-  function saveBookmarkNote(bookmarkId: string) {
+  async function saveBookmarkNote(bookmarkId: string) {
     const note = bookmarkNoteDraft.trim();
+    if (note && isAuthenticated && activeProfileId) {
+      try { await writing.request(activeProfileId, false); }
+      catch { setReaderMemoryStatus("Note not submitted. Writing sync is off in Account."); return; }
+    }
     setBibleBookmarks((current) => {
       const next = current
         .map((bookmark) => bookmark.id === bookmarkId ? { ...bookmark, ...(note ? { note } : { note: undefined }) } : bookmark)
@@ -8030,7 +8062,13 @@ function HomeScreen() {
     if (saveAllSections || includes("position")) stateForSave.position = state.position;
     if (saveAllSections || includes("history")) stateForSave.history = state.history;
     if (saveAllSections || includes("readChapters")) stateForSave.readChapters = state.readChapters;
-    if (saveAllSections || includes("bookmarks")) stateForSave.bookmarks = state.bookmarks;
+    if (saveAllSections || includes("bookmarks")) {
+      // Omit the entire section when existing notes cannot be synced. Sending
+      // a stripped list would overwrite the saved notes during reconciliation.
+      if (!writing.canSync() && state.bookmarks?.some(bookmark => bookmark.note)) {
+        if (includes("bookmarks")) setReaderMemoryStatus("Bookmark changes are local while writing sync is off.");
+      } else stateForSave.bookmarks = state.bookmarks;
+    }
     if ((saveAllSections || includes("readingPlanProgress")) && state.readingPlanProgress) {
       stateForSave.readingPlanProgress = {
         ...state.readingPlanProgress,
@@ -8054,6 +8092,7 @@ function HomeScreen() {
       };
     }
 
+    if (!Object.keys(stateForSave).length) return;
     const signature = JSON.stringify(state);
     appliedBibleReaderStateSignatureRef.current = signature;
     pendingBibleReaderStateProfileIdRef.current = profileId;
@@ -8751,6 +8790,7 @@ function HomeScreen() {
   return (
     <UIThemeContext.Provider value={accountDarkMode}>
     <View style={[styles.screen, accountDarkMode && styles.appDarkScreen, compactLayout && styles.compactScreen, practiceViewport]}>
+      {writing.dialog}
       <Modal visible={!!readerSyncError} transparent animationType="fade" onRequestClose={() => {}}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.55)" }}>
         <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
@@ -8890,6 +8930,9 @@ function HomeScreen() {
           showMobileReaderNoteEditor && styles.contentWithMobileReaderNoteDock
         ]}
       >
+        {localStorageWarning && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>
+          Some local drafts could not be opened or protected. Check cloud saves before editing. Keep this device’s data and contact support if anything is missing.
+        </Text>}
         {profileConnectionState === "error" && (
           <View accessibilityRole="alert" style={[styles.connectionErrorBanner, accountDarkMode && styles.accountDarkInsetBox]}>
             <View style={styles.connectionErrorCopy}>
@@ -9102,7 +9145,7 @@ function HomeScreen() {
                 </View>
                 <View style={styles.studyDraftHint}>
                   <Ionicons name="cloud-done-outline" size={15} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                  <Text style={[styles.studyDraftHintText, studyDarkMode && styles.accountDarkMutedText]}>Drafts save automatically in Journal → Drafts.</Text>
+                  <Text style={[styles.studyDraftHintText, studyDarkMode && styles.accountDarkMutedText]}>{pilot ? "With writing sync on, drafts save automatically in Journal → Drafts." : "Drafts save automatically in Journal → Drafts."}</Text>
                 </View>
                 {studyFocusMode && (
                   <View style={[styles.focusPassageSelector, studyDarkMode && styles.accountDarkInput]}>
@@ -11427,6 +11470,8 @@ function HomeScreen() {
               <Eyebrow>Account & access</Eyebrow>
               <Text style={[styles.title, accountDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, your profile` : "Your account"}</Text>
               <Text style={[styles.titleSupport, accountDarkMode && styles.accountDarkMutedText]}>{isAuthenticated ? "Manage your profile, sign-in details, and preferences." : "Sign in or create an account to keep your studies across devices."}</Text>
+              {writing.settings}
+              {services?.settings}
               <View style={[styles.accountSection, styles.accountAccessSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
                 <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>{isAuthenticated ? "Your account" : authFlow === "signIn" ? "Sign in" : authFlow === "verifyEmail" ? "Verify your email" : "Create account"}</Text>
                 {isAuthenticated ? (
@@ -12025,6 +12070,7 @@ function HomeScreen() {
             fallback={<Card style={[styles.journalCard, journalDarkMode && styles.accountDarkMainCard]}><Text style={[styles.cardTitle, journalDarkMode && styles.accountDarkTitle]}>Journal could not load</Text><Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>Try another tab, then return to Journal.</Text></Card>}
           >
             <Suspense fallback={<Card style={[styles.journalCard, journalDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>Loading journal...</Text></Card>}>
+              {services?.notice}
               <LazyJournalTab
               styles={styles}
               journalDarkMode={journalDarkMode}

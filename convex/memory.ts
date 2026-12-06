@@ -1,3 +1,4 @@
+import { requireWritingConsent, requireWriteVersion, privateNote } from "./privateFields";
 import { authorizeProfileAccess } from "./profileAccess";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Id } from "./_generated/dataModel";
@@ -38,6 +39,7 @@ const memoryHistoryEvent = v.union(
 
 export const saveVerse = mutation({
   args: {
+    journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     reference: v.string(),
@@ -50,13 +52,16 @@ export const saveVerse = mutation({
   returns: v.any(),
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    requireWriteVersion(profile, args.journalVersion);
+    if (args.note) requireWritingConsent(profile);
     assertProfileCanWrite(profile);
     const cleaned = {
       profileId: args.profileId,
       reference: clampText(args.reference, 160),
       verseText: clampText(args.verseText, 5000),
       translationName: clampText(args.translationName, 120),
-      note: clampOptionalText(args.note, 2000)
+      privateVersion: profile.journalVerifier ? 1 as const : undefined,
+      note: privateNote(!!profile.journalVerifier, args.note, 2000)
     };
 
     const now = Date.now();
@@ -76,6 +81,7 @@ export const saveVerse = mutation({
       await ctx.db.patch(existing._id, {
         verseText: cleaned.verseText,
         translationName: cleaned.translationName,
+        privateVersion: cleaned.privateVersion,
         note: cleaned.note,
         ...(selectedCollections.length ? { collections: cleanCollections([...(existing.collections || []), ...selectedCollections]) } : {}),
         updatedAt: now

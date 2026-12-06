@@ -1,3 +1,4 @@
+import { protect, reveal } from "./deviceCipher";
 import AsyncStorage from "./deviceStorage";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -353,7 +354,9 @@ export async function saveActiveCheckinPartnerId(id: string) {
 }
 
 let storageProfileId: string | null = null;
-export function setStorageProfile(profileId: string) { storageProfileId = profileId; }
+let protectPreferences = false;
+export function setStorageProfile(profileId: string, pilot = false) { storageProfileId = profileId; protectPreferences = pilot; }
+const privatePreferences = new Set([bibleBookmarksKey, checkinPartnersKey, customWritingPromptsKey]);
 const devicePreferences = new Set([appearanceModeKey, bibleTranslationKey, devotionalTextSizeKey]);
 function scopedKey(key: string) {
   if (devicePreferences.has(key)) return key;
@@ -370,7 +373,8 @@ export async function importLegacyDevicePreferences() {
     if (!value) continue;
     const existing = Platform.OS === "web" ? localStorage.getItem(target) : await AsyncStorage.getItem(target);
     if (existing !== null) continue; // Never replace an account's existing data.
-    if (Platform.OS === "web") localStorage.setItem(target, value);
+    if (protectPreferences && privatePreferences.has(key)) await AsyncStorage.setItem(target, await protect(target, value));
+    else if (Platform.OS === "web") localStorage.setItem(target, value);
     else await AsyncStorage.setItem(target, value);
   }
 }
@@ -378,6 +382,13 @@ export async function importLegacyDevicePreferences() {
 async function getStoredValue(key: string) {
   const target = scopedKey(key);
   if (!target) return null;
+  if (protectPreferences && privatePreferences.has(key)) {
+    const raw = await AsyncStorage.getItem(target);
+    if (!raw) return raw;
+    if (raw.startsWith("bst1.")) return reveal(target, raw);
+    await AsyncStorage.setItem(target, await protect(target, raw));
+    return raw;
+  }
   if (Platform.OS === "web") {
     try { return localStorage.getItem(target); } catch { return null; }
   }
@@ -386,6 +397,7 @@ async function getStoredValue(key: string) {
 async function setStoredValue(key: string, value: string) {
   const target = scopedKey(key);
   if (!target) return;
+  if (protectPreferences && privatePreferences.has(key)) return AsyncStorage.setItem(target, await protect(target, value));
   if (Platform.OS === "web") {
     localStorage.setItem(target, value);
     return;

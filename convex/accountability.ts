@@ -1,3 +1,4 @@
+import { requireWritingConsent, requireWriteVersion, privateNote } from "./privateFields";
 import { authorizeProfileAccess } from "./profileAccess";
 import { getAuthUserId, modifyAccountCredentials, retrieveAccount } from "@convex-dev/auth/server";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -241,6 +242,7 @@ export const saveMemoryMilestoneGoals = mutation({
 
 export const saveBibleReaderState = mutation({
   args: {
+    journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     state: syncedBibleReaderState,
@@ -250,9 +252,11 @@ export const saveBibleReaderState = mutation({
   returns: v.boolean(),
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    requireWriteVersion(profile, args.journalVersion);
+    if (args.state.bookmarks?.some(b => b.note)) requireWritingConsent(profile);
     assertProfileCanWrite(profile);
 
-    const cleanedState = cleanBibleReaderState(args.state);
+    const cleanedState = cleanBibleReaderState(args.state, !!profile.journalVerifier);
     const existing = await ctx.db
       .query("bibleReaderStates")
       .withIndex("by_profile", (q) => q.eq("profileId", args.profileId))
@@ -285,7 +289,7 @@ export const saveBibleReaderState = mutation({
     else await ctx.db.insert("bibleReaderStates", { profileId: args.profileId, ...corePatch });
 
     if (includesBookmarks) {
-      await syncBibleBookmarks(ctx, args.profileId, cleanedState.bookmarks, now);
+      await syncBibleBookmarks(ctx, args.profileId, cleanedState.bookmarks, now, !!profile.journalVerifier);
     }
     if (includesPlans && cleanedState.readingPlanProgress) {
       await syncCustomPlans(ctx, args.profileId, cleanedState.readingPlanProgress.customPlans, now);
@@ -398,6 +402,7 @@ export const changePassword = action({
 
 export const saveCheckin = mutation({
   args: {
+    journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     mood: v.string(),
@@ -408,6 +413,8 @@ export const saveCheckin = mutation({
   returns: v.any(),
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    requireWriteVersion(profile, args.journalVersion);
+    requireWritingConsent(profile);
     assertProfileCanWrite(profile);
     const recentCheckins = await ctx.db
       .query("checkins")
@@ -420,7 +427,8 @@ export const saveCheckin = mutation({
     const checkinId = await ctx.db.insert("checkins", {
       profileId: args.profileId,
       mood: clampText(args.mood, 80),
-      note: clampText(args.note, 4000),
+      privateVersion: profile.journalVerifier ? 1 : undefined,
+      note: privateNote(!!profile.journalVerifier, args.note, 4000) || "",
       sentAt: args.sentAt,
       createdAt
     });
@@ -671,6 +679,7 @@ export const deleteCheckin = mutation({
 
 export const updateCheckin = mutation({
   args: {
+    journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     checkinId: v.id("checkins"),
@@ -678,15 +687,19 @@ export const updateCheckin = mutation({
   },
   returns: v.any(),
   handler: async (ctx, args) => {
-    await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    requireWriteVersion(profile, args.journalVersion);
+    requireWritingConsent(profile);
 
     const checkin = await ctx.db.get(args.checkinId);
     if (!checkin || checkin.profileId !== args.profileId) return false;
 
-    const nextNote = clampText(args.note, 4000);
+    const nextNote = privateNote(!!profile.journalVerifier, args.note, 4000) || "";
     await ctx.db.patch(args.checkinId, {
+      privateVersion: profile.journalVerifier ? 1 : undefined,
       note: nextNote
     });
+    if (profile.journalVerifier) return true;
 
     const sharedPosts = await ctx.db
       .query("communityPosts")
@@ -722,7 +735,8 @@ async function syncBibleBookmarks(
   ctx: MutationCtx,
   profileId: Id<"profiles">,
   bookmarks: ReturnType<typeof cleanBibleReaderState>["bookmarks"],
-  now: number
+  now: number,
+  encrypted: boolean
 ) {
   const existing = await ctx.db.query("bibleBookmarks").withIndex("by_profile", (q) => q.eq("profileId", profileId)).take(31);
   const desiredIds = new Set(bookmarks.map((bookmark) => bookmark.id));
@@ -738,6 +752,7 @@ async function syncBibleBookmarks(
       endVerse: bookmark.endVerse,
       reference: bookmark.reference,
       bookmarked: bookmark.bookmarked,
+      privateVersion: encrypted ? 1 as const : undefined,
       note: bookmark.note,
       createdAt: bookmark.createdAt,
       updatedAt: now
@@ -855,7 +870,7 @@ function cleanBibleReaderState(state: {
     acknowledgedCareNotes?: string[];
     updatedAt?: number;
   };
-}) {
+}, encrypted = false) {
   const readChapters = Object.entries(state.readChapters || {}).reduce<Record<string, number[]>>((map, [book, chapters]) => {
     const cleanedBook = clampText(book, 80);
     if (!cleanedBook || !Array.isArray(chapters)) return map;
@@ -892,7 +907,7 @@ function cleanBibleReaderState(state: {
       endVerse: bookmark.endVerse ? Math.max(1, Math.min(300, Math.round(bookmark.endVerse))) : undefined,
       reference: clampText(bookmark.reference, 120),
       bookmarked: bookmark.bookmarked,
-      note: clampOptionalText(bookmark.note, 1200),
+      note: privateNote(encrypted, bookmark.note, 1200),
       createdAt: clampText(bookmark.createdAt, 40)
     })),
     readingPlanProgress

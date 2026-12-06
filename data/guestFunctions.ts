@@ -1,5 +1,7 @@
 // Public functions that accept the device credential. Never attach it to telemetry.
 export const guestFunctions = new Set([
+  "journal:writingConsent",
+  "journal:setWritingConsent",
   "study:saveSession",
   "study:saveDraft",
   "study:draftForPassage",

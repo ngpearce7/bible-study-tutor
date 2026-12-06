@@ -1,3 +1,4 @@
+import { requireWritingConsent, requireWriteVersion, privateNote, validateStudy } from "./privateFields";
 import { authorizeProfileAccess } from "./profileAccess";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
@@ -188,6 +189,7 @@ export const ensureProfile = mutation({
 
 export const saveSession = mutation({
   args: {
+    journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     passage: v.string(),
@@ -210,6 +212,7 @@ export const saveSession = mutation({
         })
       )
     ),
+    sealedStudy: v.optional(v.string()),
     answers: v.array(
       v.object({
         stepId: v.optional(v.string()),
@@ -221,7 +224,10 @@ export const saveSession = mutation({
   returns: v.any(),
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    requireWriteVersion(profile, args.journalVersion);
+    requireWritingConsent(profile);
     assertProfileCanWrite(profile);
+    if (profile.journalCheck) await ctx.db.patch(profile._id, { journalCheck: undefined });
     const recentSessions = await ctx.db
       .query("sessions")
       .withIndex("by_profile_completed", (q) => q.eq("profileId", args.profileId))
@@ -240,10 +246,16 @@ export const saveSession = mutation({
       passageMarkups: cleanPassageMarkups(args.passageMarkups),
       minutes: clampNumber(args.minutes, 0, 600),
       coachingMoments: cleanCoachingMoments(args.coachingMoments),
+      sealedStudy: validateStudy(!!profile.journalVerifier, args),
+      privateVersion: profile.journalVerifier ? 1 as const : undefined,
       answers: cleanAnswers(args.answers)
     };
-    if (!cleaned.answers.some((item) => item.answer.length > 0)) {
-      throw new Error("Complete at least one written response before saving this study.");
+    // In encrypted mode validateStudy checks the envelope. Only the device
+    // can verify that the original contains a written response.
+    if (!profile.journalVerifier) {
+      if (!cleaned.answers.some((item) => item.answer.length > 0)) {
+        throw new Error("Complete at least one written response before saving this study.");
+      }
     }
 
     const completedAt = Date.now();
@@ -275,6 +287,7 @@ export const saveSession = mutation({
 
 export const saveDraft = mutation({
   args: {
+    journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     passage: v.string(),
@@ -289,6 +302,7 @@ export const saveDraft = mutation({
     skippedStepIds: v.optional(v.array(v.string())),
     methodState: v.optional(studyMethodState),
     stepIndex: v.number(),
+    sealedStudy: v.optional(v.string()),
     answers: v.array(
       v.object({
         stepId: v.optional(v.string()),
@@ -300,7 +314,10 @@ export const saveDraft = mutation({
   returns: v.any(),
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    requireWriteVersion(profile, args.journalVersion);
+    requireWritingConsent(profile);
     assertProfileCanWrite(profile);
+    if (profile.journalCheck) await ctx.db.patch(profile._id, { journalCheck: undefined });
     const recentDrafts = await ctx.db
       .query("drafts")
       .withIndex("by_profile_updated", (q) => q.eq("profileId", args.profileId))
@@ -321,6 +338,8 @@ export const saveDraft = mutation({
       skippedStepIds: cleanStepIds(args.skippedStepIds),
       methodState: cleanStudyMethodState(args.methodState),
       stepIndex: clampNumber(args.stepIndex, 0, 20),
+      sealedStudy: validateStudy(!!profile.journalVerifier, args),
+      privateVersion: profile.journalVerifier ? 1 as const : undefined,
       answers: cleanAnswers(args.answers)
     };
 
@@ -344,6 +363,8 @@ export const saveDraft = mutation({
         skippedStepIds: cleaned.skippedStepIds,
         methodState: cleaned.methodState,
         stepIndex: cleaned.stepIndex,
+        sealedStudy: cleaned.sealedStudy,
+        privateVersion: cleaned.privateVersion,
         answers: cleaned.answers,
         updatedAt: now
       });
@@ -485,6 +506,7 @@ export const removeStudyReview = mutation({
 
 export const completeStudyReview = mutation({
   args: {
+    journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     sessionId: v.id("sessions"),
@@ -492,7 +514,9 @@ export const completeStudyReview = mutation({
   },
   returns: v.any(),
   handler: async (ctx, args) => {
-    await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    requireWriteVersion(profile, args.journalVersion);
+    if (args.reviewNote) requireWritingConsent(profile);
 
     const session = await ctx.db.get(args.sessionId);
     if (!session || session.profileId !== args.profileId) throw new Error("Study not found");
@@ -500,7 +524,7 @@ export const completeStudyReview = mutation({
     await ctx.db.patch(args.sessionId, {
       reviewStatus: "reviewed",
       reviewedAt: Date.now(),
-      reviewNote: clampOptionalText(args.reviewNote, 2000)
+      reviewNote: privateNote(!!profile.journalVerifier, args.reviewNote, 2000)
     });
     return true;
   }

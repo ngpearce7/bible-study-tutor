@@ -124,6 +124,14 @@ export default defineSchema({
     .index("email", ["email"])
     .index("phone", ["phone"]),
   profiles: defineTable({
+    writingConsent: v.optional(v.object({ allowed: v.boolean(), version: v.string(), changedAt: v.number() })),
+    journalCheck: v.optional(v.object({
+      table: v.union(v.literal("sessions"), v.literal("drafts"), v.literal("done")),
+      cursor: v.union(v.string(), v.null())
+    })),
+    journalVerifier: v.optional(v.string()),
+    journalReady: v.optional(v.boolean()),
+    legacyNotesSealed: v.optional(v.boolean()),
     authUserId: v.optional(v.id("users")),
     clientKey: v.string(),
     recoveryDigest: v.optional(v.string()),
@@ -165,6 +173,8 @@ export default defineSchema({
     .index("by_suspended_at", ["suspendedAt"])
     .index("by_auth_user_and_updated_at", ["authUserId", "updatedAt"]),
   sessions: defineTable({
+    privateVersion: v.optional(v.literal(1)),
+    sealedStudy: v.optional(v.string()),
     profileId: v.id("profiles"),
     passage: v.string(),
     methodId: v.string(),
@@ -198,10 +208,13 @@ export default defineSchema({
     ),
     completedAt: v.number()
   })
+    .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_completed", ["profileId", "completedAt"])
     .index("by_profile_review_status_and_review_at", ["profileId", "reviewStatus", "reviewAt"]),
   drafts: defineTable({
+    privateVersion: v.optional(v.literal(1)),
+    sealedStudy: v.optional(v.string()),
     profileId: v.id("profiles"),
     passage: v.string(),
     passageReference: v.optional(v.string()),
@@ -225,16 +238,19 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number()
   })
+    .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_updated", ["profileId", "updatedAt"])
     .index("by_profile_passage_method", ["profileId", "passage", "methodId"]),
   checkins: defineTable({
+    privateVersion: v.optional(v.literal(1)),
     profileId: v.id("profiles"),
     mood: v.string(),
     note: v.string(),
     sentAt: v.optional(v.number()),
     createdAt: v.number()
   })
+    .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_created", ["profileId", "createdAt"]),
   communityCircles: defineTable({
@@ -300,6 +316,7 @@ export default defineSchema({
     .index("by_profile_created", ["profileId", "createdAt"])
     .index("by_post_and_profile_and_reaction", ["postId", "profileId", "reaction"]),
   memoryVerses: defineTable({
+    privateVersion: v.optional(v.literal(1)),
     profileId: v.id("profiles"),
     reference: v.string(),
     verseText: v.string(),
@@ -317,6 +334,7 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number()
   })
+    .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_updated", ["profileId", "updatedAt"])
     .index("by_profile_reference", ["profileId", "reference"]),
@@ -397,6 +415,7 @@ export default defineSchema({
     updatedAt: v.number()
   }).index("by_profile", ["profileId"]),
   bibleBookmarks: defineTable({
+    privateVersion: v.optional(v.literal(1)),
     profileId: v.id("profiles"),
     bookmarkId: v.string(),
     book: v.string(),
@@ -409,6 +428,7 @@ export default defineSchema({
     createdAt: v.string(),
     updatedAt: v.number()
   })
+    .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_and_bookmark_id", ["profileId", "bookmarkId"]),
   bibleVerseHighlights: defineTable({

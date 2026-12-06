@@ -1,34 +1,46 @@
 import AsyncStorage from "./deviceStorage";
-import { Platform } from "react-native";
+import { protect, reveal } from "./deviceCipher";
 
 // Synchronous cache supports immediate recovery reads; disk writes are serialized.
+const encryptedProfiles = new Set<string>();
 const cache = new Map<string, string>();
 let writes: Promise<void> = Promise.resolve();
-export async function hydratePrivateStorage() {
-  if (Platform.OS === "web") return;
-  const keys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith("bible-study-tutor-study-recovery-"));
-  for (const [key, value] of await AsyncStorage.multiGet(keys)) if (value !== null && !cache.has(key)) cache.set(key, value);
+export function clearRecoveryCache() { cache.clear(); }
+export async function hydratePrivateStorage(profile: string, pilot = false) {
+  if (pilot) encryptedProfiles.add(profile);
+  await writes.catch(() => undefined);
+  const prefix = "bible-study-tutor-study-recovery-";
+  const keys = (await AsyncStorage.getAllKeys()).filter(key =>
+    key.startsWith(prefix + profile + "-") || key === prefix + "reader-" + profile);
+  let failed = false;
+  for (const [key, value] of await AsyncStorage.multiGet(keys)) {
+    if (value === null || cache.has(key)) continue;
+    try {
+      if (value.startsWith("bst1.")) {
+        const result = await reveal(key, value);
+        if (!cache.has(key)) cache.set(key, result);
+      } else if (pilot) await writeRecoveryValue(key, value);
+      else cache.set(key, value);
+    } catch {
+      // A damaged or inaccessible device copy must never block cloud recovery.
+      failed = true;
+    }
+  }
+  return !failed;
 }
 export function readRecoveryValue(key: string) {
-  if (cache.has(key)) return cache.get(key)!;
-  if (Platform.OS !== "web") return null;
-  try { return localStorage.getItem(key); } catch { return null; }
+  return cache.get(key) ?? null;
 }
 export function writeRecoveryValue(key: string, value: string) {
   cache.set(key, value);
-  if (Platform.OS === "web") {
-    try { localStorage.setItem(key, value); return Promise.resolve(); } catch (error) { return Promise.reject(error); }
-  }
-  const next = writes.catch(() => undefined).then(() => AsyncStorage.setItem(key, value));
+  const encrypt = [...encryptedProfiles].some(profile => key.startsWith("bible-study-tutor-study-recovery-" + profile + "-") ||
+    key === "bible-study-tutor-study-recovery-reader-" + profile);
+  const next = writes.catch(() => undefined).then(async () => AsyncStorage.setItem(key, encrypt ? await protect(key, value) : value));
   writes = next;
   return next;
 }
 export function removeRecoveryValue(key: string) {
   cache.delete(key);
-  if (Platform.OS === "web") {
-    try { localStorage.removeItem(key); } catch { /* Preserve remote success. */ }
-    return;
-  }
   writes = writes.catch(() => undefined).then(() => AsyncStorage.removeItem(key));
   void writes.catch(() => undefined);
 }

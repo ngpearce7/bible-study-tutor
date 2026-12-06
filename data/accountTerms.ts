@@ -5,3 +5,5 @@ export function assertCurrentTermsAcceptance(flow: unknown, accepted: unknown, v
     throw new Error("Please agree to the current Terms of Service and Privacy Policy before creating an account.");
   }
 }
+
+export const WRITING_CONSENT_VERSION = "2026-12-06.1";

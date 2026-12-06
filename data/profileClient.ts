@@ -1,4 +1,5 @@
-import { useCallback } from "react";
+import { JournalContext, PilotServicesContext } from "./journalContext";
+import { useCallback, useMemo, useContext } from "react";
 import { useMutation as useConvexMutation, useQuery as useConvexQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionArgs } from "convex/server";
 import { getCachedDeviceKey } from "./deviceKey";
@@ -15,11 +16,29 @@ function credentialArgs<F extends FunctionReference<"query" | "mutation">>(refer
 export const useQuery: typeof useConvexQuery = (reference, ...args) => {
   const supplied = args[0];
   const forwarded = [supplied === "skip" ? "skip" : credentialArgs(reference, supplied || {})] as typeof args;
-  return useConvexQuery(reference, ...forwarded);
+  const key = useContext(JournalContext);
+  const decryptRead = useContext(PilotServicesContext)?.decryptRead;
+  const value = useConvexQuery(reference, ...forwarded);
+  const name = getFunctionName(reference);
+  return useMemo(() => decryptRead ? decryptRead(key, name, value) : value, [key, name, value, decryptRead]);
 };
 
-export function useMutation<F extends FunctionReference<"mutation">>(reference: F) {
+export function useMutation<F extends FunctionReference<"mutation">>(reference: F, consent?: (id: string, automatic: boolean) => Promise<void>) {
   const mutate = useConvexMutation(reference);
   const functionName = getFunctionName(reference);
-  return useCallback((args: FunctionArgs<F>) => mutate(credentialArgs(reference, args)), [mutate, functionName]);
+  const key = useContext(JournalContext);
+  const encryptWrite = useContext(PilotServicesContext)?.encryptWrite;
+  return useCallback(async (args: FunctionArgs<F>) => {
+    if (consent) {
+      const requiresChoice = functionName === "memory:saveVerse" ? !!args.note
+        : functionName === "study:completeStudyReview" ? !!args.reviewNote
+        : functionName === "accountability:saveBibleReaderState" ? args.state.bookmarks?.some((b: { note?: string }) => b.note)
+        : true;
+      if (requiresChoice) await consent(args.profileId, functionName === "study:saveDraft");
+    }
+    try {
+      const protectedArgs = encryptWrite ? encryptWrite(key, functionName, args) as FunctionArgs<F> : args;
+      return mutate(credentialArgs(reference, protectedArgs));
+    } catch (error) { return Promise.reject(error); }
+  }, [mutate, functionName, key, consent, encryptWrite]);
 }

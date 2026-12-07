@@ -1,5 +1,5 @@
 import { studyFits } from "../data/journalFormat";
-import { authorizeProfileAccess } from "./profileAccess";
+import { authorizeProfileAccess, isAdminUserId } from "./profileAccess";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { sha256 } from "@noble/hashes/sha2";
@@ -8,7 +8,7 @@ import { v } from "convex/values";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { assertProfileCanWrite } from "./security";
-import { ciphertext, privateNote, journalPilot } from "./privateFields";
+import { ciphertext, privateNote, journalPilot, requireWritingConsent } from "./privateFields";
 
 async function owner(ctx: QueryCtx) {
   const id = await getAuthUserId(ctx);
@@ -141,6 +141,72 @@ export const setWritingConsent = mutation({
     if (args.version !== WRITING_CONSENT_VERSION) throw Error("Refresh the app to review the latest writing notice.");
     if (args.allowed) assertProfileCanWrite(profile);
     await ctx.db.patch(profile._id, { writingConsent: { allowed: args.allowed, version: args.version, changedAt: Date.now() } });
+    return null;
+  }
+});
+
+// One bounded transaction avoids leaving a test account partly decrypted.
+async function reversal(ctx: QueryCtx, hash: string) {
+  const p = await migrating(ctx, hash);
+  if (!p.journalReady || !p.authUserId || !isAdminUserId(p.authUserId) ||
+      process.env.JOURNAL_PILOT_USER_ID !== p.authUserId) throw Error("Admin preview unavailable");
+  requireWritingConsent(p);
+  const entries = [];
+  let size = 0;
+  for (const kind of ["sessions", "drafts", "checkins", "memoryVerses", "bibleBookmarks"] as const) {
+    for await (const row of ctx.db.query(kind).withIndex("by_private_version", q => q.eq("profileId", p._id))) {
+      if (row.privateVersion !== 1) throw Error("Incomplete journal");
+      const entry = { kind, id: row._id, body: "answers" in row ? row.sealedStudy || "" : row.note || "",
+        review: "reviewNote" in row ? row.reviewNote || "" : "" };
+      size += JSON.stringify(entry).length;
+      if (size > 3000000 || entries.length >= 1000) throw Error("Journal too large for test reversal");
+      entries.push(entry);
+    }
+  }
+  const legacy = (p.bibleReaderState?.bookmarks ?? []).map(b => b.note || "");
+  return { p, entries, legacy, revision: digest({ entries, legacy }) };
+}
+
+export const previewDisable = query({
+  args: { verifier: v.string() }, returns: v.any(),
+  handler: async (ctx, args) => {
+    const { entries, legacy, revision } = await reversal(ctx, args.verifier);
+    return { entries, legacy, revision };
+  }
+});
+
+export const disable = mutation({
+  args: { verifier: v.string(), revision: v.string(), legacy: v.array(v.string()),
+    restored: v.array(v.object({ body: v.string(), review: v.string() })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { p, entries, legacy, revision } = await reversal(ctx, args.verifier);
+    if (revision !== args.revision || entries.length !== args.restored.length || legacy.length !== args.legacy.length)
+      throw Error("Journal changed. Try again.");
+    function restoredNote(previous: string, value: string) {
+      if (!!previous !== !!value) throw Error("Incomplete note");
+      return value;
+    }
+    for (const [i, entry] of entries.entries()) {
+      const { body, review } = args.restored[i];
+      if (entry.kind === "sessions" || entry.kind === "drafts") {
+        const content = JSON.parse(body);
+        if (!Array.isArray(content?.answers)) throw Error("Incomplete study");
+        // Only restore writing fields. The schema validates nested answer and markup shapes.
+        const fields = { privateVersion: undefined, sealedStudy: undefined, answers: content.answers,
+          methodState: content.methodState, passageMarkups: content.passageMarkups, shareNote: content.shareNote };
+        if (entry.kind === "sessions") {
+          await ctx.db.patch(entry.id, { ...fields, coachingMoments: content.coachingMoments,
+            reviewNote: restoredNote(entry.review, review) || undefined });
+        } else await ctx.db.patch(entry.id, { ...fields, passageText: content.passageText });
+      } else {
+        const note = restoredNote(entry.body, body);
+        await ctx.db.patch(entry.id, { privateVersion: undefined, note: entry.kind === "checkins" ? note : note || undefined });
+      }
+    }
+    const bookmarks = p.bibleReaderState?.bookmarks?.map((b, i) => ({ ...b, note: restoredNote(legacy[i], args.legacy[i]) || undefined }));
+    await ctx.db.patch(p._id, { journalVerifier: undefined, journalReady: undefined, legacyNotesSealed: undefined,
+      ...(bookmarks ? { bibleReaderState: { ...p.bibleReaderState!, bookmarks } } : {}) });
     return null;
   }
 });

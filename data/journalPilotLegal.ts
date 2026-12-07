@@ -28,7 +28,7 @@ export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
   },
   {
     title: "Optional journal encryption",
-    body: "Encryption is off by default. The selected administrator can turn it on under Account → Journal privacy. Your device generates a separate journal recovery key and encrypts study answers, draft writing, study markups, private insights, review notes, private encouragements, highlight reflections, bookmark notes and memory verse notes before sending new content to our servers. The app sends an account-specific verification value to the server and uses your journal key on your device. Encryption reduces the risk of exposure if stored records are accessed. It does not prevent every form of unauthorised access."
+    body: "Encryption is off by default. The selected administrator can turn it on under Account → Privacy & data. Turning encryption off during the admin preview sends the restored writing back to the service in readable form. Backups may retain readable copies even if encryption is enabled again. Your device generates a separate journal recovery key and encrypts study answers, draft writing, study markups, private insights, review notes, private encouragements, highlight reflections, bookmark notes and memory verse notes before sending new content to our servers. The app sends an account-specific verification value to the server and uses your journal key on your device. Encryption reduces the risk of exposure if stored records are accessed. It does not prevent every form of unauthorised access."
   },
   {
     title: "What remains readable",

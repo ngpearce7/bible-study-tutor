@@ -94,3 +94,21 @@ export function migrationWrite(key: JournalKey, item: any, expected: string) {
   }
   return { revision, body: checkedNote(kind, row.note) };
 }
+
+export function restoreWriting(key: JournalKey, expected: string, snapshot: {
+  revision: string; legacy: string[]; entries: { kind: string; body: string; review: string }[];
+}) {
+  if (verifier(key.code, key.profile) !== expected) throw Error("Journal key mismatch");
+  const restoreNote = (kind: string, value: string): string => {
+    const plain = readNote(key, kind, value);
+    if (typeof plain !== "string") throw Error("Invalid note");
+    return plain;
+  };
+  const restored = snapshot.entries.map(({ kind, body, review }) => ({
+    body: kind === "sessions" || kind === "drafts"
+      ? JSON.stringify(open(key.code, context(key, kind), body)) : restoreNote(kind, body),
+    review: restoreNote("review", review)
+  }));
+  return { verifier: expected, revision: snapshot.revision, restored,
+    legacy: snapshot.legacy.map(value => restoreNote("bibleBookmarks", value)) };
+}

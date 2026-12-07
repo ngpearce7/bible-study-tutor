@@ -8,7 +8,7 @@ import { JournalContext, JournalPilotContext, PilotServicesContext } from "../da
 import * as legal from "../data/journalPilotLegal";
 import { useWritingConsent } from "./WritingConsent";
 import type { Id } from "../convex/_generated/dataModel";
-import { encryptWrite, decryptRead, migrationWrite, type JournalKey } from "../data/journalFields";
+import { encryptWrite, decryptRead, migrationWrite, restoreWriting, type JournalKey } from "../data/journalFields";
 import { newKey, normalizeKey, verifier } from "../data/journalCrypto";
 
 const Control = React.createContext({ unlock: (_code: string) => {}, lock: () => {} });
@@ -43,6 +43,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   const expected = state?.verifier;
   const key = useMemo(() => profile && expected && code && verifier(code, profile) === expected
     ? { profile, code } : null, [profile, expected, code]);
+  useEffect(() => { if (!expected) { setCode(""); setInput(""); } }, [expected]);
   const controls = useMemo(() => ({ unlock: setCode, lock: () => { setInput(""); setMessage(""); setCode(""); } }), []);
   useEffect(() => {
     if (!key || !expected || state?.ready) return;
@@ -92,11 +93,16 @@ export function PrivacySettings() {
   const control = useContext(Control);
   const state = useQuery(api.journal.status, {});
   const checkStudies = useMutation(api.journal.checkStudies);
+  const client = useConvex();
+  const [disabling, setDisabling] = useState(false);
   const enable = useMutation(api.journal.enable);
   const [candidate, setCandidate] = useState("");
   const [confirmation, confirm] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!key) { setDisabling(false); confirm(""); }
+  }, [key]);
   if (!state) return null;
   async function activate() {
     if (!state || !candidate || normalizeKey(confirmation) !== candidate) return;
@@ -115,6 +121,26 @@ export function PrivacySettings() {
     } catch { setMessage("Could not confirm setup. Keep your recovery key and reconnect before trying again."); }
     finally { setBusy(false); }
   }
+  async function disableEncryption() {
+    if (!key || !state?.ready || busy || !disabling || normalizeKey(confirmation) !== key.code) return;
+    setBusy(true);
+    setMessage("Checking and decrypting your writing on this device…");
+    try {
+      const snapshot = await client.query(api.journal.previewDisable, { verifier: state.verifier });
+      const restored = restoreWriting(key, state.verifier, snapshot);
+      await client.mutation(api.journal.disable, restored);
+      control.lock();
+      setDisabling(false);
+      confirm("");
+      setMessage("Journal encryption is off. Keep your old key for any encrypted backups.");
+      if (Platform.OS !== "web") {
+        try { await SecureStore.deleteItemAsync(alias(key.profile), biometric); }
+        catch { setMessage("Encryption is off. This device may still have a saved key."); }
+      }
+    } catch {
+      setMessage("Could not confirm the change. Check your connection, writing sync and encryption status before retrying. Large journals may exceed the test limit.");
+    } finally { setBusy(false); }
+  }
   async function remember(save: boolean) {
     if (!key) return;
     try {
@@ -131,7 +157,14 @@ export function PrivacySettings() {
     <Text style={s.body}>This setting applies to study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes. Passage references, dates, account details and shared copies remain visible to the service. Edit shared copies separately.</Text>
     {key ? <>
       <Text style={s.body}>Lock before leaving a shared device. Save unfinished work first. Restarting the app or signing out also locks your journal.</Text>
-      <Button label="Lock now" onPress={control.lock} />
+      <Button label="Lock now" onPress={control.lock} disabled={busy} />
+      {disabling ? <>
+        <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
+        <Text style={s.body}>Writing sync must be on. Enter your journal recovery key again to confirm.</Text>
+        <KeyInput value={confirmation} set={confirm} />
+        <Button label="Decrypt writing and turn off encryption" disabled={busy || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
+        <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); confirm(""); setMessage(""); }} />
+      </> : <Button label="Turn off journal encryption" onPress={() => { confirm(""); setDisabling(true); setMessage(""); }} />}
       {Platform.OS !== "web" && <>
         <Button label="Enable biometric unlock" onPress={() => remember(true)} />
         <Button label="Remove saved key" onPress={() => remember(false)} />
@@ -139,7 +172,7 @@ export function PrivacySettings() {
     </> : candidate ? <>
       <Text style={s.body}>Save this key in a password manager, separately from this device. Anyone with the key and the encrypted data can read your writing. Never send it to support.</Text>
       <Text selectable style={s.code}>{candidate.match(/.{8}/g)?.join("-")}</Text>
-      <Text style={s.body}>Enter the saved key to confirm. This version has no option to turn encryption off. You’ll need it on other devices and after restarting. Losing it can permanently lock you out of this account’s content, even after a password reset.</Text>
+      <Text style={s.body}>Enter the saved key to confirm. Turning encryption off during the admin preview requires this key and is limited to smaller journals. You’ll need it on other devices and after restarting. Losing it can permanently lock you out of this account’s content, even after a password reset.</Text>
       <KeyInput value={confirmation} set={confirm} />
       <Button disabled={busy || normalizeKey(confirmation) !== candidate} label="Encrypt existing and future writing" onPress={activate} />
       <Button disabled={busy} label="Cancel" onPress={() => { setCandidate(""); confirm(""); setMessage(""); }} />

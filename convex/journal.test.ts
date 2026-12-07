@@ -5,7 +5,7 @@ import schema from "./schema";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import { api } from "./_generated/api";
 import { newKey, open, seal, verifier } from "../data/journalCrypto";
-import { decryptRead, encryptWrite, migrationWrite } from "../data/journalFields";
+import { decryptRead, encryptWrite, migrationWrite, restoreWriting } from "../data/journalFields";
 afterEach(() => vi.unstubAllEnvs());
 const modules = import.meta.glob("./**/*.ts");
 
@@ -87,6 +87,44 @@ test("migration is owner-only, resumable, conflict-safe and covers private text"
   const reader = await owner.query(api.accountability.bibleReaderState, { profileId });
   expect(decryptRead(key, "accountability:bibleReaderState", reader).bookmarks[0].note).toBe(text);
   expect(JSON.stringify([drafts, notes, memory, reader, await t.run(ctx => ctx.db.get(profileId))])).not.toContain(text);
+  const snapshot = await owner.query(api.journal.previewDisable, proof);
+  expect(() => restoreWriting({ ...key, code: newKey() }, hash, snapshot)).toThrow();
+  const args = restoreWriting(key, hash, snapshot);
+  expect(JSON.stringify(args)).not.toContain(key.code);
+  await expect(t.withIdentity({ subject: stranger + "|other" }).mutation(api.journal.disable, args)).rejects.toThrow();
+  vi.stubEnv("JOURNAL_PILOT_USER_ID", stranger);
+  await expect(owner.mutation(api.journal.disable, args)).rejects.toThrow();
+  vi.stubEnv("JOURNAL_PILOT_USER_ID", user);
+  await expect(owner.mutation(api.journal.disable, { ...args, restored: args.restored.slice(1) })).rejects.toThrow();
+  await expect(owner.mutation(api.journal.disable, { ...args, revision: "stale" })).rejects.toThrow();
+  await expect(owner.mutation(api.journal.disable, { ...args, legacy: [""] })).rejects.toThrow();
+  expect(await owner.query(api.journal.previewDisable, proof)).toEqual(snapshot);
+  await owner.mutation(api.journal.disable, args);
+  expect((await owner.query(api.journal.status))?.verifier).toBe("");
+  expect((await owner.query(api.study.recentSessions, { profileId }))[1]).toMatchObject({ answers: base.answers, reviewNote: text, shareNote: text });
+  expect((await owner.query(api.study.recentDrafts, { profileId }))[0].passageText).toBe(text);
+  expect((await owner.query(api.accountability.recentCheckins, { profileId }))[0].note).toBe(text);
+  expect((await owner.query(api.memory.list, { profileId }))[0].note).toBe(text);
+  expect((await owner.query(api.accountability.bibleReaderState, { profileId }))?.bookmarks?.[0].note).toBe(text);
+  expect((await t.run(ctx => ctx.db.get(profileId)))?.bibleReaderState?.bookmarks?.[0].note).toBe(text);
+  await expect(owner.mutation(api.journal.disable, args)).rejects.toThrow();
+  const fresh = { profile: profileId, code: newKey() };
+  const freshProof = { verifier: verifier(fresh.code, profileId) };
+  expect(await owner.mutation(api.journal.checkStudies, { profile: profileId })).toBe("continue");
+  expect(await owner.mutation(api.journal.checkStudies, { profile: profileId })).toBe("ready");
+  await owner.mutation(api.journal.enable, { profile: profileId, ...freshProof });
+  for (let i = 0; i < 12; i++) {
+    const item = await owner.query(api.journal.next, freshProof);
+    if (await owner.mutation(api.journal.replace, { ...freshProof, ...migrationWrite(fresh, item, freshProof.verifier) })) break;
+  }
+  const again = await owner.query(api.journal.previewDisable, freshProof);
+  const roundTrip = restoreWriting(fresh, freshProof.verifier, again);
+  expect(roundTrip.legacy).toEqual(args.legacy);
+  // Convex may reorder object keys when saving answers.
+  const values = (rows: typeof args.restored) => rows.map(({ body, review }, i) =>
+    ["sessions", "drafts"].includes(snapshot.entries[i].kind) ? { body: JSON.parse(body), review } : { body, review });
+  expect(values(roundTrip.restored)).toEqual(values(args.restored));
+  expect(JSON.stringify(again)).not.toContain(text);
 });
 
 test("every private write encrypts before transport and only explicit posts stay readable", () => {

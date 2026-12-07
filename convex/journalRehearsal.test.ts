@@ -104,3 +104,20 @@ test("a recovered key resumes across devices, retries are harmless and every rec
   }
   expect(await db.run(ctx => ctx.db.get(otherDraft))).toEqual(untouched);
 });
+
+test("test reversal refuses a large journal without switching encryption off", async () => {
+  const { db, first, profile, proof, check, enable } = await fixture();
+  await check();
+  await check();
+  await enable();
+  await first.mutation(api.journal.replace, { ...proof, revision: "" });
+  await db.run(async ctx => {
+    for (let i = 0; i < 4; i++) {
+      await ctx.db.insert("drafts", { profileId: profile, passage: "John " + i, methodId: "soap",
+        methodName: "SOAP", stepIndex: 0, answers: [], createdAt: i, updatedAt: i,
+        privateVersion: 1, sealedStudy: "bst1." + "a".repeat(760000) });
+    }
+  });
+  await expect(first.query(api.journal.previewDisable, proof)).rejects.toThrow("too large");
+  expect(await first.query(api.journal.status)).toMatchObject({ ready: true, ...proof });
+});

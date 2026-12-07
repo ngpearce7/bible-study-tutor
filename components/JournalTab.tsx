@@ -1,3 +1,4 @@
+import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
 
@@ -207,7 +208,10 @@ export function JournalTab(props: any) {
 
   return (
     <View style={journalDarkMode && styles.accountDarkLayout}>
-      <Eyebrow>Saved work</Eyebrow>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+        <Eyebrow>Saved work</Eyebrow>
+        <EncryptionBadge mode="journal" dark={journalDarkMode} />
+      </View>
       <Text style={[styles.title, journalDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, your study journal` : "Your study journal"}</Text>
       <Text style={[styles.titleSupport, journalDarkMode && styles.accountDarkMutedText]}>Return to what God has been teaching you through studies, highlights, reflections, and encouragements.</Text>
       <View style={[styles.journalSearchBox, phoneLayout && styles.phoneJournalSearchBox, journalDarkMode && styles.accountDarkInput]}>
@@ -410,6 +414,7 @@ export function JournalTab(props: any) {
                     </View>
                   </View>
                   <View style={styles.journalStatusCluster}>
+                    <EncryptionBadge mode="saved" record={draft} dark={journalDarkMode} />
                     <Text style={[styles.draftPill, journalDarkMode && styles.plansDarkDraftPill]}>Draft</Text>
                     <Ionicons name={expanded ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
                   </View>
@@ -469,6 +474,7 @@ export function JournalTab(props: any) {
                     </View>
                   </View>
                   <View style={styles.journalStatusCluster}>
+                    <EncryptionBadge mode="saved" record={item.entry} dark={journalDarkMode} />
                     <Text style={[styles.draftPill, journalDarkMode && styles.plansDarkDraftPill]}>{item.source === "draft" ? "Draft" : `${item.markups.length} highlight${item.markups.length === 1 ? "" : "s"}`}</Text>
                     <Ionicons name={expanded ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
                   </View>
@@ -571,6 +577,7 @@ export function JournalTab(props: any) {
                 <Ionicons name={expanded ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
               <View style={styles.journalStatusCluster}>
+                <EncryptionBadge mode="saved" record={entry} dark={journalDarkMode} />
                 <Text style={[styles.draftPill, journalDarkMode && styles.plansDarkDraftPill]}>{journalHeaderStatus}</Text>
                 {entry.answers && !memoryMeditation && (
                   <View style={[styles.journalHeaderIconStack, phoneLayout && styles.phoneJournalHeaderIconStack]}>
@@ -684,6 +691,7 @@ export function JournalTab(props: any) {
                         {activeStudyReviewId === rawEntryId && (
                           <View style={[styles.reflectionBox, journalDarkMode && styles.accountDarkSection]}>
                             <Text style={[styles.lastCheckinLabel, journalDarkMode && styles.studyDarkAccentText]}>What do you notice now?</Text>
+                            <EncryptionBadge mode="editor" dark={journalDarkMode} />
                             <TextInput
                               multiline
                               value={studyReviewNote}

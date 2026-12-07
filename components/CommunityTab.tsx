@@ -1,3 +1,4 @@
+import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -152,6 +153,7 @@ export function CommunityTab(props: any) {
           <View style={styles.checkinHistoryMeta}>
             <View style={styles.checkinTitleRow}>
               <Text style={[styles.checkinMood, communityDarkMode && styles.accountDarkTitle]}>{itemLabel}</Text>
+              {!itemIsPost && !sharedTo.length && <EncryptionBadge mode="saved" record={item} dark={communityDarkMode} />}
             </View>
             <Text style={[styles.checkinDestinationText, communityDarkMode && styles.accountDarkMutedText]}>{itemMeta}</Text>
           </View>

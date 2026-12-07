@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -1398,6 +1399,7 @@ export function MemoryTab(props: any) {
                       ) : (
                         <>
                           <Text style={[styles.memoryVerseText, phoneLayout && styles.phoneMemoryVerseText, memoryDarkMode && styles.accountDarkText]}>{verse.verseText}</Text>
+                          <EncryptionBadge mode="saved" record={verse} dark={memoryDarkMode} label="Encrypted note" />
                           {!!verse.note && <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>{verse.note}</Text>}
                           {collections.length > 0 && (
                             <View style={styles.memoryCollectionPillRow}>

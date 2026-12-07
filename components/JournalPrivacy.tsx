@@ -1,3 +1,4 @@
+import { EncryptionBadge } from "@/components/EncryptionBadge";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
@@ -27,7 +28,7 @@ function KeyInput({ value, set }: { value: string; set: (code: string) => void }
 function PilotServices({ profile, children }: React.PropsWithChildren<{ profile: Id<"profiles"> }>) {
   const writing = useWritingConsent(profile);
   return <PilotServicesContext.Provider value={{ writing, legal, encryptWrite, decryptRead,
-    settings: <PrivacySettings />, notice: <JournalPrivacyNotice /> }}>{children}</PilotServicesContext.Provider>;
+    settings: <PrivacySettings /> }}>{children}</PilotServicesContext.Provider>;
 }
 
 export default function JournalPrivacy({ state, children }: React.PropsWithChildren<{
@@ -153,7 +154,8 @@ export function PrivacySettings() {
   }
   return <View style={s.card}>
     <Text style={s.heading}>Journal privacy · Admin preview</Text>
-    <Text style={s.body}>{key ? "Journal encryption is enabled." : "Journal encryption is off. Optional encryption can help protect the writing listed below when it syncs."}</Text>
+    <EncryptionBadge mode="account" />
+    {!key && <Text style={s.body}>Journal encryption is off. Optional encryption can help protect the writing listed below when it syncs.</Text>}
     <Text style={s.body}>This setting applies to study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes. Passage references, dates, account details and shared copies remain visible to the service. Edit shared copies separately.</Text>
     {key ? <>
       <Text style={s.body}>Lock before leaving a shared device. Save unfinished work first. Restarting the app or signing out also locks your journal.</Text>
@@ -184,12 +186,6 @@ export function PrivacySettings() {
     </>}
     {!!message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
   </View>;
-}
-export function JournalPrivacyNotice() {
-  const key = useContext(JournalContext);
-  return <View style={s.card}><Text style={s.body}>{key
-    ? "Journal encryption is enabled for eligible entries. Shared posts, passage references and activity dates are excluded."
-    : "Journal encryption is off. Signed-in users can manage it in Account → Journal privacy."}</Text></View>;
 }
 const s = StyleSheet.create({
   screen: { flexGrow: 1, justifyContent: "center", backgroundColor: "#eef3f7", padding: 24, paddingVertical: 64 },

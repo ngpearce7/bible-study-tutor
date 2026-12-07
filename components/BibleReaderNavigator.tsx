@@ -1,3 +1,4 @@
+import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
 import { PanResponder, Pressable, Text, TextInput, View } from "react-native";
@@ -416,6 +417,7 @@ export function BibleReaderNavigator({
                       </View>
                       {activeBookmarkNoteId === bookmark.id && (
                         <View style={styles.readerBookmarkNoteEditor}>
+                          <EncryptionBadge mode="editor" dark={darkMode} />
                           <TextInput
                             accessibilityLabel={`Note for ${bookmark.reference}`}
                             value={bookmarkNoteDraft}

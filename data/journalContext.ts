@@ -6,7 +6,6 @@ export const JournalPilotContext = createContext(false);
 type PilotServices = {
   writing: ReturnType<typeof import("../components/WritingConsent").useWritingConsent>;
   settings: React.ReactNode;
-  notice: React.ReactNode;
   encryptWrite: typeof import("./journalFields").encryptWrite;
   decryptRead: typeof import("./journalFields").decryptRead;
   legal: typeof import("./journalPilotLegal");

@@ -1,3 +1,4 @@
+import { EncryptionBadge } from "@/components/EncryptionBadge";
 import { DEFAULT_OPEN_BIBLE_PLAN_SECTIONS, normalizePlanSectionIds, restoreBiblePlanSections } from "@/data/biblePlanSections";
 import { usePracticeViewport } from "@/components/usePracticeViewport";
 import { useAutoHideNavigation } from "@/components/useAutoHideNavigation";
@@ -9934,6 +9935,7 @@ function HomeScreen() {
                     <>
                       <View style={styles.responseWorkspace}>
                         <View style={styles.responseEditorColumn}>
+                          <EncryptionBadge mode="editor" dark={studyDarkMode} />
                           <StudyNoteEditor
                             value={answers[answerKey] || ""}
                             onChange={updateAnswerWithScriptureDetection}
@@ -12074,7 +12076,6 @@ function HomeScreen() {
             fallback={<Card style={[styles.journalCard, journalDarkMode && styles.accountDarkMainCard]}><Text style={[styles.cardTitle, journalDarkMode && styles.accountDarkTitle]}>Journal could not load</Text><Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>Try another tab, then return to Journal.</Text></Card>}
           >
             <Suspense fallback={<Card style={[styles.journalCard, journalDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>Loading journal...</Text></Card>}>
-              {services?.notice}
               <LazyJournalTab
               styles={styles}
               journalDarkMode={journalDarkMode}
@@ -12303,6 +12304,7 @@ function HomeScreen() {
           </View>}
           {currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id && (
             <View style={[styles.mobileReaderNoteEditor, bibleDarkMode && styles.bibleDarkMobileNoteEditor]}>
+              <EncryptionBadge mode="editor" dark={bibleDarkMode} />
               <TextInput
                 multiline
                 value={bookmarkNoteDraft}

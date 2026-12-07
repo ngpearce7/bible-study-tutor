@@ -36,7 +36,7 @@ export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
   },
   {
     title: "Keys, devices and local copies",
-    body: "Keep a separate copy of your journal key in a safe place. Password resets and account recovery codes cannot restore it. Supported mobile devices can save a key protected by device biometrics. Biometric checks use your device’s authentication system. Changing biometric settings, losing the device or reinstalling may remove that access. This version encrypts local recovery drafts and bookmark caches using a device or browser key. Old copies on other devices may remain. Device encryption cannot protect an unlocked session, compromised software, screenshots, exported text or the clipboard. Lock the app or sign out on shared devices."
+    body: "Keep a separate copy of your journal key in a safe place. Password resets and account recovery codes cannot restore it. If you choose Remember this device, supported browsers can store a journal key encrypted using a passkey. Your passkey provider may sync that passkey. Forget this device removes the local key copy, and the passkey may remain in your password manager. Supported mobile apps can save a key protected by device biometrics. Biometric checks use your device’s authentication system. Changing biometric settings, losing the device or reinstalling may remove that access. This version encrypts local recovery drafts and bookmark caches using a device or browser key. Old copies on other devices may remain. Device encryption cannot protect an unlocked session, compromised software, screenshots, exported text or the clipboard. Lock the app or sign out on shared devices."
   },
   {
     title: "How we use information",

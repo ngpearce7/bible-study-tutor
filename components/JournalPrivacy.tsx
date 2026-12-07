@@ -1,7 +1,8 @@
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import * as SecureStore from "expo-secure-store";
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { deviceAvailable, forgetDevice, hasDevice, loadDevice, rememberDevice } from "../data/journalDevice";
+import { journalTimer } from "../data/journalIdle";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
@@ -13,9 +14,25 @@ import { encryptWrite, decryptRead, migrationWrite, restoreWriting, type Journal
 import { newKey, normalizeKey, verifier } from "../data/journalCrypto";
 
 const Control = React.createContext({ unlock: (_code: string) => {}, lock: () => {} });
-const biometric = { requireAuthentication: true, authenticationPrompt: "Unlock your Bible Study Tutor journal",
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
-const alias = (id: string) => "bst.journal." + id;
+const web = Platform.OS === "web";
+const unlockLabel = web ? "Unlock with passkey" : "Use saved biometric key";
+const explanation = web
+  ? "On a personal device, create a passkey and confirm it to protect a local copy of your journal key. Your device may use Face ID, Touch ID or a passcode. Your passkey provider may sync the passkey. Keep your recovery key."
+  : "Use device biometrics to protect a saved journal key on this personal device. Keep your recovery key.";
+function useDevice(profile?: string, session = 0) {
+  const [available, setAvailable] = useState(false);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!profile) { setSaved(false); setAvailable(false); }
+    if (profile) {
+      try { setSaved(hasDevice(profile)); } catch { setSaved(false); }
+      deviceAvailable().then(ok => { if (active) setAvailable(ok); }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [profile, session]);
+  return { available, saved, setSaved };
+}
 function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
     style={[s.button, disabled && { opacity: 0.5 }]}><Text style={s.label}>{label}</Text></Pressable>;
@@ -42,11 +59,15 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   const client = useConvex();
   const profile = state?.profile;
   const expected = state?.verifier;
+  const [session, resetSession] = useState(0);
+  const device = useDevice(expected ? profile : undefined, session);
+  const [rememberHere, setRememberHere] = useState(false);
+  const [working, setWorking] = useState(false);
+  const timer = React.useRef<ReturnType<typeof journalTimer> | null>(null);
   const key = useMemo(() => profile && expected && code && verifier(code, profile) === expected
     ? { profile, code } : null, [profile, expected, code]);
   useEffect(() => { if (!expected) { setCode(""); setInput(""); } }, [expected]);
-  const [session, resetSession] = useState(0);
-  const controls = useMemo(() => ({ unlock: setCode, lock: () => { resetSession(n => n + 1); setInput(""); setMessage(""); setCode(""); } }), []);
+  const controls = useMemo(() => ({ unlock: setCode, lock: () => { resetSession(n => n + 1); setRememberHere(false); setInput(""); setMessage(""); setCode(""); } }), []);
   useEffect(() => {
     if (!key || !expected || state?.ready) return;
     let stopped = false;
@@ -62,42 +83,94 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
     migrate(key, expected).catch(() => { if (!stopped) setMessage("Encryption paused. Your remaining entries still need protection. Reconnect and retry, or contact support without sending your key."); });
     return () => { stopped = true; };
   }, [key, expected, state?.ready, client, attempt]);
-  async function unlock(device: boolean) {
-    if (!profile) return;
+  useEffect(() => {
+    if (!key || !state.ready) return;
+    const idle = journalTimer(controls.lock);
+    timer.current = idle;
+    const events = ["pointerdown", "touchstart", "keydown", "input", "wheel", "touchmove"];
+    const activity = (event: Event) => { if (event.isTrusted && !document.hidden) idle.activity(); };
+    const resume = () => idle.resume();
+    const subscription = web ? null : AppState.addEventListener("change", value => {
+      if (value === "active") resume();
+    });
+    if (web) {
+      events.forEach(name => document.addEventListener(name, activity, { capture: true, passive: true }));
+      document.addEventListener("visibilitychange", resume);
+      window.addEventListener("pageshow", resume);
+      window.addEventListener("focus", resume);
+    }
+    return () => {
+      idle.stop();
+      timer.current = null;
+      subscription?.remove();
+      if (web) {
+        events.forEach(name => document.removeEventListener(name, activity, true));
+        document.removeEventListener("visibilitychange", resume);
+        window.removeEventListener("pageshow", resume);
+        window.removeEventListener("focus", resume);
+      }
+    };
+  }, [key, state.ready, controls]);
+  async function unlock(saved: boolean) {
+    if (!profile || working) return;
+    setWorking(true);
     try {
-      const candidate = device ? await SecureStore.getItemAsync(alias(profile), biometric) : normalizeKey(input);
+      const candidate = saved ? await loadDevice(profile) : normalizeKey(input);
       if (!candidate || verifier(candidate, profile) !== expected) throw Error();
-      setInput(""); setMessage(""); setCode(candidate);
-    } catch { setMessage("Could not unlock. Check your journal recovery key or try again."); }
+      if (!saved && rememberHere && !device.saved) {
+        try {
+          await rememberDevice(profile, candidate);
+          device.setSaved(true);
+        } catch {
+          setRememberHere(false);
+          setMessage("Couldn’t remember this device. Select Unlock again to use your recovery key for this session.");
+          return;
+        }
+      }
+      setRememberHere(false); setInput(""); setMessage(""); setCode(candidate);
+    } catch { setMessage(saved ? "Device unlock failed or was cancelled. Use your recovery key instead." : "Could not unlock. Check your journal recovery key or try again."); }
+    finally { setWorking(false); }
   }
   function prompt(cancel?: () => void) {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.screen}>
       <View style={s.card}>
         <Text style={s.heading}>{!state ? "Checking journal privacy…" : key ? "Encrypting existing entries…" : "Unlock your journal"}</Text>
         {state && !key && <>
+          {(device.saved || !web) && <Button label={unlockLabel} disabled={working} onPress={() => unlock(true)} />}
           <Text style={s.body}>Enter the journal recovery key saved during setup. Your account password and account recovery code cannot unlock your writing.</Text>
           <KeyInput value={input} set={setInput} />
-          {cancel && <Text style={s.body}>Unlock once for this session to access private writing. You can keep browsing without unlocking.</Text>}
-          <Button label="Unlock" onPress={() => unlock(false)} />
-          {Platform.OS !== "web" && <Button label="Use saved biometric key" onPress={() => unlock(true)} />}
+          {device.available && !device.saved && state.ready && <>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: rememberHere }} disabled={working}
+              style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }} onPress={() => setRememberHere(value => !value)}>
+              <View style={{ borderWidth: 2, borderColor: "#23496d", borderRadius: 5, width: 23, height: 23, alignItems: "center", justifyContent: "center", backgroundColor: rememberHere ? "#23496d" : "#fff" }}>
+                {rememberHere && <Text style={{ color: "#fff", fontWeight: "700" }}>✓</Text>}
+              </View>
+              <Text style={s.body}>Remember this device</Text>
+            </Pressable>
+            {rememberHere && <Text style={s.body}>{explanation}</Text>}
+          </>}
+          {cancel && <Text style={s.body}>Your journal locks after 15 minutes of inactivity. Save unfinished work before stepping away.</Text>}
+          <Button label={working ? "Verifying…" : "Unlock"} disabled={working} onPress={() => unlock(false)} />
         </>}
         {key && <Text style={s.body}>Keep this screen open while your device encrypts saved writing. If interrupted, unlock again to resume.</Text>}
         {!!message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
         {!!message && key && <Button label="Retry encryption" onPress={() => retry(n => n + 1)} />}
-        {cancel && <Button label="Back to Home" onPress={() => { setInput(""); setMessage(""); cancel(); }} />}
-        <Button label="Sign out" onPress={() => void signOut()} />
+        {cancel && <Button label="Back to Home" disabled={working} onPress={() => { setRememberHere(false); setInput(""); setMessage(""); cancel(); }} />}
+        <Button label="Sign out" disabled={working} onPress={() => void signOut()} />
       </View>
     </ScrollView>;
   }
   // Keep interrupted migrations exclusive until every row is protected.
   if (expected && !state.ready) return prompt();
-  return <JournalPilotContext.Provider value={!!state}><Control.Provider value={controls}><JournalContext.Provider value={key}><PilotServices key={session + ":" + expected} profile={state.profile} unlockScreen={expected && !key ? prompt : undefined}>{children}</PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
+  const content = web ? children : <View style={{ flex: 1 }} onTouchStart={() => timer.current?.activity()} onTouchMove={() => timer.current?.activity()}>{children}</View>;
+  return <JournalPilotContext.Provider value={!!state}><Control.Provider value={controls}><JournalContext.Provider value={key}><PilotServices key={session + ":" + expected} profile={state.profile} unlockScreen={expected && !key ? prompt : undefined}>{content}</PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
 }
 
 export function PrivacySettings() {
   const key = useContext(JournalContext);
   const control = useContext(Control);
   const state = useQuery(api.journal.status, {});
+  const device = useDevice(key?.profile);
   const checkStudies = useMutation(api.journal.checkStudies);
   const client = useConvex();
   const [disabling, setDisabling] = useState(false);
@@ -112,7 +185,7 @@ export function PrivacySettings() {
   if (!state) return null;
   if (state.verifier && !key) return <View style={s.card}>
     <Text style={s.heading}>Journal encryption is on</Text>
-    <Text style={s.body}>Your journal is locked. Open the Journal tab to unlock it for this session, then return here to manage encryption.</Text>
+    <Text style={s.body}>Open the Journal tab to unlock your writing, then return here to manage device unlock. Your journal locks after 15 minutes of inactivity.</Text>
   </View>;
   async function activate() {
     if (!state || !candidate || normalizeKey(confirmation) !== candidate) return;
@@ -143,23 +216,24 @@ export function PrivacySettings() {
       setDisabling(false);
       confirm("");
       setMessage("Journal encryption is off. Keep your old key for any encrypted backups.");
-      if (Platform.OS !== "web") {
-        try { await SecureStore.deleteItemAsync(alias(key.profile), biometric); }
-        catch { setMessage("Encryption is off. This device may still have a saved key."); }
-      }
+      try { await forgetDevice(key.profile); }
+      catch { setMessage("Encryption is off. This device may still have a saved key."); }
     } catch {
       setMessage("Could not confirm the change. Check your connection, writing sync and encryption status before retrying. Large journals may exceed the test limit.");
     } finally { setBusy(false); }
   }
   async function remember(save: boolean) {
-    if (!key) return;
+    if (!key || busy) return;
+    setBusy(true);
     try {
-      if (save) {
-        if (!SecureStore.canUseBiometricAuthentication()) throw Error();
-        await SecureStore.setItemAsync(alias(key.profile), key.code, biometric);
-      } else await SecureStore.deleteItemAsync(alias(key.profile), biometric);
-      setMessage(save ? "Biometric unlock enabled on this device. Keep your recovery key." : "Saved key removed from this device.");
-    } catch { setMessage("Device key change failed. Check your biometric settings and keep your recovery key."); }
+      if (save) await rememberDevice(key.profile, key.code);
+      else await forgetDevice(key.profile);
+      device.setSaved(save);
+      setMessage(save ? "Device unlock enabled. Keep your recovery key." : web
+        ? "Saved journal key removed from this browser. You can remove the passkey separately in your password manager."
+        : "Saved key removed from this device.");
+    } catch { setMessage("Couldn’t update this device. Keep using your recovery key."); }
+    finally { setBusy(false); }
   }
   return <View style={s.card}>
     <Text style={s.heading}>Journal privacy · Admin preview</Text>
@@ -167,7 +241,7 @@ export function PrivacySettings() {
     {!key && <Text style={s.body}>Journal encryption is off. Optional encryption can help protect the writing listed below when it syncs.</Text>}
     <Text style={s.body}>This setting applies to study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes. Passage references, dates, account details and shared copies remain visible to the service. Edit shared copies separately.</Text>
     {key ? <>
-      <Text style={s.body}>Lock before leaving a shared device. Save unfinished work first. Restarting the app or signing out also locks your journal.</Text>
+      <Text style={s.body}>Your journal locks after 15 minutes of inactivity, on restart or when you sign out. Save unfinished work before leaving.</Text>
       <Button label="Lock now" onPress={control.lock} disabled={busy} />
       {disabling ? <>
         <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
@@ -176,14 +250,15 @@ export function PrivacySettings() {
         <Button label="Decrypt writing and turn off encryption" disabled={busy || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
         <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); confirm(""); setMessage(""); }} />
       </> : <Button label="Turn off journal encryption" onPress={() => { confirm(""); setDisabling(true); setMessage(""); }} />}
-      {Platform.OS !== "web" && <>
-        <Button label="Enable biometric unlock" onPress={() => remember(true)} />
-        <Button label="Remove saved key" onPress={() => remember(false)} />
+      {device.available && !device.saved && <>
+        <Text style={s.body}>{explanation}</Text>
+        <Button label="Remember this device" disabled={busy} onPress={() => remember(true)} />
       </>}
+      {(device.saved || !web) && <Button label="Forget this device" disabled={busy} onPress={() => remember(false)} />}
     </> : candidate ? <>
       <Text style={s.body}>Save this key in a password manager, separately from this device. Anyone with the key and the encrypted data can read your writing. Never send it to support.</Text>
       <Text selectable style={s.code}>{candidate.match(/.{8}/g)?.join("-")}</Text>
-      <Text style={s.body}>Enter the saved key to confirm. Turning encryption off during the admin preview requires this key and is limited to smaller journals. You’ll need it on other devices and after restarting. Losing it can permanently lock you out of this account’s content, even after a password reset.</Text>
+      <Text style={s.body}>Enter the saved key to confirm. Turning encryption off during the admin preview requires this key and is limited to smaller journals. Keep it for new devices and whenever device unlock is unavailable. Losing it can permanently lock you out of this account’s content, even after a password reset.</Text>
       <KeyInput value={confirmation} set={confirm} />
       <Button disabled={busy || normalizeKey(confirmation) !== candidate} label="Encrypt existing and future writing" onPress={activate} />
       <Button disabled={busy} label="Cancel" onPress={() => { setCandidate(""); confirm(""); setMessage(""); }} />

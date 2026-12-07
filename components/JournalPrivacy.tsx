@@ -25,9 +25,9 @@ function KeyInput({ value, set }: { value: string; set: (code: string) => void }
     autoComplete="off" spellCheck={false} style={s.input} placeholder="Journal recovery key" placeholderTextColor="#556579"
     value={value} onChangeText={set} />;
 }
-function PilotServices({ profile, children }: React.PropsWithChildren<{ profile: Id<"profiles"> }>) {
+function PilotServices({ profile, children, unlockScreen }: React.PropsWithChildren<{ profile: Id<"profiles">; unlockScreen?: (cancel: () => void) => React.ReactNode }>) {
   const writing = useWritingConsent(profile);
-  return <PilotServicesContext.Provider value={{ writing, legal, encryptWrite, decryptRead,
+  return <PilotServicesContext.Provider value={{ writing, legal, encryptWrite, decryptRead, unlockScreen,
     settings: <PrivacySettings /> }}>{children}</PilotServicesContext.Provider>;
 }
 
@@ -45,7 +45,8 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   const key = useMemo(() => profile && expected && code && verifier(code, profile) === expected
     ? { profile, code } : null, [profile, expected, code]);
   useEffect(() => { if (!expected) { setCode(""); setInput(""); } }, [expected]);
-  const controls = useMemo(() => ({ unlock: setCode, lock: () => { setInput(""); setMessage(""); setCode(""); } }), []);
+  const [session, resetSession] = useState(0);
+  const controls = useMemo(() => ({ unlock: setCode, lock: () => { resetSession(n => n + 1); setInput(""); setMessage(""); setCode(""); } }), []);
   useEffect(() => {
     if (!key || !expected || state?.ready) return;
     let stopped = false;
@@ -69,24 +70,28 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       setInput(""); setMessage(""); setCode(candidate);
     } catch { setMessage("Could not unlock. Check your journal recovery key or try again."); }
   }
-  if (expected && (!key || !state.ready)) {
+  function prompt(cancel?: () => void) {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.screen}>
       <View style={s.card}>
         <Text style={s.heading}>{!state ? "Checking journal privacy…" : key ? "Encrypting existing entries…" : "Unlock your journal"}</Text>
         {state && !key && <>
           <Text style={s.body}>Enter the journal recovery key saved during setup. Your account password and account recovery code cannot unlock your writing.</Text>
           <KeyInput value={input} set={setInput} />
+          {cancel && <Text style={s.body}>Unlock once for this session to access private writing. You can keep browsing without unlocking.</Text>}
           <Button label="Unlock" onPress={() => unlock(false)} />
           {Platform.OS !== "web" && <Button label="Use saved biometric key" onPress={() => unlock(true)} />}
         </>}
         {key && <Text style={s.body}>Keep this screen open while your device encrypts saved writing. If interrupted, unlock again to resume.</Text>}
         {!!message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
         {!!message && key && <Button label="Retry encryption" onPress={() => retry(n => n + 1)} />}
+        {cancel && <Button label="Back to Home" onPress={() => { setInput(""); setMessage(""); cancel(); }} />}
         <Button label="Sign out" onPress={() => void signOut()} />
       </View>
     </ScrollView>;
   }
-  return <JournalPilotContext.Provider value={!!state}><Control.Provider value={controls}><JournalContext.Provider value={key}><PilotServices profile={state.profile}>{children}</PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
+  // Keep interrupted migrations exclusive until every row is protected.
+  if (expected && !state.ready) return prompt();
+  return <JournalPilotContext.Provider value={!!state}><Control.Provider value={controls}><JournalContext.Provider value={key}><PilotServices key={session + ":" + expected} profile={state.profile} unlockScreen={expected && !key ? prompt : undefined}>{children}</PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
 }
 
 export function PrivacySettings() {
@@ -105,6 +110,10 @@ export function PrivacySettings() {
     if (!key) { setDisabling(false); confirm(""); }
   }, [key]);
   if (!state) return null;
+  if (state.verifier && !key) return <View style={s.card}>
+    <Text style={s.heading}>Journal encryption is on</Text>
+    <Text style={s.body}>Your journal is locked. Open the Journal tab to unlock it for this session, then return here to manage encryption.</Text>
+  </View>;
   async function activate() {
     if (!state || !candidate || normalizeKey(confirmation) !== candidate) return;
     setBusy(true);

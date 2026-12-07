@@ -48,3 +48,14 @@ test("local migration is profile scoped and isolates unreadable drafts", async (
   store.clearRecoveryCache();
   expect(store.readRecoveryValue(prefix + "alice-john")).toBeNull();
 });
+
+test("locked startup detects pending changes without reading private recovery content", async () => {
+  const store = await import("./privateStorage");
+  const key = "bible-study-tutor-study-recovery-reader-owner";
+  disk.set(key, "private");
+  expect(await store.prepareLockedStorage("other")).toBe(false);
+  expect(await store.prepareLockedStorage("owner")).toBe(true);
+  expect(store.readRecoveryValue(key)).toBeNull();
+  await store.hydratePrivateStorage("owner", true);
+  expect(store.readRecoveryValue(key)).toBe("private");
+});

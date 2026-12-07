@@ -3,6 +3,7 @@ import { useCallback, useMemo, useContext } from "react";
 import { useMutation as useConvexMutation, useQuery as useConvexQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionArgs } from "convex/server";
 import { getCachedDeviceKey } from "./deviceKey";
+import { skipWhileLocked, lockedReaderState } from "./journalAccess";
 import { guestFunctions } from "./guestFunctions";
 
 function credentialArgs<F extends FunctionReference<"query" | "mutation">>(reference: F, args: FunctionArgs<F>) {
@@ -14,21 +15,34 @@ function credentialArgs<F extends FunctionReference<"query" | "mutation">>(refer
 
 /** Centralize credential transport so no individual guest endpoint omits it. */
 export const useQuery: typeof useConvexQuery = (reference, ...args) => {
-  const supplied = args[0];
+  const name = getFunctionName(reference);
+  const services = useContext(PilotServicesContext);
+  const locked = !!services?.unlockScreen;
+  const supplied = locked && skipWhileLocked(name) ? "skip" : args[0];
   const forwarded = [supplied === "skip" ? "skip" : credentialArgs(reference, supplied || {})] as typeof args;
   const key = useContext(JournalContext);
-  const decryptRead = useContext(PilotServicesContext)?.decryptRead;
+  const decryptRead = services?.decryptRead;
   const value = useConvexQuery(reference, ...forwarded);
-  const name = getFunctionName(reference);
-  return useMemo(() => decryptRead ? decryptRead(key, name, value) : value, [key, name, value, decryptRead]);
+  return useMemo(() => {
+    if (locked && skipWhileLocked(name)) return undefined;
+    if (locked && name === "accountability:bibleReaderState" && value) return lockedReaderState(value);
+    return decryptRead ? decryptRead(key, name, value) : value;
+  }, [key, name, value, decryptRead, locked]);
 };
 
 export function useMutation<F extends FunctionReference<"mutation">>(reference: F, consent?: (id: string, automatic: boolean) => Promise<void>) {
   const mutate = useConvexMutation(reference);
   const functionName = getFunctionName(reference);
   const key = useContext(JournalContext);
-  const encryptWrite = useContext(PilotServicesContext)?.encryptWrite;
+  const services = useContext(PilotServicesContext);
+  const encryptWrite = services?.encryptWrite;
+  const locked = !!services?.unlockScreen;
   return useCallback(async (args: FunctionArgs<F>) => {
+    if (locked && functionName === "accountability:saveBibleReaderState") {
+      if ("bookmarks" in args.state) throw Error("Unlock your journal to change bookmarks.");
+      return mutate(credentialArgs(reference, { ...args, journalVersion: 1 }));
+    }
+    if (locked && consent) throw Error("Unlock your journal before saving writing.");
     if (consent) {
       const requiresChoice = functionName === "memory:saveVerse" ? !!args.note
         : functionName === "study:completeStudyReview" ? !!args.reviewNote
@@ -40,5 +54,5 @@ export function useMutation<F extends FunctionReference<"mutation">>(reference: 
       const protectedArgs = encryptWrite ? encryptWrite(key, functionName, args) as FunctionArgs<F> : args;
       return mutate(credentialArgs(reference, protectedArgs));
     } catch (error) { return Promise.reject(error); }
-  }, [mutate, functionName, key, consent, encryptWrite]);
+  }, [mutate, functionName, key, consent, encryptWrite, locked]);
 }

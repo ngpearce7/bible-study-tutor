@@ -1,3 +1,4 @@
+import { needsJournalUnlock } from "@/data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import { DEFAULT_OPEN_BIBLE_PLAN_SECTIONS, normalizePlanSectionIds, restoreBiblePlanSections } from "@/data/biblePlanSections";
 import { usePracticeViewport } from "@/components/usePracticeViewport";
@@ -13,7 +14,7 @@ import { CustomPlanBuilder } from "@/components/CustomPlanBuilder";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
 import { createReaderSyncQueue } from "@/data/readerSync";
-import { clearRecoveryCache, hydratePrivateStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
+import { clearRecoveryCache, hydratePrivateStorage, prepareLockedStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
 import { setStorageProfile, importLegacyDevicePreferences } from "@/data/feedbackPreferences";
 import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -876,6 +877,7 @@ function HomeScreen() {
   const [profileAuthState, setProfileAuthState] = useState<boolean | null>(null);
   const activeProfileId = profileAuthState === isAuthenticated ? profileId : null;
   const services = useContext(PilotServicesContext);
+  const journalLocked = !!services?.unlockScreen;
   const writing = services?.writing ?? standardWriting;
   const pilot = useContext(JournalPilotContext);
   const journalKey = useContext(JournalContext);
@@ -986,7 +988,9 @@ function HomeScreen() {
   const [openLegalSection, setOpenLegalSection] = useState<LegalSection>("");
   const [accountPrivacyOpen, setAccountPrivacyOpen] = useState(false);
   const [selectedAdminProfileId, setSelectedAdminProfileId] = useState<Id<"profiles"> | null>(null);
-  const [tab, setTab] = useState<Tab>("home");
+  const [requestedTab, setTab] = useState<Tab>("home");
+  const awaitingUnlock = journalLocked && needsJournalUnlock(requestedTab);
+  const tab = awaitingUnlock ? "home" : requestedTab;
   const recoveryAvailable = useRawQuery(api.accountability.recoveryAvailable, tab === "account" && !isAuthenticated && authFlow === "signIn" ? {} : "skip");
   const autoNav = useAutoHideNavigation(tab);
   const navSlide = useRef(new Animated.Value(0)).current;
@@ -1554,11 +1558,12 @@ function HomeScreen() {
       })
       .then(async (nextProfileId) => {
         if (cancelled) return;
-        const recovered = await hydratePrivateStorage(String(nextProfileId), pilot).catch(() => false);
+        const pendingReader = journalLocked && await prepareLockedStorage(String(nextProfileId)).catch(() => true);
+        const recovered = journalLocked || await hydratePrivateStorage(String(nextProfileId), pilot).catch(() => false);
         if (cancelled) return;
         setLocalStorageWarning(!recovered);
         setStorageProfile(String(nextProfileId), pilot);
-        if (readRecoveryValue(`bible-study-tutor-study-recovery-reader-${nextProfileId}`)) setReaderSyncError("This device has reader changes that were not confirmed saved. Choose which copy to keep.");
+        if (pendingReader || readRecoveryValue(`bible-study-tutor-study-recovery-reader-${nextProfileId}`)) setReaderSyncError("This device has reader changes that were not confirmed saved. Choose which copy to keep.");
         setProfileId(nextProfileId);
         setProfileAuthState(isAuthenticated);
         setProfileConnectionState("ready");
@@ -1573,7 +1578,7 @@ function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [appInitializationAllowed, authLoading, authName, ensureProfile, isAuthenticated, profileInitializationAttempt, pilot]);
+  }, [appInitializationAllowed, authLoading, authName, ensureProfile, isAuthenticated, profileInitializationAttempt, pilot, journalLocked]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || profileConnectionState !== "error") return;
@@ -1731,7 +1736,7 @@ function HomeScreen() {
       getStoredBibleTranslation()
         .then(value => { if (active) setBibleTranslation(value); })
         .catch(() => undefined);
-      Promise.all([getStoredBibleReadingPlanProgress(), getStoredBibleBookmarks(), getStoredBibleReaderHistory(), getStoredBibleReadChapters(), getStoredBibleReaderPosition()])
+      Promise.all([getStoredBibleReadingPlanProgress(), journalLocked ? Promise.resolve([]) : getStoredBibleBookmarks(), getStoredBibleReaderHistory(), getStoredBibleReadChapters(), getStoredBibleReaderPosition()])
         .then(([progress, bookmarks, history, readChapters, position]) => {
           if (!active) return;
           setBibleBookmarks(bookmarks); setBibleReaderHistory(history); setReadBibleChapters(readChapters);
@@ -1815,7 +1820,7 @@ function HomeScreen() {
         .catch(() => undefined);
     });
     return () => { active = false; cancelIdle(); };
-  }, [appInitializationAllowed, profileConnectionState, profileInitializationAttempt]);
+  }, [appInitializationAllowed, profileConnectionState, profileInitializationAttempt, journalLocked]);
 
   useEffect(() => {
     if (!appInitializationAllowed || !memoryReviewSortsHydrated) return;
@@ -8042,6 +8047,7 @@ function HomeScreen() {
 
   function persistBibleReaderState(overrides: Partial<SyncedBibleReaderState> = {}) {
     if (!activeProfileId || !isAuthenticated || !profileMatchesActiveState || remoteBibleReaderState === undefined) return;
+    if (journalLocked && readerSyncError) return;
     const profileId = String(activeProfileId);
     const includesReadingPlanProgress = Object.prototype.hasOwnProperty.call(overrides, "readingPlanProgress");
     if (!includesReadingPlanProgress && appliedBibleReaderProfileIdRef.current !== profileId) return;
@@ -8063,7 +8069,7 @@ function HomeScreen() {
     if (saveAllSections || includes("position")) stateForSave.position = state.position;
     if (saveAllSections || includes("history")) stateForSave.history = state.history;
     if (saveAllSections || includes("readChapters")) stateForSave.readChapters = state.readChapters;
-    if (saveAllSections || includes("bookmarks")) {
+    if (!journalLocked && (saveAllSections || includes("bookmarks"))) {
       // Omit the entire section when existing notes cannot be synced. Sending
       // a stripped list would overwrite the saved notes during reconciliation.
       if (!writing.canSync() && state.bookmarks?.some(bookmark => bookmark.note)) {
@@ -8788,11 +8794,16 @@ function HomeScreen() {
     );
   };
 
+  if (awaitingUnlock && services?.unlockScreen) return services.unlockScreen(() => {
+    setPendingHomeMemoryReviewProfileId("");
+    setPendingStudyWorksheetPrint(false);
+    setTab("home");
+  });
   return (
     <UIThemeContext.Provider value={accountDarkMode}>
     <View style={[styles.screen, accountDarkMode && styles.appDarkScreen, compactLayout && styles.compactScreen, practiceViewport]}>
       {writing.dialog}
-      <Modal visible={!!readerSyncError} transparent animationType="fade" onRequestClose={() => {}}>
+      <Modal visible={!journalLocked && !!readerSyncError} transparent animationType="fade" onRequestClose={() => {}}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.55)" }}>
         <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Text accessibilityRole="header" style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Reader changes need attention</Text>
@@ -8931,6 +8942,7 @@ function HomeScreen() {
           showMobileReaderNoteEditor && styles.contentWithMobileReaderNoteDock
         ]}
       >
+        {journalLocked && !!readerSyncError && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Open Journal to unlock and resolve pending reader changes before syncing reading progress.</Text>}
         {localStorageWarning && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>
           Some local drafts could not be opened or protected. Check cloud saves before editing. Keep this device’s data and contact support if anything is missing.
         </Text>}
@@ -9073,7 +9085,7 @@ function HomeScreen() {
                 <View style={styles.homeMetricGrid}>
                   <Metric value={stats?.currentStreak ?? 0} label="day rhythm" compact={phoneLayout} style={homeDarkMode && styles.homeDarkMetric} valueStyle={homeDarkMode && styles.homeDarkMetricValue} labelStyle={homeDarkMode && styles.accountDarkMutedText} />
                   <Metric value={dueMemoryCount} label="memory due" compact={phoneLayout} style={homeDarkMode && styles.homeDarkMetric} valueStyle={homeDarkMode && styles.homeDarkMetricValue} labelStyle={homeDarkMode && styles.accountDarkMutedText} />
-                  <Metric value={dueStudyReviewCount} label="study reviews" compact={phoneLayout} style={homeDarkMode && styles.homeDarkMetric} valueStyle={homeDarkMode && styles.homeDarkMetricValue} labelStyle={homeDarkMode && styles.accountDarkMutedText} />
+                  <Metric value={journalLocked ? "Locked" : dueStudyReviewCount} label="study reviews" compact={phoneLayout} style={homeDarkMode && styles.homeDarkMetric} valueStyle={homeDarkMode && styles.homeDarkMetricValue} labelStyle={homeDarkMode && styles.accountDarkMutedText} />
                 </View>
                 {!!homeWeeklyRhythmText && (
                   <View style={[styles.homeWeeklyRhythmPanel, homeDarkMode && styles.homeDarkWeeklyRhythmPanel]}>
@@ -11903,7 +11915,7 @@ function HomeScreen() {
                         <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
                           A simple summary of what Bible Study Tutor is currently keeping for you. This does not show private note content.
                         </Text>
-                        <View style={[styles.savedDataGrid, phoneLayout && styles.phoneSavedDataGrid]}>
+                        {journalLocked ? <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Unlock your journal to see saved writing counts.</Text> : <View style={[styles.savedDataGrid, phoneLayout && styles.phoneSavedDataGrid]}>
                           {savedDataItems.map((item) => (
                             <View key={item.label} style={[styles.savedDataItem, phoneLayout && styles.phoneSavedDataItem, accountDarkMode && styles.accountDarkSavedDataItem]}>
                               <View style={[styles.savedDataIcon, accountDarkMode && styles.accountDarkSavedDataIcon]}>
@@ -11915,7 +11927,7 @@ function HomeScreen() {
                               </View>
                             </View>
                           ))}
-                        </View>
+                        </View>}
                         <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
                           Account-linked studies, drafts, encouragements, memory verses, feedback, and usage events are removed if an approved deletion request is completed. Some Bible reader preferences and bookmarks may live on this device.
                         </Text>
@@ -13416,7 +13428,7 @@ function Metric({
   labelStyle,
   labelLines = 1
 }: {
-  value: number;
+  value: number | string;
   label: string;
   compact?: boolean;
   style?: any;

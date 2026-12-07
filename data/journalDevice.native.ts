@@ -17,3 +17,6 @@ export async function forgetDevice(profile: string) {
   await SecureStore.deleteItemAsync(alias(profile) + ".enabled");
 }
 export async function loadDevice(profile: string) { return SecureStore.getItemAsync(alias(profile), options); }
+
+// Native SecureStore completes enrolment in one operation.
+export async function confirmDevice(): Promise<void> { throw Error("No pending passkey"); }

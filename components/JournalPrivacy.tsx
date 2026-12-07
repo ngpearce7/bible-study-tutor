@@ -1,7 +1,7 @@
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { deviceAvailable, forgetDevice, hasDevice, loadDevice, rememberDevice } from "../data/journalDevice";
+import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { confirmDevice, type PendingPasskey, deviceAvailable, forgetDevice, hasDevice, loadDevice, rememberDevice } from "../data/journalDevice";
 import { journalTimer } from "../data/journalIdle";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvex, useMutation, useQuery } from "convex/react";
@@ -33,6 +33,33 @@ function useDevice(profile?: string, session = 0) {
   }, [profile, session]);
   return { available, saved, setSaved };
 }
+function PasskeyConfirmation({ journal, pending, finish }: {
+  journal: JournalKey; pending: PendingPasskey; finish: (saved: boolean) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function confirm() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await confirmDevice(journal.profile, journal.code, pending);
+      finish(true);
+    } catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
+  return <Modal transparent onRequestClose={() => { if (!busy) finish(false); }}>
+    <View style={{ flex: 1, justifyContent: "center", padding: 20, backgroundColor: "#0008" }}>
+      <View style={s.card}>
+        <Text accessibilityRole="header" style={s.heading}>Your journal is unlocked</Text>
+        <Text accessibilityLiveRegion="polite" style={s.body}>{failed
+          ? "This browser couldn’t verify the passkey for journal encryption. Try again or continue using your recovery key."
+          : "Confirm the passkey you just created to finish remembering this browser."}</Text>
+        <Button label={busy ? "Verifying…" : "Confirm passkey"} disabled={busy} onPress={confirm} />
+        <Button label="Continue without saving" disabled={busy} onPress={() => finish(false)} />
+      </View>
+    </View>
+  </Modal>;
+}
 function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
     style={[s.button, disabled && { opacity: 0.5 }]}><Text style={s.label}>{label}</Text></Pressable>;
@@ -61,13 +88,15 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   const expected = state?.verifier;
   const [session, resetSession] = useState(0);
   const device = useDevice(expected ? profile : undefined, session);
+  const [pending, setPending] = useState<PendingPasskey>();
+  const [saveFailed, setSaveFailed] = useState(false);
   const [rememberHere, setRememberHere] = useState(false);
   const [working, setWorking] = useState(false);
   const timer = React.useRef<ReturnType<typeof journalTimer> | null>(null);
   const key = useMemo(() => profile && expected && code && verifier(code, profile) === expected
     ? { profile, code } : null, [profile, expected, code]);
   useEffect(() => { if (!expected) { setCode(""); setInput(""); } }, [expected]);
-  const controls = useMemo(() => ({ unlock: setCode, lock: () => { resetSession(n => n + 1); setRememberHere(false); setInput(""); setMessage(""); setCode(""); } }), []);
+  const controls = useMemo(() => ({ unlock: setCode, lock: () => { resetSession(n => n + 1); setPending(undefined); setSaveFailed(false); setRememberHere(false); setInput(""); setMessage(""); setCode(""); } }), []);
   useEffect(() => {
     if (!key || !expected || state?.ready) return;
     let stopped = false;
@@ -113,18 +142,19 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   }, [key, state.ready, controls]);
   async function unlock(saved: boolean) {
     if (!profile || working) return;
+    setMessage("");
     setWorking(true);
     try {
       const candidate = saved ? await loadDevice(profile) : normalizeKey(input);
       if (!candidate || verifier(candidate, profile) !== expected) throw Error();
       if (!saved && rememberHere && !device.saved) {
         try {
-          await rememberDevice(profile, candidate);
-          device.setSaved(true);
+          const next = await rememberDevice(profile, candidate);
+          setPending(next);
+          device.setSaved(!next);
         } catch {
-          setRememberHere(false);
-          setMessage("Couldn’t remember this device. Select Unlock again to use your recovery key for this session.");
-          return;
+          // A verified recovery key always unlocks this session, even when storage fails.
+          setSaveFailed(true);
         }
       }
       setRememberHere(false); setInput(""); setMessage(""); setCode(candidate);
@@ -163,7 +193,21 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   // Keep interrupted migrations exclusive until every row is protected.
   if (expected && !state.ready) return prompt();
   const content = web ? children : <View style={{ flex: 1 }} onTouchStart={() => timer.current?.activity()} onTouchMove={() => timer.current?.activity()}>{children}</View>;
-  return <JournalPilotContext.Provider value={!!state}><Control.Provider value={controls}><JournalContext.Provider value={key}><PilotServices key={session + ":" + expected} profile={state.profile} unlockScreen={expected && !key ? prompt : undefined}>{content}</PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
+  return <JournalPilotContext.Provider value={!!state}><Control.Provider value={controls}><JournalContext.Provider value={key}><PilotServices key={session + ":" + expected} profile={state.profile} unlockScreen={expected && !key ? prompt : undefined}>
+    {key && pending && <PasskeyConfirmation journal={key} pending={pending} finish={saved => {
+      device.setSaved(saved); setPending(undefined);
+    }} />}
+    {key && saveFailed && <Modal transparent onRequestClose={() => setSaveFailed(false)}>
+      <View style={{ flex: 1, justifyContent: "center", padding: 20, backgroundColor: "#0008" }}>
+        <View style={s.card}>
+          <Text style={s.heading}>Your journal is unlocked</Text>
+          <Text style={s.body}>This device wasn’t remembered. You can use your journal now. Keep your recovery key for next time.</Text>
+          <Button label="Continue to journal" onPress={() => setSaveFailed(false)} />
+        </View>
+      </View>
+    </Modal>}
+    {content}
+  </PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
 }
 
 export function PrivacySettings() {
@@ -171,6 +215,7 @@ export function PrivacySettings() {
   const control = useContext(Control);
   const state = useQuery(api.journal.status, {});
   const device = useDevice(key?.profile);
+  const [pending, setPending] = useState<PendingPasskey>();
   const checkStudies = useMutation(api.journal.checkStudies);
   const client = useConvex();
   const [disabling, setDisabling] = useState(false);
@@ -226,8 +271,10 @@ export function PrivacySettings() {
     if (!key || busy) return;
     setBusy(true);
     try {
-      if (save) await rememberDevice(key.profile, key.code);
-      else await forgetDevice(key.profile);
+      if (save) {
+        const next = await rememberDevice(key.profile, key.code);
+        if (next) { setPending(next); return; }
+      } else await forgetDevice(key.profile);
       device.setSaved(save);
       setMessage(save ? "Device unlock enabled. Keep your recovery key." : web
         ? "Saved journal key removed from this browser. You can remove the passkey separately in your password manager."
@@ -237,6 +284,10 @@ export function PrivacySettings() {
   }
   return <View style={s.card}>
     <Text style={s.heading}>Journal privacy · Admin preview</Text>
+    {key && pending && <PasskeyConfirmation journal={key} pending={pending} finish={saved => {
+      device.setSaved(saved); setPending(undefined);
+      setMessage(saved ? "Device unlock enabled. Keep your recovery key." : "This device wasn’t remembered.");
+    }} />}
     <EncryptionBadge mode="account" />
     {!key && <Text style={s.body}>Journal encryption is off. Optional encryption can help protect the writing listed below when it syncs.</Text>}
     <Text style={s.body}>This setting applies to study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes. Passage references, dates, account details and shared copies remain visible to the service. Edit shared copies separately.</Text>

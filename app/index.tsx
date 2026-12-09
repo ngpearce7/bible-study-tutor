@@ -1,3 +1,4 @@
+import { beginJournalSignIn } from "@/data/journalSignIn";
 import { needsJournalUnlock } from "@/data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import { DEFAULT_OPEN_BIBLE_PLAN_SECTIONS, normalizePlanSectionIds, restoreBiblePlanSections } from "@/data/biblePlanSections";
@@ -4345,7 +4346,11 @@ function HomeScreen() {
         signInParams.termsAccepted = "true";
         signInParams.termsVersion = CURRENT_TERMS_VERSION;
       }
-      const signedIn = await signIn("password", signInParams);
+      const finish = Platform.OS === "web" && authFlow === "signIn" ? beginJournalSignIn(authPassword) : undefined;
+      let signedIn = false;
+      try {
+        signedIn = (await signIn("password", signInParams)).signingIn;
+      } finally { finish?.(signedIn); }
       if (!signedIn && credentialMode === "email") {
         setAuthFlow("verifyEmail");
         setAuthPassword("");

@@ -44,6 +44,12 @@ export const verifiedPassword = ConvexCredentials<DataModel>({
     const flow = String(params.flow || "");
     const profile = accountProfile(params);
     const email = profile.email;
+    if (flow === "private-login") {
+      if (params.password !== undefined || typeof params.challenge !== "string" || typeof params.proof !== "string")
+        throw Error("Invalid private login");
+      const userId: import("./_generated/dataModel").Id<"users"> = await ctx.runAction(internal.privateAuth.finish, { email, challenge: params.challenge, proof: params.proof });
+      return { userId };
+    }
     const secret = params.password as string | undefined;
     if (flow === "signUp") {
       if (!secret || secret.length < 8) throw new Error("Password must have at least 8 characters.");

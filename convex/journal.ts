@@ -18,10 +18,19 @@ async function owner(ctx: QueryCtx) {
 }
 export const status = query({
   args: {},
-  returns: v.union(v.null(), v.object({ profile: v.id("profiles"), verifier: v.string(), ready: v.boolean() })),
+  returns: v.union(v.null(), v.object({ profile: v.id("profiles"), verifier: v.string(), ready: v.boolean(), privateSignIn: v.optional(v.boolean()) })),
   handler: async ctx => {
     const p = await owner(ctx);
-    return p ? { profile: p._id, verifier: p.journalVerifier || "", ready: !!p.journalReady } : null;
+    if (!p) return null;
+    const status: { profile: typeof p._id; verifier: string; ready: boolean; privateSignIn?: boolean } = { profile: p._id, verifier: p.journalVerifier || "", ready: !!p.journalReady };
+    const id = p.authUserId;
+    if (!id || !p.journalReady || p.suspendedAt || process.env.PRIVATE_LOGIN_PILOT !== "enabled" ||
+        process.env.JOURNAL_PILOT_USER_ID !== id || !isAdminUserId(id)) return status;
+    const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", q =>
+      q.eq("userId", id).eq("provider", "password")).unique();
+    if (!account?.emailVerified || !account.secret) return status;
+    const binding = bytesToHex(sha256(JSON.stringify([account._id, account.providerAccountId, account.secret])));
+    return { ...status, privateSignIn: p.privateLogin?.binding === binding };
   }
 });
 // Scan bounded pages before committing the key. A concurrent study save
@@ -205,7 +214,7 @@ export const disable = mutation({
       }
     }
     const bookmarks = p.bibleReaderState?.bookmarks?.map((b, i) => ({ ...b, note: restoredNote(legacy[i], args.legacy[i]) || undefined }));
-    await ctx.db.patch(p._id, { journalVerifier: undefined, journalReady: undefined, legacyNotesSealed: undefined,
+    await ctx.db.patch(p._id, { privateLogin: undefined, journalVerifier: undefined, journalReady: undefined, legacyNotesSealed: undefined,
       ...(bookmarks ? { bibleReaderState: { ...p.bibleReaderState!, bookmarks } } : {}) });
     return null;
   }

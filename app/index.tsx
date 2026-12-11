@@ -855,6 +855,7 @@ function formatBibleReadingPlanCompletionCount(count: number) {
   return `Completed ${normalized} times`;
 }
 
+const PrivateLogin = lazy(() => import("@/components/PrivateLogin"));
 const JournalPrivacy = lazy(() => import("@/components/JournalPrivacy"));
 const standardWriting = {
   request: async (_id: string, _automatic: boolean) => {},
@@ -951,6 +952,9 @@ function HomeScreen() {
   const [passwordStatus, setPasswordStatus] = useState("");
   const [currentAccountPassword, setCurrentAccountPassword] = useState("");
   const [newAccountPassword, setNewAccountPassword] = useState("");
+  const privatePreview = Platform.OS === "web" && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled" &&
+    safeCurrentUrl()?.searchParams.get("privatePreview") === "1";
+  const [privateSignIn, setPrivateSignIn] = useState(!!privatePreview);
   const [authFlow, setAuthFlow] = useState<AuthFlow>("signIn");
   const [authName, setAuthName] = useState("");
   const [authIdentifier, setAuthIdentifier] = useState("");
@@ -1438,7 +1442,7 @@ function HomeScreen() {
     const requestedPrint = url.searchParams.get("print");
     const sharedSource = url.searchParams.get("shared");
     const pendingTab = safeGetLocalStorageValue("bibleStudyTutorReturnTab");
-    const nextTab = publicUrlTabs.has(requestedTab as Tab) ? requestedTab : tabs.includes(pendingTab as Tab) ? pendingTab : "";
+    const nextTab = privatePreview && requestedTab === "account" ? "account" : publicUrlTabs.has(requestedTab as Tab) ? requestedTab : tabs.includes(pendingTab as Tab) ? pendingTab : "";
     let hasRequestedStudyPassage = false;
     if (nextTab) setTab(nextTab as Tab);
     if (requestedMethod && methods.some((item) => item.id === requestedMethod)) {
@@ -11601,6 +11605,10 @@ function HomeScreen() {
                   </>
                 ) : (
                   <>
+                    {privatePreview && <AppButton
+                      label={privateSignIn ? "Use original account login" : "Use private sign-in"} variant="secondary"
+                      onPress={() => { setAuthPassword(""); setPrivateSignIn(!privateSignIn); }} />}
+                    {privateSignIn ? <Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin /></Suspense> : <>
                     <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>{authFlow === "signIn" ? "Welcome back. Sign in to access your saved studies and reading progress." : authFlow === "verifyEmail" ? `Enter the code sent to ${authIdentifier.trim().toLowerCase()}.` : "Create a free account to keep your studies and reading progress across devices."}</Text>
                     <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Empty local profiles may be removed after 60 days without a recorded online visit. Local profiles with saved work are kept. Returning after an empty profile is removed starts a new local profile.</Text>
                     {authFlow === "signUp" && <View style={[styles.freeAccountBox, accountDarkMode && styles.accountDarkInsetBox]}>
@@ -11710,6 +11718,7 @@ function HomeScreen() {
                         <RecoveryCode darkMode={accountDarkMode} />
                       </Suspense>
                     </View>}
+                    </>}
                     </>}
                   </>
                 )}

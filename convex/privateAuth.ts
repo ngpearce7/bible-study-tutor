@@ -1,0 +1,54 @@
+"use node";
+import { randomBytes } from "node:crypto";
+import { v } from "convex/values";
+import { retrieveAccount } from "@convex-dev/auth/server";
+import { action, internalAction } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { registrationResponse, startLogin, verifyLogin } from "../data/privateLoginServer";
+
+function setup() {
+  if (!process.env.OPAQUE_SERVER_SETUP || process.env.PRIVATE_LOGIN_PILOT !== "enabled") throw Error("Private sign-in unavailable");
+  return process.env.OPAQUE_SERVER_SETUP;
+}
+export const register = action({
+  args: { request: v.string() },
+  handler: async (ctx, { request }): Promise<string> => {
+    const { profile } = await ctx.runQuery(internal.privateAccess.access, {});
+    if (request.length > 256) throw Error("Invalid request");
+    return registrationResponse(setup(), profile, request);
+  }
+});
+export const install = action({
+  args: { currentPassword: v.string(), registrationRecord: v.string(), verifier: v.string(), envelope: v.string() },
+  handler: async (ctx, { currentPassword, ...record }): Promise<void> => {
+    setup();
+    const { email, profile, binding } = await ctx.runQuery(internal.privateAccess.access, {});
+    if (!currentPassword) throw Error("Current password required");
+    const result = await retrieveAccount(ctx, { provider: "password", account: { id: email, secret: currentPassword } });
+    if (!result || result.account.providerAccountId !== email) throw Error("Invalid credentials");
+    await ctx.runMutation(internal.privateAccess.install, { ...record, profile, binding });
+  }
+});
+export const start = action({
+  args: { email: v.string(), request: v.string() },
+  handler: async (ctx, { email, request }): Promise<{ profile: string; challenge: string; loginResponse: string }> => {
+    const config = setup();
+    if (email.length > 254 || request.length > 512) throw Error("Invalid credentials");
+    const { profile, registrationRecord } = await ctx.runMutation(internal.privateAccess.reserve, { email });
+    const { loginResponse, serverLoginState } = await startLogin(config, profile, registrationRecord, request);
+    const challenge = randomBytes(32).toString("hex");
+    await ctx.runMutation(internal.privateAccess.issue, { email, challenge, state: serverLoginState, registrationRecord });
+    return { profile, challenge, loginResponse };
+  }
+});
+export const finish = internalAction({
+  args: { email: v.string(), challenge: v.string(), proof: v.string() },
+  handler: async (ctx, { email, challenge, proof }): Promise<Id<"users">> => {
+    setup();
+    if (challenge.length !== 64 || proof.length > 128) throw Error("Invalid credentials");
+    const { profile, state, userId } = await ctx.runMutation(internal.privateAccess.consume, { email, challenge });
+    await verifyLogin(profile, state, proof);
+    return userId;
+  }
+});

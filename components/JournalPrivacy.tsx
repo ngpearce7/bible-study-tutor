@@ -5,6 +5,7 @@ import { confirmDevice, type PendingPasskey, deviceAvailable, forgetDevice, hasD
 import { passwordMaterial, takeJournalSignIn } from "../data/journalSignIn";
 import { enablePasswordUnlock, forgetPasswordUnlock, hasPasswordUnlock, unlockPassword } from "../data/journalPassword";
 import storage from "../data/deviceStorage";
+import { takePrivateLogin } from "../data/privateLoginHandoff";
 import { journalTimer } from "../data/journalIdle";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvex, useMutation, useQuery } from "convex/react";
@@ -16,6 +17,7 @@ import type { Id } from "../convex/_generated/dataModel";
 import { encryptWrite, decryptRead, migrationWrite, restoreWriting, type JournalKey } from "../data/journalFields";
 import { newKey, normalizeKey, verifier } from "../data/journalCrypto";
 
+const PrivateLogin = React.lazy(() => import("./PrivateLogin"));
 const Control = React.createContext({ idle: true, toggleIdle: async () => {}, unlock: (_code: string) => {}, lock: () => {} });
 const web = Platform.OS === "web";
 const unlockLabel = web ? "Unlock with passkey" : "Use saved biometric key";
@@ -124,7 +126,7 @@ function PilotServices({ profile, children, unlockScreen }: React.PropsWithChild
 }
 
 export default function JournalPrivacy({ state, children }: React.PropsWithChildren<{
-  state: { profile: Id<"profiles">; verifier: string; ready: boolean }
+  state: { profile: Id<"profiles">; verifier: string; ready: boolean; privateSignIn?: boolean }
 }>) {
   const [code, setCode] = useState("");
   const [input, setInput] = useState("");
@@ -148,6 +150,19 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   const idleId = "bst.journal.idle." + profile;
   const [passwordMode, setPasswordMode] = useState(() => web && hasPasswordUnlock(profile));
   const [password, setPassword] = useState("");
+  const pendingPrivate = React.useRef<ReturnType<typeof takePrivateLogin>>(undefined);
+  useEffect(() => {
+    if (!web || !expected || code || session || process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT !== "enabled") return;
+    let active = true;
+    pendingPrivate.current ??= takePrivateLogin(profile, () => client.query(api.privateAccess.envelope, {}));
+    void pendingPrivate.current?.then(result => {
+      if (!active) return;
+      pendingPrivate.current = undefined;
+      if (result && result.profile === profile && verifier(result.code, profile) === expected) setCode(result.code);
+      else setMessage("Signed in. Please unlock with your recovery key.");
+    });
+    return () => { active = false; };
+  }, [profile, expected, code, session, client]);
   const login = React.useRef<ReturnType<typeof takeJournalSignIn>>(undefined);
   useEffect(() => {
     let active = true;
@@ -249,6 +264,10 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       <View style={s.card}>
         <Text style={s.heading}>{!state ? "Checking journal privacy…" : key ? "Encrypting existing entries…" : "Unlock your journal"}</Text>
         {state && !key && <>
+          {web && state.privateSignIn && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled" &&
+            <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin lockedProfile={profile} onUnlocked={next => {
+              if (next.profile === profile && verifier(next.code, profile) === expected) { setInput(""); setPassword(""); setMessage(""); setCode(next.code); }
+            }} /></React.Suspense>}
           {(device.saved || !web) && <Button label={unlockLabel} disabled={working} onPress={() => unlock(true)} />}
           {passwordMode ? <PasswordField value={password} set={setPassword} label="Password used for journal unlock" /> : <>
           <Text style={s.body}>Enter the journal recovery key saved during setup. An account recovery code cannot unlock your writing.</Text>
@@ -387,7 +406,9 @@ export function PrivacySettings() {
       </Pressable>
       {!control.idle && <Text style={s.body}>Anyone using this open session can read your writing until you lock it or sign out.</Text>}
       <Button label="Lock now" onPress={control.lock} disabled={busy} />
-      {web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
+      {web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
+        ? <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>
+        : web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
       {disabling ? <>
         <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
         <Text style={s.body}>Writing sync must be on. Enter your journal recovery key again to confirm.</Text>

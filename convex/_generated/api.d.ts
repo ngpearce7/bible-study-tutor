@@ -23,6 +23,8 @@ import type * as passwordCrypto from "../passwordCrypto.js";
 import type * as passwordReset from "../passwordReset.js";
 import type * as passwordResetEmail from "../passwordResetEmail.js";
 import type * as passwordVerify from "../passwordVerify.js";
+import type * as privateAccess from "../privateAccess.js";
+import type * as privateAuth from "../privateAuth.js";
 import type * as privateFields from "../privateFields.js";
 import type * as profileAccess from "../profileAccess.js";
 import type * as recovery from "../recovery.js";
@@ -56,6 +58,8 @@ declare const fullApi: ApiFromModules<{
   passwordReset: typeof passwordReset;
   passwordResetEmail: typeof passwordResetEmail;
   passwordVerify: typeof passwordVerify;
+  privateAccess: typeof privateAccess;
+  privateAuth: typeof privateAuth;
   privateFields: typeof privateFields;
   profileAccess: typeof profileAccess;
   recovery: typeof recovery;

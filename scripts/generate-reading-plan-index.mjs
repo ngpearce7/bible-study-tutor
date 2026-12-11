@@ -29,3 +29,9 @@ const compactPlans = plans.map(({ days, ...metadata }) => ({
 const output = { version: 2, plans: compactPlans };
 writeFileSync(join(root, "public", "bible-reading-plan-index.json"), `${JSON.stringify(output)}\n`);
 console.log(`Generated reading-plan index for ${plans.length} plans.`);
+
+if (process.argv.includes("--web-assets")) {
+  createRequire(import.meta.url)("@expo/env").loadProjectEnv(root, { mode: process.env.NODE_ENV || "production", silent: true });
+  const { prepareWebAssets } = await import("./prepare-web-assets.mjs");
+  prepareWebAssets(root, plans);
+}

@@ -67,3 +67,7 @@ public/bible-study-journal.html
 
 expo-env.d.ts
 # @end expo-cli
+
+# Generated during static web export
+/web-export-assets/
+/public/web-export-assets/

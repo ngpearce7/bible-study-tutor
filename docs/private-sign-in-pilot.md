@@ -9,6 +9,12 @@ This web preview lets one verified email/password admin sign in and open an encr
 3. Use the test account’s Convex **user ID** in `JOURNAL_PILOT_USER_ID`. It must also appear in `ADMIN_USER_IDS`. Set `PRIVATE_LOGIN_PILOT=enabled` on that backend. Build the web client for the same deployment with `EXPO_PUBLIC_PRIVATE_LOGIN_PILOT=enabled`. Deploy the compatible backend before serving the preview client.
 4. Use the original account login. In Account, enable writing sync, save the emergency journal recovery key privately, and complete the existing encryption migration. Check that an existing draft opens. In the unlocked journal settings, set up private sign-in with the original account password and a **fresh, different** password. Use that new password only in the private sign-in form.
 
+## Open the preview on a Mac and iPhone
+
+In GitHub Desktop, select `codex/private-login-device-test` and choose **Publish branch**. For the Cloudflare Pages preview, set `EXPO_PUBLIC_CONVEX_URL` and `EXPO_PUBLIC_CONVEX_SITE_URL` to the configured test deployment’s URLs, and `EXPO_PUBLIC_PRIVATE_LOGIN_PILOT=enabled`. If you set those variables after the preview was built, rebuild it. Copy the HTTPS URL for that branch deployment. After enrolling the test admin, open that URL with `/?privatePreview=1&tab=account` in Safari on each device.
+
+For a local export using the configured test backend, run `npm run web:export:pilot`. It writes the preview to `dist` and checks the size limits.
+
 ## Acceptance checks on devices
 
 - On a second browser, open `/?privatePreview=1&tab=account`, sign in with the fresh password and open Journal. Read an existing draft and save a new synthetic note. Read it on the first browser. Repeat on the target iPhone and Mac in Safari.

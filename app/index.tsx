@@ -11,7 +11,6 @@ import { sanitizeEditorHtml } from "@/data/noteHtml";
 import { scriptureDisplayColor } from "@/data/noteTheme";
 import { styles } from "@/components/appStyles";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
-import { CustomPlanBuilder } from "@/components/CustomPlanBuilder";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
 import { createReaderSyncQueue } from "@/data/readerSync";
@@ -84,7 +83,7 @@ let bibleReadingPlanCorpusPromise: Promise<BibleReadingPlanCorpus> | null = null
 function loadBibleReadingPlanCorpus() {
   if (!bibleReadingPlanCorpusPromise) {
     bibleReadingPlanCorpusPromise = import("@/data/bibleReadingPlans")
-      .then((module) => ({ plans: module.bibleReadingPlans, getDetails: module.getBibleReadingPlanDetails }))
+      .then(async (module) => ({ plans: await module.loadPlans(), getDetails: module.getBibleReadingPlanDetails }))
       .catch((error) => {
         bibleReadingPlanCorpusPromise = null;
         throw error;
@@ -92,6 +91,7 @@ function loadBibleReadingPlanCorpus() {
   }
   return bibleReadingPlanCorpusPromise;
 }
+const CustomPlanBuilder = lazy(() => import("@/components/CustomPlanBuilder").then(module => ({ default: module.CustomPlanBuilder })));
 const LegalDocument = lazy(() => import("@/components/LegalDocument").then(module => ({ default: module.LegalDocument })));
 const RecoveryCode = lazy(() => import("@/components/RecoveryCode").then(module => ({ default: module.RecoveryCode })));
 const PasswordRecovery = lazy(() => import("@/components/PasswordRecovery").then(module => ({ default: module.PasswordRecovery })));
@@ -10706,18 +10706,20 @@ function HomeScreen() {
                 <Ionicons name={customBiblePlanFormOpen ? "chevron-up-outline" : "chevron-down-outline"} size={17} color={plansDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
               {customBiblePlanFormOpen && (
-                <CustomPlanBuilder
-                  title={customBiblePlanTitle}
-                  onTitleChange={setCustomBiblePlanTitle}
-                  description={customBiblePlanDescription}
-                  onDescriptionChange={setCustomBiblePlanDescription}
-                  references={customBiblePlanReferences}
-                  onReferencesChange={setCustomBiblePlanReferences}
-                  onCreate={createCustomBibleReadingPlan}
-                  onCancel={() => { setCustomBiblePlanFormOpen(false); setCustomBiblePlanStatus(""); dismissMobileInputFocus(); }}
-                  darkMode={plansDarkMode}
-                  phoneLayout={phoneLayout}
-                />
+                <Suspense fallback={<Text>Loading plan builder…</Text>}>
+                  <CustomPlanBuilder
+                    title={customBiblePlanTitle}
+                    onTitleChange={setCustomBiblePlanTitle}
+                    description={customBiblePlanDescription}
+                    onDescriptionChange={setCustomBiblePlanDescription}
+                    references={customBiblePlanReferences}
+                    onReferencesChange={setCustomBiblePlanReferences}
+                    onCreate={createCustomBibleReadingPlan}
+                    onCancel={() => { setCustomBiblePlanFormOpen(false); setCustomBiblePlanStatus(""); dismissMobileInputFocus(); }}
+                    darkMode={plansDarkMode}
+                    phoneLayout={phoneLayout}
+                  />
+                </Suspense>
               )}
               {!!customBiblePlanStatus && <Text style={styles.saveStatus}>{customBiblePlanStatus}</Text>}
             </View>

@@ -23,7 +23,7 @@ const bundleRows = jsFiles.map((file) => {
   return { file, raw: source.length, gzip: gzipSync(source).length };
 });
 const mainBundle = bundleRows.find((row) => row.file === entryFiles[0]);
-const readingPlanBundles = bundleRows.filter((row) => /[/\\]bibleReadingPlans-[^/\\]+\.js$/.test(row.file));
+const readingPlanBundles = bundleRows.filter((row) => /[/\\]exportedReadingPlans-[^/\\]+\.js$/.test(row.file));
 const webVitalsBundles = bundleRows.filter((row) => /[/\\]webVitals-[^/\\]+\.js$/.test(row.file));
 const totalGzip = bundleRows.reduce((total, row) => total + row.gzip, 0);
 const readingPlanIndexPath = join(distDir, "bible-reading-plan-index.json");
@@ -43,7 +43,18 @@ assert(totalGzip <= totalJavaScriptBudget, `all JavaScript is ${formatBytes(tota
 assert(readingPlanBundles.length === 1, `expected one lazy reading-plan bundle, found ${readingPlanBundles.length}`);
 assert(webVitalsBundles.length === 1, `expected one lazy web-vitals bundle, found ${webVitalsBundles.length}`);
 assert(!readFileSync(mainBundle.file, "utf8").includes("Old and New Testament Daily Pairing"), "the reading-plan corpus leaked into the entry bundle");
-assert(readFileSync(readingPlanBundles[0].file, "utf8").includes("Old and New Testament Daily Pairing"), "the lazy reading-plan bundle is missing its corpus");
+const planAsset = files.find(file => /reading-plans-[a-f0-9]{64}\.json$/.test(file));
+assert(planAsset && readFileSync(planAsset, "utf8").includes("Old and New Testament Daily Pairing"), "the reading-plan library is missing");
+assert(readFileSync(readingPlanBundles[0].file, "utf8").includes(planAsset.split(sep).pop()), "the lazy reader must reference the exported library");
+const preview = bundleRows.find(row => /[/\\]PrivateLogin-[^/\\]+\.js$/.test(row.file));
+const binary = files.find(file => /opaque-[a-f0-9]{64}\.wasm$/.test(file));
+if (preview) {
+  assert(binary && readFileSync(preview.file, "utf8").includes(binary.split(sep).pop()), "private sign-in is missing its Wasm asset");
+  const wasm = readFileSync(binary);
+  assert(WebAssembly.validate(wasm) && gzipSync(wasm).length <= 160000, "invalid or oversized private sign-in Wasm");
+} else {
+  assert(!binary, "ordinary builds should omit private sign-in Wasm");
+}
 assert(!files.some((file) => file.endsWith(".map")), "production export contains source maps");
 
 const knownRoutes = new Set(["/"]);

@@ -4,6 +4,14 @@ const { getDefaultConfig } = require("expo/metro-config");
 const config = getDefaultConfig(__dirname);
 const resolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {
+  if (platform === "web" && process.env.BST_WEB_EXPORT === "1") {
+    if (name === "@/data/bibleReadingPlans") {
+      return { type: "sourceFile", filePath: path.join(__dirname, "data/exportedReadingPlans.ts") };
+    }
+    if (name === "@serenity-kit/opaque" && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled") {
+      return { type: "sourceFile", filePath: path.join(__dirname, "web-export-assets/opaque.js") };
+    }
+  }
   const previewComponent = name === "@/components/PrivateLogin" ||
     (name === "./PrivateLogin" && context.originModulePath === path.join(__dirname, "components/JournalPrivacy.tsx"));
   if (previewComponent && (platform !== "web" || process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT !== "enabled")) {

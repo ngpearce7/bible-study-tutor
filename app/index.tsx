@@ -44,6 +44,7 @@ import { buildStudyContextReference, getStudyCrossReferences, isVerseWithinRefer
 import { buildStudyHelpLinks } from "@/data/studyHelp";
 import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/ui";
 import { theme } from "@/components/theme";
+import { AccountSection } from "@/components/AccountSection";
 import type { AdminStats } from "@/components/AdminDashboard";
 import { CustomStudyReviewControl, FormattedNoteText } from "@/components/StudyReviewHelpers";
 import { useAction, useConvex, useQuery as useRawQuery } from "convex/react";
@@ -945,8 +946,12 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   const [highlightServiceReadyProfileId, setHighlightServiceReadyProfileId] = useState("");
   const [displayName, setDisplayName] = useState("Bible student");
   const [accountEmail, setAccountEmail] = useState("");
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
   const [accountStatus, setAccountStatus] = useState("");
   const [deletionStatus, setDeletionStatus] = useState("");
+  const [deletionBusy, setDeletionBusy] = useState(false);
   const [deletionConfirmArmed, setDeletionConfirmArmed] = useState(false);
   const [passwordStatus, setPasswordStatus] = useState("");
   const [currentAccountPassword, setCurrentAccountPassword] = useState("");
@@ -2276,7 +2281,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       : "Saving unavailable";
   const backendStatusDetail = backendReady
     ? isAuthenticated
-      ? "Drafts, journal, and account changes sync with your signed-in account."
+      ? "Your account is connected and ready to save changes."
       : "Drafts, journal, and account changes save to this device profile."
     : profileConnectionState === "loading"
       ? "Connecting to your saved data."
@@ -2320,11 +2325,6 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
     const strongest = strongestArea ? ` Your most-used area was ${strongestArea}.` : "";
     return `${weeklySubject} used Bible Study Tutor on ${activeDays} day${activeDays === 1 ? "" : "s"} this week.${detail}${strongest} Every step counts.`;
   }, [firstName, weeklyRhythm]);
-  const accountIdentityLabel = profile?.authUsername
-    ? `${personalDisplayName} (@${profile.authUsername})`
-    : profile?.authEmail
-      ? `${personalDisplayName} (${profile.authEmail})`
-      : personalDisplayName;
   const activeCheckinPartner = checkinPartners.find((item) => item.id === activeCheckinPartnerId);
   const effectivePartner = activeCheckinPartner?.name || partner;
   const visibleCheckins = (checkins || []).slice(0, recentCheckinsExpanded ? 8 : 3);
@@ -4163,8 +4163,9 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   }
 
   async function persistAccountSettings() {
-    if (!activeProfileId) return;
-    setAccountStatus("Saving account...");
+    if (!activeProfileId || savingDetails) return;
+    setSavingDetails(true);
+    setAccountStatus("");
     try {
       await saveAccountSettings({
         profileId: activeProfileId,
@@ -4178,6 +4179,8 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       setAccountStatus("Account details saved");
     } catch {
       setAccountStatus("Could not save those details. Please try again.");
+    } finally {
+      setSavingDetails(false);
     }
   }
 
@@ -4202,9 +4205,26 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
     }
   }
 
+  function clearAccountSecrets() {
+    setCurrentAccountPassword("");
+    setNewAccountPassword("");
+    setEmailChangePassword("");
+    setEmailChangeCode("");
+    setEmailChangeOpen(false);
+  }
+
+  useEffect(() => {
+    if (tab !== "account") clearAccountSecrets();
+    if (tab !== "account" || !accountPrivacyOpen) {
+      setDeletionConfirmArmed(false);
+      setDeletionStatus("");
+    }
+  }, [tab, accountPrivacyOpen]);
+
   async function submitPasswordChange() {
-    if (!isAuthenticated) return;
-    setPasswordStatus("Updating password...");
+    if (!isAuthenticated || savingPassword) return;
+    setSavingPassword(true);
+    setPasswordStatus("");
     try {
       await changePassword({
         accountId: profile?.authPasswordAccountId || accountEmail,
@@ -4216,21 +4236,25 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       setPasswordStatus("Password updated");
     } catch {
       setPasswordStatus("Could not update password. Check your current password and use at least 8 characters.");
+    } finally {
+      setSavingPassword(false);
     }
   }
 
   async function submitAccountDeletionRequest() {
+    if (deletionBusy) return;
     if (!activeProfileId) {
       setDeletionStatus("The app is still connecting to your saved data. Try again in a moment.");
       return;
     }
     if (!deletionConfirmArmed) {
       setDeletionConfirmArmed(true);
-      setDeletionStatus("Tap Request deletion again to confirm. An administrator will review it before anything is removed.");
+      setDeletionStatus("Select Confirm deletion request to continue. An administrator will review it before anything is removed.");
       return;
     }
 
-    setDeletionStatus("Sending deletion request...");
+    setDeletionBusy(true);
+    setDeletionStatus("Sending deletion request…");
     try {
       await requestAccountDeletion({
         profileId: activeProfileId,
@@ -4240,18 +4264,23 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       setDeletionStatus("Deletion request sent. Your account will not be removed until an administrator approves it.");
     } catch {
       setDeletionStatus("Could not send deletion request. Try again in a moment.");
+    } finally {
+      setDeletionBusy(false);
     }
   }
 
   async function cancelOwnAccountDeletionRequest() {
-    if (!activeProfileId) return;
-    setDeletionStatus("Cancelling deletion request...");
+    if (!activeProfileId || deletionBusy) return;
+    setDeletionBusy(true);
+    setDeletionStatus("Cancelling deletion request…");
     try {
       await cancelAccountDeletionRequest({ profileId: activeProfileId });
       setDeletionConfirmArmed(false);
       setDeletionStatus("Deletion request cancelled.");
     } catch {
       setDeletionStatus("Could not cancel the deletion request.");
+    } finally {
+      setDeletionBusy(false);
     }
   }
 
@@ -4406,12 +4435,16 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   }
 
   async function submitSignOut() {
-    setAuthStatus("Signing out...");
+    if (authBusy) return;
+    setAuthBusy(true);
+    setAuthStatus("");
     try {
       await signOut();
       setAuthStatus("Signed out");
     } catch {
       setAuthStatus("Could not sign out. Try again.");
+    } finally {
+      setAuthBusy(false);
     }
   }
 
@@ -11497,11 +11530,11 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
         {tab === "account" && (
           <View style={[styles.layout, stackedContentLayout && styles.stackedLayout, accountDarkMode && styles.accountDarkLayout]}>
             <Card style={[styles.mainCard, stackedContentLayout && styles.fluidCard, accountDarkMode && styles.accountDarkMainCard]}>
-              <Eyebrow>Account & access</Eyebrow>
-              <Text style={[styles.title, accountDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, your profile` : "Your account"}</Text>
-              <Text style={[styles.titleSupport, accountDarkMode && styles.accountDarkMutedText]}>{isAuthenticated ? "Manage your profile, sign-in details, and preferences." : "Sign in or create an account to keep your studies across devices."}</Text>
-              <View style={[styles.accountSection, styles.accountAccessSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>{isAuthenticated ? "Your account" : authFlow === "signIn" ? "Sign in" : authFlow === "verifyEmail" ? "Verify your email" : "Create account"}</Text>
+              <View style={!isAuthenticated && styles.accountAccessSection}>
+                <Eyebrow>Account</Eyebrow>
+                <Text style={[styles.title, accountDarkMode && styles.accountDarkTitle]}>
+                  {isAuthenticated ? personalDisplayName : authFlow === "signIn" ? "Sign in" : authFlow === "verifyEmail" ? "Verify your email" : "Create account"}
+                </Text>
                 {isAuthenticated ? (
                   <>
                     <View style={styles.signedInBadgeRow}>
@@ -11510,13 +11543,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                         <Text style={[styles.signedInBadgeText, accountDarkMode && styles.accountDarkBadgeText]}>{`Signed in with ${accountProviderLabel}`}</Text>
                       </View>
                     </View>
-                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>{`${accountIdentityLabel}. New studies, drafts, and encouragements can follow this account across devices.`}</Text>
-                    {accountIdentity?.authLoginKind === "email" && accountIdentity.emailVerified && (
-                      <View style={[styles.accountEmailVerifiedNotice, accountDarkMode && styles.accountDarkInsetBox]}>
-                        <Ionicons name="checkmark-circle" size={20} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
-                        <Text accessibilityLiveRegion="polite" style={[styles.accountEmailVerifiedText, accountDarkMode && styles.accountDarkText]}>Email confirmed. Your address is verified.</Text>
-                      </View>
-                    )}
+                    <Text selectable style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
+                      {profile?.authUsername ? `@${profile.authUsername}` : profile?.authEmail || accountEmail}
+                      {accountIdentity?.authLoginKind === "email" && accountIdentity.emailVerified ? " · Verified" : ""}
+                    </Text>
                     {accountIdentity?.authLoginKind === "username" && accountIdentity.authPasswordAccountId && (
                       <View style={[styles.freeAccountBox, styles.emailVerificationCard, accountDarkMode && styles.accountDarkInsetBox]}>
                         <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>{accountIdentity.recoveryCodeConfigured ? "Recovery code set up" : "Protect your username account"}</Text>
@@ -11569,51 +11599,20 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                         )}
                       </View>
                     )}
-                    {!primaryPassword && accountIdentity?.authLoginKind === "email" && (
-                      <View style={[styles.freeAccountBox, accountDarkMode && styles.accountDarkInsetBox]}>
-                        <AppButton label={emailChangeOpen ? "Hide email change" : "Change email address"} onPress={() => { setEmailChangeOpen(!emailChangeOpen); setEmailChangeStatus(""); }} />
-                        {emailChangeOpen && <>
-                          <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>Enter your current password and a new address. Your sign-in email stays the same until you confirm a code sent to the new address.</Text>
-                          <TextInput accessibilityLabel="New email address" value={emailChangeAddress} onChangeText={setEmailChangeAddress} autoCapitalize="none" keyboardType="email-address" placeholder="New email address" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, styles.accountAuthInput, accountDarkMode && styles.accountDarkInput]} />
-                          <TextInput accessibilityLabel="Current password for email change" value={emailChangePassword} onChangeText={setEmailChangePassword} autoCapitalize="none" secureTextEntry placeholder="Current password" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, styles.accountAuthInput, accountDarkMode && styles.accountDarkInput]} />
-                          <AppButton label={emailChangeBusy ? "Sending…" : "Send code to new email"} disabled={emailChangeBusy} onPress={async () => {
-                            setEmailChangeBusy(true);
-                            setEmailChangeStatus("");
-                            try {
-                              await requestEmailChange({ newEmail: emailChangeAddress, password: emailChangePassword });
-                              setEmailChangeSent(true);
-                              setEmailChangePassword("");
-                              setEmailChangeStatus("Code sent. It expires in 15 minutes.");
-                            } catch (error) { setEmailChangeStatus(error instanceof Error ? error.message : "Could not send the code. Try again later."); }
-                            finally { setEmailChangeBusy(false); }
-                          }} />
-                          {emailChangeSent && <>
-                            <TextInput accessibilityLabel="New email verification code" value={emailChangeCode} onChangeText={setEmailChangeCode} keyboardType="number-pad" autoCapitalize="none" placeholder="8-digit code" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, styles.accountAuthInput, accountDarkMode && styles.accountDarkInput]} />
-                            <AppButton label={emailChangeBusy ? "Checking…" : "Confirm new email"} disabled={emailChangeBusy} onPress={async () => {
-                              setEmailChangeBusy(true);
-                              setEmailChangeStatus("");
-                              try {
-                                const changed = await confirmEmailChange({ code: emailChangeCode.trim() });
-                                if (!changed) { setEmailChangeStatus("That code did not match. Check it and try again."); return; }
-                                setEmailChangeAddress("");
-                                setEmailChangeCode("");
-                                setEmailChangeSent(false);
-                                setEmailChangeOpen(false);
-                                setEmailChangeStatus("Email updated and confirmed.");
-                              } catch (error) { setEmailChangeStatus(error instanceof Error ? error.message : "Could not confirm the code."); }
-                              finally { setEmailChangeBusy(false); }
-                            }} />
-                          </>}
-                        </>}
-                        {!!emailChangeStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{emailChangeStatus}</Text>}
-                      </View>
-                    )}
-                    <AppButton label="Sign out" onPress={submitSignOut} />
                   </>
                 ) : (
                   <>
-                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>{authFlow === "signIn" ? "Welcome back. Sign in to access your saved studies and reading progress." : authFlow === "verifyEmail" ? `Enter the code sent to ${authIdentifier.trim().toLowerCase()}.` : "Create a free account to keep your studies and reading progress across devices."}</Text>
-                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Empty local profiles may be removed after 60 days without a recorded online visit. Local profiles with saved work are kept. Returning after an empty profile is removed starts a new local profile.</Text>
+                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
+                      {authFlow === "verifyEmail" ? `Enter the code sent to ${authIdentifier.trim().toLowerCase()}.` : "Keep your studies and reading progress across devices."}
+                    </Text>
+                    {authFlow !== "verifyEmail" && <View style={[styles.authFlowRow, accountDarkMode && styles.accountDarkSegmentedRow]}>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Sign in to an existing account" disabled={authBusy} accessibilityState={{ selected: authFlow === "signIn", disabled: authBusy }} onPress={() => { setAuthFlow("signIn"); setAuthStatus(""); setAuthPassword(""); setAuthTermsAccepted(false); }} style={[styles.authFlowButton, authFlow === "signIn" && styles.activeAuthFlowButton, accountDarkMode && authFlow === "signIn" && styles.accountDarkActiveSegment]}>
+                        <Text style={[styles.authFlowText, accountDarkMode && styles.accountDarkMutedText, authFlow === "signIn" && styles.activeAuthFlowText]}>Sign in</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Create a free account" disabled={authBusy} accessibilityState={{ selected: authFlow === "signUp", disabled: authBusy }} onPress={() => { setAuthFlow("signUp"); setAuthStatus(""); setAuthPassword(""); }} style={[styles.authFlowButton, authFlow === "signUp" && styles.activeAuthFlowButton, accountDarkMode && authFlow === "signUp" && styles.accountDarkActiveSegment]}>
+                        <Text style={[styles.authFlowText, accountDarkMode && styles.accountDarkMutedText, authFlow === "signUp" && styles.activeAuthFlowText]}>Create account</Text>
+                      </Pressable>
+                    </View>}
                     {authFlow === "signUp" && <View style={[styles.freeAccountBox, accountDarkMode && styles.accountDarkInsetBox]}>
                       <View style={styles.feedbackHeader}>
                         <Ionicons name="gift-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
@@ -11649,14 +11648,6 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                         {!!authStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{authStatus}</Text>}
                       </>
                     ) : <>
-                    <View style={[styles.authFlowRow, accountDarkMode && styles.accountDarkSegmentedRow]}>
-                      <Pressable accessibilityRole="button" accessibilityLabel="Sign in to an existing account" disabled={authBusy} accessibilityState={{ selected: authFlow === "signIn", disabled: authBusy }} onPress={() => { setAuthFlow("signIn"); setAuthStatus(""); setAuthPassword(""); setAuthTermsAccepted(false); }} style={[styles.authFlowButton, authFlow === "signIn" && styles.activeAuthFlowButton, accountDarkMode && authFlow === "signIn" && styles.accountDarkActiveSegment]}>
-                        <Text style={[styles.authFlowText, accountDarkMode && styles.accountDarkMutedText, authFlow === "signIn" && styles.activeAuthFlowText]}>Sign in</Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel="Create a free account" disabled={authBusy} accessibilityState={{ selected: authFlow === "signUp", disabled: authBusy }} onPress={() => { setAuthFlow("signUp"); setAuthStatus(""); setAuthPassword(""); }} style={[styles.authFlowButton, authFlow === "signUp" && styles.activeAuthFlowButton, accountDarkMode && authFlow === "signUp" && styles.accountDarkActiveSegment]}>
-                        <Text style={[styles.authFlowText, accountDarkMode && styles.accountDarkMutedText, authFlow === "signUp" && styles.activeAuthFlowText]}>Create account</Text>
-                      </Pressable>
-                    </View>
                     {authFlow === "signUp" && (
                       <TextInput
                         accessibilityLabel="Your name"
@@ -11678,14 +11669,14 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                       placeholderTextColor={accountDarkMode ? "#9d927f" : undefined}
                       style={[styles.input, styles.accountAuthInput, accountDarkMode && styles.accountDarkInput]}
                     />
-                    <Text style={[styles.authHelperText, accountDarkMode && styles.accountDarkMutedText]}>
-                      {authFlow === "signIn"
-                        ? "Enter the email address or username you used when creating your account."
-                        : "We will send a code to this address. Confirm it to finish creating your account."}
-                    </Text>
+                    {authFlow === "signUp" && <Text style={[styles.authHelperText, accountDarkMode && styles.accountDarkMutedText]}>
+                      We will send a code to this address. Confirm it to finish creating your account.
+                    </Text>}
                     <Text style={[styles.authFieldLabel, accountDarkMode && styles.accountDarkText]}>{authFlow === "signUp" ? "Password (at least 8 characters)" : "Password"}</Text>
                     <TextInput
                       accessibilityLabel="Password"
+                      autoComplete={authFlow === "signIn" ? "current-password" : "new-password"}
+                      onSubmitEditing={submitAuth}
                       value={authPassword}
                       onChangeText={setAuthPassword}
                       autoCapitalize="none"
@@ -11722,84 +11713,103 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                       </Suspense>
                     </View>}
                     </>}
+                    <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>Empty local profiles may be removed after 60 days without a recorded online visit. Local profiles with saved work are kept. Returning after an empty profile is removed starts a new local profile.</Text>
                   </>
                 )}
-                {!primaryPassword && isAuthenticated && accountIdentity?.authPasswordAccountId && accountIdentity.authLoginKind !== "username" && <Suspense fallback={<Text>Loading recovery options…</Text>}><View style={styles.accountRecoveryOptions}><RecoveryCode accountId={accountIdentity.authPasswordAccountId} hasCode={accountIdentity.recoveryCodeConfigured} darkMode={accountDarkMode} /></View></Suspense>}
-                {isAuthenticated && !!authStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{authStatus}</Text>}
-              </View>
-              <View style={[styles.accountSection, styles.accountAccessSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>Older data on this device</Text>
-                <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>If you used an older version of this app, you can copy its saved device data into your current profile. On a shared device, only import data that belongs to you. Existing saved data will be kept.</Text>
-                <AppButton label="Import older device data" variant="secondary" style={accountDarkMode && styles.accountDarkInsetBox} labelStyle={accountDarkMode && styles.accountDarkText} onPress={async () => {
-                  try { await importLegacyDevicePreferences(); setProfileInitializationAttempt(value => value + 1); setImportStatus("Import finished. Existing saved data was kept; any available older data filled missing entries."); }
-                  catch { setImportStatus("Could not import device data. Please try again."); }
-                }} />
-                {!!importStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{importStatus}</Text>}
               </View>
               {isAuthenticated && (
-                <View style={[styles.accountSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                  <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>Personal details</Text>
-                  <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>This is how the app refers to you in encouraging prompts, account details, and community spaces.</Text>
-                  <TextInput accessibilityLabel="Display name" value={displayName} onChangeText={setDisplayName} placeholder="Display name" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, accountDarkMode && styles.accountDarkInput]} />
+                <AccountSection title="Personal details" icon="person-outline" dark={accountDarkMode}
+                  summary="Edit the name shown in study prompts and community spaces.">
+                  <Text style={[styles.authFieldLabel, accountDarkMode && styles.accountDarkText]}>Display name</Text>
+                  <TextInput accessibilityLabel="Display name" value={displayName} editable={!savingDetails} onChangeText={value => { setDisplayName(value); setAccountStatus(""); }} placeholder="Display name" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, accountDarkMode && styles.accountDarkInput]} />
                   {!!profile?.authUsername && (
                     <View style={[styles.signedInBadge, styles.accountUsernameBadge, accountDarkMode && styles.accountDarkBadge]}>
                       <Ionicons name="person-circle-outline" size={16} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
                       <Text style={[styles.signedInBadgeText, accountDarkMode && styles.accountDarkBadgeText]}>{`Username: @${profile.authUsername}`}</Text>
                     </View>
                   )}
-                  {!!accountEmail && <TextInput
-                    accessibilityLabel="Account email (read only)"
-                    value={accountEmail}
-                    editable={false}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    style={[styles.input, accountDarkMode && styles.accountDarkInput]}
-                  />}
-                  {!profile?.authUsername && !!accountEmail && (
-                    <Text style={[styles.authHelperText, accountDarkMode && styles.accountDarkMutedText]}>
-                      To change your sign-in email, use Change email address under Your account above. We will confirm the new address with a code before switching it.
-                    </Text>
-                  )}
-                  {!!profile?.authUsername && (
-                    <Text style={[styles.authHelperText, accountDarkMode && styles.accountDarkMutedText]}>
-                      Username accounts use a recovery code for account recovery. A contact email cannot be added here yet.
-                    </Text>
-                  )}
-                  <AppButton label="Save details" onPress={persistAccountSettings} />
-                  {!!accountStatus && <Text style={styles.saveStatus}>{accountStatus}</Text>}
-                </View>
+                  <AppButton label={savingDetails ? "Saving…" : "Save details"} disabled={savingDetails || !activeProfileId} onPress={persistAccountSettings} />
+                  {!!accountStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{accountStatus}</Text>}
+                </AccountSection>
               )}
-              {!primaryPassword && isAuthenticated && profile?.authProvider === "password" && (
-                <View style={[styles.accountSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                  <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>Change password</Text>
-                  <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Use this if you signed in with email or username and password.</Text>
-                  <TextInput
-                    accessibilityLabel="Current password"
-                    value={currentAccountPassword}
-                    onChangeText={setCurrentAccountPassword}
-                    autoCapitalize="none"
-                    secureTextEntry
-                    placeholder="Current password"
-                    placeholderTextColor={accountDarkMode ? "#9d927f" : undefined}
-                    style={[styles.input, accountDarkMode && styles.accountDarkInput]}
-                  />
-                  <TextInput
-                    accessibilityLabel="New password"
-                    value={newAccountPassword}
-                    onChangeText={setNewAccountPassword}
-                    autoCapitalize="none"
-                    secureTextEntry
-                    placeholder="New password"
-                    placeholderTextColor={accountDarkMode ? "#9d927f" : undefined}
-                    style={[styles.input, accountDarkMode && styles.accountDarkInput]}
-                  />
-                  <AppButton label="Update password" onPress={submitPasswordChange} />
-                  {!!passwordStatus && <Text style={styles.saveStatus}>{passwordStatus}</Text>}
-                </View>
+              {isAuthenticated && !primaryPassword && (profile?.authProvider === "password" || accountIdentity?.authPasswordAccountId) && (
+                <AccountSection title="Sign-in & security" icon="key-outline" dark={accountDarkMode}
+                  summary={accountIdentity?.authLoginKind === "email" ? "Change your email, update your password or manage recovery." : "Update your password."}
+                  onToggle={open => { if (!open) clearAccountSecrets(); }}>
+                  {accountIdentity?.authLoginKind === "email" && (
+                    <View style={[styles.freeAccountBox, accountDarkMode && styles.accountDarkInsetBox]}>
+                      <AppButton variant="secondary" disabled={emailChangeBusy} label={emailChangeOpen ? "Hide email change" : "Change email address"} onPress={() => { setEmailChangeOpen(!emailChangeOpen); setEmailChangePassword(""); setEmailChangeCode(""); setEmailChangeStatus(""); }} />
+                      {emailChangeOpen && <>
+                        <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>Enter your current password and a new address. Your sign-in email stays the same until you confirm a code sent to the new address.</Text>
+                        <TextInput accessibilityLabel="New email address" value={emailChangeAddress} onChangeText={setEmailChangeAddress} autoCapitalize="none" keyboardType="email-address" placeholder="New email address" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, styles.accountAuthInput, accountDarkMode && styles.accountDarkInput]} />
+                        <TextInput accessibilityLabel="Current password for email change" value={emailChangePassword} onChangeText={setEmailChangePassword} autoCapitalize="none" secureTextEntry placeholder="Current password" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, styles.accountAuthInput, accountDarkMode && styles.accountDarkInput]} />
+                        <AppButton label={emailChangeBusy ? "Sending…" : "Send code to new email"} disabled={emailChangeBusy} onPress={async () => {
+                          setEmailChangeBusy(true);
+                          setEmailChangeStatus("");
+                          try {
+                            await requestEmailChange({ newEmail: emailChangeAddress, password: emailChangePassword });
+                            setEmailChangeSent(true);
+                            setEmailChangePassword("");
+                            setEmailChangeStatus("Code sent. It expires in 15 minutes.");
+                          } catch (error) { setEmailChangeStatus(error instanceof Error ? error.message : "Could not send the code. Try again later."); }
+                          finally { setEmailChangeBusy(false); }
+                        }} />
+                        {emailChangeSent && <>
+                          <TextInput accessibilityLabel="New email verification code" value={emailChangeCode} onChangeText={setEmailChangeCode} keyboardType="number-pad" autoCapitalize="none" placeholder="8-digit code" placeholderTextColor={accountDarkMode ? "#9d927f" : undefined} style={[styles.input, styles.accountAuthInput, accountDarkMode && styles.accountDarkInput]} />
+                          <AppButton label={emailChangeBusy ? "Checking…" : "Confirm new email"} disabled={emailChangeBusy} onPress={async () => {
+                            setEmailChangeBusy(true);
+                            setEmailChangeStatus("");
+                            try {
+                              const changed = await confirmEmailChange({ code: emailChangeCode.trim() });
+                              if (!changed) { setEmailChangeStatus("That code did not match. Check it and try again."); return; }
+                              setEmailChangeAddress("");
+                              setEmailChangeCode("");
+                              setEmailChangeSent(false);
+                              setEmailChangeOpen(false);
+                              setEmailChangeStatus("Email updated and confirmed.");
+                            } catch (error) { setEmailChangeStatus(error instanceof Error ? error.message : "Could not confirm the code."); }
+                            finally { setEmailChangeBusy(false); }
+                          }} />
+                        </>}
+                      </>}
+                      {!!emailChangeStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{emailChangeStatus}</Text>}
+                    </View>
+                  )}
+                  {profile?.authProvider === "password" && <>
+                    <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>Change password</Text>
+                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Use at least 8 characters for your new password.</Text>
+                    <TextInput
+                      accessibilityLabel="Current password"
+                      value={currentAccountPassword}
+                      editable={!savingPassword} onChangeText={value => { setCurrentAccountPassword(value); setPasswordStatus(""); }}
+                      autoCapitalize="none"
+                      secureTextEntry
+                      placeholder="Current password"
+                      placeholderTextColor={accountDarkMode ? "#9d927f" : undefined}
+                      style={[styles.input, accountDarkMode && styles.accountDarkInput]}
+                    />
+                    <TextInput
+                      accessibilityLabel="New password"
+                      value={newAccountPassword}
+                      editable={!savingPassword} onChangeText={value => { setNewAccountPassword(value); setPasswordStatus(""); }}
+                      autoCapitalize="none"
+                      secureTextEntry
+                      placeholder="New password"
+                      placeholderTextColor={accountDarkMode ? "#9d927f" : undefined}
+                      style={[styles.input, accountDarkMode && styles.accountDarkInput]}
+                    />
+                    <AppButton label={savingPassword ? "Updating…" : "Update password"} disabled={savingPassword || !currentAccountPassword || newAccountPassword.length < 8} onPress={submitPasswordChange} />
+                    {!!passwordStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{passwordStatus}</Text>}
+                  </>}
+                  {accountIdentity?.authPasswordAccountId && accountIdentity.authLoginKind !== "username" && (
+                    <Suspense fallback={<Text>Loading recovery options…</Text>}>
+                      <RecoveryCode accountId={accountIdentity.authPasswordAccountId} hasCode={accountIdentity.recoveryCodeConfigured} darkMode={accountDarkMode} />
+                    </Suspense>
+                  )}
+                </AccountSection>
               )}
-              <View style={[styles.accountSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>App preferences</Text>
-                <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Choose how Bible Study Tutor reads, looks, and supports your study rhythm.</Text>
+              <AccountSection title="App preferences" icon="options-outline" dark={accountDarkMode}
+                summary={[bibleTranslation.toUpperCase(), DARK_MODE_ENABLED && (appearanceMode === "system" ? "Device theme" : appearanceMode === "dark" ? "Dark theme" : "Light theme"), isAuthenticated && (showCoaching ? "Coaching on" : "Coaching off")].filter(Boolean).join(" · ")}>
                 <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
                   <View style={styles.feedbackHeader}>
                     <Ionicons name="book-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
@@ -11809,7 +11819,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                   <View style={styles.accountOptionGrid}>
                     {BIBLE_TRANSLATIONS.map((translation) => (
                       <Pressable
-                        key={translation.id}
+                        key={translation.id} accessibilityRole="radio" accessibilityState={{ checked: bibleTranslation === translation.id }}
                         onPress={() => {
                           setBibleTranslation(translation.id);
                           saveStoredBibleTranslation(translation.id).catch(() => undefined);
@@ -11879,7 +11889,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                     <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
                       Free local coaching gives gentle prompts while studying. It does not use paid AI credits, send your notes to an AI provider, or require an AI account.
                     </Text>
-                    <Pressable
+                    <Pressable accessibilityRole="switch" accessibilityState={{ checked: showCoaching }}
                       onPress={() => {
                         const nextValue = !showCoaching;
                         setShowCoaching(nextValue);
@@ -11896,114 +11906,110 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                     </Pressable>
                   </View>
                 )}
-              </View>
-              <View
-                onLayout={(event) => {
-                  accountLegalYRef.current = event.nativeEvent.layout.y;
-                }}
-                style={[styles.accountSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}
-              >
-                <Pressable
-                  onPress={() => setRememberedAccountPrivacyOpen((open) => !open)}
-                  style={styles.accountCollapsibleHeader}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: accountPrivacyOpen }}
-                  accessibilityHint={services ? "Includes writing sync and journal encryption." : undefined}
-                  accessibilityLabel={accountPrivacyOpen ? "Hide privacy and data" : "Show privacy and data"}
-                >
-                  <View style={styles.accountCollapsibleTitleBlock}>
-                    <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>Privacy & data</Text>
-                    <Text style={[styles.helpIntro, styles.accountCollapsibleSummary, accountDarkMode && styles.accountDarkMutedText]}>
-                      {services
-                        ? "Writing sync, journal encryption, saved data, legal details, and account deletion."
-                        : "Legal details, saved data summary, and account deletion controls."}
+              </AccountSection>
+              <AccountSection title="Privacy & data" icon="shield-checkmark-outline" dark={accountDarkMode}
+                label={accountPrivacyOpen ? "Hide privacy and data" : "Show privacy and data"}
+                summary={primaryPassword && privatePreview ? "Journal encryption on · Recovery key, writing sync and saved data"
+                  : services ? "Writing sync, journal encryption and saved data"
+                  : isAuthenticated ? "Saved data, device import, legal documents and account deletion" : "Privacy Policy, Terms of Service and device import"}
+                expanded={accountPrivacyOpen} onToggle={setRememberedAccountPrivacyOpen}
+                onPosition={y => { accountLegalYRef.current = y; }}>
+                {writing.settings}
+                {services?.settings}
+                {isAuthenticated && (
+                  <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
+                    <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Your saved data</Text>
+                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
+                      A simple summary of what Bible Study Tutor is currently keeping for you. This does not show private note content.
+                    </Text>
+                    {journalLocked ? <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Unlock your journal to see saved writing counts.</Text> : <View style={[styles.savedDataGrid, phoneLayout && styles.phoneSavedDataGrid]}>
+                      {savedDataItems.map((item) => (
+                        <View key={item.label} style={[styles.savedDataItem, phoneLayout && styles.phoneSavedDataItem, accountDarkMode && styles.accountDarkSavedDataItem]}>
+                          <View style={[styles.savedDataIcon, accountDarkMode && styles.accountDarkSavedDataIcon]}>
+                            <Ionicons name={item.icon as any} size={17} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
+                          </View>
+                          <View style={styles.savedDataCopy}>
+                            <Text style={[styles.savedDataValue, accountDarkMode && styles.accountDarkTitle]}>{item.value}</Text>
+                            <Text style={[styles.savedDataLabel, accountDarkMode && styles.accountDarkMutedText]}>{item.label}</Text>
+                          </View>
+                        </View>
+                      ))}
+                    </View>}
+                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
+                      Account-linked studies, drafts, encouragements, memory verses, feedback, and usage events are removed if an approved deletion request is completed. Some Bible reader preferences and bookmarks may live on this device.
                     </Text>
                   </View>
-                  <Ionicons name={accountPrivacyOpen ? "chevron-up-outline" : "chevron-down-outline"} size={19} color={accountDarkMode ? "#bbb8b4" : colors.muted} />
-                </Pressable>
-                {accountPrivacyOpen && (
-                  <View style={styles.accountCollapsibleBody}>
-                    {writing.settings}
-                    {services?.settings}
-                    {isAuthenticated && (
-                      <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                        <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Your saved data</Text>
-                        <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
-                          A simple summary of what Bible Study Tutor is currently keeping for you. This does not show private note content.
-                        </Text>
-                        {journalLocked ? <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Unlock your journal to see saved writing counts.</Text> : <View style={[styles.savedDataGrid, phoneLayout && styles.phoneSavedDataGrid]}>
-                          {savedDataItems.map((item) => (
-                            <View key={item.label} style={[styles.savedDataItem, phoneLayout && styles.phoneSavedDataItem, accountDarkMode && styles.accountDarkSavedDataItem]}>
-                              <View style={[styles.savedDataIcon, accountDarkMode && styles.accountDarkSavedDataIcon]}>
-                                <Ionicons name={item.icon as any} size={17} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
-                              </View>
-                              <View style={styles.savedDataCopy}>
-                                <Text style={[styles.savedDataValue, accountDarkMode && styles.accountDarkTitle]}>{item.value}</Text>
-                                <Text style={[styles.savedDataLabel, accountDarkMode && styles.accountDarkMutedText]}>{item.label}</Text>
-                              </View>
-                            </View>
-                          ))}
-                        </View>}
-                        <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
-                          Account-linked studies, drafts, encouragements, memory verses, feedback, and usage events are removed if an approved deletion request is completed. Some Bible reader preferences and bookmarks may live on this device.
-                        </Text>
+                )}
+                <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
+                  <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Legal</Text>
+                  <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Privacy and terms for Bible Study Tutor. These explain how the app stores data, supports accounts, and sets expectations for safe use.</Text>
+                  <Suspense fallback={<Text>Loading document…</Text>}><LegalDocument
+                    title="Privacy Policy"
+                    icon="shield-checkmark-outline"
+                    open={openLegalSection === "privacy"}
+                    kind="privacy"
+                    onToggle={() => setRememberedOpenLegalSection((current) => (current === "privacy" ? "" : "privacy"))}
+                    darkMode={accountDarkMode}
+                  /></Suspense>
+                  <Suspense fallback={<Text>Loading document…</Text>}><LegalDocument
+                    title="Terms of Service"
+                    icon="document-text-outline"
+                    open={openLegalSection === "terms"}
+                    kind="terms"
+                    onToggle={() => setRememberedOpenLegalSection((current) => (current === "terms" ? "" : "terms"))}
+                    darkMode={accountDarkMode}
+                  /></Suspense>
+                </View>
+                <View style={[styles.accountSubsection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
+                  <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Older data on this device</Text>
+                  <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>If you used an older version of this app, you can copy its saved device data into your current profile. On a shared device, only import data that belongs to you. Existing saved data will be kept.</Text>
+                  <AppButton disabled={importBusy} label={importBusy ? "Importing…" : "Import older device data"} variant="secondary" style={accountDarkMode && styles.accountDarkInsetBox} labelStyle={accountDarkMode && styles.accountDarkText} onPress={async () => {
+                    setImportBusy(true); setImportStatus("");
+                    try { await importLegacyDevicePreferences(); setProfileInitializationAttempt(value => value + 1); setImportStatus("Import finished. Existing saved data was kept. Any available older data filled missing entries."); }
+                    catch { setImportStatus("Could not import device data. Please try again."); }
+                    finally { setImportBusy(false); }
+                  }} />
+                  {!!importStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{importStatus}</Text>}
+                </View>
+                {isAuthenticated && (
+                  <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
+                    <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Account deletion</Text>
+                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
+                      You can request deletion of your saved app data. For safety, requests are reviewed by an administrator before anything is removed.
+                    </Text>
+                    {accountDeletionRequest ? (
+                      <View style={[styles.deletionRequestBox, accountDarkMode && styles.accountDarkInsetBox]}>
+                        <View style={styles.feedbackHeader}>
+                          <Ionicons name="time-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
+                          <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Deletion request pending</Text>
+                        </View>
+                        <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>{`Requested ${formatAdminDate(accountDeletionRequest.requestedAt)}. You can cancel this request before it is approved.`}</Text>
+                        <AppButton label="Cancel request" variant="secondary" disabled={deletionBusy} onPress={cancelOwnAccountDeletionRequest} />
+                      </View>
+                    ) : (
+                      <View style={[styles.deletionRequestBox, accountDarkMode && styles.accountDarkInsetBox]}>
+                        <View style={styles.feedbackHeader}>
+                          <Ionicons name="warning-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
+                          <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Before requesting deletion</Text>
+                        </View>
+                        <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Approved deletion removes your profile, studies, drafts, encouragements, memory verses, feedback, usage events, and sign-in records where connected.</Text>
+                        <AppButton
+                          label={deletionConfirmArmed ? "Confirm deletion request" : "Request account deletion"}
+                          variant="secondary"
+                          disabled={deletionBusy}
+                          onPress={submitAccountDeletionRequest}
+                        />
+                        {deletionConfirmArmed && !deletionBusy && <AppButton label="Go back" variant="secondary" onPress={() => { setDeletionConfirmArmed(false); setDeletionStatus(""); }} />}
                       </View>
                     )}
-                    <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                      <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Legal</Text>
-                      <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Privacy and terms for Bible Study Tutor. These explain how the app stores data, supports accounts, and sets expectations for safe use.</Text>
-                      <Suspense fallback={<Text>Loading document…</Text>}><LegalDocument
-                        title="Privacy Policy"
-                        icon="shield-checkmark-outline"
-                        open={openLegalSection === "privacy"}
-                        kind="privacy"
-                        onToggle={() => setRememberedOpenLegalSection((current) => (current === "privacy" ? "" : "privacy"))}
-                        darkMode={accountDarkMode}
-                      /></Suspense>
-                      <Suspense fallback={<Text>Loading document…</Text>}><LegalDocument
-                        title="Terms of Service"
-                        icon="document-text-outline"
-                        open={openLegalSection === "terms"}
-                        kind="terms"
-                        onToggle={() => setRememberedOpenLegalSection((current) => (current === "terms" ? "" : "terms"))}
-                        darkMode={accountDarkMode}
-                      /></Suspense>
-                    </View>
-                    {isAuthenticated && (
-                      <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
-                        <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Account deletion</Text>
-                        <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
-                          You can request deletion of your saved app data. For safety, requests are reviewed by an administrator before anything is removed.
-                        </Text>
-                        {accountDeletionRequest ? (
-                          <View style={[styles.deletionRequestBox, accountDarkMode && styles.accountDarkInsetBox]}>
-                            <View style={styles.feedbackHeader}>
-                              <Ionicons name="time-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
-                              <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Deletion request pending</Text>
-                            </View>
-                            <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>{`Requested ${formatAdminDate(accountDeletionRequest.requestedAt)}. You can cancel this request before it is approved.`}</Text>
-                            <AppButton label="Cancel request" variant="secondary" onPress={cancelOwnAccountDeletionRequest} />
-                          </View>
-                        ) : (
-                          <View style={[styles.deletionRequestBox, accountDarkMode && styles.accountDarkInsetBox]}>
-                            <View style={styles.feedbackHeader}>
-                              <Ionicons name="warning-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
-                              <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Before requesting deletion</Text>
-                            </View>
-                            <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Approved deletion removes your profile, studies, drafts, encouragements, memory verses, feedback, usage events, and sign-in records where connected.</Text>
-                            <AppButton
-                              label={deletionConfirmArmed ? "Request deletion" : "Request account deletion"}
-                              variant="secondary"
-                              onPress={submitAccountDeletionRequest}
-                            />
-                          </View>
-                        )}
-                        {!!deletionStatus && <Text style={styles.saveStatus}>{deletionStatus}</Text>}
-                      </View>
-                    )}
+                    {!!deletionStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{deletionStatus}</Text>}
                   </View>
                 )}
-              </View>
+              </AccountSection>
+              {isAuthenticated && <>
+                <AppButton label={authBusy ? "Signing out…" : "Sign out"} disabled={authBusy} variant="secondary" onPress={submitSignOut} />
+                {!!authStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{authStatus}</Text>}
+              </>}
             </Card>
             {isAuthenticated && (
               <Card style={[styles.coachCard, stackedContentLayout && styles.fluidCard, accountDarkMode && styles.accountDarkMainCard]}>
@@ -12015,20 +12021,15 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                   <View style={styles.accountHealthList}>
                     {[
                       {
-                        icon: profile?.authProvider === "google" ? "logo-google" : profile?.authProvider === "apple" ? "logo-apple" : "person-circle-outline",
-                        title: `Signed in with ${accountProviderLabel}`,
-                        body: `${accountIdentityLabel} is connected for cross-device sync.`
-                      },
-                      {
                         icon: "cloud-done-outline",
                         title: backendStatusLabel,
                         body: backendStatusDetail
                       },
-                      {
-                        icon: "lock-closed-outline",
-                        title: "Private by design",
-                        body: "Free coaching stays local. Study notes are not sent to an AI provider or paid API service."
-                      }
+                      ...(primaryPassword && privatePreview ? [{
+                        icon: journalLocked ? "lock-closed-outline" : "lock-open-outline",
+                        title: journalLocked ? "Journal locked" : "Journal unlocked",
+                        body: "Your password opens your journal at sign-in. Find your recovery key in Privacy & data."
+                      }] : [])
                     ].map((item) => (
                       <View key={item.title} style={[styles.accountHealthItem, accountDarkMode && styles.accountDarkInsetBox]}>
                         <Ionicons name={item.icon as any} size={17} color={accountDarkMode ? "#d4a768" : colors.coral} />
@@ -12045,30 +12046,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                     <Ionicons name="navigate-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
                     <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Quick links</Text>
                   </View>
-                  <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Jump to related areas without crowding the main account form.</Text>
                   <ResumeButton label="Open community" icon="people-outline" onPress={() => setTab("accountability")} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} iconColor={accountDarkMode ? "#d4a768" : undefined} />
                   <ResumeButton label="Open journal" icon="journal-outline" onPress={() => setTab("journal")} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} iconColor={accountDarkMode ? "#d4a768" : undefined} />
+                  {adminStats && <ResumeButton label={`Admin inbox · ${adminStats.totals.newFeedback} new`} icon="mail-outline" onPress={() => setTab("admin")} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />}
                 </View>
-                {adminStats && (
-                  <View style={[styles.accountStatusBox, accountDarkMode && styles.accountDarkSection]}>
-                    <View style={styles.feedbackHeader}>
-                      <Ionicons name="analytics-outline" size={18} color={accountDarkMode ? "#d4a768" : colors.coral} />
-                      <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Admin insights</Text>
-                    </View>
-                    <View style={[styles.adminMetricGrid, styles.accountAdminMetricGrid]}>
-                      <Metric value={adminStats.totals.activeProfiles7d} label="active 7d" labelLines={2} compact style={[styles.accountAdminMetricTile, accountDarkMode && styles.accountDarkInsetBox]} valueStyle={accountDarkMode && styles.accountDarkTitle} labelStyle={[styles.accountAdminMetricLabel, accountDarkMode && styles.accountDarkMutedText]} />
-                      <Metric value={adminStats.totals.signedInProfiles} label="signed in" labelLines={2} compact style={[styles.accountAdminMetricTile, accountDarkMode && styles.accountDarkInsetBox]} valueStyle={accountDarkMode && styles.accountDarkTitle} labelStyle={[styles.accountAdminMetricLabel, accountDarkMode && styles.accountDarkMutedText]} />
-                      <Metric value={adminStats.totals.profilesWithStudies} label="with studies" labelLines={2} compact style={[styles.accountAdminMetricTile, accountDarkMode && styles.accountDarkInsetBox]} valueStyle={accountDarkMode && styles.accountDarkTitle} labelStyle={[styles.accountAdminMetricLabel, accountDarkMode && styles.accountDarkMutedText]} />
-                      <Metric value={adminStats.totals.newFeedback} label="new feedback" labelLines={2} compact style={[styles.accountAdminMetricTile, accountDarkMode && styles.accountDarkInsetBox]} valueStyle={accountDarkMode && styles.accountDarkTitle} labelStyle={[styles.accountAdminMetricLabel, accountDarkMode && styles.accountDarkMutedText]} />
-                      <Metric value={adminStats.totals.appShares || 0} label="app shares" labelLines={2} compact style={[styles.accountAdminMetricTile, accountDarkMode && styles.accountDarkInsetBox]} valueStyle={accountDarkMode && styles.accountDarkTitle} labelStyle={[styles.accountAdminMetricLabel, accountDarkMode && styles.accountDarkMutedText]} />
-                      <Metric value={adminStats.totals.pendingDeletionRequests} label="deletion requests" labelLines={2} compact style={[styles.accountAdminMetricTile, accountDarkMode && styles.accountDarkInsetBox]} valueStyle={accountDarkMode && styles.accountDarkTitle} labelStyle={[styles.accountAdminMetricLabel, accountDarkMode && styles.accountDarkMutedText]} />
-                    </View>
-                    <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
-                      Raw profiles: {adminStats.totals.profiles} total · {adminStats.totals.localProfiles} local/test · {adminStats.totals.events} recent events tracked.
-                    </Text>
-                    <ResumeButton label="Open full insights" icon="analytics-outline" onPress={() => setTab("admin")} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} iconColor={accountDarkMode ? "#d4a768" : undefined} />
-                  </View>
-                )}
               </Card>
             )}
           </View>

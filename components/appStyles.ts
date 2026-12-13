@@ -5970,6 +5970,7 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0
   },
+  accountRowTitle: { fontSize: 17, fontWeight: "600", color: colors.ink },
   accountCollapsibleSummary: {
     marginTop: 4
   },
@@ -6236,25 +6237,6 @@ export const styles = StyleSheet.create({
     gap: 14,
     padding: 18
   },
-  accountEmailVerifiedNotice: {
-    alignItems: "center",
-    alignSelf: "stretch",
-    backgroundColor: "#eef6e6",
-    borderColor: "#c7d9b4",
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    marginVertical: 12,
-    padding: 14
-  },
-  accountEmailVerifiedText: {
-    color: colors.ink,
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 21
-  },
   emailVerificationDescription: {
     color: colors.muted,
     fontSize: 14,
@@ -6484,20 +6466,6 @@ export const styles = StyleSheet.create({
     gap: 9,
     minWidth: 0,
     padding: 10
-  },
-  accountAdminMetricGrid: {
-    gap: 10
-  },
-  accountAdminMetricTile: {
-    flexBasis: 112,
-    flexGrow: 1,
-    justifyContent: "center",
-    minHeight: 78,
-    minWidth: 112
-  },
-  accountAdminMetricLabel: {
-    lineHeight: 15,
-    marginTop: 2
   },
   memoryList: {
     gap: 16

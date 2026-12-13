@@ -411,7 +411,7 @@ export function PrivacySettings() {
       </Pressable>
       {!control.idle && <Text style={s.body}>Anyone using this open session can read your writing until you lock it or sign out.</Text>}
       <Button label="Lock now" onPress={control.lock} disabled={busy} />
-      {state.primaryPassword ? <Text style={s.body}>Your account password opens your journal from the preview’s regular Sign in screen. Keep your journal recovery key. To turn off encryption, first reset your account password through account recovery.</Text> : web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
+      {state.primaryPassword ? <Text style={s.body}>Signing in with your account password also unlocks your journal. Keep your journal recovery key. To turn off encryption, first reset your account password through account recovery.</Text> : web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
         ? <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>
         : web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
       {recoveryControl}

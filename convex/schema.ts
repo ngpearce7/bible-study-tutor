@@ -129,8 +129,12 @@ export default defineSchema({
       table: v.union(v.literal("sessions"), v.literal("drafts"), v.literal("done")),
       cursor: v.union(v.string(), v.null())
     })),
+    pendingPasswordReplacement: v.optional(v.object({
+      binding: v.string(), verifier: v.string(), envelope: v.string(), registrationRecord: v.string(),
+      challenge: v.string(), state: v.string(), expires: v.number()
+    })),
     privateLogin: v.optional(v.object({
-      registrationRecord: v.string(), envelope: v.string(), binding: v.string(),
+      registrationRecord: v.string(), envelope: v.string(), binding: v.string(), primary: v.optional(v.boolean()),
       attempts: v.optional(v.array(v.number())),
       requests: v.optional(v.array(v.object({ challenge: v.string(), state: v.string(), expires: v.number() })))
     })),

@@ -65,7 +65,34 @@ test("private pilot migrates a real draft, authenticates a fresh client and reje
   const row = await t.run(ctx => ctx.db.get(draftId));
   expect(JSON.stringify(row)).not.toContain("Synthetic test draft");
   expect(decryptRead(fresh, "study:draftForPassage", row).answers[0].answer).toBe("Synthetic test draft");
+  const challenge = "a".repeat(64);
+  let proofOfPassword = "";
+  const replacement = "another-private-password";
+  const next = await prepareEnrollment(profile, replacement, request => admin.action(api.privateAuth.register, { request }), { ...proof, code: key.code });
+  const recovered = await privateLogin(replacement, {
+    async start(request) {
+      const response = server.startLogin({ serverSetup: process.env.OPAQUE_SERVER_SETUP!, userIdentifier: profile,
+        registrationRecord: next.record.registrationRecord, startLoginRequest: request, identifiers: { client: profile } });
+      await admin.mutation(internal.privateAccess.stageReplacement, { binding: access.binding, ...next.record, challenge, state: response.serverLoginState });
+      return { profile, challenge, loginResponse: response.loginResponse };
+    },
+    async finish(_, proof) { proofOfPassword = proof; return next.record; }
+  });
+  expect(recovered).toEqual(key);
+  await expect(other.action(api.privateAuth.replacePassword, { challenge, proof: proofOfPassword })).rejects.toThrow();
+  await expect(admin.action(api.privateAuth.replacePassword, { challenge, proof: "invalid" })).rejects.toThrow();
+  expect((await t.run(ctx => ctx.db.get(account)))?.secret).toBe(secret);
+  await admin.action(api.privateAuth.replacePassword, { challenge, proof: proofOfPassword });
+  await expect(admin.action(api.privateAuth.replacePassword, { challenge, proof: proofOfPassword })).rejects.toThrow();
+  const retired = (await t.run(ctx => ctx.db.get(account)))!.secret!;
+  expect(await passwordCrypto.verifySecret(currentPassword, retired)).toBe(false);
+  expect(await t.query(api.privateAccess.usesPrivatePassword, { email })).toBe(true);
+  expect(await t.query(api.privateAccess.usesPrivatePassword, { email: "other@example.invalid" })).toBe(false);
+  expect(await login(replacement)).toEqual(key);
+  await expect(login(password)).rejects.toThrow();
+  expect(await t.run(ctx => ctx.db.get(draftId))).toEqual(row);
   await t.run(ctx => ctx.db.patch(account, { secret: "changed" }));
+  expect(await t.query(api.privateAccess.usesPrivatePassword, { email })).toBe(false);
   expect((await admin.query(api.journal.status))?.privateSignIn).toBe(false);
   await expect(login(password)).rejects.toThrow();
   expect(await t.run(ctx => ctx.db.get(draftId))).toEqual(row);

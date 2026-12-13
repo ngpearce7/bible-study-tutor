@@ -18,11 +18,11 @@ async function owner(ctx: QueryCtx) {
 }
 export const status = query({
   args: {},
-  returns: v.union(v.null(), v.object({ profile: v.id("profiles"), verifier: v.string(), ready: v.boolean(), privateSignIn: v.optional(v.boolean()) })),
+  returns: v.union(v.null(), v.object({ profile: v.id("profiles"), verifier: v.string(), ready: v.boolean(), privateSignIn: v.optional(v.boolean()), primaryPassword: v.optional(v.boolean()) })),
   handler: async ctx => {
     const p = await owner(ctx);
     if (!p) return null;
-    const status: { profile: typeof p._id; verifier: string; ready: boolean; privateSignIn?: boolean } = { profile: p._id, verifier: p.journalVerifier || "", ready: !!p.journalReady };
+    const status: { profile: typeof p._id; verifier: string; ready: boolean; privateSignIn?: boolean; primaryPassword?: boolean } = { profile: p._id, verifier: p.journalVerifier || "", ready: !!p.journalReady };
     const id = p.authUserId;
     if (!id || !p.journalReady || p.suspendedAt || process.env.PRIVATE_LOGIN_PILOT !== "enabled" ||
         process.env.JOURNAL_PILOT_USER_ID !== id || !isAdminUserId(id)) return status;
@@ -30,7 +30,7 @@ export const status = query({
       q.eq("userId", id).eq("provider", "password")).unique();
     if (!account?.emailVerified || !account.secret) return status;
     const binding = bytesToHex(sha256(JSON.stringify([account._id, account.providerAccountId, account.secret])));
-    return { ...status, privateSignIn: p.privateLogin?.binding === binding };
+    return { ...status, privateSignIn: p.privateLogin?.binding === binding, primaryPassword: !!p.privateLogin?.primary && p.privateLogin.binding === binding };
   }
 });
 // Scan bounded pages before committing the key. A concurrent study save
@@ -159,6 +159,11 @@ async function reversal(ctx: QueryCtx, hash: string) {
   const p = await migrating(ctx, hash);
   if (!p.journalReady || !p.authUserId || !isAdminUserId(p.authUserId) ||
       process.env.JOURNAL_PILOT_USER_ID !== p.authUserId) throw Error("Admin preview unavailable");
+  if (p.privateLogin?.primary) {
+    const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", q => q.eq("userId", p.authUserId!).eq("provider", "password")).unique();
+    if (account && p.privateLogin.binding === bytesToHex(sha256(JSON.stringify([account._id, account.providerAccountId, account.secret]))))
+      throw Error("Recover the account password before turning off journal encryption.");
+  }
   requireWritingConsent(p);
   const entries = [];
   let size = 0;

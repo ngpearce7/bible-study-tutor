@@ -80,3 +80,53 @@ export const consume = internalMutation({
     return { userId: account.userId, profile: profile._id, state: request.state };
   }
 });
+
+// The public form needs only the protocol choice before sending a password.
+// A disabled pilot still routes a converted account away from plaintext login.
+export const usesPrivatePassword = query({
+  args: { email: v.string() },
+  handler: async (ctx, { email }) => {
+    if (email.length > 254) return false;
+    const account = await ctx.db.query("authAccounts").withIndex("providerAndAccountId", q =>
+      q.eq("provider", "password").eq("providerAccountId", email.trim().toLowerCase())).unique();
+    if (!account?.secret) return false;
+    const profile = await ctx.db.query("profiles").withIndex("by_auth_user_id", q => q.eq("authUserId", account.userId)).unique();
+    return !!profile?.privateLogin?.primary && profile.privateLogin.binding ===
+      bytesToHex(sha256(JSON.stringify([account._id, account.providerAccountId, account.secret])));
+  }
+});
+
+export const stageReplacement = internalMutation({
+  args: { binding: v.string(), verifier: v.string(), envelope: v.string(), registrationRecord: v.string(), challenge: v.string(), state: v.string() },
+  handler: async (ctx, args) => {
+    const { profile, binding } = await eligible(ctx, await getAuthUserId(ctx));
+    if (binding !== args.binding || !profile.journalReady || profile.journalVerifier !== args.verifier ||
+        !/^[a-zA-Z0-9_-]{256}$/.test(args.registrationRecord) || !/^bst1\.[A-Za-z0-9+/=]{140,150}$/.test(args.envelope)) throw Error("Invalid replacement");
+    await ctx.db.patch(profile._id, { pendingPasswordReplacement: { ...args, expires: Date.now() + 120000 } });
+  }
+});
+
+export const pendingReplacement = internalQuery({
+  args: { challenge: v.string() },
+  handler: async (ctx, { challenge }) => {
+    const { profile, binding } = await eligible(ctx, await getAuthUserId(ctx));
+    const pending = profile.pendingPasswordReplacement;
+    if (!pending || pending.binding !== binding || pending.challenge !== challenge || pending.expires <= Date.now()) throw Error("Start again");
+    return { profile: profile._id, state: pending.state };
+  }
+});
+
+export const commitReplacement = internalMutation({
+  args: { challenge: v.string(), retiredSecret: v.string() },
+  handler: async (ctx, { challenge, retiredSecret }) => {
+    const { profile, account, binding } = await eligible(ctx, await getAuthUserId(ctx));
+    const pending = profile.pendingPasswordReplacement;
+    if (!pending || pending.binding !== binding || pending.challenge !== challenge || pending.expires <= Date.now() ||
+        !profile.journalReady || profile.journalVerifier !== pending.verifier) throw Error("Start again");
+    const nextBinding = bytesToHex(sha256(JSON.stringify([account._id, account.providerAccountId, retiredSecret])));
+    await ctx.db.patch(account._id, { secret: retiredSecret });
+    await ctx.db.patch(profile._id, { pendingPasswordReplacement: undefined, privateLogin: {
+      primary: true, binding: nextBinding, registrationRecord: pending.registrationRecord, envelope: pending.envelope
+    } });
+  }
+});

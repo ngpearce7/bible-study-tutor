@@ -855,7 +855,6 @@ function formatBibleReadingPlanCompletionCount(count: number) {
   return `Completed ${normalized} times`;
 }
 
-const PrivateLogin = lazy(() => import("@/components/PrivateLogin"));
 const JournalPrivacy = lazy(() => import("@/components/JournalPrivacy"));
 const standardWriting = {
   request: async (_id: string, _automatic: boolean) => {},
@@ -869,11 +868,11 @@ export default function Home() {
   if (auth.isAuthenticated && (pilot === undefined || userId === undefined)) return <Text>Connecting…</Text>;
   if (!pilot) return <HomeScreen key={auth.isLoading ? "connecting" : userId || "guest"} />;
   return <Suspense fallback={<Text>Loading journal privacy…</Text>}>
-    <JournalPrivacy key={pilot.profile} state={pilot}><HomeScreen /></JournalPrivacy>
+    <JournalPrivacy key={pilot.profile} state={pilot}><HomeScreen primaryPassword={pilot.primaryPassword} /></JournalPrivacy>
   </Suspense>;
 }
 
-function HomeScreen() {
+function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) {
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
   const [profileId, setProfileId] = useState<any>(null);
   const [profileAuthState, setProfileAuthState] = useState<boolean | null>(null);
@@ -952,9 +951,7 @@ function HomeScreen() {
   const [passwordStatus, setPasswordStatus] = useState("");
   const [currentAccountPassword, setCurrentAccountPassword] = useState("");
   const [newAccountPassword, setNewAccountPassword] = useState("");
-  const privatePreview = Platform.OS === "web" && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled" &&
-    safeCurrentUrl()?.searchParams.get("privatePreview") === "1";
-  const [privateSignIn, setPrivateSignIn] = useState(!!privatePreview);
+  const privatePreview = Platform.OS === "web" && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled";
   const [authFlow, setAuthFlow] = useState<AuthFlow>("signIn");
   const [authName, setAuthName] = useState("");
   const [authIdentifier, setAuthIdentifier] = useState("");
@@ -4338,6 +4335,14 @@ function HomeScreen() {
       trackPublicAnalytics({ eventType: "account_creation_started", source: credentialMode, ctaTarget: "/?tab=account" });
     }
     try {
+      if (Platform.OS === "web" && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled" &&
+          authFlow === "signIn" && isEmailCredential && await convexClient.query(api.privateAccess.usesPrivatePassword, { email })) {
+        const { signInWithJournal } = await import("@/components/PrivateLogin");
+        await signInWithJournal(convexClient, signIn, email, authPassword);
+        setAuthPassword("");
+        setAuthStatus("Signed in");
+        return;
+      }
       const signInParams: Record<string, string> = {
         email: accountId,
         authMode: credentialMode,
@@ -11564,7 +11569,7 @@ function HomeScreen() {
                         )}
                       </View>
                     )}
-                    {accountIdentity?.authLoginKind === "email" && (
+                    {!primaryPassword && accountIdentity?.authLoginKind === "email" && (
                       <View style={[styles.freeAccountBox, accountDarkMode && styles.accountDarkInsetBox]}>
                         <AppButton label={emailChangeOpen ? "Hide email change" : "Change email address"} onPress={() => { setEmailChangeOpen(!emailChangeOpen); setEmailChangeStatus(""); }} />
                         {emailChangeOpen && <>
@@ -11607,10 +11612,6 @@ function HomeScreen() {
                   </>
                 ) : (
                   <>
-                    {privatePreview && <AppButton
-                      label={privateSignIn ? "Use original account login" : "Use private sign-in"} variant="secondary"
-                      onPress={() => { setAuthPassword(""); setPrivateSignIn(!privateSignIn); }} />}
-                    {privateSignIn ? <Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin /></Suspense> : <>
                     <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>{authFlow === "signIn" ? "Welcome back. Sign in to access your saved studies and reading progress." : authFlow === "verifyEmail" ? `Enter the code sent to ${authIdentifier.trim().toLowerCase()}.` : "Create a free account to keep your studies and reading progress across devices."}</Text>
                     <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Empty local profiles may be removed after 60 days without a recorded online visit. Local profiles with saved work are kept. Returning after an empty profile is removed starts a new local profile.</Text>
                     {authFlow === "signUp" && <View style={[styles.freeAccountBox, accountDarkMode && styles.accountDarkInsetBox]}>
@@ -11721,10 +11722,9 @@ function HomeScreen() {
                       </Suspense>
                     </View>}
                     </>}
-                    </>}
                   </>
                 )}
-                {isAuthenticated && accountIdentity?.authPasswordAccountId && accountIdentity.authLoginKind !== "username" && <Suspense fallback={<Text>Loading recovery options…</Text>}><View style={styles.accountRecoveryOptions}><RecoveryCode accountId={accountIdentity.authPasswordAccountId} hasCode={accountIdentity.recoveryCodeConfigured} darkMode={accountDarkMode} /></View></Suspense>}
+                {!primaryPassword && isAuthenticated && accountIdentity?.authPasswordAccountId && accountIdentity.authLoginKind !== "username" && <Suspense fallback={<Text>Loading recovery options…</Text>}><View style={styles.accountRecoveryOptions}><RecoveryCode accountId={accountIdentity.authPasswordAccountId} hasCode={accountIdentity.recoveryCodeConfigured} darkMode={accountDarkMode} /></View></Suspense>}
                 {isAuthenticated && !!authStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{authStatus}</Text>}
               </View>
               <View style={[styles.accountSection, styles.accountAccessSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
@@ -11769,7 +11769,7 @@ function HomeScreen() {
                   {!!accountStatus && <Text style={styles.saveStatus}>{accountStatus}</Text>}
                 </View>
               )}
-              {isAuthenticated && profile?.authProvider === "password" && (
+              {!primaryPassword && isAuthenticated && profile?.authProvider === "password" && (
                 <View style={[styles.accountSection, accountDarkMode && styles.accountDarkSection, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
                   <Text style={[styles.sectionTitle, accountDarkMode && styles.accountDarkTitle]}>Change password</Text>
                   <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>Use this if you signed in with email or username and password.</Text>

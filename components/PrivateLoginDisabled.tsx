@@ -3,3 +3,7 @@
 export default function PrivateLoginDisabled() {
   return null;
 }
+
+export function signInWithJournal(): never {
+  throw Error("Open the admin preview to use this sign-in method.");
+}

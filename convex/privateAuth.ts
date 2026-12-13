@@ -1,4 +1,5 @@
 "use node";
+import { passwordCrypto } from "./passwordCrypto";
 import { randomBytes } from "node:crypto";
 import { v } from "convex/values";
 import { retrieveAccount } from "@convex-dev/auth/server";
@@ -50,5 +51,34 @@ export const finish = internalAction({
     const { profile, state, userId } = await ctx.runMutation(internal.privateAccess.consume, { email, challenge });
     await verifyLogin(profile, state, proof);
     return userId;
+  }
+});
+
+export const prepareReplacement = action({
+  args: { currentPassword: v.string(), request: v.string(), registrationRecord: v.string(), verifier: v.string(), envelope: v.string() },
+  handler: async (ctx, { currentPassword, request, ...record }): Promise<{ profile: string; challenge: string; loginResponse: string }> => {
+    const config = setup();
+    const { email, profile, binding } = await ctx.runQuery(internal.privateAccess.access, {});
+    if (!currentPassword || currentPassword.length > 200 || request.length > 512 || record.registrationRecord.length !== 256) throw Error("Invalid request");
+    const original = await retrieveAccount(ctx, { provider: "password", account: { id: email, secret: currentPassword } });
+    if (!original || original.account.providerAccountId !== email) throw Error("Invalid current password");
+    const { loginResponse, serverLoginState } = await startLogin(config, profile, record.registrationRecord, request);
+    const challenge = randomBytes(32).toString("hex");
+    await ctx.runMutation(internal.privateAccess.stageReplacement, { binding, ...record, challenge, state: serverLoginState });
+    return { profile, challenge, loginResponse };
+  }
+});
+
+export const replacePassword = action({
+  args: { challenge: v.string(), proof: v.string() },
+  handler: async (ctx, { challenge, proof }): Promise<void> => {
+    setup();
+    if (challenge.length !== 64 || proof.length > 128) throw Error("Invalid request");
+    const { profile, state } = await ctx.runQuery(internal.privateAccess.pendingReplacement, { challenge });
+    await verifyLogin(profile, state, proof);
+    // Account recovery can replace this unreachable legacy credential. Its value
+    // is independent of both the user's new password and the journal key.
+    const retiredSecret = await passwordCrypto.hashSecret(randomBytes(48).toString("hex"));
+    await ctx.runMutation(internal.privateAccess.commitReplacement, { challenge, retiredSecret });
   }
 });

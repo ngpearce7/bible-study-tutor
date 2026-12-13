@@ -9,6 +9,25 @@ import { verifier } from "../data/journalCrypto";
 import type { JournalKey } from "../data/journalFields";
 import { AppButton } from "./ui";
 
+export async function signInWithJournal(db: ReturnType<typeof useConvex>, signIn: ReturnType<typeof useAuthActions>["signIn"],
+  account: string, password: string, lockedProfile?: string) {
+  let envelope!: ReturnType<typeof handoff>;
+  const result = privateLogin(password, {
+    async start(request) {
+      const response = await db.action(api.privateAuth.start, { email: account, request });
+      if (lockedProfile && response.profile !== lockedProfile) throw Error("Account mismatch");
+      envelope = lockedProfile ? () => db.query(api.privateAccess.envelope, {}) : handoff(response.profile, result);
+      return response;
+    },
+    async finish(challenge, proof) {
+      const auth = await signIn("password", { flow: "private-login", email: account, challenge, proof });
+      if (!auth.signingIn) throw Error("Sign-in failed");
+      return envelope();
+    }
+  });
+  return result;
+}
+
 export default function PrivateLogin({ journal, lockedProfile, onUnlocked }: {
   journal?: JournalKey; lockedProfile?: string; onUnlocked?: (key: JournalKey) => void;
 }) {
@@ -33,28 +52,23 @@ export default function PrivateLogin({ journal, lockedProfile, onUnlocked }: {
         const { record } = await prepareEnrollment(journal.profile, password,
           request => db.action(api.privateAuth.register, { request }),
           { code: journal.code, verifier: verifier(journal.code, journal.profile) });
-        await db.action(api.privateAuth.install, { currentPassword: old, ...record });
-        setMessage("Private sign-in is ready. Keep your recovery key. Use the new password only on the private sign-in screen.");
-      } else {
-        let envelope!: ReturnType<typeof handoff>;
-        const result = privateLogin(password, {
-          async start(request) {
-            const response = await db.action(api.privateAuth.start, { email: account, request });
-            if (lockedProfile && response.profile !== lockedProfile) throw Error("Account mismatch");
-            envelope = lockedProfile ? () => db.query(api.privateAccess.envelope, {}) : handoff(response.profile, result);
-            return response;
-          },
+        let confirmation: { challenge: string; proof: string } | undefined;
+        const recovered = await privateLogin(password, {
+          start: request => db.action(api.privateAuth.prepareReplacement, { currentPassword: old, request, ...record }),
           async finish(challenge, proof) {
-            const auth = await signIn("password", { flow: "private-login", email: account, challenge, proof });
-            if (!auth.signingIn) throw Error("Sign-in failed");
-            return envelope();
+            confirmation = { challenge, proof };
+            return record;
           }
         });
-        const key = await result;
+        if (!confirmation || recovered.profile !== journal.profile || recovered.code !== journal.code) throw Error("Key mismatch");
+        await db.action(api.privateAuth.replacePassword, confirmation);
+        setMessage("Your account password has been replaced.");
+      } else {
+        const key = await signInWithJournal(db, signIn, account, password, lockedProfile);
         onUnlocked?.(key);
       }
     } catch {
-      setMessage(journal ? "Couldn’t set up private sign-in. Keep your recovery key and check the original account password."
+      setMessage(journal ? "Couldn’t confirm the change. Check your account status and current password before trying again."
         : "Private sign-in didn’t complete. Check your details or use the original account recovery process.");
     } finally { setBusy(false); change(""); confirm(""); changeOld(""); }
   }
@@ -63,14 +77,14 @@ export default function PrivateLogin({ journal, lockedProfile, onUnlocked }: {
       secureTextEntry={secure} autoCapitalize="none" autoCorrect={false} autoComplete="off" value={value} onChangeText={set}
       style={{ color: "#162940", backgroundColor: "white", borderRadius: 10, borderWidth: 1, borderColor: "#72859c", padding: 12 }} />;
   return <View style={{ gap: 12, padding: 16, backgroundColor: "#eef3f7", borderRadius: 14 }}>
-    <Text style={{ fontWeight: "700", fontSize: 18, color: "#162940" }}>Private sign-in · Admin preview</Text>
+    <Text style={{ fontWeight: "700", fontSize: 18, color: "#162940" }}>{journal ? "Replace your account password" : "Unlock with your password"}</Text>
     {journal ? <>
-      <Text style={{ color: "#243e55" }}>Confirm your original account password once. Choose a fresh password just for private sign-in. It will open your account and journal on a new browser. The original account login stays available for recovery. Resetting it disables this preview login until you set it up again.</Text>
-      {field("Original account password", old, changeOld)}
+      <Text style={{ color: "#243e55" }}>Confirm your current account password and choose a new password of at least 12 characters. Once confirmed, the old password stops working. Use the new password on the preview’s regular Sign in screen to open your existing journal. Keep your journal recovery key for account recovery.</Text>
+      {field("Current account password", old, changeOld)}
     </> : field("Email address", email, setEmail, false)}
-    {field(journal ? "New private sign-in password" : "Private sign-in password", password, change)}
+    {field(journal ? "New account password" : "Account password", password, change)}
     {journal && field("Repeat new password", repeat, confirm)}
-    <AppButton label={busy ? "Please wait…" : journal ? "Set up private sign-in" : "Sign in and unlock"} disabled={busy} onPress={submit} />
+    <AppButton label={busy ? "Please wait…" : journal ? "Replace my account password" : "Sign in and unlock"} disabled={busy} onPress={submit} />
     {!!message && <Text accessibilityLiveRegion="polite" style={{ color: "#243e55" }}>{message}</Text>}
   </View>;
 }

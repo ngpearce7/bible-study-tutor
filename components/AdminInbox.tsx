@@ -14,7 +14,7 @@ const queueLabels = {
   security: "Security review",
   feedback: "Feedback"
 };
-const queues = ["deletion", "security", "feedback"] as const;
+const queues = ["feedback", "security", "deletion"] as const;
 export type AdminQueue = typeof queues[number];
 
 const deletionFilters = [
@@ -46,12 +46,35 @@ export function AdminInbox({ visible, queue, onQueueChange, onOpenProfile, compa
   compactLayout: boolean;
   darkMode: boolean;
 }) {
-  const [deletionFilter, setDeletionFilter] = useState<typeof deletionFilters[number][0]>("all");
+  const [deletionFilter, setDeletionFilter] = useState<typeof deletionFilters[number][0]>("pending");
   const [securityFilter, setSecurityFilter] = useState<typeof securityFilters[number][0]>("unreviewed");
   const [feedbackStatus, setFeedbackStatus] = useState<typeof feedbackStatuses[number][0]>("new");
   const [category, setCategory] = useState<typeof categories[number][0]>("all");
   const [area, setArea] = useState<typeof areas[number][0]>("all");
   const [order, setOrder] = useState<typeof feedbackOrders[number][0]>("desc");
+  const [feedbackNotice, setFeedbackNotice] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtered = category !== "all" || area !== "all" || order !== "desc";
+
+  function resetFilters() {
+    setCategory("all");
+    setArea("all");
+    setOrder("desc");
+    setFeedbackNotice("");
+  }
+
+  function openQueue(next: AdminQueue | null) {
+    setConfirmation(null);
+    setDeletionError("");
+    setDeletionNotice("");
+    setDeletionFilter("pending");
+    setSecurityFilter("unreviewed");
+    setFeedbackStatus("new");
+    setFiltersOpen(false);
+    resetFilters();
+    onQueueChange(next);
+  }
+
   const [confirmation, setConfirmation] = useState<{ id: Id<"accountDeletionRequests">; action: "approve" | "cancel" } | null>(null);
   const [workingDeletion, setWorkingDeletion] = useState<Id<"accountDeletionRequests"> | null>(null);
   const [deletionNotice, setDeletionNotice] = useState("");
@@ -103,50 +126,49 @@ export function AdminInbox({ visible, queue, onQueueChange, onOpenProfile, compa
     };
     return (
       <View style={inboxStyles.stack}>
-        <View style={inboxStyles.metrics}>
+        <View style={[inboxStyles.previews, compactLayout && inboxStyles.stackedPreviews]}>
           {queues.map((item) => {
             const metric = metrics[item];
             const value = metric.value === undefined ? "…" : `${metric.value}${metric.capped ? "+" : ""}`;
             return (
-              <Pressable key={item} accessibilityRole="button" accessibilityLabel={`${metric.label}, ${value}`} onPress={() => onQueueChange(item)} style={[inboxStyles.tile, compactLayout && inboxStyles.compactTile, darkMode && styles.accountDarkSection]}>
-                <Text style={[inboxStyles.metricValue, darkMode && styles.accountDarkTitle]}>{value}</Text>
-                <View style={inboxStyles.tileLabel}>
-                  <Text style={[styles.adminCountLabel, darkMode && styles.accountDarkText]}>{metric.label}</Text>
-                  <Ionicons name="chevron-forward-outline" size={16} color={darkMode ? "#b8aea0" : colors.muted} />
-                </View>
-              </Pressable>
+              <View key={item} style={!compactLayout && inboxStyles.preview}>
+                <AdminPanel title={queueLabels[item]} darkMode={darkMode}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${metric.label}, ${value}`}
+                    onPress={() => openQueue(item)}
+                    style={({ pressed }) => [inboxStyles.tile, darkMode && styles.helpDarkCategoryChip, pressed && { opacity: 0.7 }]}>
+                    <Text style={[inboxStyles.metricValue, darkMode && styles.accountDarkTitle]}>{value}</Text>
+                    <Text style={[styles.adminCountLabel, darkMode && styles.accountDarkText]}>{metric.label}</Text>
+                    <Ionicons name="chevron-forward-outline" size={18} color={darkMode ? "#b8aea0" : colors.muted} />
+                  </Pressable>
+                  {item === "deletion" && <QueuePreview
+                    darkMode={darkMode}
+                    loading={pendingDeletions.status === "LoadingFirstPage"}
+                    empty="No pending deletion requests."
+                    items={pendingDeletions.results.slice(0, 3).map((row) => ({ id: row._id, title: row.displayName, meta: adminDate(row.requestedAt) }))}
+                  />}
+                  {item === "security" && <QueuePreview
+                    darkMode={darkMode}
+                    loading={count === undefined}
+                    empty="No security cases awaiting review."
+                    items={(count?.securityPreview ?? []).map((row) => ({ id: row.profileId, title: row.profileName, meta: adminDate(row.createdAt) }))}
+                  />}
+                  {item === "feedback" && <QueuePreview
+                    darkMode={darkMode}
+                    loading={feedback.status === "LoadingFirstPage"}
+                    empty="No new feedback."
+                    items={feedback.results.slice(0, 3).map((row) => ({ id: row._id, title: [adminLabel(row.category), row.tab && adminLabel(row.tab), adminDate(row.createdAt)].filter(Boolean).join(" · "), meta: row.message }))}
+                  />}
+                  <AppButton label={item === "feedback" ? "All feedback" : item === "security" ? "All security activity" : "All deletion requests"}
+                    variant="secondary" onPress={() => {
+                      openQueue(item);
+                      if (item === "feedback") setFeedbackStatus("all");
+                      if (item === "security") setSecurityFilter("all");
+                      if (item === "deletion") setDeletionFilter("all");
+                    }} />
+                </AdminPanel>
+              </View>
             );
           })}
-        </View>
-        <View style={[inboxStyles.previews, compactLayout && inboxStyles.stackedPreviews]}>
-          {queues.map((item) => (
-            <View key={item} style={inboxStyles.preview}>
-              <AdminPanel title={queueLabels[item]} darkMode={darkMode} action={(
-                <Pressable accessibilityRole="button" accessibilityLabel={`View all ${queueLabels[item].toLowerCase()}`} onPress={() => onQueueChange(item)} style={inboxStyles.viewAll}>
-                  <Text style={[styles.feedbackCategoryText, darkMode && styles.studyDarkAccentText]}>View all</Text>
-                </Pressable>
-              )}>
-                {item === "deletion" && <QueuePreview
-                  darkMode={darkMode}
-                  loading={pendingDeletions.status === "LoadingFirstPage"}
-                  empty="No pending deletion requests."
-                  items={pendingDeletions.results.slice(0, 3).map((row) => ({ id: row._id, title: row.displayName, meta: adminDate(row.requestedAt) }))}
-                />}
-                {item === "security" && <QueuePreview
-                  darkMode={darkMode}
-                  loading={count === undefined}
-                  empty="No unreviewed activity in the preview."
-                  items={(count?.securityPreview ?? []).map((row) => ({ id: row.profileId, title: row.profileName, meta: adminDate(row.createdAt) }))}
-                />}
-                {item === "feedback" && <QueuePreview
-                  darkMode={darkMode}
-                  loading={feedback.status === "LoadingFirstPage"}
-                  empty="No new feedback."
-                  items={feedback.results.slice(0, 3).map((row) => ({ id: row._id, title: adminLabel(row.category), meta: row.message }))}
-                />}
-              </AdminPanel>
-            </View>
-          ))}
         </View>
       </View>
     );
@@ -154,7 +176,7 @@ export function AdminInbox({ visible, queue, onQueueChange, onOpenProfile, compa
 
   return (
     <View style={inboxStyles.stack}>
-      <AppButton label="Back to Inbox" variant="secondary" style={inboxStyles.back} onPress={() => onQueueChange(null)} />
+      <AppButton label="Back to Inbox" variant="secondary" style={inboxStyles.back} onPress={() => openQueue(null)} />
       <AdminPanel title={queueLabels[queue]} darkMode={darkMode}>
         {queue === "deletion" && <>
           <AdminChoices choices={deletionFilters} value={deletionFilter} onChange={(next) => {
@@ -209,13 +231,21 @@ export function AdminInbox({ visible, queue, onQueueChange, onOpenProfile, compa
           <QueueState page={security} empty="No security cases in this view." darkMode={darkMode} />
         </>}
         {queue === "feedback" && <>
-          <AdminChoices choices={feedbackStatuses} value={feedbackStatus} onChange={setFeedbackStatus} darkMode={darkMode} />
+          <AdminChoices choices={feedbackStatuses} value={feedbackStatus} onChange={next => { setFeedbackStatus(next); setFeedbackNotice(""); }} darkMode={darkMode} />
           <View style={inboxStyles.actions}>
+            <AppButton label={filtersOpen ? "Hide filters" : "Filter & sort"} variant="secondary" onPress={() => setFiltersOpen(!filtersOpen)} />
+            {filtered && <AppButton label="Reset filters" variant="secondary" onPress={resetFilters} />}
+          </View>
+          {!filtersOpen && filtered && <AdminMeta darkMode={darkMode}>
+            {categories.find(([id]) => id === category)?.[1]} · {areas.find(([id]) => id === area)?.[1]} · {feedbackOrders.find(([id]) => id === order)?.[1]}
+          </AdminMeta>}
+          {filtersOpen && <View style={inboxStyles.actions}>
             <AdminSelect label="Category" choices={categories} value={category} onChange={setCategory} darkMode={darkMode} inRow />
             <AdminSelect label="App area" choices={areas} value={area} onChange={setArea} darkMode={darkMode} inRow />
             <AdminSelect label="Sort feedback" choices={feedbackOrders} value={order} onChange={setOrder} darkMode={darkMode} inRow />
-          </View>
-          {feedback.results.map((item) => <FeedbackItem key={item._id} item={item} darkMode={darkMode} />)}
+          </View>}
+          {!!feedbackNotice && <AdminMessage darkMode={darkMode}>{feedbackNotice}</AdminMessage>}
+          {feedback.results.map((item) => <FeedbackItem onOpenProfile={onOpenProfile} onStatus={setFeedbackNotice} key={item._id} item={item} darkMode={darkMode} />)}
           <QueueState page={feedback} empty="No feedback matches these filters." darkMode={darkMode} />
         </>}
       </AdminPanel>
@@ -272,7 +302,13 @@ function SecurityCase({ item, onOpenProfile, darkMode }: {
   );
 }
 
-function FeedbackItem({ item, darkMode }: { item: FeedbackRow; darkMode: boolean }) {
+function FeedbackItem({ item, darkMode, onStatus, onOpenProfile }: {
+  item: FeedbackRow;
+  darkMode: boolean;
+  onStatus: (message: string) => void;
+  onOpenProfile: (id: Id<"profiles">) => void;
+}) {
+  const primaryAction = item.status === "new" ? "reviewed" : item.status === "reviewed" ? "actioned" : "new";
   const updateStatus = useMutation(api.insights.markFeedbackStatus);
   const saveNote = useMutation(api.insights.saveAdminFeedbackNote);
   const [working, setWorking] = useState(false);
@@ -285,19 +321,20 @@ function FeedbackItem({ item, darkMode }: { item: FeedbackRow; darkMode: boolean
 
   async function save(status?: Doc<"feedback">["status"]) {
     if (working) return;
-    const savingNote = !status || editing;
+    onStatus("");
     setWorking(true);
     setNotice("");
     try {
       const changed = status
-        ? await updateStatus({ feedbackId: item._id, status, adminNote: editing ? note : undefined })
+        ? await updateStatus({ feedbackId: item._id, status })
         : await saveNote({ feedbackId: item._id, note });
       if (!changed) {
         setNotice("This feedback item is no longer available.");
         return;
       }
-      if (savingNote) setEditing(false);
-      setNotice(status ? "Status updated." : "Internal note saved.");
+      setEditing(false);
+      if (status) onStatus(`${adminLabel(item.category)} · ${adminDate(item.createdAt)} moved to ${adminLabel(status)}.`);
+      else setNotice("Internal note saved.");
     } catch {
       setNotice("Could not save feedback changes. Try again.");
     } finally {
@@ -312,7 +349,8 @@ function FeedbackItem({ item, darkMode }: { item: FeedbackRow; darkMode: boolean
         <Text style={[styles.draftPill, darkMode && styles.plansDarkDraftPill]}>{adminLabel(item.status)}</Text>
       </View>
       <AdminMeta darkMode={darkMode}>{adminDate(item.createdAt)}{item.tab ? ` · ${adminLabel(item.tab)}` : ""}</AdminMeta>
-      <Text style={[styles.helpFaqAnswer, darkMode && styles.accountDarkText]}>{item.message}</Text>
+      {!!item.device && <AdminMeta darkMode={darkMode}>{item.device}</AdminMeta>}
+      <Text selectable style={[styles.helpFaqAnswer, darkMode && styles.accountDarkText]}>{item.message}</Text>
       {!editing && !!item.adminNote && <AdminMeta darkMode={darkMode}>Internal note · {item.adminNote}</AdminMeta>}
       {editing && (
         <TextInput
@@ -328,13 +366,16 @@ function FeedbackItem({ item, darkMode }: { item: FeedbackRow; darkMode: boolean
         />
       )}
       <View style={inboxStyles.actions}>
-        {feedbackStatuses.map(([value, label]) => value !== "all" && value !== item.status && (
-          <AppButton key={value} label={value === "new" ? "Reopen" : `Mark ${label.toLowerCase()}`} variant="secondary" disabled={working} onPress={() => void save(value)} />
+        {!editing && feedbackStatuses.map(([value, label]) => value !== "all" && value !== item.status && (
+          <AppButton key={value} label={value === "new" ? "Reopen" : `Mark ${label.toLowerCase()}`} style={inboxStyles.feedbackAction} variant={value === primaryAction ? "primary" : "secondary"} disabled={working} onPress={() => void save(value)} />
         ))}
         {editing ? <>
           <AppButton label={working ? "Saving…" : "Save note"} disabled={working} onPress={() => void save()} />
           <AppButton label="Cancel edit" variant="secondary" disabled={working} onPress={() => setEditing(false)} />
-        </> : <AppButton label={item.adminNote ? "Edit internal note" : "Add internal note"} variant="secondary" disabled={working} onPress={() => setEditing(true)} />}
+        </> : <>
+          <AppButton style={inboxStyles.feedbackAction} label={item.adminNote ? "Edit internal note" : "Add internal note"} variant="secondary" disabled={working} onPress={() => { setNotice(""); setEditing(true); }} />
+          <AppButton style={inboxStyles.feedbackAction} label="View profile" variant="secondary" disabled={working} onPress={() => onOpenProfile(item.profileId)} />
+        </>}
       </View>
       {!!notice && <AdminMessage darkMode={darkMode}>{notice}</AdminMessage>}
     </View>
@@ -343,16 +384,13 @@ function FeedbackItem({ item, darkMode }: { item: FeedbackRow; darkMode: boolean
 
 const inboxStyles = StyleSheet.create({
   stack: { gap: 12 },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tile: { flex: 1, minWidth: 150, minHeight: 76, gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.line, padding: 12, backgroundColor: colors.panel },
-  compactTile: { flexBasis: 100, minWidth: 92 },
+  tile: { flexDirection: "row", alignItems: "center", minHeight: 56, gap: 10, borderRadius: 12, paddingHorizontal: 12, backgroundColor: colors.soft },
   metricValue: { fontSize: 24, fontWeight: "700", color: colors.ink },
-  tileLabel: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4 },
   previews: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   stackedPreviews: { flexDirection: "column", alignItems: "stretch" },
   preview: { flex: 1, minWidth: 0 },
-  viewAll: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
   rowHeading: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 },
   actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: 8 },
+  feedbackAction: { flexBasis: 132, flexGrow: 1, paddingHorizontal: 6 },
   back: { alignSelf: "flex-start" }
 });

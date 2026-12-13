@@ -1,13 +1,15 @@
 # Private journal sign-in pilot
 
-This web preview lets one verified email/password admin sign in and open an encrypted journal with their replacement account password on the preview’s normal Sign in screen. New accounts, native apps and Apple sign-in are outside this pilot. Shared writing and unencrypted fields are outside its protection.
+This web pilot lets one verified email/password admin sign in and open an encrypted journal with their replacement account password on the normal Sign in screen. New accounts, native apps and Apple sign-in are outside this pilot. Shared writing and unencrypted fields are outside its protection.
 
 ## Configure a test deployment
 
 1. Install the locked dependencies with `npm ci`. Run `npm run typecheck` and `npm test`.
 2. On the intended test backend, configure a stable `OPAQUE_SERVER_SETUP`. Generate it privately with the installed `node_modules/.bin/opaque create-server-setup`. Back it up in a secret manager before enrolling. Never put this value in a public build variable, a repository, a screenshot or a log. Replacing it invalidates existing private sign-ins.
 3. Use the test account’s Convex **user ID** in `JOURNAL_PILOT_USER_ID`. It must also appear in `ADMIN_USER_IDS`. Set `PRIVATE_LOGIN_PILOT=enabled` on that backend. Build the web client for the same deployment with `EXPO_PUBLIC_PRIVATE_LOGIN_PILOT=enabled`. Deploy the compatible backend before serving the preview client.
-4. Use the original account login. In Account, enable writing sync, save the emergency journal recovery key privately, and complete the existing encryption migration. Check that an existing draft opens. In the unlocked journal settings, choose **Replace my account password**. Confirm the original and choose a fresh password. The browser must reopen the existing journal key and the backend must verify the new sign-in proof before the original credential is retired. Use the replacement password only on the updated preview during the pilot. Older clients still use the original sign-in protocol.
+4. Use the original account login. In Account, enable writing sync, save the emergency journal recovery key privately, and complete the existing encryption migration. Check that an existing draft opens. In the unlocked journal settings, choose **Replace my account password**. Confirm the original and choose a fresh password. The browser must reopen the existing journal key and the backend must verify the new sign-in proof before the original credential is retired. Use the replacement password only on updated web builds during the pilot. Older clients still use the original sign-in protocol.
+
+Cloudflare Pages includes the private sign-in client on `main` and `codex/private-login-device-test`. Both use the same production account when configured for the same backend. Check the deployed build contains the PrivateLogin chunk and corresponding opaque Wasm before testing. Keep the same pilot ID and server setup. Existing enrolled admins sign in normally without repeating migration.
 
 ## Open the preview on a Mac and iPhone
 

@@ -41,12 +41,14 @@ export function AdminChoices<Value extends string>({ choices, value, onChange, d
           style={[
             styles.feedbackCategoryChip,
             panelStyles.choice,
+            tabs && panelStyles.tab,
             darkMode && styles.helpDarkCategoryChip,
             value === id && styles.activeFeedbackCategoryChip
           ]}
         >
           <Text style={[
             styles.feedbackCategoryText,
+            tabs && panelStyles.tabText,
             darkMode && styles.homeDarkResumeButtonText,
             value === id && styles.activeFeedbackCategoryText
           ]}>{label}</Text>
@@ -125,6 +127,8 @@ const panelStyles = StyleSheet.create({
   card: { gap: 12, minWidth: 0 },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
   choices: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  tab: { flexGrow: 1, flexBasis: 66, alignItems: "center", paddingHorizontal: 4, borderRadius: 11 },
+  tabText: { fontSize: 14 },
   choice: { minHeight: 44, justifyContent: "center" },
   select: { gap: 6 },
   selectInRow: { minWidth: 140, flexGrow: 1, flexBasis: 140 },

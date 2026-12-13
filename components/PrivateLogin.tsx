@@ -88,3 +88,86 @@ export default function PrivateLogin({ journal, lockedProfile, onUnlocked }: {
     {!!message && <Text accessibilityLiveRegion="polite" style={{ color: "#243e55" }}>{message}</Text>}
   </View>;
 }
+
+export function RecoveryKeyControl({ profile, verifier: expected }: {
+  profile: import("../convex/_generated/dataModel").Id<"profiles">; verifier: string;
+}) {
+  const db = useConvex();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const attempt = React.useRef(0);
+
+  const hide = React.useCallback(() => {
+    attempt.current++;
+    setOpen(false);
+    setPassword("");
+    setCode("");
+    setBusy(false);
+    setError("");
+  }, []);
+
+  React.useEffect(() => {
+    const visibility = () => { if (document.hidden) hide(); };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", hide);
+    return () => {
+      attempt.current++;
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", hide);
+    };
+  }, [hide]);
+  React.useEffect(() => {
+    if (!code) return;
+    const timer = setTimeout(hide, 60000);
+    return () => clearTimeout(timer);
+  }, [code, hide]);
+
+  async function reveal() {
+    if (!password || busy) return;
+    const id = ++attempt.current;
+    setBusy(true);
+    setError("");
+    const entered = password;
+    setPassword("");
+    try {
+      const { authPasswordAccountId: email } = await db.query(api.accountability.accountIdentity, { profileId: profile });
+      if (!email) throw Error("Account unavailable");
+      // Decrypt the owner's sealed key with a fresh password exchange. Never
+      // display the key from the already-unlocked journal context.
+      const recovered = await privateLogin(entered, {
+        async start(request) {
+          const response = await db.action(api.privateAuth.start, { email, request });
+          if (response.profile !== profile) throw Error("Account changed");
+          return response;
+        },
+        finish: () => db.query(api.privateAccess.envelope, {})
+      });
+      if (recovered.profile !== profile || verifier(recovered.code, profile) !== expected) throw Error("Journal changed");
+      if (attempt.current === id && !document.hidden) setCode(recovered.code);
+    } catch {
+      if (attempt.current === id) setError("Couldn’t confirm your password. Check your password and connection, then try again.");
+    } finally {
+      if (attempt.current === id) setBusy(false);
+    }
+  }
+
+  if (!open) return <AppButton label="Show recovery key" variant="secondary" onPress={() => setOpen(true)} />;
+  return <View style={{ gap: 10 }}>
+    {code ? <>
+      <Text>Save this journal recovery key in your password manager. It will hide in one minute.</Text>
+      <Text selectable style={{ fontFamily: "monospace" }}>{code.match(/.{1,8}/g)?.join("-")}</Text>
+    </> : <>
+      <Text>Confirm your current account password to show your journal recovery key.</Text>
+      <TextInput accessibilityLabel="Confirm account password" placeholder="Account password" secureTextEntry
+        autoComplete="current-password" autoCapitalize="none" autoCorrect={false} editable={!busy}
+        value={password} onChangeText={setPassword} onSubmitEditing={reveal}
+        style={{ color: "#162940", backgroundColor: "white", borderRadius: 10, borderWidth: 1, borderColor: "#72859c", padding: 12 }} />
+      <AppButton label={busy ? "Confirming…" : "Confirm and show key"} disabled={!password || busy} onPress={reveal} />
+      {!!error && <Text accessibilityLiveRegion="polite">{error}</Text>}
+    </>}
+    <AppButton label={code ? "Hide recovery key" : "Cancel"} variant="secondary" onPress={hide} />
+  </View>;
+}

@@ -18,6 +18,7 @@ import { encryptWrite, decryptRead, migrationWrite, restoreWriting, type Journal
 import { newKey, normalizeKey, verifier } from "../data/journalCrypto";
 
 const PrivateLogin = React.lazy(() => import("./PrivateLogin"));
+const RecoveryKeyControl = React.lazy(() => import("./PrivateLogin").then(module => ({ default: module.RecoveryKeyControl })));
 const Control = React.createContext({ idle: true, toggleIdle: async () => {}, unlock: (_code: string) => {}, lock: () => {} });
 const web = Platform.OS === "web";
 const unlockLabel = web ? "Unlock with passkey" : "Use saved biometric key";
@@ -335,9 +336,13 @@ export function PrivacySettings() {
     if (!key) { setDisabling(false); confirm(""); }
   }, [key]);
   if (!state) return null;
+  const recoveryControl = state.primaryPassword && web && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
+    ? <React.Suspense fallback={null}><RecoveryKeyControl key={state.profile + state.verifier} profile={state.profile} verifier={state.verifier} /></React.Suspense>
+    : null;
   if (state.verifier && !key) return <View style={s.card}>
     <Text style={s.heading}>Journal encryption is on</Text>
     <Text style={s.body}>Open the Journal tab to unlock your writing, then return here to manage device unlock.</Text>
+    {recoveryControl}
   </View>;
   async function activate() {
     if (!state || !candidate || normalizeKey(confirmation) !== candidate) return;
@@ -409,6 +414,7 @@ export function PrivacySettings() {
       {state.primaryPassword ? <Text style={s.body}>Your account password opens your journal from the preview’s regular Sign in screen. Keep your journal recovery key. To turn off encryption, first reset your account password through account recovery.</Text> : web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
         ? <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>
         : web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
+      {recoveryControl}
       {state.primaryPassword ? null : disabling ? <>
         <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
         <Text style={s.body}>Writing sync must be on. Enter your journal recovery key again to confirm.</Text>

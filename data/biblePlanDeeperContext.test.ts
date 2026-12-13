@@ -39,20 +39,26 @@ describe("short plan deeper reading", () => {
 });
 
 it("offers two explorable references for every short guided plan day", () => {
+  // Many days use the same large book. Parse each fixture once per run.
+  const books = new Map<string, Record<string, { r: string; a: string }[]>>();
   for (const plan of bibleReadingPlans.filter((item) => item.days.length <= 14 && item.days.every((itemDay) => itemDay.guidanceKind === "guided-devotional") && item.id !== "fourteen-days-wisdom")) {
     for (const example of plan.days) {
       const parsed = parseBsbPassageReference(example.reference)!;
       const bookFile = parsed.bookName.replace(/^Psalm$/, "Psalms").replace(/\s+/g, "-");
-      const asset = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/cross-references/bsb", `${bookFile}.json`), "utf8"));
+      if (!books.has(bookFile)) {
+        const file = path.join(process.cwd(), "public/cross-references/bsb", `${bookFile}.json`);
+        books.set(bookFile, JSON.parse(fs.readFileSync(file, "utf8")).references);
+      }
+      const references = books.get(bookFile)!;
       const keys = parsed.startVerse
         ? Array.from({ length: (parsed.endVerse || parsed.startVerse) - parsed.startVerse + 1 }, (_, index) => `${parsed.chapter}:${parsed.startVerse! + index}`)
-        : Object.keys(asset.references).filter((key) => key.startsWith(`${parsed.chapter}:`));
+        : Object.keys(references).filter((key) => key.startsWith(`${parsed.chapter}:`));
       const seen = new Set<string>();
-      const suggestions = keys.flatMap((key) => asset.references[key] || []).filter((entry: any) => {
+      const suggestions = keys.flatMap((key) => references[key] || []).filter((entry) => {
         if (seen.has(entry.r)) return false;
         seen.add(entry.r);
         return true;
-      }).slice(0, 300).map((entry: any) => ({ reference: entry.r, title: "Related passage", reason: `Connected through “${entry.a}”.`, anchor: entry.a, source: "crossreferences.org" as const }));
+      }).slice(0, 300).map((entry) => ({ reference: entry.r, title: "Related passage", reason: `Connected through “${entry.a}”.`, anchor: entry.a, source: "crossreferences.org" as const }));
       const connections = selectPlanCrossReferences(example, suggestions);
       expect(connections, `${plan.id} day ${example.day}`).toHaveLength(2);
       expect(connections.every((connection) => !!parseBsbPassageReference(connection.reference)), `${plan.id} day ${example.day} has readable references`).toBe(true);

@@ -25,7 +25,7 @@
     "study:validate:b": "node scripts/validate-study-phase-b.mjs",
     "study:validate:c": "node scripts/validate-study-phase-c.mjs",
     "build:validate": "node scripts/validate-build.mjs",
-    "verify": "npm run typecheck && npm test && npm run plans:audit && npm run editorial:audit && npm run convex:validate && npm run performance:validate && npm run observability:validate && npm run study:validate && npm run study:validate:b && npm run study:validate:c && npm run web:export && node scripts/validate-seo.mjs && npm run build:validate",
+    "verify": "node --test scripts/fingerprint-web-entry.test.mjs && npm run typecheck && npm test && npm run plans:audit && npm run editorial:audit && npm run convex:validate && npm run performance:validate && npm run observability:validate && npm run study:validate && npm run study:validate:b && npm run study:validate:c && npm run web:export && node scripts/validate-seo.mjs && npm run build:validate",
     "test": "vitest run",
     "test:journal": "vitest run convex/journal.test.ts convex/journalRehearsal.test.ts data/privateStorage.test.ts data/deviceCipher.test.ts data/accountTerms.test.ts",
     "editorial:audit": "node scripts/validate-editorial.mjs",

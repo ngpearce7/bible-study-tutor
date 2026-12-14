@@ -38,10 +38,11 @@ describe("short plan deeper reading", () => {
   });
 });
 
-it("offers two explorable references for every short guided plan day", () => {
+describe("short guided plan references", () => {
   // Many days use the same large book. Parse each fixture once per run.
   const books = new Map<string, Record<string, { r: string; a: string }[]>>();
-  for (const plan of bibleReadingPlans.filter((item) => item.days.length <= 14 && item.days.every((itemDay) => itemDay.guidanceKind === "guided-devotional") && item.id !== "fourteen-days-wisdom")) {
+  const plans = bibleReadingPlans.filter((item) => item.days.length <= 14 && item.days.every((itemDay) => itemDay.guidanceKind === "guided-devotional") && item.id !== "fourteen-days-wisdom");
+  it.each(plans)("offers two explorable references for each day of $id", (plan) => {
     for (const example of plan.days) {
       const parsed = parseBsbPassageReference(example.reference)!;
       const bookFile = parsed.bookName.replace(/^Psalm$/, "Psalms").replace(/\s+/g, "-");
@@ -63,5 +64,5 @@ it("offers two explorable references for every short guided plan day", () => {
       expect(connections, `${plan.id} day ${example.day}`).toHaveLength(2);
       expect(connections.every((connection) => !!parseBsbPassageReference(connection.reference)), `${plan.id} day ${example.day} has readable references`).toBe(true);
     }
-  }
+  });
 });

@@ -30,3 +30,28 @@ test("a changed lazy-chunk URL changes the public entry URL even when Expo reuse
     assert.notEqual(names[0], names[1]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("a nested journal change refreshes the index, its HTML preload and the entry", () => {
+  const root = mkdtempSync(join(tmpdir(), "nested-web-test-"));
+  try {
+    const prefix = "/_expo/static/js/web/";
+    const builds = ["previous", "simplified"].map(screen => {
+      const dist = join(root, screen);
+      const bundles = join(dist, prefix);
+      mkdirSync(bundles, { recursive: true });
+      writeFileSync(join(bundles, "JournalPrivacy-same.js"), screen);
+      writeFileSync(join(bundles, "index-same.js"), prefix + "JournalPrivacy-same.js");
+      writeFileSync(join(bundles, "entry-same.js"), prefix + "index-same.js");
+      const page = join(dist, "index.html");
+      writeFileSync(page, `<link href="${prefix}index-same.js"><script src="${prefix}entry-same.js"></script>`);
+      const entry = fingerprintWebEntry(dist);
+      const index = readFileSync(join(bundles, entry), "utf8");
+      const journal = readFileSync(join(dist, index), "utf8");
+      assert.equal(readFileSync(join(dist, journal), "utf8"), screen);
+      assert.equal(readFileSync(page, "utf8"), `<link href="${index}"><script src="${prefix}${entry}"></script>`);
+      assert.equal(fingerprintWebEntry(dist), entry);
+      return { entry, index, journal };
+    });
+    for (const key of ["entry", "index", "journal"]) assert.notEqual(builds[0][key], builds[1][key]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

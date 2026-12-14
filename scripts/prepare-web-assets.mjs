@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import sharp from "sharp";
+import subsetFont from "subset-font";
 
-export function prepareWebAssets(root, plans) {
+export async function prepareWebAssets(root, plans) {
   const modules = join(root, "web-export-assets");
   const assets = join(root, "public", "web-export-assets");
   mkdirSync(modules, { recursive: true });
@@ -15,6 +17,31 @@ export function prepareWebAssets(root, plans) {
     writeFileSync(join(assets, filename), data);
     return "/web-export-assets/" + filename;
   }
+
+  // Collect literal icon names (including menu and method definitions).
+  // Unlisted dynamic glyphs fall back to the original public font in CSS.
+  const vendor = join(root, "node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons");
+  const glyphs = JSON.parse(readFileSync(join(vendor, "glyphmaps/Ionicons.json"), "utf8"));
+  const points = new Set();
+  for (const dir of ["app", "components", "data"]) {
+    for (const file of readdirSync(join(root, dir), { recursive: true })) {
+      if (!/\.[jt]sx?$/.test(file) || file.includes(".test.")) continue;
+      const source = readFileSync(join(root, dir, file), "utf8");
+      for (const [, name] of source.matchAll(/["'`]([a-z0-9-]+)["'`]/g)) {
+        if (Object.hasOwn(glyphs, name)) points.add(glyphs[name]);
+      }
+    }
+  }
+  const icons = await subsetFont(readFileSync(join(vendor, "Fonts/Ionicons.ttf")),
+    String.fromCodePoint(...[...points].sort((a, b) => a - b)), { targetFormat: "woff2" });
+  const hero = (width, quality) => sharp(join(root, "assets/home-hero.jpg"))
+    .resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer();
+  const media = {
+    icons: asset("icons", "woff2", icons),
+    hero: asset("home", "webp", await hero(1200, 78)),
+    phoneHero: asset("home-mobile", "webp", await hero(720, 70))
+  };
+  writeFileSync(join(modules, "media.js"), "export const webMedia = " + JSON.stringify(media) + ";");
 
   // Many long plans repeat the same guidance across hundreds of readings.
   const guidanceIds = new Map();

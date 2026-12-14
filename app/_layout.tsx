@@ -1,3 +1,4 @@
+import { webMedia } from "@/data/webMedia";
 import { ConvexAuthProvider, type TokenStorage } from "@convex-dev/auth/react";
 import * as SecureStore from "expo-secure-store";
 import { ConvexReactClient } from "convex/react";
@@ -146,8 +147,40 @@ export default function RootLayout() {
           <style>{`
             @font-face {
               font-family: ionicons;
+              src: url("${webMedia.icons || "/ionicons.ttf"}");
+              font-display: swap;
+            }
+
+            @font-face {
+              font-family: ionicons-full;
               src: url("/ionicons.ttf") format("truetype");
               font-display: swap;
+            }
+
+            ${webMedia.hero ? `
+              #home-hero { background-image: url("${webMedia.hero}"); background-position: center; background-size: cover; }
+              @media (max-width: 759px) {
+                #home-hero { background-image: url("${webMedia.phoneHero}"); }
+              }
+            ` : ""}
+
+            /* Match the initial HTML to the layout breakpoints in HomeScreen. */
+            @media (max-width: 759px) {
+              #startup-sidebar { display: none; }
+              #startup-content > div { padding: 14px; }
+              #startup-hero-title { font-size: 30px; line-height: 36px; }
+              #startup-actions > * { flex: 1; min-width: 0; }
+            }
+            @media (min-width: 760px) {
+              #startup-mobile { display: none; }
+            }
+            @media (min-width: 900px) {
+              #startup-screen { flex-direction: row; }
+              #startup-sidebar { width: 200px; padding: 16px; gap: 22px; }
+            }
+            @media (min-width: 1200px) {
+              #startup-home { flex-direction: row; }
+              #startup-home > :last-child { width: 360px; }
             }
 
             @font-face {

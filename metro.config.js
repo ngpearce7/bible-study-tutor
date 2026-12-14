@@ -5,6 +5,12 @@ const config = getDefaultConfig(__dirname);
 const resolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {
   if (platform === "web" && process.env.BST_WEB_EXPORT === "1") {
+    if (name === "@/data/webMedia") {
+      return { type: "sourceFile", filePath: path.join(__dirname, "web-export-assets/media.js") };
+    }
+    if (name === "@expo/vector-icons/Ionicons") {
+      return { type: "sourceFile", filePath: path.join(__dirname, "components/WebIonicons.js") };
+    }
     if (name === "@/data/bibleReadingPlans") {
       return { type: "sourceFile", filePath: path.join(__dirname, "data/exportedReadingPlans.ts") };
     }

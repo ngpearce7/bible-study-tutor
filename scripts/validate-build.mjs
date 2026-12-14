@@ -85,6 +85,13 @@ for (const file of htmlFiles) {
   }
 }
 
+const homepage = readFileSync(join(distDir, "index.html"), "utf8");
+for (const [pattern, limit] of [[/icons-[a-f0-9]{64}\.woff2$/, 40000], [/home-[a-f0-9]{64}\.webp$/, 70000], [/home-mobile-[a-f0-9]{64}\.webp$/, 30000]]) {
+  const file = files.find(path => pattern.test(path));
+  assert(file && statSync(file).size <= limit, `missing or oversized startup asset: ${pattern}`);
+  assert(homepage.includes(file.split(sep).pop()), `startup asset requires JavaScript: ${file}`);
+}
+
 const headers = readFileSync(join(root, "public", "_headers"), "utf8");
 assert(headers.includes("/_expo/static/*") && immutableRuleFor(headers, "/_expo/static/*"), "hashed Expo assets need an immutable cache rule");
 assert(headers.includes("/cross-references/*") && immutableRuleFor(headers, "/cross-references/*"), "cross-reference assets need an immutable cache rule");

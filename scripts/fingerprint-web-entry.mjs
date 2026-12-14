@@ -43,7 +43,12 @@ export function fingerprintWebEntry(distDir) {
       else if (file.name.endsWith(".html")) {
         const html = readFileSync(path, "utf8");
         if (html.includes(prefix + entries[0])) references++;
-        const updated = rewrite(html);
+        let updated = rewrite(html);
+        // Start fetching the runtime before parsing Expo's large inline stylesheet.
+        const preload = `<link rel="preload" as="script" href="${prefix}${entry}">`;
+        if (updated.includes(prefix + entry) && !updated.includes(preload)) {
+          updated = updated.replace("<head>", "<head>" + preload);
+        }
         if (html !== updated) writeFileSync(path, updated);
       }
     }

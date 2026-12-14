@@ -1,3 +1,4 @@
+import { webMedia } from "@/data/webMedia";
 import { beginJournalSignIn } from "@/data/journalSignIn";
 import { needsJournalUnlock } from "@/data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
@@ -51,7 +52,7 @@ import { useAction, useConvex, useQuery as useRawQuery } from "convex/react";
 import { useMutation, useQuery } from "@/data/profileClient";
 import { JournalContext, JournalPilotContext, PilotServicesContext, WritingSyncOff } from "@/data/journalContext";
 import { useContext, Component, Suspense, createElement, lazy, memo, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
-import { Alert, Animated, AppState, Easing, Image, ImageBackground, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Animated, AppState, Easing, Image, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 type Tab = "home" | "study" | "bible" | "plans" | "methods" | "memory" | "accountability" | "journal" | "account" | "help" | "admin";
 type ProfileConnectionState = "idle" | "loading" | "ready" | "error";
@@ -1394,21 +1395,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
     let cancelled = false;
-    const timer = window.setTimeout(() => {
-      const browserFonts = typeof document !== "undefined" ? document.fonts : null;
-      Promise.resolve(browserFonts?.load ? browserFonts.load("16px ionicons") : undefined)
-        .catch(() => undefined)
-        .finally(() => {
-          if (!cancelled) {
-            setIconFontReady(true);
-          }
-        });
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
+    Promise.resolve(document.fonts?.load?.("16px ionicons")).catch(() => undefined).finally(() => {
+      if (!cancelled) setIconFontReady(true);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -8848,7 +8838,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   });
   return (
     <UIThemeContext.Provider value={accountDarkMode}>
-    <View style={[styles.screen, accountDarkMode && styles.appDarkScreen, compactLayout && styles.compactScreen, practiceViewport]}>
+    <View nativeID={!layoutReady ? "startup-screen" : undefined} style={[styles.screen, accountDarkMode && styles.appDarkScreen, compactLayout && styles.compactScreen, practiceViewport]}>
       {writing.dialog}
       <Modal visible={!journalLocked && !!readerSyncError} transparent animationType="fade" onRequestClose={() => {}}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.55)" }}>
@@ -8880,8 +8870,8 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
         </ScrollView>
         </View>
       </Modal>
-      {phoneLayout && (
-        <View style={[styles.mobileMenuBar, accountDarkMode && styles.appDarkMobileMenuBar]}>
+      {(phoneLayout || !layoutReady) && (
+        <View nativeID={!layoutReady ? "startup-mobile" : undefined} style={[styles.mobileMenuBar, accountDarkMode && styles.appDarkMobileMenuBar]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={mobileMenuOpen ? "Close menu" : "Open menu"}
@@ -8899,6 +8889,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       )}
 
       <View
+        nativeID={!layoutReady ? "startup-sidebar" : undefined}
         accessibilityViewIsModal={phoneLayout && mobileMenuOpen}
         {...(Platform.OS === "web" && phoneLayout && mobileMenuOpen ? ({ "aria-modal": true, "data-mobile-menu-modal": true, tabIndex: -1 } as any) : {})}
         style={[styles.sidebar, accountDarkMode && styles.appDarkSidebar, compactLayout && styles.compactSidebar, phoneLayout && !mobileMenuOpen && styles.hiddenMobileSidebar, phoneLayout && mobileMenuOpen && styles.mobileMenuDrawer]}
@@ -8969,6 +8960,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       </View>
 
       <ScrollView
+        nativeID={!layoutReady ? "startup-content" : undefined}
         ref={appScrollRef}
         accessibilityElementsHidden={phoneLayout && mobileMenuOpen}
         importantForAccessibility={phoneLayout && mobileMenuOpen ? "no-hide-descendants" : "auto"}
@@ -9004,7 +8996,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
         )}
         {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {tab === "home" && (
-          <View style={[styles.homeLayout, stackedContentLayout && styles.stackedLayout, homeDarkMode && styles.homeDarkLayout]}>
+          <View nativeID={!layoutReady ? "startup-home" : undefined} style={[styles.homeLayout, stackedContentLayout && styles.stackedLayout, homeDarkMode && styles.homeDarkLayout]}>
             <Card style={[homeDarkMode && styles.accountDarkMainCard, styles.homeMainCard, stackedContentLayout && styles.fluidCard]}>
               {homeContinueItems.length > 0 && (
                 <View style={styles.homeSideCard}>
@@ -9029,6 +9021,30 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                   ))}
                 </View>
               )}
+              <View nativeID={webMedia.hero ? "home-hero" : undefined} style={[styles.homeHero, homeDarkMode && styles.homeDarkHero]}>
+                {!webMedia.hero && <Image source={require("../assets/home-hero.jpg")} accessible={false} resizeMode="cover" style={styles.homeHeroImage} />}
+                <View style={[styles.homeHeroOverlay, homeDarkMode && styles.homeDarkHeroOverlay]} />
+                <View style={styles.homeHeroCopy}>
+                  <Text style={[styles.homeScriptureRef, styles.homeDarkAccentText]}>{firstName ? `Welcome back, ${firstName}` : "Bible Study Tutor"}</Text>
+                  <Text nativeID={!layoutReady ? "startup-hero-title" : undefined} style={[styles.homeHeroTitle, phoneLayout && styles.phoneHomeHeroTitle]}>
+                    Deepen your understanding of God’s Word
+                  </Text>
+                  <Text style={styles.homeHeroText}>
+                    Bible study resources, tools, and guidance for a life shaped by Scripture.
+                  </Text>
+                  <View nativeID={!layoutReady ? "startup-actions" : undefined} style={styles.homeActionRow}>
+                    <AppButton label="Start a guided study" onPress={() => openStudyFromPublicSource("home_hero")} style={[styles.homeHeroPrimaryButton, phoneLayout && styles.homePhoneActionButton]} labelStyle={styles.homeHeroPrimaryButtonText} />
+                    <AppButton
+                      label="Open the Bible reader"
+                      variant="secondary"
+                      onPress={() => openBibleFromPublicSource("home_hero")}
+                      style={[styles.homeHeroSecondaryButton, phoneLayout && styles.homePhoneActionButton]}
+                      labelStyle={styles.homeHeroSecondaryButtonText}
+                    />
+                  </View>
+                </View>
+              </View>
+
               {showHomeStarterPaths && (
                 <View style={[styles.homeStarterPanel, homeDarkMode && styles.accountDarkMainCard]}>
                   <Text style={[styles.homeStarterEyebrow, homeDarkMode && styles.homeDarkAccentText]}>Start here</Text>
@@ -9051,29 +9067,6 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                   </View>
                 </View>
               )}
-              <ImageBackground source={require("../assets/home-hero.jpg")} resizeMode="cover" style={[styles.homeHero, homeDarkMode && styles.homeDarkHero]} imageStyle={styles.homeHeroImage}>
-                <View style={[styles.homeHeroOverlay, homeDarkMode && styles.homeDarkHeroOverlay]} />
-                <View style={styles.homeHeroCopy}>
-                  <Text style={[styles.homeScriptureRef, styles.homeDarkAccentText]}>{firstName ? `Welcome back, ${firstName}` : "Bible Study Tutor"}</Text>
-                  <Text style={[styles.homeHeroTitle, phoneLayout && styles.phoneHomeHeroTitle]}>
-                    Deepen your understanding of God’s Word
-                  </Text>
-                  <Text style={styles.homeHeroText}>
-                    Bible study resources, tools, and guidance for a life shaped by Scripture.
-                  </Text>
-                  <View style={styles.homeActionRow}>
-                    <AppButton label="Start a guided study" onPress={() => openStudyFromPublicSource("home_hero")} style={[styles.homeHeroPrimaryButton, phoneLayout && styles.homePhoneActionButton]} labelStyle={styles.homeHeroPrimaryButtonText} />
-                    <AppButton
-                      label="Open the Bible reader"
-                      variant="secondary"
-                      onPress={() => openBibleFromPublicSource("home_hero")}
-                      style={[styles.homeHeroSecondaryButton, phoneLayout && styles.homePhoneActionButton]}
-                      labelStyle={styles.homeHeroSecondaryButtonText}
-                    />
-                  </View>
-                </View>
-              </ImageBackground>
-
               <View style={styles.homeScriptureGrid}>
                 <View style={[styles.homeScriptureBlock, homeDarkMode && styles.homeDarkScriptureBlock]}>
                   <View style={[styles.homeScriptureIcon, homeDarkMode && styles.homeDarkIconBubble]}>

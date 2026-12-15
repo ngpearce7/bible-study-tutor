@@ -1,6 +1,6 @@
 import { webMedia } from "@/data/webMedia";
 import { beginJournalSignIn } from "@/data/journalSignIn";
-import { needsJournalUnlock } from "@/data/journalAccess";
+import { lockedBrowseTab, needsJournalUnlock } from "@/data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import { DEFAULT_OPEN_BIBLE_PLAN_SECTIONS, normalizePlanSectionIds, restoreBiblePlanSections } from "@/data/biblePlanSections";
 import { usePracticeViewport } from "@/components/usePracticeViewport";
@@ -889,17 +889,42 @@ export default function Home() {
   const userId = useRawQuery(api.accountability.currentUser, auth.isAuthenticated ? {} : "skip");
   const pilot = useRawQuery(api.journal.status, auth.isAuthenticated ? {} : "skip");
   const { component: JournalPrivacy, failed, retry } = useJournalPrivacy(!!pilot);
-  if (auth.isAuthenticated && (pilot === undefined || userId === undefined)) return <Text>Connecting…</Text>;
-  if (!pilot) return <HomeScreen key={auth.isLoading ? "connecting" : userId || "guest"} />;
-  if (!JournalPrivacy) return failed
-    ? <AppButton label="Retry loading journal privacy" onPress={retry} />
-    : <Text>Loading journal privacy…</Text>;
-  return (
-    <JournalPrivacy key={pilot.profile} state={pilot}><HomeScreen primaryPassword={pilot.primaryPassword} /></JournalPrivacy>
-  );
+  const pending = auth.isLoading || (auth.isAuthenticated &&
+    (pilot === undefined || userId === undefined || (!!pilot && !JournalPrivacy)));
+  const [destination, queueTab] = useState<Tab | undefined>();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  useEffect(() => {
+    if (!pending) {
+      queueTab(undefined);
+      setDrawerOpen(false);
+    }
+  }, [pending]);
+
+  // Keep the public homepage mounted through both account checks. A separate
+  // keyed screen owns profile data only after its privacy provider is known.
+  if (pending) return <HomeScreen key="public-home" startup={{ destination, queueTab, drawerOpen, setDrawerOpen,
+    retry: failed && pilot ? retry : undefined }} />;
+  const screen = <HomeScreen key={userId || "guest"} initialTab={destination} initialDrawer={drawerOpen}
+    primaryPassword={pilot?.primaryPassword} />;
+  if (!pilot) return screen;
+  if (!JournalPrivacy) return null;
+  return <JournalPrivacy key={pilot.profile} state={pilot}>{screen}</JournalPrivacy>;
 }
 
-function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) {
+type StartupNavigation = {
+  destination?: Tab;
+  queueTab: Dispatch<SetStateAction<Tab | undefined>>;
+  drawerOpen: boolean;
+  setDrawerOpen: Dispatch<SetStateAction<boolean>>;
+  retry?: () => void;
+};
+
+function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawer = false }: {
+  primaryPassword?: boolean;
+  startup?: StartupNavigation;
+  initialTab?: Tab;
+  initialDrawer?: boolean;
+}) {
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth();
   const [profileId, setProfileId] = useState<any>(null);
   const [profileAuthState, setProfileAuthState] = useState<boolean | null>(null);
@@ -1021,23 +1046,34 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   const [openLegalSection, setOpenLegalSection] = useState<LegalSection>("");
   const [accountPrivacyOpen, setAccountPrivacyOpen] = useState(false);
   const [selectedAdminProfileId, setSelectedAdminProfileId] = useState<Id<"profiles"> | null>(null);
-  const [requestedTab, setTab] = useState<Tab>("home");
-  const awaitingUnlock = journalLocked && needsJournalUnlock(requestedTab);
-  const tab = awaitingUnlock ? "home" : requestedTab;
+  const [requestedTab, selectTab] = useState<Tab>(initialTab || "home");
+  const setTab: Dispatch<SetStateAction<Tab>> = startup
+    ? next => startup.queueTab(typeof next === "function" ? next(startup.destination || "home") : next)
+    : selectTab;
+  const [fullAccess, requestFullAccess] = useState(false);
+  const browse = journalLocked ? services?.browse : undefined;
+  const browseTab = !fullAccess ? lockedBrowseTab(requestedTab, browse?.choices) : undefined;
+  const awaitingUnlock = journalLocked && !browseTab && needsJournalUnlock(requestedTab);
+  // Read-only pages have their own queries. Keep all editor effects dormant.
+  const tab = awaitingUnlock || browseTab ? "home" : requestedTab;
+  const visibleTab = browseTab || tab;
+  useEffect(() => { if (!journalLocked) requestFullAccess(false); }, [journalLocked]);
   const recoveryAvailable = useRawQuery(api.accountability.recoveryAvailable, tab === "account" && !isAuthenticated && authFlow === "signIn" ? {} : "skip");
-  const autoNav = useAutoHideNavigation(tab);
+  const autoNav = useAutoHideNavigation(visibleTab);
   const navSlide = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const animation = Animated.timing(navSlide, { toValue: autoNav.hidden ? 1 : 0, duration: autoNav.reduceMotion ? 0 : 180, useNativeDriver: true });
     animation.start();
     return () => animation.stop();
   }, [autoNav.hidden, autoNav.reduceMotion, navSlide]);
-  const [appInitializationAllowed, setAppInitializationAllowed] = useState(Platform.OS !== "web" || isAuthenticated);
+  const [appInitializationAllowed, setAppInitializationAllowed] = useState(!startup && (Platform.OS !== "web" || isAuthenticated));
   const [profileConnectionState, setProfileConnectionState] = useState<ProfileConnectionState>("idle");
   const [profileInitializationAttempt, setProfileInitializationAttempt] = useState(0);
   const [contextHelpOpen, setContextHelpOpen] = useState(false);
   const [helpPlanView, setHelpPlanView] = useState<"browse" | "current">("browse");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerVisible, changeDrawer] = useState(initialDrawer);
+  const mobileMenuOpen = startup?.drawerOpen ?? drawerVisible;
+  const setMobileMenuOpen = startup?.setDrawerOpen ?? changeDrawer;
   const [iconFontReady, setIconFontReady] = useState(Platform.OS !== "web");
   const [layoutReady, setLayoutReady] = useState(Platform.OS !== "web");
   const [passage, setPassage] = useState("Psalm 23");
@@ -1418,6 +1454,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   }, [tab]);
 
   useEffect(() => {
+    if (browseTab) appScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [browseTab]);
+
+  useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
     let cancelled = false;
     Promise.resolve(document.fonts?.load?.("16px ionicons")).catch(() => undefined).finally(() => {
@@ -1451,6 +1491,13 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
     const url = safeCurrentUrl();
     if (!url) {
       hasReadInitialUrlRef.current = true;
+      return;
+    }
+    if (startup) return;
+    if (initialTab) {
+      safeRemoveLocalStorageValue("bibleStudyTutorReturnTab");
+      hasReadInitialUrlRef.current = true;
+      skipInitialUrlSyncRef.current = false;
       return;
     }
     const requestedTab = url.searchParams.get("tab");
@@ -1510,11 +1557,11 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       skipInitialUrlSyncRef.current = false;
       return;
     }
-    if (publicUrlTabs.has(tab)) {
-      if (url.searchParams.get("tab") !== tab) {
-        url.searchParams.set("tab", tab);
+    if (publicUrlTabs.has(visibleTab)) {
+      if (url.searchParams.get("tab") !== visibleTab) {
+        url.searchParams.set("tab", visibleTab);
       }
-      if (tab !== "study") {
+      if (visibleTab !== "study") {
         url.searchParams.delete("method");
         url.searchParams.delete("passage");
         url.searchParams.delete("print");
@@ -1526,10 +1573,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       url.searchParams.delete("print");
     }
     safeReplaceBrowserUrl(url);
-  }, [tab]);
+  }, [visibleTab]);
 
   useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined" || appInitializationAllowed) return;
+    if (Platform.OS !== "web" || typeof window === "undefined" || startup || appInitializationAllowed) return;
     if (tab !== "home") {
       setAppInitializationAllowed(true);
       return;
@@ -8862,7 +8909,8 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
     );
   };
 
-  if (awaitingUnlock && services?.unlockScreen) return services.unlockScreen(() => {
+  if (awaitingUnlock && (!browse || browse.choices) && services?.unlockScreen) return services.unlockScreen(() => {
+    requestFullAccess(false);
     setPendingHomeMemoryReviewProfileId("");
     setPendingStudyWorksheetPrint(false);
     setTab("home");
@@ -8913,7 +8961,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
           </Pressable>
           <View style={styles.mobileMenuTitleBlock}>
             <Text style={[styles.mobileMenuTitle, accountDarkMode && styles.accountDarkTitle]}>Bible Study Tutor</Text>
-            <Text style={[styles.mobileMenuSubtitle, accountDarkMode && styles.accountDarkMutedText]}>{tab === "accountability" ? "Community" : tab === "admin" ? "Admin insights" : tab.charAt(0).toUpperCase() + tab.slice(1)}</Text>
+            <Text style={[styles.mobileMenuSubtitle, accountDarkMode && styles.accountDarkMutedText]}>{visibleTab === "accountability" ? "Community" : visibleTab === "admin" ? "Admin insights" : visibleTab.charAt(0).toUpperCase() + visibleTab.slice(1)}</Text>
           </View>
           <AppearanceControl mode={appearanceMode} dark={accountDarkMode} onChange={chooseAppearanceMode} />
         </View>
@@ -8966,10 +9014,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
                 setTab(key as Tab);
                 if (phoneLayout) setMobileMenuOpen(false);
               }}
-              style={[styles.tab, accountDarkMode && styles.appDarkTab, tab === key && styles.activeTab, accountDarkMode && tab === key && styles.appDarkActiveTab]}
+              style={[styles.tab, accountDarkMode && styles.appDarkTab, visibleTab === key && styles.activeTab, accountDarkMode && visibleTab === key && styles.appDarkActiveTab]}
             >
-              <HydrationSafeIonicon ready={iconFontReady} name={icon as any} size={18} color={tab === key ? (accountDarkMode ? "#d4a768" : colors.oliveDark) : (accountDarkMode ? "#bbb8b4" : colors.muted)} />
-              <Text style={[styles.tabLabel, accountDarkMode && styles.appDarkTabLabel, tab === key && styles.activeTabLabel, accountDarkMode && tab === key && styles.appDarkActiveTabLabel]}>{label}</Text>
+              <HydrationSafeIonicon ready={iconFontReady} name={icon as any} size={18} color={visibleTab === key ? (accountDarkMode ? "#d4a768" : colors.oliveDark) : (accountDarkMode ? "#bbb8b4" : colors.muted)} />
+              <Text style={[styles.tabLabel, accountDarkMode && styles.appDarkTabLabel, visibleTab === key && styles.activeTabLabel, accountDarkMode && visibleTab === key && styles.appDarkActiveTabLabel]}>{label}</Text>
             </Pressable>
           ))}
         </View>
@@ -9012,6 +9060,12 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
           showMobileReaderNoteEditor && styles.contentWithMobileReaderNoteDock
         ]}
       >
+        {startup?.retry ? <AppButton label="Retry loading journal privacy" onPress={startup.retry} />
+          : startup?.destination && startup.destination !== "home" ? (
+            <Text accessibilityLiveRegion="polite" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>
+              Checking your account before opening {startup.destination === "accountability" ? "Community" : startup.destination.charAt(0).toUpperCase() + startup.destination.slice(1)}…
+            </Text>
+          ) : null}
         {journalLocked && !!readerSyncError && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Open Journal to unlock and resolve pending reader changes before syncing reading progress.</Text>}
         {localStorageWarning && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>
           Some local drafts could not be opened or protected. Check cloud saves before editing. Keep this device’s data and contact support if anything is missing.
@@ -9026,7 +9080,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
           </View>
         )}
         {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
-        {tab === "home" && (
+        {browseTab && browse && <TabErrorBoundary resetKey={browseTab} fallback={<Text>Couldn’t load this tab. Try again or open Journal to unlock.</Text>}>
+          {browse.render(browseTab, () => requestFullAccess(true), readerLoadRequest.mode === "chapter" ? "John 1" : readerLoadRequest.reference, bibleTranslation)}
+        </TabErrorBoundary>}
+        {visibleTab === "home" && (
           <View nativeID={!layoutReady ? "startup-home" : undefined} style={[styles.homeLayout, stackedContentLayout && styles.stackedLayout, homeDarkMode && styles.homeDarkLayout]}>
             <Card style={[homeDarkMode && styles.accountDarkMainCard, styles.homeMainCard, stackedContentLayout && styles.fluidCard]}>
               {homeContinueItems.length > 0 && (
@@ -12264,10 +12321,10 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
           style={{ position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 100, transform: [{ translateY: navSlide.interpolate({ inputRange: [0, 1], outputRange: [0, 100] }) }] }}>
         <View style={[styles.quickNav, accountDarkMode && styles.appDarkMobileMenuBar]}>
           {([['home', 'Home'], ['bible', 'Bible'], ['study', 'Study'], ['journal', 'Journal'], ['more', 'More']] as const).map(([key, label]) => (
-            <Pressable key={key} accessibilityRole="button" accessibilityLabel={key === 'more' ? 'More navigation options' : `Open ${label} tab`} accessibilityState={{ selected: key === 'more' ? mobileMenuOpen : tab === key }}
+            <Pressable key={key} accessibilityRole="button" accessibilityLabel={key === 'more' ? 'More navigation options' : `Open ${label} tab`} accessibilityState={{ selected: key === 'more' ? mobileMenuOpen : visibleTab === key }}
               onPress={() => { if (key === 'more') setMobileMenuOpen(value => !value); else { setTab(key); setMobileMenuOpen(false); } }}
-              style={[styles.quickNavItem, (key === 'more' ? mobileMenuOpen : tab === key) && (accountDarkMode ? styles.appDarkActiveTab : styles.activeTab)]}>
-              <Text style={{ color: accountDarkMode ? '#f6f2ed' : colors.oliveDark, fontSize: 12, fontWeight: tab === key ? '700' : '500' }}>{label}</Text>
+              style={[styles.quickNavItem, (key === 'more' ? mobileMenuOpen : visibleTab === key) && (accountDarkMode ? styles.appDarkActiveTab : styles.activeTab)]}>
+              <Text style={{ color: accountDarkMode ? '#f6f2ed' : colors.oliveDark, fontSize: 12, fontWeight: visibleTab === key ? '700' : '500' }}>{label}</Text>
             </Pressable>
           ))}
         </View>

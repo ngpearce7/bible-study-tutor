@@ -1,3 +1,5 @@
+import { BrowseSettings, LockedBrowse } from "./LockedBrowse";
+import { browseChoices, type BrowseChoices, type BrowseTab } from "../data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -122,8 +124,46 @@ function SignInSettings({ journal }: { journal: JournalKey }) {
 
 function PilotServices({ profile, children, unlockScreen }: React.PropsWithChildren<{ profile: Id<"profiles">; unlockScreen?: (cancel: () => void) => React.ReactNode }>) {
   const writing = useWritingConsent(profile);
+  const journal = useContext(JournalContext);
+  const storageKey = "bst.locked-tabs.v1." + profile;
+  const encryptionEnabled = !!unlockScreen || !!journal;
+  const [choices, setChoices] = useState<BrowseChoices>();
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    if (!web || !encryptionEnabled) return;
+    let active = true;
+    storage.getItem(storageKey).then(value => {
+      if (active) setChoices(browseChoices(value));
+    }).catch(() => {
+      if (active) {
+        setChoices(browseChoices(""));
+        setStatus("Browser storage unavailable. All tabs with writing require an unlock.");
+      }
+    });
+    return () => { active = false; };
+  }, [storageKey, encryptionEnabled]);
+  async function change(tab: BrowseTab) {
+    if (!choices || !journal || saving) return;
+    const next = { ...choices, [tab]: !choices[tab] };
+    setSaving(true);
+    try {
+      await storage.setItem(storageKey, JSON.stringify(next));
+      setChoices(next);
+      setStatus("Saved in this browser.");
+    } catch { setStatus("Couldn’t save this choice. Check browser storage and try again."); }
+    finally { setSaving(false); }
+  }
   return <PilotServicesContext.Provider value={{ writing, legal, encryptWrite, decryptRead, unlockScreen,
-    settings: <PrivacySettings /> }}>{children}</PilotServicesContext.Provider>;
+    browse: web && unlockScreen ? {
+      choices: choices && process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES === "false" ? { ...choices, accountability: false } : choices,
+      render: (tab, unlock, reference, translation) => <LockedBrowse key={tab} tab={tab} profile={profile}
+        unlock={unlock} reference={reference} translation={translation} />
+    } : undefined,
+    settings: <>
+      <PrivacySettings />
+      {web && journal && choices && <BrowseSettings choices={choices} change={change} saving={saving} status={status} />}
+    </> }}>{children}</PilotServicesContext.Provider>;
 }
 
 export default function JournalPrivacy({ state, children }: React.PropsWithChildren<{
@@ -389,7 +429,7 @@ export function PrivacySettings() {
     : null;
   if (state.verifier && !key) return <View style={s.card}>
     <Text style={s.heading}>Journal encryption is on</Text>
-    <Text style={s.body}>Open the Journal tab to unlock your writing, then return here to manage device unlock.</Text>
+    <Text style={s.body}>Open the Journal tab to unlock your writing, then return here to manage device unlock and choose which tabs you can browse while locked.</Text>
     {recoveryControl}
   </View>;
   async function activate() {

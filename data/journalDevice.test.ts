@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, afterEach, expect, test, vi } from "vitest";
-import { confirmDevice, forgetDevice, hasDevice, loadDevice, rememberDevice } from "./journalDevice";
+import { confirmDevice, forgetDevice, hasDevice, loadDevice, rememberDevice, repairDevice } from "./journalDevice";
 
 beforeEach(() => {
   const values = new Map<string, string>();
@@ -14,12 +14,12 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
-function authenticator(flags = 5, prf = true) {
+function authenticator(flags = 5, prf = true, secret = 9) {
   const rawId = new Uint8Array([1, 2, 3]).buffer;
   const authenticatorData = new Uint8Array(37);
   authenticatorData[32] = flags;
   const get = vi.fn(async () => ({ rawId, response: { authenticatorData: authenticatorData.buffer },
-    getClientExtensionResults: () => ({ prf: { results: { first: new Uint8Array(32).fill(9).buffer } } }) }));
+    getClientExtensionResults: () => ({ prf: { results: { first: new Uint8Array(32).fill(secret).buffer } } }) }));
   const create = vi.fn(async () => ({ rawId, getClientExtensionResults: () => ({ prf: { enabled: prf } }) }));
   vi.stubGlobal("navigator", { credentials: { create, get } });
   return { create, get };
@@ -48,14 +48,47 @@ test("failed verification or unavailable PRF never saves a key", async () => {
   await expect(rememberDevice("user", code)).rejects.toThrow();
   expect(localStorage.length).toBe(0);
 });
-test("uses a verified creation result without a second passkey request", async () => {
+test("enrolment uses the unlock assertion even when creation returns a different secret", async () => {
   const { create, get } = authenticator();
   const data = new Uint8Array(37);
   data[32] = 5;
   const response = { getAuthenticatorData: () => data.buffer };
   create.mockResolvedValue({ rawId: new Uint8Array([1,2,3]).buffer, ...{ response },
     getClientExtensionResults: () => ({ prf: { enabled: true, results: { first: new Uint8Array(32).fill(9).buffer } } }) });
-  expect(await rememberDevice("user", code)).toBeUndefined();
+  const pending = await rememberDevice("user", code);
+  expect(hasDevice("user")).toBe(false);
   expect(get).not.toHaveBeenCalled();
+  authenticator(5, true, 7);
+  await confirmDevice("user", code, pending!);
   expect(await loadDevice("user")).toBe(code);
+});
+
+test("a different provider result can be repaired without registering another passkey", async () => {
+  authenticator();
+  await confirmDevice("user", code, (await rememberDevice("user", code))!);
+  const { create } = authenticator(5, true, 8);
+  await expect(loadDevice("user")).rejects.toMatchObject({ reason: "mismatch" });
+  await repairDevice("user", code);
+  expect(create).not.toHaveBeenCalled();
+  expect(await loadDevice("user")).toBe(code);
+  expect(JSON.stringify(localStorage)).not.toContain(code);
+});
+
+test("a verified assertion missing encryption data cannot replace a saved key", async () => {
+  const { get } = authenticator();
+  await confirmDevice("user", code, (await rememberDevice("user", code))!);
+  const previous = JSON.stringify(localStorage);
+  const response = await get();
+  get.mockResolvedValueOnce({ ...response, getClientExtensionResults: () => ({}) } as typeof response);
+  await expect(repairDevice("user", code)).rejects.toMatchObject({ reason: "unsupported" });
+  expect(JSON.stringify(localStorage)).toBe(previous);
+  expect(await loadDevice("user")).toBe(code);
+});
+
+test("a missing local key or denied user verification cannot unlock the journal", async () => {
+  authenticator();
+  await expect(loadDevice("user")).rejects.toMatchObject({ reason: "missing" });
+  await confirmDevice("user", code, (await rememberDevice("user", code))!);
+  authenticator(1);
+  await expect(loadDevice("user")).rejects.toMatchObject({ reason: "unverified" });
 });

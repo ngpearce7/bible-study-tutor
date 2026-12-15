@@ -1,9 +1,10 @@
+import { deviceErrorMessage, JournalDeviceError } from "../data/journalDeviceError";
 import { BrowseSettings, LockedBrowse } from "./LockedBrowse";
 import { accountBrowseChoices, browseChoices, browsePreference, browseTabs, type BrowseChoices, type BrowseTab } from "../data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { confirmDevice, type PendingPasskey, deviceAvailable, forgetDevice, hasDevice, loadDevice, rememberDevice } from "../data/journalDevice";
+import { confirmDevice, type PendingPasskey, deviceAvailable, forgetDevice, hasDevice, loadDevice, rememberDevice, repairDevice } from "../data/journalDevice";
 import { passwordMaterial, takeJournalSignIn } from "../data/journalSignIn";
 import { enablePasswordUnlock, forgetPasswordUnlock, hasPasswordUnlock, unlockPassword } from "../data/journalPassword";
 import storage from "../data/deviceStorage";
@@ -45,23 +46,21 @@ function PasskeyConfirmation({ journal, pending, finish }: {
   journal: JournalKey; pending: PendingPasskey; finish: (saved: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState("");
   async function confirm() {
     if (busy) return;
     setBusy(true);
     try {
       await confirmDevice(journal.profile, journal.code, pending);
       finish(true);
-    } catch { setFailed(true); }
+    } catch (error) { setFailure(deviceErrorMessage(error)); }
     finally { setBusy(false); }
   }
   return <Modal transparent onRequestClose={() => { if (!busy) finish(false); }}>
     <View style={{ flex: 1, justifyContent: "center", padding: 20, backgroundColor: "#0008" }}>
       <View style={s.card}>
         <Text accessibilityRole="header" style={s.heading}>Your journal is unlocked</Text>
-        <Text accessibilityLiveRegion="polite" style={s.body}>{failed
-          ? "This browser couldn’t verify the passkey for journal encryption. Try again or continue using your recovery key."
-          : "Confirm the passkey you just created to finish remembering this browser."}</Text>
+        <Text accessibilityLiveRegion="polite" style={s.body}>{failure || "Confirm the new passkey to check that it can unlock your journal in this browser."}</Text>
         <Button label={busy ? "Verifying…" : "Confirm passkey"} disabled={busy} onPress={confirm} />
         <Button label="Continue without saving" disabled={busy} onPress={() => finish(false)} />
       </View>
@@ -338,7 +337,10 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       } else {
         candidate = normalizeKey(input);
       }
-      if (!candidate || verifier(candidate, profile) !== expected) throw Error();
+      if (!candidate || verifier(candidate, profile) !== expected) {
+        if (saved && web) throw new JournalDeviceError("mismatch");
+        throw Error();
+      }
       if (!saved && !passwordMode && rememberHere && !device.saved) {
         try {
           const next = await rememberDevice(profile, candidate);
@@ -352,9 +354,8 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       setManual(false);
       resetForm();
       setCode(candidate);
-    } catch {
-      if (saved) setManual(true);
-      setMessage(saved ? "Device unlock didn’t complete. Try again or choose another method."
+    } catch (error) {
+      setMessage(saved ? deviceErrorMessage(error)
         : passwordMode ? "Couldn’t unlock your journal. Check your password and try again."
         : "Check your journal recovery key and try again.");
     }
@@ -365,6 +366,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       <View style={[s.card, s.unlockCard]}>
         <Text accessibilityRole="header" style={s.heading}>{!state ? "Checking journal privacy…" : key ? "Encrypting existing entries…" : "Unlock your journal"}</Text>
         {state && !key && <>
+          {!!message && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.notice}>{message}</Text>}
           {quickUnlock ? <>
             <Button label={working ? "Verifying…" : unlockLabel} disabled={working} onPress={() => unlock(true)} />
             <Text style={s.hint}>Confirm on this device with Face ID, Touch ID or your device passcode, where supported.</Text>
@@ -393,7 +395,6 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
                 {rememberHere && <Text style={s.body}>{explanation}</Text>}
               </>}
             </>}
-            {!!message && <Text accessibilityLiveRegion="polite" style={s.notice}>{message}</Text>}
             <Button label={working ? "Verifying…" : "Unlock journal"} disabled={working} onPress={() => unlock(false)} />
             {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.alternative} disabled={working} onPress={() => unlock(true)}>
               <Text style={s.link}>{unlockLabel}</Text>
@@ -501,6 +502,16 @@ export function PrivacySettings() {
       setMessage("Could not confirm the change. Check your connection, writing sync and encryption status before retrying. Large journals may exceed the test limit.");
     } finally { setBusy(false); }
   }
+  async function repair() {
+    if (!web || !key || !state || busy || verifier(key.code, key.profile) !== state.verifier) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await repairDevice(key.profile, key.code);
+      setMessage("Passkey unlock repaired in this browser. Lock your journal to test it.");
+    } catch (error) { setMessage(deviceErrorMessage(error)); }
+    finally { setBusy(false); }
+  }
   async function remember(save: boolean) {
     if (!key || busy) return;
     setBusy(true);
@@ -513,7 +524,7 @@ export function PrivacySettings() {
       setMessage(save ? "Device unlock enabled. Keep your recovery key." : web
         ? "Saved journal key removed from this browser. You can remove the passkey separately in your password manager."
         : "Saved key removed from this device.");
-    } catch { setMessage("Couldn’t update quick unlock. Your usual journal unlock method is still available."); }
+    } catch (error) { setMessage(deviceErrorMessage(error)); }
     finally { setBusy(false); }
   }
   return <View style={s.card}>
@@ -540,6 +551,10 @@ export function PrivacySettings() {
           {web && <Text style={s.body}>Your password manager may sync the passkey. The protected copy of your journal key stays in this browser.</Text>}
           <Button label={web ? "Set up passkey unlock" : "Set up device unlock"} disabled={busy} onPress={() => remember(true)} />
         </> : <Text style={s.body}>Quick unlock is unavailable here. Use your usual journal unlock method.</Text>}
+      {device.saved && web && <>
+        <Text style={s.body}>If verification succeeds but your journal stays locked, refresh this browser’s saved key with the same passkey.</Text>
+        <Button label="Repair passkey unlock" disabled={busy} onPress={repair} />
+      </>}
       {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.linkButton} disabled={busy} onPress={() => remember(false)}>
         <Text style={s.link}>{web ? "Remove passkey unlock" : "Forget this device"}</Text>
       </Pressable>}

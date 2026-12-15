@@ -20,3 +20,8 @@ export async function loadDevice(profile: string) { return SecureStore.getItemAs
 
 // Native SecureStore completes enrolment in one operation.
 export async function confirmDevice(): Promise<void> { throw Error("No pending passkey"); }
+
+// Browser passkey repair is not used by native SecureStore.
+export async function repairDevice(_profile: string, _code: string) {
+  throw Error("Passkey repair is web only");
+}

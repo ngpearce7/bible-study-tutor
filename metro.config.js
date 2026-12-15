@@ -5,6 +5,9 @@ const config = getDefaultConfig(__dirname);
 const resolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {
   if (platform === "web" && process.env.BST_WEB_EXPORT === "1") {
+    if (["convex/react", "convex/server", "@convex-dev/auth/react"].includes(name)) {
+      return { type: "sourceFile", filePath: path.join(__dirname, "web-export-assets/cloud.js") };
+    }
     if (name === "@/data/webMedia") {
       return { type: "sourceFile", filePath: path.join(__dirname, "web-export-assets/media.js") };
     }

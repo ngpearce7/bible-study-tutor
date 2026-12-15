@@ -86,6 +86,12 @@ for (const file of htmlFiles) {
 }
 
 const homepage = readFileSync(join(distDir, "index.html"), "utf8");
+// Count each startup script once, even if HTML also preloads it. Checking
+// the entry alone misses code moved into the initial route or layout.
+const startupBundles = bundleRows.filter(row => homepage.includes(row.file.split(sep).pop()));
+const startupGzip = startupBundles.reduce((sum, row) => sum + row.gzip, 0);
+assert(startupBundles.includes(mainBundle) && startupGzip <= 520_000,
+  `unexpected homepage JavaScript: ${formatBytes(startupGzip)} gzip across ${startupBundles.length} files`);
 for (const [pattern, limit] of [[/icons-[a-f0-9]{64}\.woff2$/, 40000], [/home-[a-f0-9]{64}\.webp$/, 70000], [/home-mobile-[a-f0-9]{64}\.webp$/, 30000]]) {
   const file = files.find(path => pattern.test(path));
   assert(file && statSync(file).size <= limit, `missing or oversized startup asset: ${pattern}`);
@@ -136,6 +142,7 @@ assert(primaryContrast >= 4.5, `primary button contrast is ${primaryContrast.toF
 
 console.log(`Validated ${htmlFiles.length} HTML files and ${linkCount} internal links.`);
 console.log(`Main bundle: ${formatBytes(mainBundle.gzip)} gzip / ${formatBytes(mainBundle.raw)} raw.`);
+console.log(`Homepage JavaScript: ${formatBytes(startupGzip)} gzip across ${startupBundles.length} files.`);
 console.log(`All JavaScript: ${formatBytes(totalGzip)} gzip across ${jsFiles.length} files.`);
 console.log(`Reading-plan chunk: ${formatBytes(readingPlanBundles[0].gzip)} gzip; loaded only when needed.`);
 console.log(`Primary button contrast: ${primaryContrast.toFixed(2)}:1.`);

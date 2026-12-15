@@ -857,7 +857,28 @@ function formatBibleReadingPlanCompletionCount(count: number) {
   return `Completed ${normalized} times`;
 }
 
-const JournalPrivacy = lazy(() => import("@/components/JournalPrivacy"));
+type JournalPrivacyComponent = typeof import("@/components/JournalPrivacy").default;
+let cachedPrivacy: JournalPrivacyComponent | undefined;
+
+function useJournalPrivacy(enabled: boolean) {
+  const [component, setComponent] = useState(() => cachedPrivacy);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!enabled || component) return;
+    let active = true;
+    setFailed(false);
+    // Render immediately on arrival instead of waiting for Suspense's
+    // minimum fallback time. Cache only the component, never account data.
+    import("@/components/JournalPrivacy").then(module => {
+      cachedPrivacy = module.default;
+      if (active) setComponent(() => module.default);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [enabled, component, attempt]);
+  return { component, failed, retry: () => retry(value => value + 1) };
+}
+
 const standardWriting = {
   request: async (_id: string, _automatic: boolean) => {},
   canSync: () => true, settings: null, dialog: null
@@ -867,11 +888,15 @@ export default function Home() {
   const auth = useConvexAuth();
   const userId = useRawQuery(api.accountability.currentUser, auth.isAuthenticated ? {} : "skip");
   const pilot = useRawQuery(api.journal.status, auth.isAuthenticated ? {} : "skip");
+  const { component: JournalPrivacy, failed, retry } = useJournalPrivacy(!!pilot);
   if (auth.isAuthenticated && (pilot === undefined || userId === undefined)) return <Text>Connecting…</Text>;
   if (!pilot) return <HomeScreen key={auth.isLoading ? "connecting" : userId || "guest"} />;
-  return <Suspense fallback={<Text>Loading journal privacy…</Text>}>
+  if (!JournalPrivacy) return failed
+    ? <AppButton label="Retry loading journal privacy" onPress={retry} />
+    : <Text>Loading journal privacy…</Text>;
+  return (
     <JournalPrivacy key={pilot.profile} state={pilot}><HomeScreen primaryPassword={pilot.primaryPassword} /></JournalPrivacy>
-  </Suspense>;
+  );
 }
 
 function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) {
@@ -1007,7 +1032,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
     animation.start();
     return () => animation.stop();
   }, [autoNav.hidden, autoNav.reduceMotion, navSlide]);
-  const [appInitializationAllowed, setAppInitializationAllowed] = useState(Platform.OS !== "web");
+  const [appInitializationAllowed, setAppInitializationAllowed] = useState(Platform.OS !== "web" || isAuthenticated);
   const [profileConnectionState, setProfileConnectionState] = useState<ProfileConnectionState>("idle");
   const [profileInitializationAttempt, setProfileInitializationAttempt] = useState(0);
   const [contextHelpOpen, setContextHelpOpen] = useState(false);
@@ -3183,8 +3208,11 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
     if (!syncedReaderState) {
       const profileKey = String(activeProfileId || "");
       const localPlanProgress = storedBibleReadingPlanProgress || currentBibleReadingPlanProgress();
-      if (appliedBibleReaderProfileIdRef.current !== profileKey && hasLocalBibleReaderState({ history: bibleReaderHistory, readChapters: readBibleChapters, bookmarks: bibleBookmarks, readingPlanProgress: localPlanProgress })) {
-        appliedBibleReaderProfileIdRef.current = profileKey;
+      if (appliedBibleReaderProfileIdRef.current === profileKey) return;
+      // Even an empty cloud response completes reconciliation. The first
+      // actual reader visit must be able to sync without a placeholder save.
+      appliedBibleReaderProfileIdRef.current = profileKey;
+      if (hasLocalBibleReaderState({ history: bibleReaderHistory, readChapters: readBibleChapters, bookmarks: bibleBookmarks, readingPlanProgress: localPlanProgress })) {
         persistBibleReaderState({ translation: bibleTranslation, position: { book: readerBook, chapter: readerChapter }, history: bibleReaderHistory, readChapters: readBibleChapters, bookmarks: bibleBookmarks, readingPlanProgress: localPlanProgress });
       }
       return;
@@ -3571,6 +3599,9 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
   }, [readerBook, readerChapter]);
 
   useEffect(() => {
+    // Restoring a profile is not a reader visit. Recording the default
+    // chapter here used to create history and cloud writes on the homepage.
+    if (tab !== "bible" || journalLocked || !storedBibleReadingPlanProgressHydrated) return;
     if (!bibleBooks.includes(readerBook)) return;
     saveStoredBibleReaderPosition({ book: readerBook, chapter: readerChapter }).catch(() => undefined);
     setBibleReaderHistory((current) => {
@@ -3591,7 +3622,7 @@ function HomeScreen({ primaryPassword = false }: { primaryPassword?: boolean }) 
       persistBibleReaderState({ position, history: next, translation: bibleTranslation });
       return next;
     });
-  }, [activeProfileId, bibleTranslation, isAuthenticated, profileMatchesActiveState, readerBook, readerChapter]);
+  }, [tab, journalLocked, storedBibleReadingPlanProgressHydrated, activeProfileId, bibleTranslation, isAuthenticated, profileMatchesActiveState, readerBook, readerChapter]);
 
   useEffect(() => {
     if (profileUiPreferences.studyInstructionsCollapsed === undefined) setInstructionsCollapsed(true);

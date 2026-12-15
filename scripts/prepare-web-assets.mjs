@@ -1,3 +1,4 @@
+import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,6 +18,19 @@ export async function prepareWebAssets(root, plans) {
     writeFileSync(join(assets, filename), data);
     return "/web-export-assets/" + filename;
   }
+
+  // Bundle the web client's imports together so auth and queries use one
+  // React context. Leave React itself to Metro, shared with the rest of Expo.
+  await build({
+    stdin: { resolveDir: root, contents: `
+      export { ConvexAuthProvider, useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
+      export { ConvexReactClient, useAction, useConvex, useMutation, usePaginatedQuery, useQuery } from "convex/react";
+      export { anyApi, componentsGeneric, getFunctionName } from "convex/server";
+    ` },
+    bundle: true, platform: "browser", format: "esm", external: ["react"],
+    define: { "process.env.NODE_ENV": '"production"' },
+    outfile: join(modules, "cloud.js")
+  });
 
   // Collect literal icon names (including menu and method definitions).
   // Unlisted dynamic glyphs fall back to the original public font in CSS.

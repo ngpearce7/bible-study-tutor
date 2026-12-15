@@ -16,15 +16,15 @@ function usePalette() {
   return useContext(UIThemeContext) ? theme.dark : theme.light;
 }
 
-export function BrowseSettings({ choices, change, status, saving }: {
-  choices: BrowseChoices; change: (tab: BrowseTab) => void; status: string; saving: boolean;
+export function BrowseSettings({ choices, synced, change, status, saving }: {
+  choices: BrowseChoices; synced: boolean; change: (tab?: BrowseTab) => void; status: string; saving: boolean;
 }) {
   const colors = usePalette();
   return <View style={{ gap: 8, paddingVertical: 14, maxWidth: 640, width: "100%", alignSelf: "center" }}>
     <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }}>Browse while locked</Text>
-    <Text style={{ color: colors.muted, lineHeight: 21 }}>Choose what anyone using this signed-in browser can see while your journal is locked. Study, Journal and private notes still require an unlock.</Text>
+    <Text style={{ color: colors.muted, lineHeight: 21 }}>{synced ? "Changes sync automatically across signed-in browsers. Anyone using them can see the selected items." : "These choices apply only in this browser. Sync to replace the choices in your other signed-in browsers."} Journal, Study and private notes stay locked.</Text>
     {browseTabs.filter(tab => tab !== "accountability" || process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES !== "false").map(tab => <Pressable key={tab} accessibilityRole="checkbox" accessibilityLabel={labels[tab]}
-      accessibilityHint={descriptions[tab]} accessibilityState={{ checked: choices[tab], disabled: saving }}
+      accessibilityHint={descriptions[tab]} aria-checked={choices[tab]} accessibilityState={{ checked: choices[tab], disabled: saving }}
       disabled={saving} onPress={() => change(tab)}
       style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54 }}>
       <Text style={{ width: 23, height: 23, textAlign: "center", lineHeight: 20, borderWidth: 1, borderRadius: 5,
@@ -34,6 +34,8 @@ export function BrowseSettings({ choices, change, status, saving }: {
         <Text style={{ color: colors.muted }}>{descriptions[tab]}</Text>
       </View>
     </Pressable>)}
+    {!synced && <AppButton label="Sync these choices across devices" disabled={saving} onPress={() => change()} />}
+    {saving && <Text accessibilityLiveRegion="polite" style={{ color: colors.muted }}>Saving…</Text>}
     {!!status && <Text accessibilityLiveRegion="polite" style={{ color: colors.muted }}>{status}</Text>}
   </View>;
 }

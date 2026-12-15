@@ -1051,8 +1051,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     ? next => startup.queueTab(typeof next === "function" ? next(startup.destination || "home") : next)
     : selectTab;
   const [fullAccess, requestFullAccess] = useState(false);
+  const profileSummary = useQuery(api.accountability.profile, activeProfileId ? { profileId: activeProfileId } : "skip");
+  const accountPrefs = activeProfileId && profileSummary?._id === activeProfileId && profileSummary?.authUserId
+    ? profileSummary.uiPreferences ?? {} : undefined;
   const browse = journalLocked ? services?.browse : undefined;
-  const browseTab = !fullAccess ? lockedBrowseTab(requestedTab, browse?.choices) : undefined;
+  const choices = browse?.choices(accountPrefs);
+  const browseTab = !fullAccess ? lockedBrowseTab(requestedTab, choices) : undefined;
   const awaitingUnlock = journalLocked && !browseTab && needsJournalUnlock(requestedTab);
   // Read-only pages have their own queries. Keep all editor effects dormant.
   const tab = awaitingUnlock || browseTab ? "home" : requestedTab;
@@ -2023,7 +2027,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }).catch(() => undefined);
   }, [activeProfileId, incomingShareSource, recordUsage]);
 
-  const profileSummary = useQuery(api.accountability.profile, activeProfileId ? { profileId: activeProfileId } : "skip");
   const accountIdentity = useQuery(api.accountability.accountIdentity, activeProfileId && tab === "account" ? { profileId: activeProfileId } : "skip");
   const legacyEmailGraceStart = accountIdentity?.authLoginKind === "email" && !accountIdentity.emailVerified
     ? accountIdentity.emailVerificationGraceStartedAt : undefined;
@@ -8909,7 +8912,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     );
   };
 
-  if (awaitingUnlock && (!browse || browse.choices) && services?.unlockScreen) return services.unlockScreen(() => {
+  if (awaitingUnlock && (!browse || choices || requestedTab === "journal" || requestedTab === "study" || profileConnectionState === "error") && services?.unlockScreen) return services.unlockScreen(() => {
     requestFullAccess(false);
     setPendingHomeMemoryReviewProfileId("");
     setPendingStudyWorksheetPrint(false);
@@ -11996,7 +11999,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 expanded={accountPrivacyOpen} onToggle={setRememberedAccountPrivacyOpen}
                 onPosition={y => { accountLegalYRef.current = y; }}>
                 {writing.settings}
-                {services?.settings}
+                {services?.settings(accountPrefs)}
                 {isAuthenticated && (
                   <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
                     <Text style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Your saved data</Text>

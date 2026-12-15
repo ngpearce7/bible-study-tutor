@@ -1,5 +1,5 @@
 import { BrowseSettings, LockedBrowse } from "./LockedBrowse";
-import { browseChoices, type BrowseChoices, type BrowseTab } from "../data/journalAccess";
+import { accountBrowseChoices, browseChoices, browsePreference, browseTabs, type BrowseChoices, type BrowseTab } from "../data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -23,7 +23,7 @@ const PrivateLogin = React.lazy(() => import("./PrivateLogin"));
 const RecoveryKeyControl = React.lazy(() => import("./PrivateLogin").then(module => ({ default: module.RecoveryKeyControl })));
 const Control = React.createContext({ idle: true, toggleIdle: async () => {}, unlock: (_code: string) => {}, lock: () => {} });
 const web = Platform.OS === "web";
-const unlockLabel = web ? "Unlock with passkey" : "Use saved biometric key";
+const unlockLabel = web ? "Unlock with passkey" : "Use device unlock";
 const explanation = web
   ? "On a personal device, create a passkey and confirm it to protect a local copy of your journal key. Your device may use Face ID, Touch ID or a passcode. Your passkey provider may sync the passkey. Keep your recovery key."
   : "Use device biometrics to protect a saved journal key on this personal device. Keep your recovery key.";
@@ -128,6 +128,7 @@ function PilotServices({ profile, children, unlockScreen }: React.PropsWithChild
   const storageKey = "bst.locked-tabs.v1." + profile;
   const encryptionEnabled = !!unlockScreen || !!journal;
   const [choices, setChoices] = useState<BrowseChoices>();
+  const savePreference = useMutation(api.accountability.saveUiPreference);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -138,32 +139,53 @@ function PilotServices({ profile, children, unlockScreen }: React.PropsWithChild
     }).catch(() => {
       if (active) {
         setChoices(browseChoices(""));
-        setStatus("Browser storage unavailable. All tabs with writing require an unlock.");
+        setStatus("Couldn’t load the choices saved in this browser.");
       }
     });
     return () => { active = false; };
   }, [storageKey, encryptionEnabled]);
-  async function change(tab: BrowseTab) {
-    if (!choices || !journal || saving) return;
-    const next = { ...choices, [tab]: !choices[tab] };
+  async function change(current: BrowseChoices, synced: boolean, tab?: BrowseTab) {
+    if (!journal || journal.profile !== profile || saving) return;
     setSaving(true);
+    setStatus("");
     try {
-      await storage.setItem(storageKey, JSON.stringify(next));
-      setChoices(next);
-      setStatus("Saved in this browser.");
-    } catch { setStatus("Couldn’t save this choice. Check browser storage and try again."); }
+      if (!synced && tab) {
+        const next = { ...current, [tab]: !current[tab] };
+        await storage.setItem(storageKey, JSON.stringify(next));
+        setChoices(next);
+        setStatus("Saved in this browser only.");
+      } else {
+        await savePreference({
+          profileId: profile,
+          key: tab ? browsePreference + "." + tab : browsePreference,
+          value: tab ? !current[tab] : browseTabs.filter(name => current[name])
+        });
+        setStatus("Saved to your account.");
+      }
+    } catch { setStatus("Couldn’t save your choices. Please try again."); }
     finally { setSaving(false); }
+  }
+  function selection(prefs?: Record<string, unknown>) {
+    if (!prefs) return undefined;
+    const result = accountBrowseChoices(prefs) ?? choices;
+    return result && process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES === "false"
+      ? { ...result, accountability: false } : result;
   }
   return <PilotServicesContext.Provider value={{ writing, legal, encryptWrite, decryptRead, unlockScreen,
     browse: web && unlockScreen ? {
-      choices: choices && process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES === "false" ? { ...choices, accountability: false } : choices,
+      choices: selection,
       render: (tab, unlock, reference, translation) => <LockedBrowse key={tab} tab={tab} profile={profile}
         unlock={unlock} reference={reference} translation={translation} />
     } : undefined,
-    settings: <>
-      <PrivacySettings />
-      {web && journal && choices && <BrowseSettings choices={choices} change={change} saving={saving} status={status} />}
-    </> }}>{children}</PilotServicesContext.Provider>;
+    settings: prefs => {
+      const current = selection(prefs);
+      const synced = prefs?.[browsePreference] !== undefined;
+      return <>
+        <PrivacySettings />
+        {web && journal && current && <BrowseSettings choices={current} synced={synced}
+          change={tab => change(current, synced, tab)} saving={saving} status={status} />}
+      </>;
+    } }}>{children}</PilotServicesContext.Provider>;
 }
 
 export default function JournalPrivacy({ state, children }: React.PropsWithChildren<{
@@ -190,6 +212,8 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   const [idle, setIdle] = useState(true);
   const idleId = "bst.journal.idle." + profile;
   const [useRecovery, setUseRecovery] = useState(false);
+  const [manual, setManual] = useState(false);
+  const quickUnlock = device.saved && !manual;
   const privatePassword = web && state.privateSignIn && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled";
   const canUsePassword = privatePassword || (web && hasPasswordUnlock(profile));
   const passwordMode = canUsePassword && !useRecovery;
@@ -216,7 +240,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   }, [idleId]);
   const lock = React.useCallback(() => {
     resetSession(n => n + 1); setPending(undefined); setSaveFailed(false); setRememberHere(false);
-    setPassword(""); setUseRecovery(false); setInput(""); setMessage(""); setCode("");
+    setManual(false); setPassword(""); setUseRecovery(false); setInput(""); setMessage(""); setCode("");
   }, [profile]);
   const controls = useMemo(() => ({ unlock: setCode, lock, idle, toggleIdle: async () => {
     await storage.setItem(idleId, idle ? "off" : "on");
@@ -325,9 +349,11 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
           setSaveFailed(true);
         }
       }
+      setManual(false);
       resetForm();
       setCode(candidate);
     } catch {
+      if (saved) setManual(true);
       setMessage(saved ? "Device unlock didn’t complete. Try again or choose another method."
         : passwordMode ? "Couldn’t unlock your journal. Check your password and try again."
         : "Check your journal recovery key and try again.");
@@ -339,35 +365,43 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       <View style={[s.card, s.unlockCard]}>
         <Text accessibilityRole="header" style={s.heading}>{!state ? "Checking journal privacy…" : key ? "Encrypting existing entries…" : "Unlock your journal"}</Text>
         {state && !key && <>
-          {passwordMode ? (
-            <TextInput secureTextEntry autoComplete="current-password" autoCapitalize="none" autoCorrect={false}
-              accessibilityLabel={passwordLabel}
-              placeholder={passwordLabel}
-              placeholderTextColor="#556579" style={[s.input, s.unlockInput]} value={password} editable={!working}
-              onChangeText={value => { setMessage(""); setPassword(value); }}
-              returnKeyType="go" onSubmitEditing={() => { if (password) void unlock(false); }} />
-          ) : <>
-            <Text style={s.body}>Use the journal recovery key you saved during setup. An account recovery code won’t work here.</Text>
-            <KeyInput value={input} set={value => { setMessage(""); setInput(value); }} />
-            {device.available && !device.saved && state.ready && <>
-              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: rememberHere }} disabled={working}
-                style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }} onPress={() => setRememberHere(value => !value)}>
-                <View style={{ borderWidth: 2, borderColor: "#23496d", borderRadius: 5, width: 23, height: 23, alignItems: "center", justifyContent: "center", backgroundColor: rememberHere ? "#23496d" : "#fff" }}>
-                  {rememberHere && <Text style={{ color: "#fff", fontWeight: "700" }}>✓</Text>}
-                </View>
-                <Text style={s.body}>Remember this device</Text>
-              </Pressable>
-              {rememberHere && <Text style={s.body}>{explanation}</Text>}
+          {quickUnlock ? <>
+            <Button label={working ? "Verifying…" : unlockLabel} disabled={working} onPress={() => unlock(true)} />
+            <Text style={s.hint}>Confirm on this device with Face ID, Touch ID or your device passcode, where supported.</Text>
+            <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={() => { resetForm(); setManual(true); }}>
+              <Text style={s.link}>{canUsePassword ? "Use password instead" : "Use recovery key instead"}</Text>
+            </Pressable>
+          </> : <>
+            {passwordMode ? (
+              <TextInput secureTextEntry autoComplete="current-password" autoCapitalize="none" autoCorrect={false}
+                accessibilityLabel={passwordLabel}
+                placeholder={passwordLabel}
+                placeholderTextColor="#556579" style={[s.input, s.unlockInput]} value={password} editable={!working}
+                onChangeText={value => { setMessage(""); setPassword(value); }}
+                returnKeyType="go" onSubmitEditing={() => { if (password) void unlock(false); }} />
+            ) : <>
+              <Text style={s.body}>Use the journal recovery key you saved during setup. An account recovery code won’t work here.</Text>
+              <KeyInput value={input} set={value => { setMessage(""); setInput(value); }} />
+              {device.available && !device.saved && state.ready && <>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: rememberHere }} disabled={working}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }} onPress={() => setRememberHere(value => !value)}>
+                  <View style={{ borderWidth: 2, borderColor: "#23496d", borderRadius: 5, width: 23, height: 23, alignItems: "center", justifyContent: "center", backgroundColor: rememberHere ? "#23496d" : "#fff" }}>
+                    {rememberHere && <Text style={{ color: "#fff", fontWeight: "700" }}>✓</Text>}
+                  </View>
+                  <Text style={s.body}>Remember this device</Text>
+                </Pressable>
+                {rememberHere && <Text style={s.body}>{explanation}</Text>}
+              </>}
             </>}
+            {!!message && <Text accessibilityLiveRegion="polite" style={s.notice}>{message}</Text>}
+            <Button label={working ? "Verifying…" : "Unlock journal"} disabled={working} onPress={() => unlock(false)} />
+            {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.alternative} disabled={working} onPress={() => unlock(true)}>
+              <Text style={s.link}>{unlockLabel}</Text>
+            </Pressable>}
+            {canUsePassword && <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={() => resetForm(passwordMode)}>
+              <Text style={s.link}>{passwordMode ? "Use recovery key" : "Use password"}</Text>
+            </Pressable>}
           </>}
-          {!!message && <Text accessibilityLiveRegion="polite" style={s.notice}>{message}</Text>}
-          <Button label={working ? "Verifying…" : "Unlock journal"} disabled={working} onPress={() => unlock(false)} />
-          {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.alternative} disabled={working} onPress={() => unlock(true)}>
-            <Text style={s.link}>{unlockLabel}</Text>
-          </Pressable>}
-          {canUsePassword && <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={() => resetForm(passwordMode)}>
-            <Text style={s.link}>{passwordMode ? "Use recovery key" : "Use password"}</Text>
-          </Pressable>}
           {cancel && idle && <Text style={s.hint}>Locks after 15 minutes of inactivity.</Text>}
         </>}
         {key && <Text style={s.body}>Keep this screen open while your device encrypts saved writing. If interrupted, unlock again to resume.</Text>}
@@ -376,7 +410,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
           <Button label="Retry encryption" onPress={() => retry(n => n + 1)} />
         </>}
         <View style={s.footer}>
-          {cancel && <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={() => { resetForm(); cancel(); }}>
+          {cancel && <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={() => { setManual(false); resetForm(); cancel(); }}>
             <Text style={s.footerText}>Back to Home</Text>
           </Pressable>}
           <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={() => void signOut()}>
@@ -479,7 +513,7 @@ export function PrivacySettings() {
       setMessage(save ? "Device unlock enabled. Keep your recovery key." : web
         ? "Saved journal key removed from this browser. You can remove the passkey separately in your password manager."
         : "Saved key removed from this device.");
-    } catch { setMessage("Couldn’t update this device. Keep using your recovery key."); }
+    } catch { setMessage("Couldn’t update quick unlock. Your usual journal unlock method is still available."); }
     finally { setBusy(false); }
   }
   return <View style={s.card}>
@@ -499,6 +533,16 @@ export function PrivacySettings() {
       </Pressable>
       {!control.idle && <Text style={s.body}>Anyone using this open session can read your writing until you lock it or sign out.</Text>}
       <Button label="Lock now" onPress={control.lock} disabled={busy} />
+      <Text style={s.heading}>Quick unlock on this device</Text>
+      {device.saved ? <Text style={s.body}>Quick unlock is on. Each device still locks separately.</Text>
+        : device.available ? <>
+          <Text style={s.body}>Set this up once in each browser you trust. Your device may offer Face ID, Touch ID or a passcode. Keep your recovery key.</Text>
+          {web && <Text style={s.body}>Your password manager may sync the passkey. The protected copy of your journal key stays in this browser.</Text>}
+          <Button label={web ? "Set up passkey unlock" : "Set up device unlock"} disabled={busy} onPress={() => remember(true)} />
+        </> : <Text style={s.body}>Quick unlock is unavailable here. Use your usual journal unlock method.</Text>}
+      {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.linkButton} disabled={busy} onPress={() => remember(false)}>
+        <Text style={s.link}>{web ? "Remove passkey unlock" : "Forget this device"}</Text>
+      </Pressable>}
       {state.primaryPassword ? <Text style={s.body}>Signing in with your account password also unlocks your journal. Keep your journal recovery key. To turn off encryption, first reset your account password through account recovery.</Text> : web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
         ? <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>
         : web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
@@ -510,11 +554,7 @@ export function PrivacySettings() {
         <Button label="Decrypt writing and turn off encryption" disabled={busy || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
         <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); confirm(""); setMessage(""); }} />
       </> : <Button label="Turn off journal encryption" onPress={() => { confirm(""); setDisabling(true); setMessage(""); }} />}
-      {device.available && !device.saved && <>
-        <Text style={s.body}>{explanation}</Text>
-        <Button label="Remember this device" disabled={busy} onPress={() => remember(true)} />
-      </>}
-      {(device.saved || !web) && <Button label={web ? "Remove passkey unlock" : "Forget this device"} disabled={busy} onPress={() => remember(false)} />}
+
     </> : candidate ? <>
       <Text style={s.body}>Save this key in a password manager, separately from this device. Anyone with the key and the encrypted data can read your writing. Never send it to support.</Text>
       <Text selectable style={s.code}>{candidate.match(/.{8}/g)?.join("-")}</Text>

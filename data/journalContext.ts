@@ -5,9 +5,9 @@ export const JournalPilotContext = createContext(false);
 
 type PilotServices = {
   writing: ReturnType<typeof import("../components/WritingConsent").useWritingConsent>;
-  settings: React.ReactNode;
+  settings: (prefs?: Record<string, unknown>) => React.ReactNode;
   browse?: {
-    choices?: import("./journalAccess").BrowseChoices;
+    choices: (prefs?: Record<string, unknown>) => import("./journalAccess").BrowseChoices | undefined;
     render: (tab: import("./journalAccess").BrowseTab, unlock: () => void, reference: string, translation: import("./feedbackPreferences").StoredBibleTranslation) => React.ReactNode;
   };
   unlockScreen?: (cancel: () => void) => React.ReactNode;

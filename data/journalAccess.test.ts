@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { browseChoices, browseVerses, lockedBrowseTab } from "./journalAccess";
+import { accountBrowseChoices, browseChoices, browsePreference, browseTabs, browseVerses, lockedBrowseTab } from "./journalAccess";
 
 test("only Scripture is available by default and invalid settings fail closed", () => {
   expect(browseChoices(null)).toEqual({ bible: true, memory: false, accountability: false });
@@ -20,4 +20,28 @@ test("read-only memory view excludes notes, archived, legacy and other profiles'
   const row = { ...verse, profileId: "a", privateVersion: 1, note: "hidden", collections: ["hidden"] };
   expect(browseVerses([row, { ...row, archivedAt: 1 }, { ...row, privateVersion: undefined },
     { ...row, profileId: "b" }], "a")).toEqual([verse]);
+});
+
+test("local preferences remain local until an account selection is published", () => {
+  expect(accountBrowseChoices()).toBeUndefined();
+  expect(accountBrowseChoices({ memoryDueSort: "oldest" })).toBeUndefined();
+  expect(accountBrowseChoices({ [browsePreference]: [] })).toEqual({ bible: false, memory: false, accountability: false });
+  expect(accountBrowseChoices({ [browsePreference]: [...browseTabs] })).toEqual({ bible: true, memory: true, accountability: true });
+});
+
+test("changes on separate devices merge by tab, ignoring unrelated preferences", () => {
+  const prefs = { [browsePreference]: ["bible", "memory"], [browsePreference + ".bible"]: false,
+    [browsePreference + ".accountability"]: true, [browsePreference + ".journal"]: true };
+  const result = accountBrowseChoices(prefs);
+  expect(result).toEqual({ bible: false, memory: true, accountability: true });
+  expect(lockedBrowseTab("journal", result)).toBeUndefined();
+  expect(lockedBrowseTab("study", result)).toBeUndefined();
+});
+
+test("invalid account settings cannot broaden access while locked", () => {
+  const none = { bible: false, memory: false, accountability: false };
+  for (const value of [null, false, 1, "memory", ["memory", "journal"]]) {
+    expect(accountBrowseChoices({ [browsePreference]: value })).toEqual(none);
+  }
+  expect(accountBrowseChoices({ [browsePreference]: ["memory"], [browsePreference + ".memory"]: "true" })).toEqual(none);
 });

@@ -35,3 +35,18 @@ export function browseVerses(rows: { profileId: string; privateVersion?: number;
   return rows.filter(row => row.profileId === profile && row.privateVersion === 1 && !row.archivedAt)
     .map(({ reference, verseText }) => ({ reference, verseText }));
 }
+
+// Publish the initial selection atomically. Later edits update one preference
+// each so a phone and laptop changing different tabs cannot undo each other.
+export const browsePreference = "lockedBrowseV1";
+export function accountBrowseChoices(prefs?: Record<string, unknown>): BrowseChoices | undefined {
+  const saved = prefs?.[browsePreference];
+  if (saved === undefined) return undefined;
+  const result = browseChoices("");
+  if (!Array.isArray(saved) || !saved.every(tab => browseTabs.includes(tab))) return result;
+  for (const tab of browseTabs) {
+    const value = prefs?.[browsePreference + "." + tab];
+    result[tab] = value === undefined ? saved.includes(tab) : value === true;
+  }
+  return result;
+}

@@ -2,9 +2,9 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
-import { internalMutation, internalQuery, query, type QueryCtx } from "./_generated/server";
+import { internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { isAdminUserId } from "./profileAccess";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 // First cohort only. Removing either flag stops enrolment and this sign-in route.
 // Existing recovery-key access does not depend on these flags.
@@ -48,14 +48,32 @@ export const envelope = query({
     return { envelope: profile.privateLogin.envelope, verifier: profile.journalVerifier };
   }
 });
+async function reserveAttempt(ctx: MutationCtx, profile: Doc<"profiles">) {
+  const record = profile.privateLogin!;
+  const now = Date.now();
+  const attempts = (record.attempts ?? []).filter(t => t > now - 60000);
+  if (attempts.length >= 8) throw Error("Try later");
+  await ctx.db.patch(profile._id, { privateLogin: { ...record, attempts: [...attempts, now] } });
+  return record;
+}
+
+// Use the same attempt budget as sign-in, scoped to the authenticated account.
+export const reserveDisable = internalMutation({
+  args: { verifier: v.string() },
+  returns: v.object({ profile: v.id("profiles"), binding: v.string(), registrationRecord: v.string() }),
+  handler: async (ctx, { verifier }) => {
+    const { profile, binding } = await eligible(ctx, await getAuthUserId(ctx));
+    if (!profile.journalReady || !verifier || profile.journalVerifier !== verifier ||
+        !profile.privateLogin?.primary || profile.privateLogin.binding !== binding) throw Error("Account changed");
+    const record = await reserveAttempt(ctx, profile);
+    return { profile: profile._id, binding, registrationRecord: record.registrationRecord };
+  }
+});
+
 export const reserve = internalMutation({
   args: { email: v.string() }, handler: async (ctx, {email}) => {
     const { profile } = await lookup(ctx, email);
-    const record = profile.privateLogin!;
-    const now = Date.now();
-    const attempts = (record.attempts ?? []).filter(t => t > now - 60000);
-    if (attempts.length >= 8) throw Error("Try later");
-    await ctx.db.patch(profile._id, { privateLogin: { ...record, attempts: [...attempts, now] } });
+    const record = await reserveAttempt(ctx, profile);
     return { profile: profile._id, registrationRecord: record.registrationRecord };
   }
 });

@@ -17,11 +17,18 @@ In GitHub Desktop, select `codex/private-login-device-test` and choose **Publish
 
 For a local export using the configured test backend, run `npm run web:export:pilot`. It writes the preview to `dist` and checks the size limits.
 
+## Turn off encryption without a password reset
+
+On the updated web app, unlock the journal in **Account → Privacy & data**. Save drafts, close other sessions and enable writing sync. Select **Turn off journal encryption**, enter the current account password and journal recovery key, then select **Decrypt writing and turn off encryption**. Keep the key for encrypted backups. The existing admin preview limits still apply.
+
+The browser checks the entered key and reopens the sealed key with the current password before submitting readable writing. For this conversion, the service receives the current password, verifies it against the private sign-in record and hashes it for standard sign-in. The journal recovery key is checked locally. The service commits the credential change, removal of private sign-in and restoration of writing in one transaction. The previous retired password stays retired.
+
 ## Acceptance checks on devices
 
 - On a second browser, open `/?tab=account`, sign in with the fresh password and open Journal. Read an existing draft and save a new synthetic note. Read it on the first browser. Repeat on the target iPhone and Mac in Safari.
 - Reload, lock the journal and let the idle timer expire. Verify that protected pages lock and that private sign-in reopens the writing. Open the ordinary site in a signed-out window and check that its sign-in screen is unchanged.
 - Use a disposable test account for password-reset testing. Reset the account password through the normal email flow. Check that the old private sign-in fails, the journal recovery key opens the same draft, and setting up a fresh private sign-in preserves it. Never send passwords, recovery keys or journal text to support.
+- On a disposable linked account, try a wrong key and a wrong password separately. Confirm the encrypted draft still opens. Turn encryption off with the correct pair, sign out, and verify that the same current password works in another browser and the restored draft is readable.
 - Keep the pilot restricted until these checks pass. A wider rollout also needs enrolment and recovery flows for ordinary accounts and a decision on native and Apple sign-in.
 
 ## Pause or recover

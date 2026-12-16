@@ -76,6 +76,22 @@ export default function PrivateLogin({ journal }: { journal: JournalKey }) {
   </View>;
 }
 
+// Check the password on this device before releasing any readable writing.
+export async function confirmJournalPassword(db: ReturnType<typeof useConvex>, profile: import("../convex/_generated/dataModel").Id<"profiles">, entered: string) {
+  const { authPasswordAccountId: email } = await db.query(api.accountability.accountIdentity, { profileId: profile });
+  if (!email) throw Error("Account unavailable");
+  // Decrypt the owner's sealed key with a fresh password exchange. Never
+  // display the key from the already-unlocked journal context.
+  return privateLogin(entered, {
+    async start(request) {
+      const response = await db.action(api.privateAuth.start, { email, request });
+      if (response.profile !== profile) throw Error("Account changed");
+      return response;
+    },
+    finish: () => db.query(api.privateAccess.envelope, {})
+  });
+}
+
 export function RecoveryKeyControl({ profile, verifier: expected }: {
   profile: import("../convex/_generated/dataModel").Id<"profiles">; verifier: string;
 }) {
@@ -120,18 +136,7 @@ export function RecoveryKeyControl({ profile, verifier: expected }: {
     const entered = password;
     setPassword("");
     try {
-      const { authPasswordAccountId: email } = await db.query(api.accountability.accountIdentity, { profileId: profile });
-      if (!email) throw Error("Account unavailable");
-      // Decrypt the owner's sealed key with a fresh password exchange. Never
-      // display the key from the already-unlocked journal context.
-      const recovered = await privateLogin(entered, {
-        async start(request) {
-          const response = await db.action(api.privateAuth.start, { email, request });
-          if (response.profile !== profile) throw Error("Account changed");
-          return response;
-        },
-        finish: () => db.query(api.privateAccess.envelope, {})
-      });
+      const recovered = await confirmJournalPassword(db, profile, entered);
       if (recovered.profile !== profile || verifier(recovered.code, profile) !== expected) throw Error("Journal changed");
       if (attempt.current === id && !document.hidden) setCode(recovered.code);
     } catch {

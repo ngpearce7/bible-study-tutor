@@ -175,7 +175,7 @@ export const TERMS_OF_SERVICE_SECTIONS: LegalSectionContent[] = [
   },
   {
     title: "Journal encryption and recovery",
-    body: "If you enable journal encryption, you are responsible for keeping your journal recovery key safe. Setup converts existing eligible records and cannot be switched off in this version. Losing all copies of your key and device unlock access may permanently prevent access to your signed-in workspace. Support cannot recover the key or restore protected text. Keep a separate secure copy before enabling encryption. Shared content and metadata have the limits described in the Privacy Policy."
+    body: "If you enable journal encryption, you are responsible for keeping your journal recovery key safe. Setup encrypts existing eligible records. Turning off encryption restores readable writing to the service. If your account password unlocks your journal through private sign-in, the service verifies that password and saves a hash for standard sign-in. Losing all copies of your key and device unlock access may permanently prevent access to your signed-in workspace. Support cannot recover the key or restore protected text. Keep a separate secure copy before enabling encryption. Shared content and metadata have the limits described in the Privacy Policy."
   },
   {
     title: "Australian operation",

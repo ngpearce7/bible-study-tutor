@@ -461,18 +461,14 @@ function UnlockFields({ children, onClose }: React.PropsWithChildren<{ onClose: 
 function EncryptionHelp({ linked, canShowKey }: { linked: boolean; canShowKey: boolean }) {
   const [expanded, setExpanded] = useState(false);
   return <>
-    {linked && <Text style={s.body}>Your account password also unlocks your journal. You’ll need to reset it through account recovery before you can turn off encryption.</Text>}
+    {linked && <Text style={s.body}>You can turn off encryption with your current account password and journal recovery key. Your password stays the same.</Text>}
     <Pressable accessibilityRole="button" accessibilityLabel="How to turn off journal encryption" accessibilityState={{ expanded }} style={s.alternative}
       onPress={() => setExpanded(open => !open)}>
       <Text style={s.link}>How to turn off journal encryption {expanded ? "−" : "+"}</Text>
     </Pressable>
     {expanded && <>
-      {linked && <>
-        <Text style={s.body}>Before signing out, save your journal recovery key somewhere safe.{canShowKey ? " Select “Show recovery key” above if you need a copy." : ""} A password reset alone won’t unlock your writing.</Text>
-        <Text style={s.body}>Check that you can reset your password by email or have a saved account recovery code. This code is separate from your journal recovery key.</Text>
-        <Text style={s.body}>Sign out. Under “Need help signing in?”, choose “Reset password by email” or “Use a saved recovery code”. After resetting your password, sign back in and return to Account → Privacy &amp; data.</Text>
-      </>}
-      <Text style={s.body}>{linked ? "Unlock your journal with your recovery key." : "Unlock your journal if it’s locked."} Make sure writing sync is on. Select “Turn off journal encryption”, enter your journal recovery key and confirm.</Text>
+      <Text style={s.body}>Unlock your journal if it’s locked. Make sure writing sync is on. Select “Turn off journal encryption”, enter {linked ? "your current account password and " : ""}your journal recovery key, then confirm.</Text>
+      {canShowKey && <Text style={s.body}>If you need a copy of your journal recovery key, select “Show recovery key” above.</Text>}
       <Text style={s.body}>This makes your synced writing readable to people with database access.</Text>
     </>}
   </>;
@@ -487,16 +483,22 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
   const checkStudies = useMutation(api.journal.checkStudies);
   const client = useConvex();
   const [disabling, setDisabling] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const disableAttempt = React.useRef(0);
+  useEffect(() => () => { disableAttempt.current++; }, [key, state?.primaryPassword]);
   const enable = useMutation(api.journal.enable);
   const [candidate, setCandidate] = useState("");
   const [confirmation, confirm] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!key) { setDisabling(false); confirm(""); }
-  }, [key]);
+    setDisabling(false);
+    setCurrentPassword("");
+    confirm("");
+  }, [key, state?.primaryPassword]);
   if (!state) return null;
-  const recoveryControl = state.primaryPassword && web && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
+  const linkedWebLogin = web && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled";
+  const recoveryControl = state.primaryPassword && linkedWebLogin
     ? <React.Suspense fallback={null}><RecoveryKeyControl key={state.profile + state.verifier} profile={state.profile} verifier={state.verifier} /></React.Suspense>
     : null;
   const encryptionHelp = <EncryptionHelp linked={!!state.primaryPassword} canShowKey={!!recoveryControl} />;
@@ -525,13 +527,34 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
     finally { setBusy(false); }
   }
   async function disableEncryption() {
-    if (!key || !state?.ready || busy || !disabling || normalizeKey(confirmation) !== key.code) return;
+    if (!key || !state?.ready || busy || !disabling || normalizeKey(confirmation) !== key.code ||
+        (state.primaryPassword && !currentPassword)) return;
+    const attempt = ++disableAttempt.current;
     setBusy(true);
-    setMessage("Checking and decrypting your writing on this device…");
+    setCurrentPassword("");
+    confirm("");
     try {
+      if (state.primaryPassword) {
+        setMessage("Checking your account password…");
+        try {
+          const { confirmJournalPassword } = await import("./PrivateLogin");
+          const recovered = await confirmJournalPassword(client, state.profile, currentPassword);
+          if (recovered.profile !== key.profile || recovered.code !== key.code) throw Error("Journal changed");
+        } catch {
+          setMessage("Couldn’t verify your account password. Check it and try again.");
+          return;
+        }
+      }
+      if (attempt !== disableAttempt.current) return;
+      setMessage("Checking and decrypting your writing on this device…");
       const snapshot = await client.query(api.journal.previewDisable, { verifier: state.verifier });
-      const restored = restoreWriting(key, state.verifier, snapshot);
-      await client.mutation(api.journal.disable, restored);
+      if (attempt !== disableAttempt.current) return;
+      const writing = restoreWriting(key, state.verifier, snapshot);
+      if (state.primaryPassword) {
+        await client.action(api.privateAuth.disableJournal, { currentPassword, writing });
+      } else {
+        await client.mutation(api.journal.disable, writing);
+      }
       control.lock();
       setDisabling(false);
       confirm("");
@@ -603,12 +626,18 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
         : web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
       {recoveryControl}
       {encryptionHelp}
-      {state.primaryPassword ? null : disabling ? <>
+      {state.primaryPassword && !linkedWebLogin ? <Text style={s.body}>Open the web app with private sign-in enabled to turn off encryption.</Text> : disabling ? <>
         <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
-        <Text style={s.body}>Writing sync must be on. Enter your journal recovery key again to confirm.</Text>
+        {state.primaryPassword && <>
+          <Text style={s.body}>To restore standard sign-in, the service will verify your current password and store a password hash. Your journal recovery key stays on this device.</Text>
+          <PasswordField label="Current account password" value={currentPassword} set={setCurrentPassword} />
+        </>}
+        <Text style={s.body}>Writing sync must be on. Enter your journal recovery key to confirm.</Text>
         <KeyInput value={confirmation} set={confirm} />
-        <Button label="Decrypt writing and turn off encryption" disabled={busy || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
-        <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); confirm(""); setMessage(""); }} />
+        {normalizeKey(confirmation).length >= key.code.length && normalizeKey(confirmation) !== key.code &&
+          <Text accessibilityRole="alert" style={s.notice}>That recovery key doesn’t match this journal.</Text>}
+        <Button label="Decrypt writing and turn off encryption" disabled={busy || (!!state.primaryPassword && !currentPassword) || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
+        <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); setCurrentPassword(""); confirm(""); setMessage(""); }} />
       </> : <Button label="Turn off journal encryption" onPress={() => { confirm(""); setDisabling(true); setMessage(""); }} />}
 
     </> : candidate ? <>

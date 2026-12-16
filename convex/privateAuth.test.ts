@@ -1,11 +1,12 @@
 /// <reference types="vite/client" />
 // @vitest-environment node
+import { generateKeyPairSync } from "node:crypto";
 import { convexTest } from "convex-test";
 import { afterEach, expect, test, vi } from "vitest";
 import { ready, server } from "@serenity-kit/opaque";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import { newKey, verifier } from "../data/journalCrypto";
-import { migrationWrite, decryptRead } from "../data/journalFields";
+import { migrationWrite, decryptRead, restoreWriting } from "../data/journalFields";
 import { prepareEnrollment, privateLogin } from "../data/privateLogin";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
@@ -91,9 +92,41 @@ test("private pilot migrates a real draft, authenticates a fresh client and reje
   expect(await login(replacement)).toEqual(key);
   await expect(login(password)).rejects.toThrow();
   expect(await t.run(ctx => ctx.db.get(draftId))).toEqual(row);
+  const snapshot = await admin.query(api.journal.previewDisable, proof);
+  const writing = restoreWriting(key, proof.verifier, snapshot);
+  const disable = { currentPassword: replacement, writing };
+  await expect(admin.mutation(api.journal.disable, writing)).rejects.toThrow("current account password");
+  await expect(other.action(api.privateAuth.disableJournal, disable)).rejects.toThrow();
+  await expect(t.action(api.privateAuth.disableJournal, disable)).rejects.toThrow();
+  await expect(admin.action(api.privateAuth.disableJournal, { ...disable, currentPassword })).rejects.toThrow("Invalid credentials");
+  await expect(admin.action(api.privateAuth.disableJournal, { ...disable, writing: { ...writing, revision: "stale" } })).rejects.toThrow("Journal changed");
+  expect((await t.run(ctx => ctx.db.get(account)))?.secret).toBe(retired);
+  expect(await t.run(ctx => ctx.db.get(draftId))).toEqual(row);
+  const verified = await admin.mutation(internal.privateAccess.reserveDisable, proof);
   await t.run(ctx => ctx.db.patch(account, { secret: "changed" }));
   expect(await t.query(api.privateAccess.usesPrivatePassword, { email })).toBe(false);
   expect((await admin.query(api.journal.status))?.privateSignIn).toBe(false);
   await expect(login(password)).rejects.toThrow();
   expect(await t.run(ctx => ctx.db.get(draftId))).toEqual(row);
+  await expect(admin.mutation(internal.journal.disableWithCredential, {
+    writing, verified: { ...verified, secret }
+  })).rejects.toThrow("Account changed");
+  expect((await t.run(ctx => ctx.db.get(account)))?.secret).toBe("changed");
+  await t.run(ctx => ctx.db.patch(account, { secret: retired }));
+  await admin.action(api.privateAuth.disableJournal, disable);
+  expect(await t.query(api.privateAccess.usesPrivatePassword, { email })).toBe(false);
+  expect((await admin.query(api.journal.status))?.verifier).toBe("");
+  const restored = await t.run(ctx => ctx.db.get(draftId));
+  expect(restored?.answers[0].answer).toBe("Synthetic test draft");
+  expect(restored?.sealedStudy).toBeUndefined();
+  await expect(admin.action(api.privateAuth.disableJournal, disable)).rejects.toThrow();
+  await expect(login(replacement)).rejects.toThrow();
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  vi.stubEnv("JWT_PRIVATE_KEY", privateKey.export({ format: "pem", type: "pkcs8" }).toString());
+  vi.stubEnv("CONVEX_SITE_URL", "https://example.invalid");
+  const signIn = (password: string) => t.action(api.auth.signIn, {
+    provider: "password", params: { flow: "signIn", email, password }
+  });
+  await expect(signIn(currentPassword)).rejects.toThrow();
+  expect((await signIn(replacement)).tokens?.token).toBeTruthy();
 }, 30000);

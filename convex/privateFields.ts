@@ -1,3 +1,4 @@
+import { v } from "convex/values";
 import { maxStudyEnvelope } from "../data/journalFormat";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import { isAdminUserId } from "./profileAccess";
@@ -47,3 +48,10 @@ export function validateStudy(enabled: boolean, args: {
   }
   return ciphertext(args.sealedStudy || "");
 }
+
+export const restoredWriting = v.object({
+  verifier: v.string(),
+  revision: v.string(),
+  legacy: v.array(v.string()),
+  restored: v.array(v.object({ body: v.string(), review: v.string() }))
+});

@@ -1,4 +1,6 @@
 "use node";
+import { client, ready } from "@serenity-kit/opaque";
+import { restoredWriting } from "./privateFields";
 import { passwordCrypto } from "./passwordCrypto";
 import { randomBytes } from "node:crypto";
 import { v } from "convex/values";
@@ -80,5 +82,28 @@ export const replacePassword = action({
     // is independent of both the user's new password and the journal key.
     const retiredSecret = await passwordCrypto.hashSecret(randomBytes(48).toString("hex"));
     await ctx.runMutation(internal.privateAccess.commitReplacement, { challenge, retiredSecret });
+  }
+});
+
+// This explicit return to ordinary password sign-in is the only place a
+// linked password is converted to a standard credential. Never trust a hash
+// supplied by the browser or pass the password to a database mutation.
+export const disableJournal = action({
+  args: { currentPassword: v.string(), writing: restoredWriting },
+  returns: v.null(),
+  handler: async (ctx, { currentPassword, writing }): Promise<null> => {
+    const config = setup();
+    if (!currentPassword || currentPassword.length > 200) throw Error("Invalid credentials");
+    const record = await ctx.runMutation(internal.privateAccess.reserveDisable, { verifier: writing.verifier });
+    await ready;
+    const { clientLoginState, startLoginRequest } = client.startLogin({ password: currentPassword });
+    const { loginResponse, serverLoginState } = await startLogin(config, record.profile, record.registrationRecord, startLoginRequest);
+    const result = client.finishLogin({
+      clientLoginState, loginResponse, password: currentPassword, identifiers: { client: record.profile }
+    });
+    if (!result) throw Error("Invalid credentials");
+    await verifyLogin(record.profile, serverLoginState, result.finishLoginRequest);
+    const secret = await passwordCrypto.hashSecret(currentPassword);
+    return ctx.runMutation(internal.journal.disableWithCredential, { writing, verified: { ...record, secret } });
   }
 });

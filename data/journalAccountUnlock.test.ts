@@ -10,7 +10,13 @@ import type { Id } from "../convex/_generated/dataModel";
 const profile = "test-profile" as Id<"profiles">;
 const code = "a".repeat(64);
 const state = { profile, primaryPassword: false, ready: true, verifier: verifier(code, profile) };
-vi.mock("convex/react", () => ({ useQuery: () => state, useMutation: vi.fn(), useConvex: vi.fn() }));
+const db = { query: vi.fn(), action: vi.fn(), mutation: vi.fn() };
+const verifyPassword = vi.fn();
+vi.mock("convex/react", () => ({ useQuery: () => state, useMutation: vi.fn(), useConvex: () => db }));
+vi.mock("../components/PrivateLogin", () => ({
+  confirmJournalPassword: verifyPassword,
+  RecoveryKeyControl: () => el("button", null, "Show recovery key")
+}));
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({}) }));
 vi.mock("../components/WritingConsent", () => ({ useWritingConsent: vi.fn() }));
 vi.mock("../components/EncryptionBadge", () => ({ EncryptionBadge: () => null }));
@@ -33,7 +39,8 @@ function Account() {
 
 test.each([false, true])("Account explains encryption before and after unlock (linked password %s)", async linked => {
   state.primaryPassword = linked;
-  vi.stubEnv("EXPO_PUBLIC_PRIVATE_LOGIN_PILOT", "disabled");
+  vi.clearAllMocks();
+  vi.stubEnv("EXPO_PUBLIC_PRIVATE_LOGIN_PILOT", linked ? "enabled" : "disabled");
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -41,15 +48,16 @@ test.each([false, true])("Account explains encryption before and after unlock (l
   const click = (label: string) => act(async () => {
     Array.from(host.querySelectorAll("button")).find(button => button.textContent === label)!.click();
   });
-  const enter = (value: string) => act(async () => {
-    const input = host.querySelector("input")!;
+  const enter = (value: string, field = 0) => act(async () => {
+    const input = host.querySelectorAll("input")[field];
     input.value = value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   const checkHelp = async () => {
     await click("How to turn off journal encryption +");
     expect(host.textContent).toContain("Make sure writing sync is on");
-    expect(host.textContent?.includes("Need help signing in?")).toBe(linked);
+    expect(host.textContent?.includes("Your password stays the same")).toBe(linked);
+    expect(host.textContent).not.toContain("reset your password");
     await click("How to turn off journal encryption −");
     expect(host.textContent).not.toContain("Make sure writing sync is on");
   };
@@ -71,7 +79,47 @@ test.each([false, true])("Account explains encryption before and after unlock (l
     await click("Unlock journal");
     expect(host.textContent).toContain("Browse settings");
     await checkHelp();
-    expect(Array.from(host.querySelectorAll("button")).some(button => button.textContent === "Turn off journal encryption")).toBe(!linked);
+    await click("Turn off journal encryption");
+    const submit = "Decrypt writing and turn off encryption";
+    const disabled = () => Array.from(host.querySelectorAll("button")).find(b => b.textContent === submit)!.disabled;
+    expect(disabled()).toBe(true);
+    if (linked) {
+      expect(host.querySelector("input")?.placeholder).toBe("Current account password");
+      await enter(code, 1);
+      expect(disabled()).toBe(true);
+      await enter("wrong password");
+      await enter("b".repeat(64), 1);
+      expect(disabled()).toBe(true);
+      await enter(code, 1);
+      verifyPassword.mockRejectedValueOnce(Error("incorrect"));
+      await click(submit);
+      expect(host.textContent).toContain("Couldn’t verify your account password");
+      expect(db.query).not.toHaveBeenCalled();
+      expect(db.action).not.toHaveBeenCalled();
+      expect(disabled()).toBe(true);
+      await enter("existing password");
+      await click("Cancel");
+      await click("Turn off journal encryption");
+      expect(host.querySelector("input")?.value).toBe("");
+      await enter("existing password");
+      verifyPassword.mockResolvedValueOnce({ profile, code });
+    }
+    await enter(code, linked ? 1 : 0);
+    expect(disabled()).toBe(false);
+    db.query.mockResolvedValueOnce({ entries: [], legacy: [], revision: "snapshot" });
+    // Leave the journal unlocked so we can exercise re-locking after a failed write.
+    db.action.mockRejectedValueOnce(Error("stale"));
+    db.mutation.mockRejectedValueOnce(Error("stale"));
+    await click(submit);
+    const writing = { restored: [], legacy: [], verifier: state.verifier, revision: "snapshot" };
+    if (linked) {
+      expect(db.action).toHaveBeenCalledWith(expect.anything(), { currentPassword: "existing password", writing });
+      expect(db.mutation).not.toHaveBeenCalled();
+    } else {
+      expect(db.mutation).toHaveBeenCalledWith(expect.anything(), writing);
+      expect(db.action).not.toHaveBeenCalled();
+    }
+    expect(host.textContent).toContain("Could not confirm the change");
     await click("Lock now");
     expect(host.textContent).toContain("Unlock journal");
     expect(host.querySelector("input")?.value).toBe("");

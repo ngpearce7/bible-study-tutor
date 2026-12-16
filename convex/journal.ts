@@ -4,11 +4,11 @@ import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
-import { v } from "convex/values";
-import { mutation, query, type QueryCtx } from "./_generated/server";
+import { v, type Infer } from "convex/values";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { assertProfileCanWrite } from "./security";
-import { ciphertext, privateNote, journalPilot, requireWritingConsent } from "./privateFields";
+import { ciphertext, privateNote, journalPilot, requireWritingConsent, restoredWriting } from "./privateFields";
 
 async function owner(ctx: QueryCtx) {
   const id = await getAuthUserId(ctx);
@@ -159,11 +159,6 @@ async function reversal(ctx: QueryCtx, hash: string) {
   const p = await migrating(ctx, hash);
   if (!p.journalReady || !p.authUserId || !isAdminUserId(p.authUserId) ||
       process.env.JOURNAL_PILOT_USER_ID !== p.authUserId) throw Error("Admin preview unavailable");
-  if (p.privateLogin?.primary) {
-    const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", q => q.eq("userId", p.authUserId!).eq("provider", "password")).unique();
-    if (account && p.privateLogin.binding === bytesToHex(sha256(JSON.stringify([account._id, account.providerAccountId, account.secret]))))
-      throw Error("Recover the account password before turning off journal encryption.");
-  }
   requireWritingConsent(p);
   const entries = [];
   let size = 0;
@@ -189,38 +184,64 @@ export const previewDisable = query({
   }
 });
 
-export const disable = mutation({
-  args: { verifier: v.string(), revision: v.string(), legacy: v.array(v.string()),
-    restored: v.array(v.object({ body: v.string(), review: v.string() })) },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const { p, entries, legacy, revision } = await reversal(ctx, args.verifier);
-    if (revision !== args.revision || entries.length !== args.restored.length || legacy.length !== args.legacy.length)
-      throw Error("Journal changed. Try again.");
-    function restoredNote(previous: string, value: string) {
-      if (!!previous !== !!value) throw Error("Incomplete note");
-      return value;
-    }
-    for (const [i, entry] of entries.entries()) {
-      const { body, review } = args.restored[i];
-      if (entry.kind === "sessions" || entry.kind === "drafts") {
-        const content = JSON.parse(body);
-        if (!Array.isArray(content?.answers)) throw Error("Incomplete study");
-        // Only restore writing fields. The schema validates nested answer and markup shapes.
-        const fields = { privateVersion: undefined, sealedStudy: undefined, answers: content.answers,
-          methodState: content.methodState, passageMarkups: content.passageMarkups, shareNote: content.shareNote };
-        if (entry.kind === "sessions") {
-          await ctx.db.patch(entry.id, { ...fields, coachingMoments: content.coachingMoments,
-            reviewNote: restoredNote(entry.review, review) || undefined });
-        } else await ctx.db.patch(entry.id, { ...fields, passageText: content.passageText });
-      } else {
-        const note = restoredNote(entry.body, body);
-        await ctx.db.patch(entry.id, { privateVersion: undefined, note: entry.kind === "checkins" ? note : note || undefined });
-      }
-    }
-    const bookmarks = p.bibleReaderState?.bookmarks?.map((b, i) => ({ ...b, note: restoredNote(legacy[i], args.legacy[i]) || undefined }));
-    await ctx.db.patch(p._id, { privateLogin: undefined, journalVerifier: undefined, journalReady: undefined, legacyNotesSealed: undefined,
-      ...(bookmarks ? { bibleReaderState: { ...p.bibleReaderState!, bookmarks } } : {}) });
-    return null;
+const verifiedCredential = v.object({
+  profile: v.id("profiles"), binding: v.string(), registrationRecord: v.string(), secret: v.string()
+});
+
+async function commitDisable(ctx: MutationCtx, args: Infer<typeof restoredWriting>, verified?: Infer<typeof verifiedCredential>) {
+  const { p, entries, legacy, revision } = await reversal(ctx, args.verifier);
+  const login = p.privateLogin;
+  if (login?.primary) {
+    const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", q =>
+      q.eq("userId", p.authUserId!).eq("provider", "password")).unique();
+    if (!account?.secret) throw Error("Account unavailable");
+    const binding = digest([account._id, account.providerAccountId, account.secret]);
+    // A completed account recovery leaves an obsolete binding. Never overwrite
+    // that newer password with a confirmation from an earlier session.
+    if (binding === login.binding) {
+      if (!verified || verified.profile !== p._id || verified.binding !== binding ||
+          verified.registrationRecord !== login.registrationRecord || !account.emailVerified ||
+          process.env.PRIVATE_LOGIN_PILOT !== "enabled") throw Error("Confirm your current account password");
+      await ctx.db.patch(account._id, { secret: verified.secret });
+    } else if (verified) throw Error("Account changed");
+  } else if (verified) throw Error("Account changed");
+  if (revision !== args.revision || entries.length !== args.restored.length || legacy.length !== args.legacy.length)
+    throw Error("Journal changed. Try again.");
+  function restoredNote(previous: string, value: string) {
+    if (!!previous !== !!value) throw Error("Incomplete note");
+    return value;
   }
+  for (const [i, entry] of entries.entries()) {
+    const { body, review } = args.restored[i];
+    if (entry.kind === "sessions" || entry.kind === "drafts") {
+      const content = JSON.parse(body);
+      if (!Array.isArray(content?.answers)) throw Error("Incomplete study");
+      // Only restore writing fields. The schema validates nested answer and markup shapes.
+      const fields = { privateVersion: undefined, sealedStudy: undefined, answers: content.answers,
+        methodState: content.methodState, passageMarkups: content.passageMarkups, shareNote: content.shareNote };
+      if (entry.kind === "sessions") {
+        await ctx.db.patch(entry.id, { ...fields, coachingMoments: content.coachingMoments,
+          reviewNote: restoredNote(entry.review, review) || undefined });
+      } else await ctx.db.patch(entry.id, { ...fields, passageText: content.passageText });
+    } else {
+      const note = restoredNote(entry.body, body);
+      await ctx.db.patch(entry.id, { privateVersion: undefined, note: entry.kind === "checkins" ? note : note || undefined });
+    }
+  }
+  const bookmarks = p.bibleReaderState?.bookmarks?.map((b, i) => ({ ...b, note: restoredNote(legacy[i], args.legacy[i]) || undefined }));
+  await ctx.db.patch(p._id, { privateLogin: undefined, pendingPasswordReplacement: undefined, journalVerifier: undefined, journalReady: undefined, legacyNotesSealed: undefined,
+    ...(bookmarks ? { bibleReaderState: { ...p.bibleReaderState!, bookmarks } } : {}) });
+  return null;
+}
+
+export const disable = mutation({
+  args: restoredWriting.fields,
+  returns: v.null(),
+  handler: (ctx, args) => commitDisable(ctx, args)
+});
+
+export const disableWithCredential = internalMutation({
+  args: { writing: restoredWriting, verified: verifiedCredential },
+  returns: v.null(),
+  handler: (ctx, { writing, verified }) => commitDisable(ctx, writing, verified)
 });

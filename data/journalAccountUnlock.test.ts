@@ -9,7 +9,7 @@ import type { Id } from "../convex/_generated/dataModel";
 
 const profile = "test-profile" as Id<"profiles">;
 const code = "a".repeat(64);
-const state = { profile, ready: true, verifier: verifier(code, profile) };
+const state = { profile, primaryPassword: false, ready: true, verifier: verifier(code, profile) };
 vi.mock("convex/react", () => ({ useQuery: () => state, useMutation: vi.fn(), useConvex: vi.fn() }));
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({}) }));
 vi.mock("../components/WritingConsent", () => ({ useWritingConsent: vi.fn() }));
@@ -31,7 +31,9 @@ function Account() {
   return React.useContext(PilotServicesContext)!.settings({});
 }
 
-test("Account clears abandoned credentials and shows journal settings only after verification", async () => {
+test.each([false, true])("Account explains encryption before and after unlock (linked password %s)", async linked => {
+  state.primaryPassword = linked;
+  vi.stubEnv("EXPO_PUBLIC_PRIVATE_LOGIN_PILOT", "disabled");
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -44,8 +46,16 @@ test("Account clears abandoned credentials and shows journal settings only after
     input.value = value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
+  const checkHelp = async () => {
+    await click("How to turn off journal encryption +");
+    expect(host.textContent).toContain("Make sure writing sync is on");
+    expect(host.textContent?.includes("Need help signing in?")).toBe(linked);
+    await click("How to turn off journal encryption −");
+    expect(host.textContent).not.toContain("Make sure writing sync is on");
+  };
   try {
     await render(true);
+    await checkHelp();
     expect(host.querySelector("input")?.placeholder).toBe("Journal password");
     await enter("unfinished");
     await render(false);
@@ -60,10 +70,13 @@ test("Account clears abandoned credentials and shows journal settings only after
     await enter(code);
     await click("Unlock journal");
     expect(host.textContent).toContain("Browse settings");
+    await checkHelp();
+    expect(Array.from(host.querySelectorAll("button")).some(button => button.textContent === "Turn off journal encryption")).toBe(!linked);
     await click("Lock now");
     expect(host.textContent).toContain("Unlock journal");
     expect(host.querySelector("input")?.value).toBe("");
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllEnvs();
   }
 });

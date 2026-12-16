@@ -458,6 +458,26 @@ function UnlockFields({ children, onClose }: React.PropsWithChildren<{ onClose: 
   return <>{children}</>;
 }
 
+function EncryptionHelp({ linked, canShowKey }: { linked: boolean; canShowKey: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  return <>
+    {linked && <Text style={s.body}>Your account password also unlocks your journal. You’ll need to reset it through account recovery before you can turn off encryption.</Text>}
+    <Pressable accessibilityRole="button" accessibilityLabel="How to turn off journal encryption" accessibilityState={{ expanded }} style={s.alternative}
+      onPress={() => setExpanded(open => !open)}>
+      <Text style={s.link}>How to turn off journal encryption {expanded ? "−" : "+"}</Text>
+    </Pressable>
+    {expanded && <>
+      {linked && <>
+        <Text style={s.body}>Before signing out, save your journal recovery key somewhere safe.{canShowKey ? " Select “Show recovery key” above if you need a copy." : ""} A password reset alone won’t unlock your writing.</Text>
+        <Text style={s.body}>Check that you can reset your password by email or have a saved account recovery code. This code is separate from your journal recovery key.</Text>
+        <Text style={s.body}>Sign out. Under “Need help signing in?”, choose “Reset password by email” or “Use a saved recovery code”. After resetting your password, sign back in and return to Account → Privacy &amp; data.</Text>
+      </>}
+      <Text style={s.body}>{linked ? "Unlock your journal with your recovery key." : "Unlock your journal if it’s locked."} Make sure writing sync is on. Select “Turn off journal encryption”, enter your journal recovery key and confirm.</Text>
+      <Text style={s.body}>This makes your synced writing readable to people with database access.</Text>
+    </>}
+  </>;
+}
+
 export function PrivacySettings({ children }: React.PropsWithChildren) {
   const key = useContext(JournalContext);
   const control = useContext(Control);
@@ -479,11 +499,13 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
   const recoveryControl = state.primaryPassword && web && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
     ? <React.Suspense fallback={null}><RecoveryKeyControl key={state.profile + state.verifier} profile={state.profile} verifier={state.verifier} /></React.Suspense>
     : null;
+  const encryptionHelp = <EncryptionHelp linked={!!state.primaryPassword} canShowKey={!!recoveryControl} />;
   if (state.verifier && !key) return <View style={s.card}>
     <Text style={s.heading}>Journal encryption is on</Text>
     <Text style={s.body}>Unlock your journal to manage encryption settings.</Text>
     {children}
     {recoveryControl}
+    {encryptionHelp}
   </View>;
   async function activate() {
     if (!state || !candidate || normalizeKey(confirmation) !== candidate) return;
@@ -576,10 +598,11 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
       {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.linkButton} disabled={busy} onPress={() => remember(false)}>
         <Text style={s.link}>{web ? "Remove passkey unlock" : "Forget this device"}</Text>
       </Pressable>}
-      {state.primaryPassword ? <Text style={s.body}>Signing in with your account password also unlocks your journal. Keep your journal recovery key. To turn off encryption, first reset your account password through account recovery.</Text> : web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
+      {state.primaryPassword ? null : web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
         ? <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>
         : web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
       {recoveryControl}
+      {encryptionHelp}
       {state.primaryPassword ? null : disabling ? <>
         <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
         <Text style={s.body}>Writing sync must be on. Enter your journal recovery key again to confirm.</Text>

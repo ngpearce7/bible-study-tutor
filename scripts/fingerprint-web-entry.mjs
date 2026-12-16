@@ -3,6 +3,34 @@ import { readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+// Runs independently of Expo. If the browser rejected the runtime, the
+// deferred route bundles also failed because Metro hadn't defined __d yet.
+function recoverWebStartup() {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof globalThis.__d === "function") return;
+    const scripts = [...document.querySelectorAll('script[defer][src^="/_expo/static/js/web/"]')];
+    const retry = Date.now();
+    function showRetry() {
+      if (document.getElementById("startup-retry")) return;
+      const button = document.createElement("button");
+      button.id = "startup-retry";
+      button.textContent = "Bible Study Tutor couldn’t load. Tap to retry.";
+      button.style.cssText = "position:fixed;top:10%;left:5%;width:90%;padding:16px;z-index:2147483647;background:#183652;color:white;border:0;border-radius:12px;font:600 16px system-ui;cursor:pointer";
+      button.onclick = () => location.reload();
+      document.body.appendChild(button);
+    }
+    for (const original of scripts) {
+      const script = document.createElement("script");
+      script.async = false;
+      script.src = original.src + "?retry=" + retry;
+      script.onerror = showRetry;
+      document.head.appendChild(script);
+    }
+  }, { once: true });
+}
+
+const startupGuard = `<script id="startup-guard">(${recoverWebStartup.toString()})();</script>`;
+
 // Metro can reuse a filename when only its lazy import URLs change. Resolve
 // children first so a new nested screen also invalidates its parents and HTML preloads.
 export function fingerprintWebEntry(distDir) {
@@ -48,6 +76,9 @@ export function fingerprintWebEntry(distDir) {
         const preload = `<link rel="preload" as="script" href="${prefix}${entry}">`;
         if (updated.includes(prefix + entry) && !updated.includes(preload)) {
           updated = updated.replace("<head>", "<head>" + preload);
+        }
+        if (updated.includes(prefix + entry) && !updated.includes('id="startup-guard"')) {
+          updated = updated.replace("</body>", () => startupGuard + "</body>");
         }
         if (html !== updated) writeFileSync(path, updated);
       }

@@ -55,3 +55,43 @@ test("a nested journal change refreshes the index, its HTML preload and the entr
     for (const key of ["entry", "index", "journal"]) assert.notEqual(builds[0][key], builds[1][key]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("a rejected runtime retries the deferred bundles once in order and offers recovery on failure", async () => {
+  const { JSDOM } = await import("jsdom");
+  const dist = mkdtempSync(join(tmpdir(), "startup-guard-"));
+  try {
+    const prefix = "/_expo/static/js/web/";
+    const bundles = join(dist, prefix);
+    mkdirSync(bundles, { recursive: true });
+    const page = join(dist, "index.html");
+    const files = ["entry-old.js", "_layout-old.js", "index-old.js"];
+    for (const file of files) writeFileSync(join(bundles, file), file);
+    writeFileSync(page, "<head></head><body>" + files.map(file =>
+      `<script src="${prefix}${file}" defer></script>`).join("") + "</body>");
+    fingerprintWebEntry(dist);
+    fingerprintWebEntry(dist);
+    const html = readFileSync(page, "utf8");
+    for (const loaded of [true, false]) {
+      const { window } = new JSDOM(html, { url: "https://example.org/?tab=home", runScripts: "outside-only" });
+      const { document } = window;
+      assert.equal(document.querySelectorAll("#startup-guard").length, 1);
+      if (loaded) window.__d = () => {};
+      window.eval(document.getElementById("startup-guard").textContent);
+      document.dispatchEvent(new window.Event("DOMContentLoaded"));
+      document.dispatchEvent(new window.Event("DOMContentLoaded"));
+      const retries = [...document.querySelectorAll("head script[src]")];
+      assert.equal(retries.length, loaded ? 0 : files.length);
+      if (!loaded) {
+        const originals = [...document.querySelectorAll("script[defer]")];
+        retries.forEach((script, i) => {
+          assert.equal(script.async, false);
+          assert.equal(script.src.split("?")[0], originals[i].src);
+          assert.match(script.src, /\?retry=\d+$/);
+          script.dispatchEvent(new window.Event("error"));
+        });
+        assert.equal(document.querySelectorAll("button#startup-retry").length, 1);
+      }
+      window.close();
+    }
+  } finally { rmSync(dist, { recursive: true, force: true }); }
+});

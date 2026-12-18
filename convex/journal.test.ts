@@ -23,8 +23,6 @@ test("ciphertext is random and rejects modification, other keys and other contex
 test("migration is owner-only, resumable, conflict-safe and covers private text", async () => {
   const t = convexTest(schema, modules);
   const user = await t.run(ctx => ctx.db.insert("users", {}));
-  vi.stubEnv("ADMIN_USER_IDS", user);
-  vi.stubEnv("JOURNAL_PILOT_USER_ID", user);
   const owner = t.withIdentity({ subject: user + "|session" });
   const profileId = await owner.mutation(api.study.ensureProfile, { clientKey: "journal-owner-secret" });
   const key = { code: newKey(), profile: profileId };
@@ -111,9 +109,6 @@ test("migration is owner-only, resumable, conflict-safe and covers private text"
   const args = restoreWriting(key, hash, snapshot);
   expect(JSON.stringify(args)).not.toContain(key.code);
   await expect(t.withIdentity({ subject: stranger + "|other" }).mutation(api.journal.disable, args)).rejects.toThrow();
-  vi.stubEnv("JOURNAL_PILOT_USER_ID", stranger);
-  await expect(owner.mutation(api.journal.disable, args)).rejects.toThrow();
-  vi.stubEnv("JOURNAL_PILOT_USER_ID", user);
   await expect(owner.mutation(api.journal.disable, { ...args, restored: args.restored.slice(1) })).rejects.toThrow();
   await expect(owner.mutation(api.journal.disable, { ...args, revision: "stale" })).rejects.toThrow();
   await expect(owner.mutation(api.journal.disable, { ...args, legacy: [""] })).rejects.toThrow();
@@ -175,8 +170,6 @@ test("every private write encrypts before transport and only explicit posts stay
 test("writing permission is optional, profile scoped, versioned and reversible", async () => {
   const db = convexTest(schema, modules);
   const user = await db.run(ctx => ctx.db.insert("users", {}));
-  vi.stubEnv("ADMIN_USER_IDS", user);
-  vi.stubEnv("JOURNAL_PILOT_USER_ID", user);
   const t = db.withIdentity({ subject: user + "|session" });
   const clientKey = "optional-writing-admin";
   const profileId = await t.mutation(api.study.ensureProfile, { clientKey });
@@ -200,29 +193,34 @@ test("writing permission is optional, profile scoped, versioned and reversible",
   await t.mutation(api.study.saveDraft, draft);
 });
 
-test("pilot requires both the selected identity and admin rights, while normal saving stays available", async () => {
+test("new accounts can skip once and opt in later, guests and other profiles cannot change setup", async () => {
   const db = convexTest(schema, modules);
-  const admin = await db.run(ctx => ctx.db.insert("users", {}));
-  const second = await db.run(ctx => ctx.db.insert("users", {}));
-  const normal = await db.run(ctx => ctx.db.insert("users", {}));
-  vi.stubEnv("ADMIN_USER_IDS", [admin, second].join(","));
-  const primary = db.withIdentity({ subject: admin + "|session" });
-  const profile = await primary.mutation(api.study.ensureProfile, { clientKey: "primary-test-device" });
-  expect(await primary.query(api.journal.status)).toBeNull();
-  vi.stubEnv("JOURNAL_PILOT_USER_ID", admin);
-  expect((await primary.query(api.journal.status))?.profile).toBe(profile);
-  for (const id of [second, normal, null]) {
-    const client = id ? db.withIdentity({ subject: id + "|session" }) : db;
-    const clientKey = "device-key-" + (id || "guest");
-    const profileId = await client.mutation(api.study.ensureProfile, { clientKey });
-    if (id === normal) vi.stubEnv("JOURNAL_PILOT_USER_ID", normal);
-    expect(await client.query(api.journal.status)).toBeNull();
-    await expect(client.mutation(api.journal.checkStudies, { profile: profileId })).rejects.toThrow();
-    await expect(client.mutation(api.journal.enable, { profile: profileId, verifier: "a".repeat(64) })).rejects.toThrow();
-    await expect(client.mutation(api.journal.setWritingConsent, { profileId, clientKey, version: WRITING_CONSENT_VERSION, allowed: true })).rejects.toThrow();
-    const draft = { profileId, clientKey, methodId: "soap", methodName: "SOAP", passage: "Luke 2", stepIndex: 0, answers: [{ stepTitle: "Prayer", answer: "Legacy" }] };
-    await client.mutation(api.study.saveDraft, draft);
-    expect((await client.query(api.study.recentDrafts, { profileId, clientKey }))[0].answers).toEqual(draft.answers);
-    await expect(client.mutation(api.study.saveDraft, { ...draft, journalVersion: 1 })).rejects.toThrow();
-  }
+  const user = await db.run(ctx => ctx.db.insert("users", {}));
+  const other = await db.run(ctx => ctx.db.insert("users", {}));
+  const owner = db.withIdentity({ subject: user + "|owner" });
+  const stranger = db.withIdentity({ subject: other + "|other" });
+  const clientKey = "signup-device-example";
+  const profile = await db.mutation(api.study.ensureProfile, { clientKey });
+  expect(await db.query(api.journal.status)).toBeNull();
+  await expect(db.mutation(api.journal.checkStudies, { profile })).rejects.toThrow();
+  expect(await owner.mutation(api.study.ensureProfile, { clientKey })).toBe(profile);
+  expect(await owner.query(api.journal.status)).toMatchObject({ profile, recommendSetup: true, verifier: "" });
+  await expect(stranger.mutation(api.journal.skipSetup, { profile })).rejects.toThrow();
+  await owner.mutation(api.journal.skipSetup, { profile });
+  await owner.mutation(api.study.ensureProfile, { clientKey });
+  expect((await owner.query(api.journal.status))?.recommendSetup).toBeUndefined();
+  await owner.mutation(api.journal.checkStudies, { profile });
+  await owner.mutation(api.journal.checkStudies, { profile });
+  const hash = verifier(newKey(), profile);
+  await owner.mutation(api.journal.enable, { profile, verifier: hash });
+  expect((await owner.query(api.journal.status))?.verifier).toBe(hash);
+});
+
+test("existing signed-in accounts receive settings without automatic conversion or onboarding", async () => {
+  const db = convexTest(schema, modules);
+  const user = await db.run(ctx => ctx.db.insert("users", {}));
+  const profile = await db.run(ctx => ctx.db.insert("profiles", { authUserId: user, clientKey: "auth:" + user,
+    displayName: "Existing", createdAt: 1, updatedAt: 1 }));
+  const owner = db.withIdentity({ subject: user + "|owner" });
+  expect(await owner.query(api.journal.status)).toEqual({ profile, ready: false, verifier: "" });
 });

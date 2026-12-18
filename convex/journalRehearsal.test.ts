@@ -12,8 +12,6 @@ const modules = import.meta.glob("./**/*.ts");
 async function fixture() {
   const db = convexTest(schema, modules);
   const user = await db.run(ctx => ctx.db.insert("users", {}));
-  vi.stubEnv("ADMIN_USER_IDS", user);
-  vi.stubEnv("JOURNAL_PILOT_USER_ID", user);
   const device = (session: string) => db.withIdentity({ subject: user + "|" + session });
   const first = device("phone");
   const profile = await first.mutation(api.study.ensureProfile, { clientKey: "synthetic-device-one" });
@@ -37,7 +35,7 @@ test("preflight refuses oversized multilingual writing without changing the orig
   expect(await check()).toBe("continue");
   expect(await check()).toBe("oversized");
   await expect(enable()).rejects.toThrow("Check saved studies");
-  expect(await first.query(api.journal.status)).toEqual({ profile, ready: false, verifier: "" });
+  expect(await first.query(api.journal.status)).toEqual({ profile, ready: false, verifier: "", recommendSetup: true });
   expect(await db.run(ctx => ctx.db.get(id))).toEqual(before);
   await first.mutation(api.study.saveDraft, draft("John 1", "Still editable"));
   expect(await check()).toBe("continue");
@@ -62,7 +60,7 @@ test("a recovered key resumes across devices, retries are harmless and every rec
   const otherId = await db.run(ctx => ctx.db.insert("users", {}));
   const other = db.withIdentity({ subject: otherId + "|other" });
   const otherProfile = await other.mutation(api.study.ensureProfile, { clientKey: "other-synthetic-device" });
-  await expect(other.mutation(api.journal.setWritingConsent, { profileId: otherProfile, allowed: true, version: WRITING_CONSENT_VERSION })).rejects.toThrow("Unauthorized");
+  await other.mutation(api.journal.setWritingConsent, { profileId: otherProfile, allowed: true, version: WRITING_CONSENT_VERSION });
   const otherDraft = await other.mutation(api.study.saveDraft, { ...draft("Luke 2", "Other account"), profileId: otherProfile });
   const untouched = await db.run(ctx => ctx.db.get(otherDraft));
   await expect(other.mutation(api.journal.checkStudies, { profile })).rejects.toThrow();

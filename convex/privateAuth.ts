@@ -23,14 +23,15 @@ export const register = action({
   }
 });
 export const install = action({
-  args: { currentPassword: v.string(), registrationRecord: v.string(), verifier: v.string(), envelope: v.string() },
-  handler: async (ctx, { currentPassword, ...record }): Promise<void> => {
+  args: { currentPassword: v.string(), registrationRecord: v.string(), verifier: v.string(), envelope: v.string(), enable: v.optional(v.boolean()) },
+  returns: v.null(),
+  handler: async (ctx, { currentPassword, ...record }): Promise<null> => {
     setup();
     const { email, profile, binding } = await ctx.runQuery(internal.privateAccess.access, {});
-    if (!currentPassword) throw Error("Current password required");
+    if (!currentPassword || currentPassword.length > 200) throw Error("Current password required");
     const result = await retrieveAccount(ctx, { provider: "password", account: { id: email, secret: currentPassword } });
     if (!result || result.account.providerAccountId !== email) throw Error("Invalid credentials");
-    await ctx.runMutation(internal.privateAccess.install, { ...record, profile, binding });
+    return ctx.runMutation(internal.privateAccess.install, { ...record, profile, binding });
   }
 });
 export const start = action({

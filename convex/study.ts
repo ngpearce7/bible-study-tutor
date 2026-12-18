@@ -126,6 +126,7 @@ export const ensureProfile = mutation({
         if (!existingDeviceProfile.authUserId) {
           const profilePatch: {
             authUserId: Id<"users">;
+            recommendJournalSetup: true;
             clientKey: string;
             updatedAt: number;
             displayName?: string;
@@ -134,6 +135,7 @@ export const ensureProfile = mutation({
             accountLoginKind?: "email" | "username" | "oauth";
           } = {
             authUserId,
+            recommendJournalSetup: true,
             clientKey: `auth:${authUserId}`,
             updatedAt: now
           };
@@ -168,6 +170,7 @@ export const ensureProfile = mutation({
 
     const profileId = await ctx.db.insert("profiles", {
       authUserId: authUserId || undefined,
+      recommendJournalSetup: authUserId ? true : undefined,
       clientKey: authUserId ? `auth:${authUserId}` : localClientKey || clientKey || `guest:${now}`,
       displayName: profileName,
       username: authUsername || undefined,

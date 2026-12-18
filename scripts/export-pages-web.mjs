@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 
-// Include the web client on the live site and pilot preview. Convex restricts
-// enrolment and private authentication to the designated admin user.
+// Include the web client on the live site and pilot preview. Convex verifies
+// account ownership and password eligibility during setup.
 const env = { ...process.env };
 if (env.CF_PAGES === "1" && ["main", "codex/private-login-device-test"].includes(env.CF_PAGES_BRANCH)) {
   env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT = "enabled";

@@ -13,7 +13,6 @@ type PilotServices = {
   unlockScreen?: (cancel: () => void, cancelLabel?: string) => React.ReactNode;
   encryptWrite: typeof import("./journalFields").encryptWrite;
   decryptRead: typeof import("./journalFields").decryptRead;
-  legal: typeof import("./journalPilotLegal");
 };
 export const PilotServicesContext = createContext<PilotServices | null>(null);
 export class WritingSyncOff extends Error {

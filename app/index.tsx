@@ -11901,6 +11901,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 <AccountSection title="Sign-in & security" icon="key-outline" dark={accountDarkMode}
                   summary={accountIdentity?.authLoginKind === "email" ? "Change your email, update your password or manage recovery." : "Update your password."}
                   onToggle={open => { if (!open) clearAccountSecrets(); }}>
+                  {(journalLocked || journalKey) && <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>
+                    Save your journal recovery key before changing your email or password. After a change, unlock with your key and link your password again in Privacy &amp; data.
+                  </Text>}
                   {accountIdentity?.authLoginKind === "email" && (
                     <View style={[styles.freeAccountBox, accountDarkMode && styles.accountDarkInsetBox]}>
                       <AppButton variant="secondary" disabled={emailChangeBusy} label={emailChangeOpen ? "Hide email change" : "Change email address"} onPress={() => { setEmailChangeOpen(!emailChangeOpen); setEmailChangePassword(""); setEmailChangeCode(""); setEmailChangeStatus(""); }} />

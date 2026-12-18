@@ -14,7 +14,6 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import { JournalContext, JournalPilotContext, PilotServicesContext } from "../data/journalContext";
-import * as legal from "../data/journalPilotLegal";
 import { useWritingConsent } from "./WritingConsent";
 import type { Id } from "../convex/_generated/dataModel";
 import { encryptWrite, decryptRead, migrationWrite, restoreWriting, type JournalKey } from "../data/journalFields";
@@ -174,7 +173,7 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
     return result && (!web || process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES === "false")
       ? { ...result, accountability: false } : result;
   }
-  return <PilotServicesContext.Provider value={{ writing, legal, encryptWrite, decryptRead, unlockScreen,
+  return <PilotServicesContext.Provider value={{ writing, encryptWrite, decryptRead, unlockScreen,
     browse: unlockScreen ? {
       choices: selection,
       render: unlock => <LockedBrowse profile={profile} unlock={unlock} />
@@ -191,7 +190,7 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
 }
 
 export default function JournalPrivacy({ state, children }: React.PropsWithChildren<{
-  state: { profile: Id<"profiles">; verifier: string; ready: boolean; privateSignIn?: boolean; primaryPassword?: boolean }
+  state: { profile: Id<"profiles">; verifier: string; ready: boolean; recommendSetup?: boolean; privateSignIn?: boolean; primaryPassword?: boolean }
 }>) {
   const [code, setCode] = useState("");
   const [input, setInput] = useState("");
@@ -219,7 +218,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
   const privatePassword = web && state.privateSignIn && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled";
   const canUsePassword = privatePassword || (web && hasPasswordUnlock(profile));
   const passwordMode = canUsePassword && !useRecovery;
-  const passwordLabel = privatePassword && state.primaryPassword ? "Account password" : "Journal password";
+  const passwordLabel = privatePassword ? "Account password" : "Journal password";
   const [password, setPassword] = useState("");
   const pendingPrivate = React.useRef<ReturnType<typeof takePrivateLogin>>(undefined);
   useEffect(() => {
@@ -447,7 +446,11 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
         </View>
       </View>
     </Modal>}
-    {content}
+    {state.recommendSetup && !expected ? (
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.screen}>
+        <PrivacySettings onboarding />
+      </ScrollView>
+    ) : content}
   </PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
 }
 
@@ -459,7 +462,7 @@ function UnlockFields({ children, onClose }: React.PropsWithChildren<{ onClose: 
 
 type PrivacySection = "lock" | "device" | "signIn" | "recovery" | "encryption";
 
-export function PrivacySettings({ children }: React.PropsWithChildren) {
+export function PrivacySettings({ children, onboarding = false }: React.PropsWithChildren<{ onboarding?: boolean }>) {
   const key = useContext(JournalContext);
   const control = useContext(Control);
   const state = useQuery(api.journal.status, {});
@@ -472,8 +475,11 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
   const [disabling, setDisabling] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const disableAttempt = React.useRef(0);
-  useEffect(() => () => { disableAttempt.current++; }, [key, state?.primaryPassword]);
+  useEffect(() => () => { disableAttempt.current++; }, [key, state?.primaryPassword, state?.privateSignIn]);
   const enable = useMutation(api.journal.enable);
+  const skipSetup = useMutation(api.journal.skipSetup);
+  const [keyOnly, setKeyOnly] = useState(false);
+  const linked = !!(state?.primaryPassword || state?.privateSignIn);
   const [candidate, setCandidate] = useState("");
   const [confirmation, confirm] = useState("");
   const [message, setMessage] = useState("");
@@ -483,8 +489,8 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
     setDisabling(false);
     setCurrentPassword("");
     confirm("");
-  }, [key, state?.primaryPassword]);
-  if (!state) return null;
+  }, [key, state?.primaryPassword, state?.privateSignIn]);
+  if (!state) return onboarding ? <Text style={s.body}>Loading journal settings…</Text> : null;
   const linkedWebLogin = web && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled";
   function toggleSection(next: PrivacySection) {
     setSection(current => current === next ? undefined : next);
@@ -506,14 +512,16 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
       {expanded && <View style={s.rowContent}>{content}</View>}
     </View>;
   }
-  const canShowKey = state.primaryPassword && linkedWebLogin;
+  const canShowKey = linked && linkedWebLogin;
+  const offerPassword = linkedWebLogin && state.privateSignIn === false && !state.verifier;
+  const usePassword = offerPassword && !keyOnly;
   const recoveryControl = canShowKey && row("recovery", "Show recovery key",
     <React.Suspense fallback={<Text style={s.body}>Loading recovery options…</Text>}>
       <RecoveryKeyControl key={state.profile + state.verifier} profile={state.profile} verifier={state.verifier}
         onClose={closeRecovery} />
     </React.Suspense>);
   const encryptionHelp = <>
-    <Text style={s.body}>{!key && "Unlock your journal first. "}Make sure writing sync is on. Select “Turn off journal encryption”, enter {state.primaryPassword ? "your current account password and " : ""}your journal recovery key, then confirm.{state.primaryPassword && " Your password stays the same."}</Text>
+    <Text style={s.body}>{!key && "Unlock your journal first. "}Make sure writing sync is on. Select “Turn off journal encryption”, enter {linked ? "your current account password and " : ""}your journal recovery key, then confirm.{linked && " Your password stays the same."}</Text>
     {canShowKey && <Text style={s.body}>Need your key? Select “Show recovery key” above.</Text>}
     <Text style={s.body}>Turning off encryption makes synced writing readable to people with database access.</Text>
   </>;
@@ -538,21 +546,27 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
         setMessage("A saved study or draft is too large to encrypt. Setup has stopped. Your writing is unchanged. Contact support without sharing your key or writing.");
         return;
       }
-      await enable({ profile: state.profile, verifier: verifier(candidate, state.profile) });
+      if (usePassword) {
+        setMessage("Checking your password and linking your journal…");
+        const { linkJournalPassword } = await import("./PrivateLogin");
+        await linkJournalPassword(client, { profile: state.profile, code: candidate }, currentPassword, true);
+      } else {
+        await enable({ profile: state.profile, verifier: verifier(candidate, state.profile) });
+      }
       control.unlock(candidate);
       setCandidate(""); confirm(""); setMessage("");
-    } catch { setMessage("Could not confirm setup. Keep your recovery key and reconnect before trying again."); }
-    finally { setBusy(false); }
+    } catch { setMessage(usePassword ? "Setup couldn’t be confirmed. Check your account password and connection. Keep your recovery key." : "Could not confirm setup. Keep your recovery key and reconnect before trying again."); }
+    finally { setCurrentPassword(""); setBusy(false); }
   }
   async function disableEncryption() {
     if (!key || !state?.ready || busy || !disabling || normalizeKey(confirmation) !== key.code ||
-        (state.primaryPassword && !currentPassword)) return;
+        (linked && !currentPassword)) return;
     const attempt = ++disableAttempt.current;
     setBusy(true);
     setCurrentPassword("");
     confirm("");
     try {
-      if (state.primaryPassword) {
+      if (linked) {
         setMessage("Checking your account password…");
         try {
           const { confirmJournalPassword } = await import("./PrivateLogin");
@@ -568,7 +582,7 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
       const snapshot = await client.query(api.journal.previewDisable, { verifier: state.verifier });
       if (attempt !== disableAttempt.current) return;
       const writing = restoreWriting(key, state.verifier, snapshot);
-      if (state.primaryPassword) {
+      if (linked) {
         await client.action(api.privateAuth.disableJournal, { currentPassword, writing });
       } else {
         await client.mutation(api.journal.disable, writing);
@@ -580,7 +594,7 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
       try { if (web) forgetPasswordUnlock(key.profile); await forgetDevice(key.profile); }
       catch { setMessage("Encryption is off. This device may still have a saved key."); }
     } catch {
-      setMessage("Could not confirm the change. Check your connection, writing sync and encryption status before retrying. Large journals may exceed the test limit.");
+      setMessage("Could not confirm the change. Check your connection, writing sync and encryption status before retrying. Large journals may exceed the size limit.");
     } finally { setBusy(false); }
   }
   async function repair() {
@@ -611,7 +625,7 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
   return <View style={s.card}>
     <View style={s.header}>
       <View style={s.status}>
-        <Text accessibilityRole="header" style={s.heading}>Journal privacy <Text style={s.preview}>· Admin preview</Text></Text>
+        <Text accessibilityRole="header" style={s.heading}>{onboarding ? "Protect your journal" : "Journal privacy"}</Text>
         <EncryptionBadge mode="account" />
       </View>
       {key && <Button label="Lock now" onPress={control.lock} disabled={busy} />}
@@ -621,7 +635,7 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
       setMessage(saved ? "Device unlock enabled. Keep your recovery key." : "This device wasn’t remembered.");
     }} />}
     {!key && <>
-      <Text style={s.body}>Journal encryption is off. Optional encryption can help protect the writing listed below when it syncs.</Text>
+      <Text style={s.body}>{onboarding ? "We recommend encrypting your private writing before you start. You can also set this up later in Account → Privacy & data." : "Journal encryption is off. You can encrypt your private writing before it syncs."}</Text>
       <Text style={s.body}>This setting applies to study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes. Passage references, dates, account details and shared copies remain visible to the service. Edit shared copies separately.</Text>
     </>}
     {key ? <View>
@@ -648,46 +662,60 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
           <Text style={s.link}>{web ? "Remove passkey unlock" : "Forget this device"}</Text>
         </Pressable>}
       </>, device.saved ? "On" : device.available ? "Off" : "Unavailable")}
-      {!state.primaryPassword && web && (state.privateSignIn !== undefined && linkedWebLogin
+      {!linked && web && (state.privateSignIn !== undefined && linkedWebLogin
         ? row("signIn", "Account password", <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>)
         : globalThis.crypto?.subtle && row("signIn", "Unlock with sign-in", <SignInSettings journal={key} />))}
       {recoveryControl}
       {row("encryption", helpTitle, <>
         {!disabling && encryptionHelp}
-        {state.primaryPassword && !linkedWebLogin ? <Text style={s.body}>Open the web app with private sign-in enabled to turn off encryption.</Text> : disabling ? <>
+        {linked && !linkedWebLogin ? <Text style={s.body}>Open the web app with private sign-in enabled to turn off encryption.</Text> : disabling ? <>
           <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
-          {state.primaryPassword && <>
-            <Text style={s.body}>To restore standard sign-in, the service will verify your current password and store a password hash. Your journal recovery key stays on this device.</Text>
+          {linked && <>
+            <Text style={s.body}>The service will verify your account password. Your password stays the same. Your journal recovery key stays on this device.</Text>
             <PasswordField label="Current account password" value={currentPassword} set={setCurrentPassword} />
           </>}
           <Text style={s.body}>Writing sync must be on. Enter your journal recovery key to confirm.</Text>
           <KeyInput value={confirmation} set={confirm} />
           {normalizeKey(confirmation).length >= key.code.length && normalizeKey(confirmation) !== key.code &&
             <Text accessibilityRole="alert" style={s.notice}>That recovery key doesn’t match this journal.</Text>}
-          <Button label="Decrypt writing and turn off encryption" disabled={busy || (!!state.primaryPassword && !currentPassword) || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
+          <Button label="Decrypt writing and turn off encryption" disabled={busy || (linked && !currentPassword) || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
           <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); setCurrentPassword(""); confirm(""); setMessage(""); }} />
         </> : <Button label="Turn off journal encryption" onPress={() => { confirm(""); setDisabling(true); setMessage(""); }} />}
       </>)}
     </View> : candidate ? <>
       <Text style={s.body}>Save this key in a password manager, separately from this device. Anyone with the key and the encrypted data can read your writing. Never send it to support.</Text>
       <Text selectable style={s.code}>{candidate.match(/.{8}/g)?.join("-")}</Text>
-      <Text style={s.body}>Enter the saved key to confirm. Turning encryption off during the admin preview requires this key and is limited to smaller journals. Keep it for new devices and whenever device unlock is unavailable. Losing it can permanently lock you out of this account’s content, even after a password reset.</Text>
+      <Text style={s.body}>Enter the saved key to confirm. Turning encryption off requires this key and is limited to smaller journals. Keep it for new devices and whenever device unlock is unavailable. Losing it can permanently lock you out of this account’s content, even after a password reset.</Text>
       <KeyInput value={confirmation} set={confirm} />
-      <Button disabled={busy || normalizeKey(confirmation) !== candidate} label="Encrypt existing and future writing" onPress={activate} />
-      <Button disabled={busy} label="Cancel" onPress={() => { setCandidate(""); confirm(""); setMessage(""); }} />
+      {offerPassword && <>
+        {usePassword && <>
+          <Text style={s.body}>Enter your current account password to unlock your journal automatically when you sign in on the web. Your password stays the same.</Text>
+          <PasswordField label="Current account password" value={currentPassword} set={setCurrentPassword} />
+        </>}
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => { setKeyOnly(!keyOnly); setCurrentPassword(""); }}>
+          <Text style={s.link}>{usePassword ? "Use recovery key only" : "Also unlock with my account password"}</Text>
+        </Pressable>
+      </>}
+      <Button disabled={busy || (usePassword && !currentPassword) || normalizeKey(confirmation) !== candidate} label="Encrypt existing and future writing" onPress={activate} />
+      <Button disabled={busy} label="Cancel" onPress={() => { setCandidate(""); setCurrentPassword(""); setKeyOnly(false); confirm(""); setMessage(""); }} />
     </> : <>
-      <Text style={s.body}>Save open drafts and close other sessions first. Setup converts eligible saved entries on this device before syncing them back to the cloud. Older backups and previously shared copies may remain readable.</Text>
-      <Button label="Set up journal encryption" onPress={() => {
+      <Text style={s.body}>{onboarding ? "You’ll need to save a recovery key. Without it, a password reset could leave you unable to open your writing." : "Save open drafts and close other sessions first. Setup encrypts eligible saved entries on this device before syncing them back to the cloud. Older backups and previously shared copies may remain readable."}</Text>
+      <Button disabled={busy} label="Set up journal encryption" onPress={() => {
         try { setCandidate(newKey()); } catch { setMessage("Secure key generation unavailable. Use a supported app or HTTPS."); }
       }} />
     </>}
+    {onboarding && !candidate && !state.verifier && <Pressable accessibilityRole="button" disabled={busy} style={s.linkButton} onPress={async () => {
+      setBusy(true);
+      try { await skipSetup({ profile: state.profile }); }
+      catch { setMessage("Couldn’t save this choice. Check your connection and try again."); }
+      finally { setBusy(false); }
+    }}><Text style={s.link}>Skip for now</Text></Pressable>}
     {!!message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
   </View>;
 }
 const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 },
   status: { alignItems: "flex-start", flexShrink: 1 },
-  preview: { fontSize: 12, fontWeight: "500", color: "#52657a" },
   row: { borderTopWidth: 1, borderTopColor: "#d6e0e8" },
   rowHeader: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingRight: 6 },
   rowTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: "#182941" },

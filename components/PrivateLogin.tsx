@@ -28,50 +28,37 @@ export async function signInWithJournal(db: ReturnType<typeof useConvex>, signIn
   return result;
 }
 
+// Link the current credential without replacing it. A fresh password check
+// and the profile binding protect against a concurrent password reset.
+export async function linkJournalPassword(db: ReturnType<typeof useConvex>, journal: JournalKey, password: string, enable = false) {
+  const { record } = await prepareEnrollment(journal.profile, password,
+    request => db.action(api.privateAuth.register, { request }),
+    { code: journal.code, verifier: verifier(journal.code, journal.profile) });
+  await db.action(api.privateAuth.install, { ...record, currentPassword: password, enable });
+}
+
 export default function PrivateLogin({ journal }: { journal: JournalKey }) {
   const db = useConvex();
-  const [old, changeOld] = useState("");
   const [password, change] = useState("");
-  const [repeat, confirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function submit() {
-    if (busy) return;
-    if (password.length < 12 || password !== repeat || password === old || !old) {
-      setMessage("Choose a different password of at least 12 characters and confirm it."); return;
-    }
+    if (busy || !password) return;
     setBusy(true);
     setMessage("");
     try {
-      const { record } = await prepareEnrollment(journal.profile, password,
-        request => db.action(api.privateAuth.register, { request }),
-        { code: journal.code, verifier: verifier(journal.code, journal.profile) });
-      let confirmation: { challenge: string; proof: string } | undefined;
-      const recovered = await privateLogin(password, {
-        start: request => db.action(api.privateAuth.prepareReplacement, { currentPassword: old, request, ...record }),
-        async finish(challenge, proof) {
-          confirmation = { challenge, proof };
-          return record;
-        }
-      });
-      if (!confirmation || recovered.profile !== journal.profile || recovered.code !== journal.code) throw Error("Key mismatch");
-      await db.action(api.privateAuth.replacePassword, confirmation);
-      setMessage("Your account password has been replaced.");
+      await linkJournalPassword(db, journal, password);
+      setMessage("Sign-in unlock enabled.");
     } catch {
-      setMessage("Couldn’t confirm the change. Check your account status and current password before trying again.");
-    } finally { setBusy(false); change(""); confirm(""); changeOld(""); }
+      setMessage("Couldn’t link your password. Check your current account password and try again.");
+    } finally { setBusy(false); change(""); }
   }
-  const field = (label: string, value: string, set: (v: string) => void) =>
-    <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor="#53677e" editable={!busy}
-      secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" value={value} onChangeText={set}
-      style={{ color: "#162940", backgroundColor: "white", borderRadius: 10, borderWidth: 1, borderColor: "#72859c", padding: 12 }} />;
   return <View style={{ gap: 12, padding: 16, backgroundColor: "#eef3f7", borderRadius: 14 }}>
-    <Text style={{ fontWeight: "700", fontSize: 18, color: "#162940" }}>Replace your account password</Text>
-    <Text style={{ color: "#243e55" }}>Confirm your current account password and choose a new password of at least 12 characters. Once confirmed, the old password stops working. Use the new password to sign in and open your existing journal. Keep your journal recovery key for account recovery.</Text>
-    {field("Current account password", old, changeOld)}
-    {field("New account password", password, change)}
-    {field("Repeat new password", repeat, confirm)}
-    <AppButton label={busy ? "Please wait…" : "Replace my account password"} disabled={busy} onPress={submit} />
+    <Text style={{ color: "#243e55" }}>Use your existing account password to unlock your journal when signing in on the web. Keep your recovery key for password resets.</Text>
+    <TextInput accessibilityLabel="Current account password" placeholder="Current account password" placeholderTextColor="#53677e" editable={!busy}
+      secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" value={password} onChangeText={change}
+      style={{ color: "#162940", backgroundColor: "white", borderRadius: 10, borderWidth: 1, borderColor: "#72859c", padding: 12 }} />
+    <AppButton label={busy ? "Please wait…" : "Enable sign-in unlock"} disabled={busy || !password} onPress={submit} />
     {!!message && <Text accessibilityLiveRegion="polite" style={{ color: "#243e55" }}>{message}</Text>}
   </View>;
 }

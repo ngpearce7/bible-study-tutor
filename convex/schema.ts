@@ -124,6 +124,7 @@ export default defineSchema({
     .index("email", ["email"])
     .index("phone", ["phone"]),
   profiles: defineTable({
+    recommendJournalSetup: v.optional(v.boolean()),
     writingConsent: v.optional(v.object({ allowed: v.boolean(), version: v.string(), changedAt: v.number() })),
     journalCheck: v.optional(v.object({
       table: v.union(v.literal("sessions"), v.literal("drafts"), v.literal("done")),

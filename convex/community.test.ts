@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
+import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import schema from "./schema";
 import { api } from "./_generated/api";
 
@@ -79,6 +80,7 @@ describe("private friend connections", () => {
     });
     await expect(chrisSession.query(api.community.feed, { profileId: chris.profileId, circleId })).rejects.toThrow("not a member");
     expect(await bethSession.mutation(api.community.joinCircle, { profileId: beth.profileId, inviteCode })).toBe(circleId);
+    await ariSession.mutation(api.journal.setWritingConsent, { profileId: ari.profileId, version: WRITING_CONSENT_VERSION, allowed: true });
     await ariSession.mutation(api.community.shareInsight, { profileId: ari.profileId, circleId, note: "A thought" });
     expect(await bethSession.query(api.community.feed, { profileId: beth.profileId, circleId })).toHaveLength(1);
     await expect(chrisSession.query(api.community.feed, { profileId: chris.profileId, circleId })).rejects.toThrow("not a member");

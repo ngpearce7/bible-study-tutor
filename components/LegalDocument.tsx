@@ -1,5 +1,3 @@
-import { useContext } from "react";
-import { PilotServicesContext } from "@/data/journalContext";
 import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { styles } from "./appStyles";
@@ -21,8 +19,7 @@ export function LegalDocument({
   onToggle: () => void;
   darkMode?: boolean;
 }) {
-  const pilot = useContext(PilotServicesContext);
-  const { LEGAL_LAST_UPDATED, PRIVACY_POLICY_SECTIONS, TERMS_OF_SERVICE_SECTIONS } = pilot?.legal ?? publicLegal;
+  const { LEGAL_LAST_UPDATED, PRIVACY_POLICY_SECTIONS, TERMS_OF_SERVICE_SECTIONS } = publicLegal;
   const sections = kind === "privacy" ? PRIVACY_POLICY_SECTIONS : TERMS_OF_SERVICE_SECTIONS;
   return (
     <View style={[styles.legalDocBox, darkMode && styles.accountDarkLegalDocBox]}>
@@ -35,7 +32,7 @@ export function LegalDocument({
       </Pressable>
       {open && (
         <View style={styles.legalDocBody}>
-          <Text style={[styles.legalUpdatedText, darkMode && styles.accountDarkMutedText]}>Last updated {LEGAL_LAST_UPDATED}{pilot ? " · Admin preview" : ""}</Text>
+          <Text style={[styles.legalUpdatedText, darkMode && styles.accountDarkMutedText]}>Last updated {LEGAL_LAST_UPDATED}</Text>
           {sections.map((section) => (
             <View key={section.title} style={styles.legalDocSection}>
               <Text style={[styles.legalDocSectionTitle, darkMode && styles.accountDarkTitle]}>{section.title}</Text>

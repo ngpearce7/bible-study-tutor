@@ -9,10 +9,10 @@ import type { Id } from "../convex/_generated/dataModel";
 
 const profile = "test-profile" as Id<"profiles">;
 const code = "a".repeat(64);
-const state = { profile, primaryPassword: false, ready: true, verifier: verifier(code, profile) };
+const state: React.ComponentProps<typeof JournalPrivacy>["state"] = { profile, primaryPassword: false, ready: true, verifier: verifier(code, profile) };
 const db = { query: vi.fn(), action: vi.fn(), mutation: vi.fn() };
 const verifyPassword = vi.fn();
-vi.mock("convex/react", () => ({ useQuery: () => state, useMutation: vi.fn(), useConvex: () => db }));
+vi.mock("convex/react", () => ({ useQuery: () => state, useMutation: () => db.mutation, useConvex: () => db }));
 vi.mock("../components/PrivateLogin", () => ({
   confirmJournalPassword: verifyPassword,
   RecoveryKeyControl: () => el("span", null, "Confirm your account password")
@@ -190,4 +190,37 @@ test.each(["Bible", "Memory"])("%s keeps its selection across cancel and journal
     expect(host.textContent).toContain("Unlocked");
     expect(host.textContent).toContain("John 3:16");
   } finally { await act(async () => root.unmount()); }
+});
+
+test("signup recommends encryption, requires key confirmation and lets the owner skip", async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const previous = { ...state };
+  Object.assign(state, { verifier: "", ready: false, recommendSetup: true, privateSignIn: false, primaryPassword: false });
+  vi.stubEnv("EXPO_PUBLIC_PRIVATE_LOGIN_PILOT", "enabled");
+  db.mutation.mockReset();
+  const button = (text: string) => Array.from(host.querySelectorAll("button")).find(b => b.textContent === text)!;
+  const click = (text: string) => act(async () => button(text).click());
+  try {
+    await act(async () => root.render(el(JournalPrivacy, { state }, el("span", null, "App content"))));
+    expect(host.textContent).toContain("Protect your journal");
+    expect(host.textContent).not.toContain("App content");
+    await click("Set up journal encryption");
+    expect(button("Encrypt existing and future writing").disabled).toBe(true);
+    expect(host.querySelectorAll("input")[1]?.placeholder).toBe("Current account password");
+    await click("Cancel");
+    expect(db.mutation).not.toHaveBeenCalled();
+    await click("Skip for now");
+    expect(db.mutation).toHaveBeenCalledExactlyOnceWith({ profile });
+    delete state.recommendSetup;
+    await act(async () => root.render(el(JournalPrivacy, { state }, el("span", null, "App content"))));
+    expect(host.textContent).toBe("App content");
+  } finally {
+    await act(async () => root.unmount());
+    delete state.privateSignIn;
+    delete state.recommendSetup;
+    Object.assign(state, previous);
+    vi.unstubAllEnvs();
+  }
 });

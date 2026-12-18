@@ -5,7 +5,7 @@ export default function PrivateLoginDisabled() {
 }
 
 export function signInWithJournal(): never {
-  throw Error("Open the admin preview to use this sign-in method.");
+  throw Error("Open the web app to use this sign-in method.");
 }
 
 export { PrivateLoginDisabled as RecoveryKeyControl };

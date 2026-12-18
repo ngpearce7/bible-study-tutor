@@ -1,18 +1,15 @@
 import { v } from "convex/values";
 import { maxStudyEnvelope } from "../data/journalFormat";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
-import { isAdminUserId } from "./profileAccess";
 import type { Doc } from "./_generated/dataModel";
 
-// A pilot change must never lock an existing owner out of encrypted data.
-export function journalPilot(profile: Doc<"profiles">) {
-  const id = profile.authUserId;
-  return !!id && (!!profile.journalVerifier ||
-    (process.env.JOURNAL_PILOT_USER_ID === id && isAdminUserId(id)));
+// Guest profiles have no authenticated owner to recover the journal.
+export function hasJournalAccount(profile: Doc<"profiles">) {
+  return !!profile.authUserId;
 }
 
 export function requireWritingConsent(profile: Doc<"profiles">) {
-  if (!journalPilot(profile)) return;
+  if (!hasJournalAccount(profile)) return;
   if (!profile.writingConsent?.allowed || profile.writingConsent.version !== WRITING_CONSENT_VERSION) {
     throw Error("Writing sync is off. Review writing preferences in Account.");
   }

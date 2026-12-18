@@ -3,7 +3,7 @@ export type LegalSectionContent = {
   body: string;
 };
 
-export const LEGAL_LAST_UPDATED = "November 5, 2026";
+export const LEGAL_LAST_UPDATED = "December 19, 2026";
 
 export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
   {
@@ -11,12 +11,32 @@ export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
     body: "Bible Study Tutor is a free Bible reading and study app available at biblestudytutor.org. For privacy questions, data requests, account deletion, or concerns, contact support@biblestudytutor.org."
   },
   {
+    title: "Guest and account access",
+    body: "We operate from Australia. You can use the app without giving us your name or email. A guest profile still uses a device identifier and can store work on our servers. Creating an account enables cross-device access and optional journal encryption."
+  },
+  {
     title: "Information you provide",
     body: "The app may store your name, email address if you create an account, unique username if you have an existing username-only account, password-protected account details, study notes, journal entries, saved highlights, bookmarks, memory verses, review dates, encouragements, feedback messages, app preferences, friend connections, friend codes, private circle memberships, invite codes, shared friend or circle posts, and reactions."
   },
   {
     title: "Faith and personal reflections",
-    body: "Your notes, journal entries, encouragements, shared friend or circle posts, and feedback may include religious beliefs, prayer needs, personal struggles, or other sensitive reflections. By choosing to save or share that content, you consent to the app storing and using it to provide the features you request. Please write thoughtfully and avoid adding information you would not want stored in the app."
+    body: "Your notes, journal entries, encouragements, shared friend or circle posts, and feedback may include religious beliefs, prayer needs, personal struggles, or other sensitive reflections. This information can be highly personal. You can read without enabling writing sync. Local draft recovery can save as you type. Keep other people’s personal details out of your writing unless you have permission."
+  },
+  {
+    title: "Your writing sync choice",
+    body: "Writing sync is separate from account registration. For signed-in accounts, the app asks permission to store and sync study writing, automatic drafts, reviews, encouragements, personal notes and reflections on US servers. We record the latest choice, notice version and date for your profile. You can change your choice in Account → Privacy & data → Writing sync. Turning it off stops new writing sync requests from this app. Earlier uploads, local recovery copies and shared posts may remain. You can delete individual items or contact support about removal. Reading activity, account settings and feedback use separate features. Sharing requires a separate action."
+  },
+  {
+    title: "Optional journal encryption",
+    body: "Encryption is off by default. New accounts can choose encryption during setup or skip it. Anyone signed in can enable it under Account → Privacy & data. Turning encryption off sends the restored writing back to the service in readable form. Backups may retain readable copies even if encryption is enabled again. Your device generates a separate journal recovery key and encrypts study answers, draft writing, study markups, private insights, review notes, private encouragements, highlight reflections, bookmark notes and memory verse notes before sending new content to our servers. The app sends an account-specific verification value to the server and uses your journal key on your device. Encryption reduces the risk of exposure if stored records are accessed. It does not prevent every form of unauthorised access."
+  },
+  {
+    title: "What remains readable",
+    body: "Until setup finishes, some existing records may still be readable by the service. Unlock to resume interrupted conversion. Historical backups and copies made before conversion may retain readable content. Account and activity data, passage references, methods, dates, verse text saved in Memory, collection names, reading plans, feedback, shared posts and other recipients’ copies are outside this protection. Sharing creates a readable copy. With encryption on, editing your private original does not update a shared copy. Review shared posts separately. Guest and other unencrypted writing can be read by systems and people with appropriate database access."
+  },
+  {
+    title: "Keys, devices and local copies",
+    body: "Keep a separate copy of your journal key in a safe place. Password resets and account recovery codes cannot restore it. For verified email accounts, you can link your password to unlock your journal at web sign-in. The service stores a password-protected copy of the journal key. Anyone who can sign in with the linked password may read your writing. If you enable browser-only unlock, this browser protects a local journal key copy using your password and a browser key. Someone with both your password and access to the browser may read your writing. Clearing browser storage or changing your password can require another unlock method. If you choose Remember this device, supported browsers can store a journal key encrypted using a passkey. Your passkey provider may sync that passkey. Forget this device removes the local key copy, and the passkey may remain in your password manager. Supported mobile apps can save a key protected by device biometrics. Biometric checks use your device’s authentication system. Changing biometric settings, losing the device or reinstalling may remove that access. This version encrypts local recovery drafts and bookmark caches using a device or browser key. Old copies on other devices may remain. Device encryption cannot protect an unlocked session, compromised software, screenshots, exported text or the clipboard. Lock the app or sign out on shared devices."
   },
   {
     title: "How we use information",

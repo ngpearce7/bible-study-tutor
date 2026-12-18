@@ -14,7 +14,7 @@ import { passwordCrypto } from "./passwordCrypto";
 
 afterEach(() => vi.unstubAllEnvs());
 const modules = import.meta.glob("./**/*.ts");
-test("private pilot migrates a real draft, authenticates a fresh client and rejects replay and outsiders", async () => {
+test("private sign-in migrates a real draft, authenticates a fresh client and rejects replay and outsiders", async () => {
   await ready;
   const t = convexTest(schema, modules);
   const email = "synthetic@example.invalid", password = "new-synthetic-password", currentPassword = "legacy-synthetic";
@@ -24,8 +24,6 @@ test("private pilot migrates a real draft, authenticates a fresh client and reje
   const outsider = await t.run(ctx => ctx.db.insert("users", {}));
   const other = t.withIdentity({ subject: outsider + "|other" });
   const admin = t.withIdentity({ subject: user + "|browser" });
-  vi.stubEnv("ADMIN_USER_IDS", user);
-  vi.stubEnv("JOURNAL_PILOT_USER_ID", user);
   vi.stubEnv("OPAQUE_SERVER_SETUP", server.createSetup());
   const profile = await admin.mutation(api.study.ensureProfile, { clientKey: "synthetic-device" });
   await admin.mutation(api.journal.setWritingConsent, { profileId: profile, allowed: true, version: WRITING_CONSENT_VERSION });
@@ -68,6 +66,9 @@ test("private pilot migrates a real draft, authenticates a fresh client and reje
   expect(decryptRead(fresh, "study:draftForPassage", row).answers[0].answer).toBe("Synthetic test draft");
   const challenge = "a".repeat(64);
   let proofOfPassword = "";
+  await expect(admin.query(internal.privateAccess.pendingReplacement, { challenge })).rejects.toThrow("Unavailable");
+  vi.stubEnv("ADMIN_USER_IDS", user);
+  vi.stubEnv("JOURNAL_PILOT_USER_ID", user);
   const replacement = "another-private-password";
   const next = await prepareEnrollment(profile, replacement, request => admin.action(api.privateAuth.register, { request }), { ...proof, code: key.code });
   const recovered = await privateLogin(replacement, {
@@ -130,3 +131,43 @@ test("private pilot migrates a real draft, authenticates a fresh client and reje
   await expect(signIn(currentPassword)).rejects.toThrow();
   expect((await signIn(replacement)).tokens?.token).toBeTruthy();
 }, 30000);
+
+test("verified users link an existing password at setup and retain their standard credential", async () => {
+  await ready;
+  vi.stubEnv("OPAQUE_SERVER_SETUP", server.createSetup());
+  vi.stubEnv("PRIVATE_LOGIN_PILOT", "enabled");
+  const t = convexTest(schema, modules);
+  const email = "ordinary@example.invalid", currentPassword = "8letters";
+  const secret = await passwordCrypto.hashSecret(currentPassword);
+  const user = await t.run(ctx => ctx.db.insert("users", { email }));
+  const account = await t.run(ctx => ctx.db.insert("authAccounts", { provider: "password", providerAccountId: email, userId: user, secret, emailVerified: email }));
+  const owner = t.withIdentity({ subject: user + "|web" });
+  const profile = await owner.mutation(api.study.ensureProfile, { clientKey: "example-user-device" });
+  expect(await owner.query(api.journal.status)).toMatchObject({ recommendSetup: true, privateSignIn: false });
+  const code = newKey();
+  const proof = { verifier: verifier(code, profile) };
+  const { record } = await prepareEnrollment(profile, currentPassword, request => owner.action(api.privateAuth.register, { request }), { ...proof, code });
+  await owner.mutation(api.journal.checkStudies, { profile });
+  await owner.mutation(api.journal.checkStudies, { profile });
+  const setup = { ...record, currentPassword, enable: true };
+  await expect(owner.action(api.privateAuth.install, { ...setup, currentPassword: "incorrect" })).rejects.toThrow();
+  expect((await owner.query(api.journal.status))?.verifier).toBe("");
+  await owner.action(api.privateAuth.install, setup);
+  await owner.mutation(api.journal.replace, { ...proof, ...migrationWrite({ profile, code }, null, proof.verifier) });
+  expect(await owner.query(api.journal.status)).toEqual({ profile, ready: true, ...proof, privateSignIn: true, primaryPassword: false });
+  expect(await t.query(api.privateAccess.usesPrivatePassword, { email })).toBe(true);
+  const key = await privateLogin(currentPassword, {
+    start: request => t.action(api.privateAuth.start, { request, email }),
+    async finish(challenge, proof) {
+      const id = await t.action(internal.privateAuth.finish, { email, challenge, proof });
+      return t.withIdentity({ subject: id + "|other-device" }).query(api.privateAccess.envelope);
+    }
+  });
+  expect(key).toEqual({ profile, code });
+  await owner.mutation(api.journal.setWritingConsent, { profileId: profile, version: WRITING_CONSENT_VERSION, allowed: true });
+  const writing = restoreWriting(key, proof.verifier, await owner.query(api.journal.previewDisable, proof));
+  await expect(owner.mutation(api.journal.disable, writing)).rejects.toThrow("current account password");
+  await owner.action(api.privateAuth.disableJournal, { writing, currentPassword });
+  expect((await t.run(ctx => ctx.db.get(account)))?.secret).toBe(secret);
+  expect(await t.query(api.privateAccess.usesPrivatePassword, { email })).toBe(false);
+});

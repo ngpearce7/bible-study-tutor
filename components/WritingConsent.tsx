@@ -3,9 +3,9 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
-import { PRIVACY_POLICY_SECTIONS } from "../data/journalPilotLegal";
+import { PRIVACY_POLICY_SECTIONS } from "../data/legal";
 import { JournalContext, JournalPilotContext, WritingSyncOff } from "../data/journalContext";
-// The signed-in pilot mounts before HomeScreen initializes the guest device key.
+// The signed-in provider mounts before HomeScreen initializes the guest device key.
 import { useMutation, useQuery } from "convex/react";
 
 export function useWritingConsent(profileId: Id<"profiles"> | null) {
@@ -61,7 +61,7 @@ export function useWritingConsent(profileId: Id<"profiles"> | null) {
     <View style={s.overlay}>
       <ScrollView style={s.panel} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={s.title}>Allow writing to sync?</Text>
-        <Text style={s.body}>Study answers, automatic drafts, reflections, encouragements and notes may include religious beliefs or other sensitive details. With your permission, the app stores this writing on US servers for saving and syncing during this admin preview.</Text>
+        <Text style={s.body}>Study answers, automatic drafts, reflections, encouragements and notes may include religious beliefs or other sensitive details. With your permission, the app stores this writing on US servers for saving and syncing.</Text>
         <Text style={s.body}>{key ? "Journal encryption is enabled for eligible writing." : "Optional journal encryption is off. Without it, people with database access may be able to read your writing."} Sharing sends a separate readable copy to the people you choose.</Text>
         <Text style={s.body}>You can read the Bible without allowing writing sync. Local recovery copies may remain on this device. Turning sync off in Account stops future writing uploads and leaves existing records in place.</Text>
         <Pressable accessibilityRole="button" onPress={() => expand(!policy)}><Text style={s.link}>{policy ? "Hide Privacy Policy" : "Read Privacy Policy"}</Text></Pressable>

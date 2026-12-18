@@ -31,7 +31,7 @@ export async function prepareEnrollment(
   profile: string, password: string, respond: (request: string) => Promise<string>,
   existing?: { verifier: string; code: string }
 ) {
-  if (!profile || password.length < 12 || password.length > 200) throw Error("Use a password of 12–200 characters");
+  if (!profile || password.length < (existing ? 8 : 12) || password.length > 200) throw Error("Invalid password length");
   const journal = existing ? recoverJournal(profile, existing.verifier, existing.code) : { profile, code: newKey() };
   await ready;
   const { clientRegistrationState, registrationRequest } = client.startRegistration({ password });

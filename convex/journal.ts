@@ -1,5 +1,5 @@
 import { studyFits } from "../data/journalFormat";
-import { authorizeProfileAccess, isAdminUserId } from "./profileAccess";
+import { authorizeProfileAccess } from "./profileAccess";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { sha256 } from "@noble/hashes/sha2";
@@ -8,24 +8,23 @@ import { v, type Infer } from "convex/values";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { assertProfileCanWrite } from "./security";
-import { ciphertext, privateNote, journalPilot, requireWritingConsent, restoredWriting } from "./privateFields";
+import { ciphertext, privateNote, hasJournalAccount, requireWritingConsent, restoredWriting } from "./privateFields";
 
 async function owner(ctx: QueryCtx) {
   const id = await getAuthUserId(ctx);
   if (!id) return null;
   const profile = await ctx.db.query("profiles").withIndex("by_auth_user_id", q => q.eq("authUserId", id)).first();
-  return profile && journalPilot(profile) ? profile : null;
+  return profile && hasJournalAccount(profile) ? profile : null;
 }
 export const status = query({
   args: {},
-  returns: v.union(v.null(), v.object({ profile: v.id("profiles"), verifier: v.string(), ready: v.boolean(), privateSignIn: v.optional(v.boolean()), primaryPassword: v.optional(v.boolean()) })),
+  returns: v.union(v.null(), v.object({ profile: v.id("profiles"), verifier: v.string(), ready: v.boolean(), recommendSetup: v.optional(v.boolean()), privateSignIn: v.optional(v.boolean()), primaryPassword: v.optional(v.boolean()) })),
   handler: async ctx => {
     const p = await owner(ctx);
     if (!p) return null;
-    const status: { profile: typeof p._id; verifier: string; ready: boolean; privateSignIn?: boolean; primaryPassword?: boolean } = { profile: p._id, verifier: p.journalVerifier || "", ready: !!p.journalReady };
+    const status: { profile: typeof p._id; verifier: string; ready: boolean; recommendSetup?: boolean; privateSignIn?: boolean; primaryPassword?: boolean } = { profile: p._id, verifier: p.journalVerifier || "", ready: !!p.journalReady, recommendSetup: p.recommendJournalSetup };
     const id = p.authUserId;
-    if (!id || !p.journalReady || p.suspendedAt || process.env.PRIVATE_LOGIN_PILOT !== "enabled" ||
-        process.env.JOURNAL_PILOT_USER_ID !== id || !isAdminUserId(id)) return status;
+    if (!id || p.suspendedAt || process.env.PRIVATE_LOGIN_PILOT !== "enabled" || !process.env.OPAQUE_SERVER_SETUP) return status;
     const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", q =>
       q.eq("userId", id).eq("provider", "password")).unique();
     if (!account?.emailVerified || !account.secret) return status;
@@ -33,6 +32,17 @@ export const status = query({
     return { ...status, privateSignIn: p.privateLogin?.binding === binding, primaryPassword: !!p.privateLogin?.primary && p.privateLogin.binding === binding };
   }
 });
+export const skipSetup = mutation({
+  args: { profile: v.id("profiles") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const p = await owner(ctx);
+    if (!p || p._id !== args.profile) throw Error("Unauthorized");
+    if (p.recommendJournalSetup) await ctx.db.patch(p._id, { recommendJournalSetup: undefined });
+    return null;
+  }
+});
+
 // Scan bounded pages before committing the key. A concurrent study save
 // invalidates this cursor in the same transaction as the save.
 export const checkStudies = mutation({
@@ -63,7 +73,7 @@ export const enable = mutation({
     if (!p || p._id !== args.profile || p.journalVerifier || !/^[a-f0-9]{64}$/.test(args.verifier)) throw Error("Cannot enable encryption");
     assertProfileCanWrite(p);
     if (p.journalCheck?.table !== "done") throw Error("Check saved studies again before enabling encryption");
-    await ctx.db.patch(p._id, { journalCheck: undefined, journalVerifier: args.verifier, journalReady: false });
+    await ctx.db.patch(p._id, { recommendJournalSetup: undefined, journalCheck: undefined, journalVerifier: args.verifier, journalReady: false });
     return null;
   }
 });
@@ -137,7 +147,7 @@ export const writingConsent = query({
   returns: v.union(v.null(), v.boolean()),
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
-    if (!journalPilot(profile)) throw Error("Unauthorized");
+    if (!hasJournalAccount(profile)) throw Error("Unauthorized");
     return profile.writingConsent?.version === WRITING_CONSENT_VERSION ? profile.writingConsent.allowed : null;
   }
 });
@@ -146,7 +156,7 @@ export const setWritingConsent = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
-    if (!journalPilot(profile)) throw Error("Unauthorized");
+    if (!hasJournalAccount(profile)) throw Error("Unauthorized");
     if (args.version !== WRITING_CONSENT_VERSION) throw Error("Refresh the app to review the latest writing notice.");
     if (args.allowed) assertProfileCanWrite(profile);
     await ctx.db.patch(profile._id, { writingConsent: { allowed: args.allowed, version: args.version, changedAt: Date.now() } });
@@ -154,11 +164,10 @@ export const setWritingConsent = mutation({
   }
 });
 
-// One bounded transaction avoids leaving a test account partly decrypted.
+// One bounded transaction avoids leaving an account partly decrypted.
 async function reversal(ctx: QueryCtx, hash: string) {
   const p = await migrating(ctx, hash);
-  if (!p.journalReady || !p.authUserId || !isAdminUserId(p.authUserId) ||
-      process.env.JOURNAL_PILOT_USER_ID !== p.authUserId) throw Error("Admin preview unavailable");
+  if (!p.journalReady || !p.authUserId) throw Error("Journal unavailable");
   requireWritingConsent(p);
   const entries = [];
   let size = 0;
@@ -168,7 +177,7 @@ async function reversal(ctx: QueryCtx, hash: string) {
       const entry = { kind, id: row._id, body: "answers" in row ? row.sealedStudy || "" : row.note || "",
         review: "reviewNote" in row ? row.reviewNote || "" : "" };
       size += JSON.stringify(entry).length;
-      if (size > 3000000 || entries.length >= 1000) throw Error("Journal too large for test reversal");
+      if (size > 3000000 || entries.length >= 1000) throw Error("Journal too large to decrypt in one operation");
       entries.push(entry);
     }
   }
@@ -191,7 +200,7 @@ const verifiedCredential = v.object({
 async function commitDisable(ctx: MutationCtx, args: Infer<typeof restoredWriting>, verified?: Infer<typeof verifiedCredential>) {
   const { p, entries, legacy, revision } = await reversal(ctx, args.verifier);
   const login = p.privateLogin;
-  if (login?.primary) {
+  if (login) {
     const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", q =>
       q.eq("userId", p.authUserId!).eq("provider", "password")).unique();
     if (!account?.secret) throw Error("Account unavailable");
@@ -202,7 +211,7 @@ async function commitDisable(ctx: MutationCtx, args: Infer<typeof restoredWritin
       if (!verified || verified.profile !== p._id || verified.binding !== binding ||
           verified.registrationRecord !== login.registrationRecord || !account.emailVerified ||
           process.env.PRIVATE_LOGIN_PILOT !== "enabled") throw Error("Confirm your current account password");
-      await ctx.db.patch(account._id, { secret: verified.secret });
+      if (login.primary) await ctx.db.patch(account._id, { secret: verified.secret });
     } else if (verified) throw Error("Account changed");
   } else if (verified) throw Error("Account changed");
   if (revision !== args.revision || entries.length !== args.restored.length || legacy.length !== args.legacy.length)

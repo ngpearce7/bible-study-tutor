@@ -87,6 +87,25 @@ test("migration is owner-only, resumable, conflict-safe and covers private text"
   const reader = await owner.query(api.accountability.bibleReaderState, { profileId });
   expect(decryptRead(key, "accountability:bibleReaderState", reader).bookmarks[0].note).toBe(text);
   expect(JSON.stringify([drafts, notes, memory, reader, await t.run(ctx => ctx.db.get(profileId))])).not.toContain(text);
+  // Exercise the same note-free writes as the locked tabs before decrypting again.
+  const verseSave = { profileId, journalVersion: 1 as const, preserveNote: true as const,
+    reference: "John 1", verseText: "The Word", translationName: "WEB" };
+  await expect(owner.mutation(api.memory.saveVerse, { ...verseSave, note: "secret" })).rejects.toThrow();
+  const memoryVerseId = await owner.mutation(api.memory.saveVerse, verseSave);
+  await expect(owner.mutation(api.memory.remove, { profileId, memoryVerseId, preserveNote: true })).rejects.toThrow("Unlock");
+  await owner.mutation(api.memory.recordPractice, { profileId, memoryVerseId, practiceLevel: 1, result: "got-it" });
+  expect((await owner.query(api.memory.list, { profileId }))[0]).toMatchObject({ note: memory[0].note, reviewCount: 1 });
+  const { note: _private, ...location } = bookmark;
+  const edit = { profileId, journalVersion: 1 as const, baseRevision: reader?.revision,
+    state: { position: { book: "John", chapter: 2 } }, bookmarkChange: { bookmark: location, remove: true } };
+  await owner.mutation(api.accountability.saveBibleReaderState, edit);
+  const removed = await owner.query(api.accountability.bibleReaderState, { profileId });
+  expect(removed).toMatchObject({ position: edit.state.position, bookmarks: [{ bookmarked: false, note: reader?.bookmarks?.[0].note }] });
+  await expect(owner.mutation(api.accountability.saveBibleReaderState, edit)).rejects.toThrow("READER_CONFLICT");
+  await owner.mutation(api.accountability.saveBibleReaderState, { ...edit, baseRevision: removed?.revision,
+    bookmarkChange: { bookmark: { ...location, id: "another" }, remove: false } });
+  const saved = await owner.query(api.accountability.bibleReaderState, { profileId });
+  expect(saved?.bookmarks).toMatchObject([{ id: "a", bookmarked: true, note: reader?.bookmarks?.[0].note }]);
   const snapshot = await owner.query(api.journal.previewDisable, proof);
   expect(() => restoreWriting({ ...key, code: newKey() }, hash, snapshot)).toThrow();
   const args = restoreWriting(key, hash, snapshot);

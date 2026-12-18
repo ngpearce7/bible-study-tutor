@@ -53,7 +53,7 @@ test("locked sessions omit private queries and never send bookmark replacements"
   const consent = vi.fn();
   const results: unknown[] = [];
   const callbacks: Array<(args: Record<string, unknown>) => Promise<unknown>> = [];
-  query.mockReturnValue({ revision: 3, bookmarks: [{ note: "secret" }] });
+  query.mockReturnValue({ revision: 3, bookmarks: [{ id: "a", reference: "John 1", note: "secret" }, { bookmarked: false, note: "secret" }] });
   mutate.mockClear();
   function Probe() {
     for (const name of ["study:recentSessions", "study:recentDrafts", "study:draftForPassage", "study:dueStudyReviews",
@@ -62,14 +62,18 @@ test("locked sessions omit private queries and never send bookmark replacements"
     }
     callbacks.push(useMutation(makeFunctionReference<"mutation">("accountability:saveBibleReaderState"), consent));
     callbacks.push(useMutation(makeFunctionReference<"mutation">("study:saveDraft"), consent));
+    callbacks.push(useMutation(makeFunctionReference<"mutation">("memory:saveVerse"), consent));
     return null;
   }
   try {
     await act(async () => root.render(createElement(PilotServicesContext.Provider, { value: services }, createElement(Probe))));
-    expect(results).toEqual([...Array(6).fill(undefined), { revision: 3 }]);
+    expect(results).toEqual([...Array(6).fill(undefined), { revision: 3, bookmarks: [{ id: "a", reference: "John 1", bookmarked: true }] }]);
     await expect(callbacks[0]({ state: { bookmarks: [] } })).rejects.toThrow("Unlock");
     await expect(callbacks[1]({ answers: ["private"] })).rejects.toThrow("Unlock");
     expect(mutate).not.toHaveBeenCalled();
+    await expect(callbacks[2]({ note: "secret" })).rejects.toThrow("Unlock");
+    await callbacks[2]({ reference: "John 1" });
+    expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ preserveNote: true, journalVersion: 1 }));
     await callbacks[0]({ state: { translation: "web" } });
     expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ journalVersion: 1, state: { translation: "web" } }));
   } finally { query.mockReset(); await act(async () => root.unmount()); }

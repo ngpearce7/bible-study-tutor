@@ -4,14 +4,15 @@ export function createReaderSyncQueue() {
   let lastRevision = 0;
   let failed = false;
   return {
-    save(baseRevision: number, commit: (revision: number) => Promise<unknown>) {
+    save(baseRevision: number, commit: (revision: number) => Promise<unknown>, mode: "optimistic" | "server-only" = "optimistic") {
       const job = tail.then(async () => {
         if (failed) throw new Error("Reader synchronization paused after a failed save");
         const expected = Math.max(baseRevision, lastRevision);
         await commit(expected);
         lastRevision = expected + 1;
       });
-      tail = job.catch(() => { failed = true; });
+      // A rejected server-only edit left no local changes to reconcile.
+      tail = job.catch(() => { if (mode === "optimistic") failed = true; });
       return job;
     }
   };

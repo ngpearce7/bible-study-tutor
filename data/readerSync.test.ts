@@ -11,3 +11,8 @@ test("failure pauses subsequent writes until explicit reload", async () => {
   await expect(queue.save(0, async () => { throw new Error("conflict"); })).rejects.toThrow();
   await expect(queue.save(1, async () => { throw new Error("must not run"); })).rejects.toThrow("paused");
 });
+test("a rejected server-only bookmark edit leaves the revision available for history", async () => {
+  const queue = createReaderSyncQueue();
+  await expect(queue.save(4, async () => { throw new Error("limit"); }, "server-only")).rejects.toThrow("limit");
+  await queue.save(4, async revision => { expect(revision).toBe(4); });
+});

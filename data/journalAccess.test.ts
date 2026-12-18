@@ -15,11 +15,13 @@ test("a saved preference cannot open Journal or Study while locked", () => {
   for (const tab of ["memory", "accountability"]) expect(lockedBrowseTab(tab, choices)).toBe(tab);
 });
 
-test("read-only memory view excludes notes, archived, legacy and other profiles' rows", () => {
-  const verse = { reference: "John 1", verseText: "Example" };
-  const row = { ...verse, profileId: "a", privateVersion: 1, note: "hidden", collections: ["hidden"] };
-  expect(browseVerses([row, { ...row, archivedAt: 1 }, { ...row, privateVersion: undefined },
-    { ...row, profileId: "b" }], "a")).toEqual([verse]);
+test("practice includes archived and scheduled verses but excludes private writing and other profiles", () => {
+  const row = { reference: "John 1", verseText: "Example", profileId: "a", privateVersion: 1,
+    note: "hidden", unknown: "hidden", collections: ["Hope"], nextReviewAt: 45 };
+  const rows = [row, { ...row, archivedAt: 1 }, { ...row, privateVersion: undefined }, { ...row, profileId: "b" }];
+  const result = browseVerses(rows as unknown as Parameters<typeof browseVerses>[0], "a");
+  expect(result).toMatchObject([{ reference: "John 1", collections: ["Hope"], nextReviewAt: 45, hasPrivateNote: true }, { archivedAt: 1 }]);
+  expect(JSON.stringify(result)).not.toContain("hidden");
 });
 
 test("local preferences remain local until an account selection is published", () => {

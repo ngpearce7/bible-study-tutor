@@ -1,6 +1,6 @@
 import { webMedia } from "@/data/webMedia";
 import { beginJournalSignIn } from "@/data/journalSignIn";
-import { lockedBrowseTab, needsJournalUnlock } from "@/data/journalAccess";
+import { browseVerses, lockedBrowseTab, needsJournalUnlock } from "@/data/journalAccess";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import { DEFAULT_OPEN_BIBLE_PLAN_SECTIONS, normalizePlanSectionIds, restoreBiblePlanSections } from "@/data/biblePlanSections";
 import { usePracticeViewport } from "@/components/usePracticeViewport";
@@ -1058,8 +1058,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const choices = browse?.choices(accountPrefs);
   const browseTab = !fullAccess ? lockedBrowseTab(requestedTab, choices) : undefined;
   const awaitingUnlock = journalLocked && !browseTab && needsJournalUnlock(requestedTab);
-  // Read-only pages have their own queries. Keep all editor effects dormant.
-  const tab = awaitingUnlock || browseTab ? "home" : requestedTab;
+  const [unlockRequest, setUnlockRequest] = useState<{
+    action: "unlock" | "selection" | "bookmark" | "filter" | "meditate" | "memory";
+    id?: string;
+  } | null>(null);
+  const tab = awaitingUnlock || browseTab === "accountability" ? "home" : requestedTab;
   const visibleTab = browseTab || tab;
   useEffect(() => { if (!journalLocked) requestFullAccess(false); }, [journalLocked]);
   const recoveryAvailable = useRawQuery(api.accountability.recoveryAvailable, tab === "account" && !isAuthenticated && authFlow === "signIn" ? {} : "skip");
@@ -1338,7 +1341,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [bibleReadingPlanCompletionCounts, setBibleReadingPlanCompletionCounts] = useState<Record<string, number>>({});
   const [acknowledgedBibleReadingCareNotes, setAcknowledgedBibleReadingCareNotes] = useState<string[]>([]);
   const [storedBibleReadingPlanProgress, setStoredBibleReadingPlanProgress] = useState<StoredBibleReadingPlanProgress | null>(null);
-  const [storedBibleReadingPlanProgressHydrated, setStoredBibleReadingPlanProgressHydrated] = useState(false);
+  const [readerHydrated, setStoredBibleReadingPlanProgressHydrated] = useState(false);
+  const [readerKey, setReaderKey] = useState<typeof journalKey>(null);
+  const storedBibleReadingPlanProgressHydrated = readerHydrated && readerKey === journalKey;
   const [devotionalTextSize, setDevotionalTextSize] = useState<DevotionalTextSize>("normal");
   const [devotionalTextSizeOptionsOpen, setDevotionalTextSizeOptionsOpen] = useState(false);
   const [customBiblePlanTitle, setCustomBiblePlanTitle] = useState("");
@@ -1371,7 +1376,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [readerActionVerse, setReaderActionVerse] = useState(0);
   const [pendingReaderFocusVerse, setPendingReaderFocusVerse] = useState(0);
   const [readBibleChapters, setReadBibleChapters] = useState<StoredBibleReadChapters>({});
-  const [bibleBookmarks, setBibleBookmarks] = useState<StoredBibleBookmark[]>([]);
+  const [privateBookmarks, setBibleBookmarks] = useState<StoredBibleBookmark[]>([]);
   const [activeBookmarkNoteId, setActiveBookmarkNoteId] = useState("");
   const [bookmarkNoteDraft, setBookmarkNoteDraft] = useState("");
   const [bookmarkSearch, setBookmarkSearch] = useState("");
@@ -1818,6 +1823,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           }
           const normalizedProgress = normalizeBibleReadingPlanProgress(progress);
           setStoredBibleReadingPlanProgress(normalizedProgress || emptyBibleReadingPlanProgress());
+          setReaderKey(journalKey);
           setStoredBibleReadingPlanProgressHydrated(true);
           if (!normalizedProgress) return;
           const storedPlans = normalizedProgress.customPlans;
@@ -1858,6 +1864,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         })
         .catch(() => {
           setStoredBibleReadingPlanProgress(emptyBibleReadingPlanProgress());
+          setReaderKey(journalKey);
           setStoredBibleReadingPlanProgressHydrated(true);
         });
       getStoredStudyFocusMode()
@@ -2040,6 +2047,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     api.accountability.bibleReaderState,
     activeProfileId && isAuthenticated ? { profileId: activeProfileId } : "skip"
   );
+  const bibleBookmarks = useMemo(() => journalLocked
+    ? normalizeSyncedBibleReaderState(remoteBibleReaderState)?.bookmarks ?? []
+    : privateBookmarks, [journalLocked, remoteBibleReaderState, privateBookmarks]);
   useEffect(() => {
     if (!activeProfileId || !deviceClientKey || tab !== "bible") return;
     let cancelled = false;
@@ -2143,7 +2153,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const checkins = useQuery(api.accountability.recentCheckins, shouldLoadEncouragements ? { profileId: activeProfileId, limit: 50 } : "skip");
   const communityFriends = useQuery(api.community.myFriends, shouldLoadCommunityConnections ? { profileId: activeProfileId } : "skip");
   const communityCircles = useQuery(api.community.myCircles, shouldLoadCommunityConnections ? { profileId: activeProfileId } : "skip");
-  const memoryVerses = useQuery(api.memory.list, shouldLoadMemoryVerses ? { profileId: activeProfileId, limit: 500 } : "skip");
+  const privateVerses = useQuery(api.memory.list, shouldLoadMemoryVerses ? { profileId: activeProfileId, limit: 500 } : "skip");
+  const allowPractice = journalLocked && choices?.memory && shouldLoadMemoryVerses && (tab === "memory" || tab === "bible");
+  const practiceRows = useRawQuery(api.memory.list, allowPractice ? { profileId: activeProfileId, limit: 500 } : "skip");
+  const memoryVerses = useMemo(() => journalLocked
+    ? allowPractice && practiceRows ? browseVerses(practiceRows, String(activeProfileId)) : undefined
+    : privateVerses, [journalLocked, allowPractice, practiceRows, activeProfileId, privateVerses]);
   const memoryDueThrough = new Date(studyReviewNow).setHours(24, 0, 0, 0);
   const homeMemorySummary = useQuery(api.memory.homeSummary, shouldLoadHomeMemorySummary ? { profileId: activeProfileId, dueThrough: memoryDueThrough } : "skip");
   useEffect(() => {
@@ -3300,7 +3315,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setReadBibleChapters(syncedReaderState.readChapters);
       saveStoredBibleReadChapters(syncedReaderState.readChapters).catch(() => undefined);
     }
-    if (syncedReaderState.bookmarks) {
+    if (!journalLocked && syncedReaderState.bookmarks) {
       setBibleBookmarks(syncedReaderState.bookmarks);
       saveStoredBibleBookmarks(syncedReaderState.bookmarks).catch(() => undefined);
     }
@@ -3651,7 +3666,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     // Restoring a profile is not a reader visit. Recording the default
     // chapter here used to create history and cloud writes on the homepage.
-    if (tab !== "bible" || journalLocked || !storedBibleReadingPlanProgressHydrated) return;
+    if (tab !== "bible" || (journalLocked && readerSyncError) || !storedBibleReadingPlanProgressHydrated) return;
     if (!bibleBooks.includes(readerBook)) return;
     saveStoredBibleReaderPosition({ book: readerBook, chapter: readerChapter }).catch(() => undefined);
     setBibleReaderHistory((current) => {
@@ -3672,7 +3687,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       persistBibleReaderState({ position, history: next, translation: bibleTranslation });
       return next;
     });
-  }, [tab, journalLocked, storedBibleReadingPlanProgressHydrated, activeProfileId, bibleTranslation, isAuthenticated, profileMatchesActiveState, readerBook, readerChapter]);
+  }, [tab, journalLocked, readerSyncError, storedBibleReadingPlanProgressHydrated, activeProfileId, bibleTranslation, isAuthenticated, profileMatchesActiveState, readerBook, readerChapter]);
 
   useEffect(() => {
     if (profileUiPreferences.studyInstructionsCollapsed === undefined) setInstructionsCollapsed(true);
@@ -6010,6 +6025,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function saveSelectedReaderVersesToMemory() {
+    if (journalLocked && !choices?.memory) return setUnlockRequest({ action: "memory", id: readerStudyReference });
     if (!activeProfileId) {
       setReaderMemoryStatus("Profile is still loading. Try again in a moment.");
       return;
@@ -6462,6 +6478,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function startMemoryMeditation(verse: any) {
+    if (journalLocked) return setUnlockRequest({ action: "meditate", id: verse._id });
     const verseId = String(verse._id);
     if (!currentBrowseMemoryVerses.some((item: any) => String(item._id) === verseId)) {
       clearMemoryBrowseFilters();
@@ -7710,8 +7727,23 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     };
   }
 
+  async function changeLockedBookmark(bookmark: StoredBibleBookmark, remove: boolean) {
+    if (!activeProfileId || !profileMatchesActiveState || remoteBibleReaderState === undefined || readerSyncError) {
+      setReaderMemoryStatus("Wait for reading progress to sync before changing bookmarks.");
+      return;
+    }
+    try {
+      await readerSyncQueue.current.save(remoteBibleReaderState?.revision ?? 0, baseRevision =>
+        saveBibleReaderState({ profileId: activeProfileId, state: {}, baseRevision, bookmarkChange: { bookmark, remove } }), "server-only");
+      setReaderMemoryStatus(remove ? "Bookmark removed" : "Bookmark saved");
+    } catch (error) {
+      setReaderMemoryStatus(String(error).includes("Bookmark limit") ? "Remove a bookmark before adding another." : "Bookmark couldn’t sync. Please try again.");
+    }
+  }
+
   function saveBibleBookmark(verses: number[] = []) {
     const bookmark = buildBibleBookmark(verses);
+    if (journalLocked) return void changeLockedBookmark(bookmark, false);
 
     setBibleBookmarks((current) => {
       const existing = current.find((item) => item.reference === bookmark.reference);
@@ -7726,6 +7758,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function openSelectedReaderNote() {
+    if (journalLocked) return setUnlockRequest({ action: "selection", id: readerStudyReference });
     if (!selectedReaderVerses.length) return;
     const existingBookmark = bibleBookmarks.find((bookmark) => bookmark.reference === readerStudyReference);
     const bookmark = existingBookmark || { ...buildBibleBookmark(selectedReaderVerses), bookmarked: false };
@@ -7762,6 +7795,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function removeBibleBookmark(bookmarkId: string) {
+    if (journalLocked) {
+      const bookmark = bibleBookmarks.find(item => item.id === bookmarkId);
+      if (bookmark) void changeLockedBookmark(bookmark, true);
+      return;
+    }
     setBibleBookmarks((current) => {
       const next = current
         .map((item) => item.id === bookmarkId ? { ...item, bookmarked: false } : item)
@@ -7777,6 +7815,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function openBookmarkNote(bookmark: StoredBibleBookmark) {
+    if (journalLocked) return setUnlockRequest({ action: "bookmark", id: bookmark.id });
     setActiveBookmarkNoteId((current) => {
       const next = current === bookmark.id ? "" : bookmark.id;
       setBookmarkNoteDraft(next ? bookmark.note || "" : "");
@@ -7785,6 +7824,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function saveBookmarkNote(bookmarkId: string) {
+    if (journalLocked) return setUnlockRequest({ action: "unlock" });
     const note = bookmarkNoteDraft.trim();
     if (note && isAuthenticated && activeProfileId) {
       try { await writing.request(activeProfileId, false); }
@@ -7804,6 +7844,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function deleteBookmarkNote(bookmarkId: string) {
+    if (journalLocked) return setUnlockRequest({ action: "unlock" });
     setBibleBookmarks((current) => {
       const next = current
         .map((bookmark) => bookmark.id === bookmarkId ? { ...bookmark, note: undefined } : bookmark)
@@ -8912,6 +8953,31 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     );
   };
 
+  // Keep the tab mounted and resume only once the decrypted data has arrived.
+  useEffect(() => {
+    if (!unlockRequest || journalLocked || !journalKey || !profileMatchesActiveState) return;
+    if (tab !== "memory" && tab !== "bible") return setUnlockRequest(null);
+    const { action, id } = unlockRequest;
+    if ((action === "meditate" || action === "memory") && !memoryVerses) return;
+    if (action === "selection" || action === "bookmark" || action === "filter") {
+      if (!storedBibleReadingPlanProgressHydrated || remoteBibleReaderState === undefined || readerSyncError) return;
+      const saved = normalizeSyncedBibleReaderState(remoteBibleReaderState)?.bookmarks;
+      if (saved && JSON.stringify(saved) !== JSON.stringify(bibleBookmarks)) return;
+    }
+    setUnlockRequest(null);
+    if (action === "selection" && id === readerStudyReference) openSelectedReaderNote();
+    if (action === "filter") setBookmarkNotesOnly(true);
+    if (action === "bookmark") {
+      const bookmark = bibleBookmarks.find(item => item.id === id);
+      if (bookmark) openBookmarkNote(bookmark);
+    }
+    if (action === "memory" && id === readerStudyReference) void saveSelectedReaderVersesToMemory();
+    if (action === "meditate") {
+      const verse = memoryVerses?.find((item: any) => item._id === id);
+      if (verse) startMemoryMeditation(verse);
+    }
+  });
+
   if (awaitingUnlock && (!browse || choices || requestedTab === "journal" || requestedTab === "study" || profileConnectionState === "error") && services?.unlockScreen) return services.unlockScreen(() => {
     requestFullAccess(false);
     setPendingHomeMemoryReviewProfileId("");
@@ -8922,6 +8988,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     <UIThemeContext.Provider value={accountDarkMode}>
     <View nativeID={!layoutReady ? "startup-screen" : undefined} style={[styles.screen, accountDarkMode && styles.appDarkScreen, compactLayout && styles.compactScreen, practiceViewport]}>
       {writing.dialog}
+      {unlockRequest && services?.unlockScreen && (
+        <Modal visible animationType="fade" onRequestClose={() => setUnlockRequest(null)}>
+          {services.unlockScreen(() => setUnlockRequest(null), tab === "memory" ? "Back to Memory" : "Back to Bible")}
+        </Modal>
+      )}
       <Modal visible={!journalLocked && !!readerSyncError} transparent animationType="fade" onRequestClose={() => {}}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.55)" }}>
         <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
@@ -9083,8 +9154,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           </View>
         )}
         {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
-        {browseTab && browse && <TabErrorBoundary resetKey={browseTab} fallback={<Text>Couldn’t load this tab. Try again or open Journal to unlock.</Text>}>
-          {browse.render(browseTab, () => requestFullAccess(true), readerLoadRequest.mode === "chapter" ? "John 1" : readerLoadRequest.reference, bibleTranslation)}
+        {(browseTab === "bible" || browseTab === "memory") && (
+          <Pressable accessibilityRole="button" onPress={() => setUnlockRequest({ action: "unlock" })}
+            style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 6, minHeight: 44, paddingHorizontal: 10 }}>
+            <Ionicons name="lock-closed-outline" size={15} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
+            <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Private notes locked · Unlock</Text>
+          </Pressable>
+        )}
+        {browseTab === "accountability" && browse && <TabErrorBoundary resetKey={browseTab} fallback={<Text>Couldn’t load this tab. Try again or open Journal to unlock.</Text>}>
+          {browse.render(() => requestFullAccess(true))}
         </TabErrorBoundary>}
         {visibleTab === "home" && (
           <View nativeID={!layoutReady ? "startup-home" : undefined} style={[styles.homeLayout, stackedContentLayout && styles.stackedLayout, homeDarkMode && styles.homeDarkLayout]}>
@@ -10488,7 +10566,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 });
               }}
               onBookmarkSearchChange={setBookmarkSearch}
-              onToggleBookmarkNotesOnly={() => setBookmarkNotesOnly((value) => !value)}
+              onToggleBookmarkNotesOnly={() => journalLocked ? setUnlockRequest({ action: "filter" }) : setBookmarkNotesOnly((value) => !value)}
               onOpenBookmark={openBibleBookmark}
               onOpenBookmarkNote={openBookmarkNote}
               onRemoveBookmark={removeBibleBookmark}
@@ -11347,6 +11425,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, memoryDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Loading memory...</Text></Card>}>
               <LazyMemoryTab
+              onUnlockNotes={() => setUnlockRequest({ action: "unlock" })}
               contextHelpControl={renderContextHelpButton()}
               activeMemoryCollectionDueCount={activeMemoryCollectionDueCount}
               activeProfileId={activeProfileId}
@@ -11366,7 +11445,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               continueMemoryPractice={continueMemoryPractice}
               currentBrowseMemoryVerses={currentBrowseMemoryVerses}
               currentBrowseReviewPreset={currentBrowseReviewPreset}
-              requestMemoryVerseAction={(verse: any, type: "archive" | "remove") => { setMemoryVerseActionError(""); setPendingMemoryVerseAction({ verse, type }); }}
+              requestMemoryVerseAction={(verse: any, type: "archive" | "remove") => {
+                if (type === "remove" && verse.hasPrivateNote) return setUnlockRequest({ action: "unlock" });
+                setMemoryVerseActionError(""); setPendingMemoryVerseAction({ verse, type }); }}
               restoreArchivedMemoryVerse={restoreArchivedMemoryVerse}
               dueMemoryCount={dueMemoryCount}
               dueMemoryReviewSort={dueMemoryReviewSort}

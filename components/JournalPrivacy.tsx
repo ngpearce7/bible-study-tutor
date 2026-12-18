@@ -123,7 +123,7 @@ function SignInSettings({ journal }: { journal: JournalKey }) {
 
 function PilotServices({ profile, children, unlockScreen, unlockFields }: React.PropsWithChildren<{
   profile: Id<"profiles">;
-  unlockScreen?: (cancel: () => void) => React.ReactNode;
+  unlockScreen?: (cancel: () => void, cancelLabel?: string) => React.ReactNode;
   unlockFields?: React.ReactNode;
 }>) {
   const writing = useWritingConsent(profile);
@@ -135,14 +135,14 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   useEffect(() => {
-    if (!web || !encryptionEnabled) return;
+    if (!encryptionEnabled) return;
     let active = true;
     storage.getItem(storageKey).then(value => {
       if (active) setChoices(browseChoices(value));
     }).catch(() => {
       if (active) {
         setChoices(browseChoices(""));
-        setStatus("Couldn’t load the choices saved in this browser.");
+        setStatus("Couldn’t load the choices saved on this device.");
       }
     });
     return () => { active = false; };
@@ -156,7 +156,7 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
         const next = { ...current, [tab]: !current[tab] };
         await storage.setItem(storageKey, JSON.stringify(next));
         setChoices(next);
-        setStatus("Saved in this browser only.");
+        setStatus("Saved on this device only.");
       } else {
         await savePreference({
           profileId: profile,
@@ -171,21 +171,20 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
   function selection(prefs?: Record<string, unknown>) {
     if (!prefs) return undefined;
     const result = accountBrowseChoices(prefs) ?? choices;
-    return result && process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES === "false"
+    return result && (!web || process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES === "false")
       ? { ...result, accountability: false } : result;
   }
   return <PilotServicesContext.Provider value={{ writing, legal, encryptWrite, decryptRead, unlockScreen,
-    browse: web && unlockScreen ? {
+    browse: unlockScreen ? {
       choices: selection,
-      render: (tab, unlock, reference, translation) => <LockedBrowse key={tab} tab={tab} profile={profile}
-        unlock={unlock} reference={reference} translation={translation} />
+      render: unlock => <LockedBrowse profile={profile} unlock={unlock} />
     } : undefined,
     settings: prefs => {
       const current = selection(prefs);
       const synced = prefs?.[browsePreference] !== undefined;
       return <>
         <PrivacySettings>{unlockFields}</PrivacySettings>
-        {web && journal && current && <BrowseSettings choices={current} synced={synced}
+        {journal && current && <BrowseSettings choices={current} synced={synced}
           change={tab => change(current, synced, tab)} saving={saving} status={status} />}
       </>;
     } }}>{children}</PilotServicesContext.Provider>;
@@ -410,7 +409,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       </>}
     </UnlockFields>
   ) : null;
-  function prompt(cancel?: () => void) {
+  function prompt(cancel?: () => void, cancelLabel = "Back to Home") {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.screen}>
       <View style={[s.card, s.unlockCard]}>
         <Text accessibilityRole="header" style={s.heading}>{!state ? "Checking journal privacy…" : key ? "Encrypting existing entries…" : "Unlock your journal"}</Text>
@@ -423,7 +422,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
         </>}
         <View style={s.footer}>
           {cancel && <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={cancel}>
-            <Text style={s.footerText}>Back to Home</Text>
+            <Text style={s.footerText}>{cancelLabel}</Text>
           </Pressable>}
           <Pressable accessibilityRole="button" style={s.linkButton} disabled={working} onPress={() => void signOut()}>
             <Text style={s.footerText}>Sign out</Text>

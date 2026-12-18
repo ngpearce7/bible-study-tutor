@@ -1,3 +1,5 @@
+import type { Doc } from "../convex/_generated/dataModel";
+
 // These tabs can display writing as soon as they mount, including bookmark notes.
 export function needsJournalUnlock(tab: string) {
   return ["study", "journal", "memory", "accountability", "bible"].includes(tab);
@@ -9,9 +11,11 @@ const privateQueries = new Set([
 ]);
 export const skipWhileLocked = (name: string) => privateQueries.has(name);
 
-export function lockedReaderState<T extends { bookmarks?: unknown }>(state: T) {
-  const { bookmarks: _hidden, ...publicState } = state;
-  return publicState;
+export function lockedReaderState(state: NonNullable<Doc<"profiles">["bibleReaderState"]>) {
+  const { bookmarks, ...reader } = state;
+  return { ...reader, bookmarks: bookmarks?.filter(b => b.bookmarked !== false)
+    .map(({ id, book, chapter, startVerse, endVerse, reference, createdAt }) =>
+      ({ id, book, chapter, startVerse, endVerse, reference, createdAt, bookmarked: true })) };
 }
 
 export const browseTabs = ["bible", "memory", "accountability"] as const;
@@ -29,11 +33,14 @@ export function lockedBrowseTab(tab: string, choices?: BrowseChoices): BrowseTab
   return browseTabs.find(key => key === tab && choices?.[key]);
 }
 
-// Never pass whole memory records to the read-only view. Only show verses
-// from this encrypted profile, including when the query is refreshing.
-export function browseVerses(rows: { profileId: string; privateVersion?: number; archivedAt?: number; reference: string; verseText: string }[], profile: string) {
-  return rows.filter(row => row.profileId === profile && row.privateVersion === 1 && !row.archivedAt)
-    .map(({ reference, verseText }) => ({ reference, verseText }));
+// Keep the practice and scheduling fields, never note contents or unknown fields.
+export function browseVerses(rows: Doc<"memoryVerses">[], profile: string) {
+  return rows.filter(row => row.profileId === profile && row.privateVersion === 1)
+    .map(({ _id, profileId, reference, verseText, translationName, collections, status, practiceLevel,
+      reviewCount, lastReviewedAt, nextReviewAt, reviewPreset, reviewIntervalDays, archivedAt, createdAt, updatedAt, note }) =>
+      ({ _id, profileId, reference, verseText, translationName, collections, status, practiceLevel,
+        reviewCount, lastReviewedAt, nextReviewAt, reviewPreset, reviewIntervalDays, archivedAt, createdAt, updatedAt,
+        hasPrivateNote: !!note }));
 }
 
 // Publish the initial selection atomically. Later edits update one preference

@@ -246,6 +246,7 @@ export const saveBibleReaderState = mutation({
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     state: syncedBibleReaderState,
+    bookmarkChange: v.optional(v.object({ bookmark: bibleBookmark.omit("note"), remove: v.boolean() })),
     revision: v.optional(v.number()),
     baseRevision: v.optional(v.number())
   },
@@ -266,7 +267,27 @@ export const saveBibleReaderState = mutation({
     const revision = currentRevision + 1;
     const now = Date.now();
     const has = (key: keyof typeof args.state) => Object.prototype.hasOwnProperty.call(args.state, key);
-    const includesBookmarks = has("bookmarks");
+    // A locked client cannot round-trip a list containing encrypted notes.
+    // Apply its one edit to the authoritative list under the same revision check.
+    if (args.bookmarkChange) {
+      if (!profile.journalVerifier || has("bookmarks")) throw new Error("Invalid bookmark change.");
+      const current = existing?.bookmarksMigrated
+        ? (await ctx.db.query("bibleBookmarks").withIndex("by_profile", q => q.eq("profileId", args.profileId)).take(31)).map(bookmarkFromRow)
+        : profile.bibleReaderState?.bookmarks ?? [];
+      const [item] = cleanBibleReaderState({ bookmarks: [args.bookmarkChange.bookmark] }, true).bookmarks;
+      const remove = args.bookmarkChange.remove;
+      const match = current.find(b => remove ? b.id === item.id : b.reference === item.reference);
+      const next = current.filter(b => b !== match);
+      if (match) {
+        if (!remove || match.note) next.unshift({ ...match, bookmarked: !remove });
+      } else if (!remove) {
+        if (current.some(b => b.id === item.id)) throw new Error("Bookmark ID already in use.");
+        next.unshift({ ...item, bookmarked: true });
+      }
+      if (next.length > 30) throw new Error("Bookmark limit reached. Remove a bookmark first.");
+      cleanedState.bookmarks = cleanBibleReaderState({ bookmarks: next }, true).bookmarks;
+    }
+    const includesBookmarks = has("bookmarks") || !!args.bookmarkChange;
     const includesPlans = has("readingPlanProgress");
 
     const corePatch = {
@@ -333,17 +354,7 @@ export const bibleReaderState = query({
       history: normalized.history ?? legacy?.history,
       readChapters: normalized.readChapters ?? legacy?.readChapters,
       bookmarks: normalized.bookmarksMigrated
-        ? bookmarkRows.map((row) => ({
-            id: row.bookmarkId,
-            book: row.book,
-            chapter: row.chapter,
-            startVerse: row.startVerse,
-            endVerse: row.endVerse,
-            reference: row.reference,
-            bookmarked: row.bookmarked,
-            note: row.note,
-            createdAt: row.createdAt
-          }))
+        ? bookmarkRows.map(bookmarkFromRow)
         : legacy?.bookmarks,
       readingPlanProgress: normalized.plansMigrated
         ? {
@@ -729,6 +740,11 @@ function reactionSummary(reactions: Doc<"communityReactions">[]) {
     praying: reactions.filter((reaction) => reaction.reaction === "praying").length,
     encouraged: reactions.filter((reaction) => reaction.reaction === "encouraged").length
   };
+}
+
+function bookmarkFromRow(row: import("./_generated/dataModel").Doc<"bibleBookmarks">) {
+  const { bookmarkId: id, book, chapter, startVerse, endVerse, reference, bookmarked, note, createdAt } = row;
+  return { id, book, chapter, startVerse, endVerse, reference, bookmarked, note, createdAt };
 }
 
 async function syncBibleBookmarks(

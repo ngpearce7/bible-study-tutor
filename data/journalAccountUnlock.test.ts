@@ -26,6 +26,7 @@ vi.mock("./journalDevice", () => ({ hasDevice: () => false, deviceAvailable: asy
 vi.mock("./journalPassword", () => ({ hasPasswordUnlock: () => true }));
 vi.mock("react-native", () => ({
   Platform: { OS: "web" }, StyleSheet: { create: (styles: unknown) => styles },
+  ScrollView: ({ children }: any) => el("div", null, children),
   View: ({ children }: any) => el("div", null, children),
   Text: ({ children }: any) => el("span", null, children),
   Pressable: ({ children, onPress, disabled, accessibilityState, accessibilityLabel }: any) =>
@@ -148,4 +149,45 @@ test.each([false, true])("Account explains encryption before and after unlock (l
     await act(async () => root.unmount());
     vi.unstubAllEnvs();
   }
+});
+
+test.each(["Bible", "Memory"])("%s keeps its selection across cancel and journal unlock", async tab => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  function TabProbe() {
+    const services = React.useContext(PilotServicesContext)!;
+    const [selected, select] = React.useState("");
+    const [open, setOpen] = React.useState(false);
+    return el("div", null,
+      el("button", { onClick: () => select("John 3:16") }, "Select"),
+      el("span", null, selected),
+      services.unlockScreen
+        ? el("button", { onClick: () => setOpen(true) }, "Note")
+        : el("span", null, "Unlocked"),
+      open && services.unlockScreen?.(() => setOpen(false), "Back to " + tab));
+  }
+  const click = (label: string) => act(async () => {
+    Array.from(host.querySelectorAll("button")).find(button => button.textContent === label)!.click();
+  });
+  const enter = (value: string) => act(async () => {
+    const input = host.querySelector("input")!;
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  try {
+    await act(async () => root.render(el(JournalPrivacy, { state }, el(TabProbe))));
+    await click("Select");
+    await click("Note");
+    await enter("unfinished");
+    await click("Back to " + tab);
+    expect(host.textContent).toContain("John 3:16");
+    await click("Note");
+    expect(host.querySelector("input")?.value).toBe("");
+    await click("Use recovery key");
+    await enter(code);
+    await click("Unlock journal");
+    expect(host.textContent).toContain("Unlocked");
+    expect(host.textContent).toContain("John 3:16");
+  } finally { await act(async () => root.unmount()); }
 });

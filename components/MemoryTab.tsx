@@ -390,6 +390,11 @@ export function MemoryTab(props: any) {
   );
 
   async function confirmCollectionDelete() {
+    if (deleteCollectionMode === "delete-exclusive-verses" && exclusiveCollectionVerses.some((verse: any) => verse.hasPrivateNote)) {
+      setDeleteCollectionName("");
+      props.onUnlockNotes();
+      return;
+    }
     if (!deleteCollectionName || deletingCollection) return;
     setDeletingCollection(true);
     setDeleteCollectionError("");
@@ -1400,6 +1405,9 @@ export function MemoryTab(props: any) {
                         <>
                           <Text style={[styles.memoryVerseText, phoneLayout && styles.phoneMemoryVerseText, memoryDarkMode && styles.accountDarkText]}>{verse.verseText}</Text>
                           <EncryptionBadge mode="saved" record={verse} dark={memoryDarkMode} label="Encrypted note" />
+                          {verse.hasPrivateNote && <Pressable accessibilityRole="button" onPress={props.onUnlockNotes}>
+                            <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Unlock to view note</Text>
+                          </Pressable>}
                           {!!verse.note && <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>{verse.note}</Text>}
                           {collections.length > 0 && (
                             <View style={styles.memoryCollectionPillRow}>

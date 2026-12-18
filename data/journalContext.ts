@@ -8,9 +8,9 @@ type PilotServices = {
   settings: (prefs?: Record<string, unknown>) => React.ReactNode;
   browse?: {
     choices: (prefs?: Record<string, unknown>) => import("./journalAccess").BrowseChoices | undefined;
-    render: (tab: import("./journalAccess").BrowseTab, unlock: () => void, reference: string, translation: import("./feedbackPreferences").StoredBibleTranslation) => React.ReactNode;
+    render: (unlock: () => void) => React.ReactNode;
   };
-  unlockScreen?: (cancel: () => void) => React.ReactNode;
+  unlockScreen?: (cancel: () => void, cancelLabel?: string) => React.ReactNode;
   encryptWrite: typeof import("./journalFields").encryptWrite;
   decryptRead: typeof import("./journalFields").decryptRead;
   legal: typeof import("./journalPilotLegal");

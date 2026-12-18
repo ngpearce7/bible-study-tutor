@@ -39,6 +39,7 @@ const memoryHistoryEvent = v.union(
 
 export const saveVerse = mutation({
   args: {
+    preserveNote: v.optional(v.literal(true)),
     journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
@@ -53,6 +54,9 @@ export const saveVerse = mutation({
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
     requireWriteVersion(profile, args.journalVersion);
+    if (args.preserveNote && (!profile.journalVerifier || args.note !== undefined)) {
+      throw new Error("A note cannot be supplied when preserving private writing.");
+    }
     if (args.note) requireWritingConsent(profile);
     assertProfileCanWrite(profile);
     const cleaned = {
@@ -82,7 +86,7 @@ export const saveVerse = mutation({
         verseText: cleaned.verseText,
         translationName: cleaned.translationName,
         privateVersion: cleaned.privateVersion,
-        note: cleaned.note,
+        ...(args.preserveNote ? {} : { note: cleaned.note }),
         ...(selectedCollections.length ? { collections: cleanCollections([...(existing.collections || []), ...selectedCollections]) } : {}),
         updatedAt: now
       });
@@ -268,6 +272,7 @@ export const restore = mutation({
 
 export const remove = mutation({
   args: {
+    preserveNote: v.optional(v.literal(true)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     memoryVerseId: v.id("memoryVerses")
@@ -280,6 +285,7 @@ export const remove = mutation({
     const verse = await ctx.db.get(args.memoryVerseId);
     if (!verse || verse.profileId !== args.profileId) return false;
 
+    if (args.preserveNote && verse.note) throw new Error("Unlock before removing a verse with a private note.");
     const history = await ctx.db.query("memoryHistory")
       .withIndex("by_profile_memoryVerse_created", (q) => q.eq("profileId", args.profileId).eq("memoryVerseId", args.memoryVerseId))
       .take(100);
@@ -493,6 +499,7 @@ export const renameCollection = mutation({
 
 export const deleteCollection = mutation({
   args: {
+    preserveNote: v.optional(v.literal(true)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     name: v.string(),
@@ -533,6 +540,7 @@ export const deleteCollection = mutation({
     for (const verse of matching) {
       const remaining = (verse.collections || []).filter((collection) => collection !== name);
       if (args.mode === "delete-exclusive-verses" && remaining.length === 0) {
+        if (args.preserveNote && verse.note) throw new Error("Unlock before removing verses with private notes.");
         await ctx.db.delete(verse._id);
         await ctx.scheduler.runAfter(0, internal.memory.deleteRemovedVerseHistoryBatch, {
           profileId: args.profileId,

@@ -42,6 +42,13 @@ export function useMutation<F extends FunctionReference<"mutation">>(reference: 
       if ("bookmarks" in args.state) throw Error("Unlock your journal to change bookmarks.");
       return mutate(credentialArgs(reference, { ...args, journalVersion: 1 }));
     }
+    if (locked && functionName === "memory:saveVerse") {
+      if (args.note) throw Error("Unlock your journal before saving writing.");
+      return mutate(credentialArgs(reference, { ...args, note: undefined, journalVersion: 1, preserveNote: true }));
+    }
+    if (locked && (functionName === "memory:remove" || functionName === "memory:deleteCollection")) {
+      return mutate(credentialArgs(reference, { ...args, preserveNote: true }));
+    }
     if (locked && consent) throw Error("Unlock your journal before saving writing.");
     if (consent) {
       const requiresChoice = functionName === "memory:saveVerse" ? !!args.note

@@ -166,3 +166,26 @@ function utcDayKey(timestamp: number) {
 function daysBetween(startDayKey: string, endDayKey: string) {
   return Math.round((Date.parse(`${endDayKey}T00:00:00.000Z`) - Date.parse(`${startDayKey}T00:00:00.000Z`)) / 86_400_000);
 }
+
+// Persist only aggregate changes. Signup day is cleared on first completion,
+// so switching encryption back on cannot inflate the new-account rate.
+export const journalDay = (now: number) => new Date(now).toISOString().slice(0, 10);
+
+export async function journalCounters(ctx: MutationCtx, day: string) {
+  const existing = await ctx.db.query("journalAdoptionDaily").withIndex("by_day", q => q.eq("day", day)).unique();
+  if (existing) return existing;
+  const counters = { day, signups: 0, signupActivations: 0, activations: 0, deactivations: 0 };
+  const id = await ctx.db.insert("journalAdoptionDaily", counters);
+  return (await ctx.db.get(id))!;
+}
+
+export async function recordJournalChange(ctx: MutationCtx, change: "signup" | "enabled" | "disabled", signupDay?: string) {
+  const day = journalDay(Date.now());
+  const row = await journalCounters(ctx, day);
+  if (change === "signup") await ctx.db.patch(row._id, { signups: row.signups + 1 });
+  else if (change === "disabled") await ctx.db.patch(row._id, { deactivations: row.deactivations + 1 });
+  else await ctx.db.patch(row._id, {
+    activations: row.activations + 1,
+    signupActivations: row.signupActivations + Number(signupDay === day)
+  });
+}

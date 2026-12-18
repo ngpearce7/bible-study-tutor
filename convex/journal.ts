@@ -1,3 +1,4 @@
+import { recordJournalChange } from "./statisticsModel";
 import { studyFits } from "../data/journalFormat";
 import { authorizeProfileAccess } from "./profileAccess";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
@@ -113,7 +114,10 @@ export const replace = mutation({
     const p = await migrating(ctx, args.verifier);
     const item = await pending(ctx, p);
     if (!item) {
-      if (!p.journalReady) await ctx.db.patch(p._id, { journalReady: true });
+      if (!p.journalReady) {
+        await recordJournalChange(ctx, "enabled", p.journalSignupDay);
+        await ctx.db.patch(p._id, { journalReady: true, journalSignupDay: undefined });
+      }
       return true;
     }
     if (digest(item) !== args.revision) return false;
@@ -238,6 +242,7 @@ async function commitDisable(ctx: MutationCtx, args: Infer<typeof restoredWritin
     }
   }
   const bookmarks = p.bibleReaderState?.bookmarks?.map((b, i) => ({ ...b, note: restoredNote(legacy[i], args.legacy[i]) || undefined }));
+  await recordJournalChange(ctx, "disabled");
   await ctx.db.patch(p._id, { privateLogin: undefined, pendingPasswordReplacement: undefined, journalVerifier: undefined, journalReady: undefined, legacyNotesSealed: undefined,
     ...(bookmarks ? { bibleReaderState: { ...p.bibleReaderState!, bookmarks } } : {}) });
   return null;

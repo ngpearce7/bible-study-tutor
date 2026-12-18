@@ -10,6 +10,7 @@ import { AdminUsers } from "@/components/AdminUsers";
 import { AppButton } from "@/components/ui";
 
 export type AdminStats = {
+  journalAdoptionAvailable?: boolean;
   totals: {
     profiles: number;
     signedInProfiles: number;

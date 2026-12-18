@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { useQuery } from "convex/react";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { styles } from "@/components/appStyles";
 import { AdminChoices, AdminMessage, AdminMeta, AdminPanel } from "@/components/AdminControls";
 import type { AdminStats } from "@/components/AdminDashboard";
 import { useRefreshingValue } from "@/components/useRefreshingValue";
+import { journalPercent, journalTrends, type JournalPeriod } from "@/data/journalTrends";
 import { colors } from "@/components/ui";
 
 type TrendRow = { day: string; activeProfiles: number; completedStudies: number; planDays: number };
@@ -61,6 +62,8 @@ export function AdminInsights({ stats, now, compactLayout, darkMode }: {
         )}
       </AdminPanel>
 
+      {stats.journalAdoptionAvailable && <JournalAdoption now={now} darkMode={darkMode} compact={compactLayout} />}
+
       <AdminPanel title="Public conversion funnel" darkMode={darkMode}>
         <AdminMeta darkMode={darkMode}>Last 7 days · Distinct tracked sessions per stage · Up to 5,000 recent events</AdminMeta>
         <CountList items={[
@@ -96,6 +99,89 @@ export function AdminInsights({ stats, now, compactLayout, darkMode }: {
         ))}
       </View>
     </View>
+  );
+}
+
+const journalPeriods = [...periods, ["12m", "12 months"]] as const;
+
+function JournalAdoption({ now, darkMode, compact }: { now: number; darkMode: boolean; compact: boolean }) {
+  const data = useQuery(api.insights.journalAdoption, {});
+  const refresh = useMutation(api.insights.refreshJournalAdoption);
+  const [period, setPeriod] = useState<JournalPeriod>("30");
+  const [selected, select] = useState("");
+  const [error, setError] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    setError(false);
+    void refresh({}).catch(() => setError(true));
+  }, [refresh, attempt]);
+  const rows = data?.rows ?? [];
+  const latest = [...rows].reverse().find(row => row.snapshot);
+  const counts = latest?.snapshot;
+  const { points, totals } = journalTrends(rows, now, period);
+  const focused = points.find(row => row.day === selected) ?? points[points.length - 1];
+  const scanning = data?.scanningSince !== undefined && now - data.scanningSince < 600000;
+  const monthly = period === "12m";
+  const label = (day: string) => monthly ? day.slice(0, 7) : formatDay(day);
+  const rate = (enabled: number, accounts: number) => accounts ? journalPercent(enabled, accounts) : "No accounts";
+  return (
+    <AdminPanel title="Journal encryption" darkMode={darkMode} action={
+      <Pressable accessibilityRole="button" disabled={scanning} onPress={() => retry(n => n + 1)} hitSlop={8}>
+        <Text style={[styles.helpFaqQuestion, darkMode && styles.accountDarkTitle]}>{scanning ? "Updating…" : "Refresh"}</Text>
+      </Pressable>
+    }>
+      {error && <AdminMessage darkMode={darkMode}>Couldn’t update counts. Try refreshing again.</AdminMessage>}
+      {!counts ? <AdminMessage darkMode={darkMode}>{data === null ? "Statistics unavailable." : scanning || !data ? "Counting registered accounts…" : "Waiting for the first snapshot."}</AdminMessage> : <>
+        <AdminMeta darkMode={darkMode}>Registered accounts only · Updated {new Date(latest.capturedAt!).toLocaleString()}</AdminMeta>
+        <View style={[insightStyles.trendGrid, compact && insightStyles.stackedTrends]}>
+          <View style={compact ? undefined : insightStyles.trend}>
+            <Text style={[insightStyles.latest, darkMode && styles.accountDarkTitle]}>{counts.accounts ? rate(counts.enabled, counts.accounts) + " encrypted" : "No registered accounts"}</Text>
+            <CountList darkMode={darkMode} items={[
+              { label: "Registered accounts", count: counts.accounts },
+              { label: "Encryption enabled", count: counts.enabled },
+              { label: "Setup incomplete", count: counts.pending },
+              { label: "Encryption off", count: counts.accounts - counts.enabled - counts.pending },
+              { label: "Password-linked unlock", count: counts.passwordLinked },
+              { label: "Writing sync on", count: counts.writingSync }
+            ]} />
+          </View>
+          <View style={[styles.adminFeedbackItem, darkMode && styles.accountDarkInsetBox, !compact && insightStyles.trend]}>
+            <AdminChoices choices={journalPeriods} value={period} onChange={next => { setPeriod(next); select(""); }} darkMode={darkMode} />
+            <AdminMeta darkMode={darkMode}>{monthly ? "Last recorded share each month" : "Daily share with encryption on"} · UTC</AdminMeta>
+            {focused?.snapshot && <Text style={[styles.helpFaqQuestion, darkMode && styles.accountDarkTitle]}>
+              {focused.day} · {rate(focused.snapshot.enabled, focused.snapshot.accounts)} ({focused.snapshot.enabled} of {focused.snapshot.accounts})
+            </Text>}
+            {points.length > 1 ? <>
+              <View style={[insightStyles.chart, darkMode && insightStyles.darkChart]}>
+                {points.map(({ day, snapshot }) => {
+                  const { enabled, accounts } = snapshot!;
+                  const active = day === focused.day;
+                  return <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected: active }}
+                    accessibilityLabel={day + ", " + enabled + " of " + accounts + " encrypted"} onPress={() => select(day)}
+                    style={[insightStyles.barSlot, { height: 60 }]}>
+                    <View style={[insightStyles.bar, darkMode && insightStyles.darkBar, {
+                      height: Math.max(2, 56 * enabled / Math.max(1, accounts)), opacity: active ? 1 : 0.55
+                    }]} />
+                  </Pressable>;
+                })}
+              </View>
+              <View style={insightStyles.axis}>
+                <AdminMeta darkMode={darkMode}>{label(points[0].day)}</AdminMeta>
+                <AdminMeta darkMode={darkMode}>{label(points[points.length - 1].day)}</AdminMeta>
+              </View>
+            </> : <AdminMeta darkMode={darkMode}>The chart appears after two {monthly ? "months" : "days"} of snapshots.</AdminMeta>}
+            <AdminMeta darkMode={darkMode}>Changes during the selected period</AdminMeta>
+            <Text style={[insightStyles.changeText, darkMode && styles.accountDarkText]}>
+              {totals.activations} turned on · {totals.deactivations} turned off
+            </Text>
+            <AdminMeta darkMode={darkMode}>{totals.signups
+              ? totals.signupActivations + " of " + totals.signups + " new accounts enabled encryption on signup day (" + journalPercent(totals.signupActivations, totals.signups) + ")."
+              : "No new accounts recorded in this period."}</AdminMeta>
+          </View>
+        </View>
+        <AdminMeta darkMode={darkMode}>History from {rows[0]?.day}. Only recorded dates are shown. Changes count each time. Signup adoption counts each account once.</AdminMeta>
+      </>}
+    </AdminPanel>
   );
 }
 
@@ -151,6 +237,7 @@ const insightStyles = StyleSheet.create({
   trendGrid: { flexDirection: "row", gap: 10 },
   stackedTrends: { flexDirection: "column", alignItems: "stretch" },
   trend: { flex: 1, minWidth: 0 },
+  changeText: { color: colors.ink, fontSize: 14, fontWeight: "600" },
   latest: { color: colors.ink, fontSize: 21, fontWeight: "700" },
   chart: { flexDirection: "row", alignItems: "flex-end", height: 60, gap: 2, marginTop: "auto", borderBottomWidth: 1, borderBottomColor: colors.line },
   darkChart: { borderBottomColor: "#514638" },

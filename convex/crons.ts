@@ -17,4 +17,6 @@ crons.interval(
   {}
 );
 
+crons.daily("snapshot journal adoption", { hourUTC: 23, minuteUTC: 55 }, internal.insights.snapshotJournalAdoption, {});
+
 export default crons;

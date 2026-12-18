@@ -1,3 +1,4 @@
+import { journalDaily } from "./journalMetrics";
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
@@ -123,7 +124,10 @@ export default defineSchema({
   })
     .index("email", ["email"])
     .index("phone", ["phone"]),
+  journalAdoptionDaily: defineTable(journalDaily.extend({ scanningSince: v.optional(v.number()) }))
+    .index("by_day", ["day"]),
   profiles: defineTable({
+    journalSignupDay: v.optional(v.string()),
     recommendJournalSetup: v.optional(v.boolean()),
     writingConsent: v.optional(v.object({ allowed: v.boolean(), version: v.string(), changedAt: v.number() })),
     journalCheck: v.optional(v.object({

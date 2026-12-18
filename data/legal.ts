@@ -64,7 +64,7 @@ export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
   },
   {
     title: "Admin insights and feedback",
-    body: "Administrators may view feedback you submit and limited app insights such as account/profile counts, recent activity types, broad Bible-book and feature usage, app share counts, public-page actions, provider reliability, blocked security events, account suspension status, and admin review notes. Analytics do not intentionally record Scripture search text, exact passage references, study answers, journal text, notes, prayers, names, email addresses, stack traces, or full request URLs. Anonymous, session-only identifiers may be used to understand movement between public pages and broad actions."
+    body: "Administrators may view feedback you submit and limited app insights such as account/profile counts, aggregate journal encryption adoption, password linking and writing sync totals, recent activity types, broad Bible-book and feature usage, app share counts, public-page actions, provider reliability, blocked security events, account suspension status, and admin review notes. Analytics do not intentionally record Scripture search text, exact passage references, study answers, journal text, notes, prayers, names, email addresses, stack traces, or full request URLs. Anonymous, session-only identifiers may be used to understand movement between public pages and broad actions."
   },
   {
     title: "Study coaching",

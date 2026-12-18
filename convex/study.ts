@@ -6,7 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { assertProfileCanWrite, enforceRecentLimit } from "./security";
-import { adjustStudyTotals, recordStudyActivity } from "./statisticsModel";
+import { journalDay, recordJournalChange, adjustStudyTotals, recordStudyActivity } from "./statisticsModel";
 import { v } from "convex/values";
 
 const passageMarkup = v.object({
@@ -127,6 +127,7 @@ export const ensureProfile = mutation({
           const profilePatch: {
             authUserId: Id<"users">;
             recommendJournalSetup: true;
+            journalSignupDay: string;
             clientKey: string;
             updatedAt: number;
             displayName?: string;
@@ -136,6 +137,7 @@ export const ensureProfile = mutation({
           } = {
             authUserId,
             recommendJournalSetup: true,
+            journalSignupDay: journalDay(now),
             clientKey: `auth:${authUserId}`,
             updatedAt: now
           };
@@ -148,6 +150,7 @@ export const ensureProfile = mutation({
           }
           if (authLoginKind) profilePatch.accountLoginKind = authLoginKind;
           await ctx.db.patch(existingDeviceProfile._id, profilePatch);
+          await recordJournalChange(ctx, "signup");
           await maybeNotifyFirstNonAdminRegistration(ctx, {
             profileId: existingDeviceProfile._id,
             email: authUser?.email,
@@ -168,7 +171,9 @@ export const ensureProfile = mutation({
       }
     }
 
+    if (authUserId) await recordJournalChange(ctx, "signup");
     const profileId = await ctx.db.insert("profiles", {
+      journalSignupDay: authUserId ? journalDay(now) : undefined,
       authUserId: authUserId || undefined,
       recommendJournalSetup: authUserId ? true : undefined,
       clientKey: authUserId ? `auth:${authUserId}` : localClientKey || clientKey || `guest:${now}`,

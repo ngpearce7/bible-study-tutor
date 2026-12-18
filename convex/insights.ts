@@ -1,3 +1,8 @@
+import { journalCounts, journalDaily } from "./journalMetrics";
+import { journalCounters, journalDay } from "./statisticsModel";
+import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
+import { sha256 } from "@noble/hashes/sha2";
+import { bytesToHex } from "@noble/hashes/utils";
 import { isAdminUserId } from "./profileAccess";
 import { authorizeProfileAccess } from "./profileAccess";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -297,7 +302,7 @@ export const pruneExpiredTelemetry = internalMutation({
     const now = Date.now();
     const batchSize = 100;
     const aggregateCutoff = utcDayKey(now - 400 * 24 * 60 * 60 * 1000);
-    const [usageByExpiry, legacyUsage, publicByExpiry, legacyPublic, reliability, usageDaily, publicDaily, reliabilityDaily] = await Promise.all([
+    const [usageByExpiry, legacyUsage, publicByExpiry, legacyPublic, reliability, usageDaily, publicDaily, reliabilityDaily, journalDailyRows] = await Promise.all([
       ctx.db.query("usageEvents").withIndex("by_expires_at", (q) => q.gte("expiresAt", 0).lte("expiresAt", now)).take(batchSize),
       ctx.db.query("usageEvents").withIndex("by_created", (q) => q.lt("createdAt", now - RAW_USAGE_RETENTION_MS)).take(batchSize),
       ctx.db.query("publicAnalyticsEvents").withIndex("by_expires_at", (q) => q.gte("expiresAt", 0).lte("expiresAt", now)).take(batchSize),
@@ -305,12 +310,13 @@ export const pruneExpiredTelemetry = internalMutation({
       ctx.db.query("reliabilityEvents").withIndex("by_expires_at", (q) => q.lte("expiresAt", now)).take(batchSize),
       ctx.db.query("usageAnalyticsDaily").withIndex("by_day_key", (q) => q.lt("dayKey", aggregateCutoff)).take(batchSize),
       ctx.db.query("publicAnalyticsDaily").withIndex("by_day_key", (q) => q.lt("dayKey", aggregateCutoff)).take(batchSize),
-      ctx.db.query("reliabilityDaily").withIndex("by_day_key", (q) => q.lt("dayKey", aggregateCutoff)).take(batchSize)
+      ctx.db.query("reliabilityDaily").withIndex("by_day_key", (q) => q.lt("dayKey", aggregateCutoff)).take(batchSize),
+      ctx.db.query("journalAdoptionDaily").withIndex("by_day", q => q.lt("day", aggregateCutoff)).take(batchSize)
     ]);
-    const rows = [...usageByExpiry, ...legacyUsage, ...publicByExpiry, ...legacyPublic, ...reliability, ...usageDaily, ...publicDaily, ...reliabilityDaily];
+    const rows = [...usageByExpiry, ...legacyUsage, ...publicByExpiry, ...legacyPublic, ...reliability, ...usageDaily, ...publicDaily, ...reliabilityDaily, ...journalDailyRows];
     const uniqueRows = Array.from(new Map(rows.map((row) => [String(row._id), row])).values());
     await deleteDocuments(ctx, uniqueRows);
-    const continuationScheduled = [usageByExpiry, legacyUsage, publicByExpiry, legacyPublic, reliability, usageDaily, publicDaily, reliabilityDaily]
+    const continuationScheduled = [usageByExpiry, legacyUsage, publicByExpiry, legacyPublic, reliability, usageDaily, publicDaily, reliabilityDaily, journalDailyRows]
       .some((batch) => batch.length === batchSize);
     if (continuationScheduled) await ctx.scheduler.runAfter(1_000, internal.insights.pruneExpiredTelemetry, {});
     return { deleted: uniqueRows.length, continuationScheduled };
@@ -433,6 +439,7 @@ export const adminOverview = query({
     }
 
     return {
+      journalAdoptionAvailable: true,
       totals: {
         profiles: profiles.length,
         signedInProfiles: profiles.filter((profile) => !!profile.authUserId).length,
@@ -2261,3 +2268,81 @@ async function logAdminAction(
     createdAt: Date.now()
   });
 }
+
+// Unlike the overview sample, each scan visits the full signed-in index.
+// Only publish a completed scan. A newer run supersedes stale continuations.
+async function startJournalSnapshot(ctx: MutationCtx, automatic: boolean) {
+  const now = Date.now();
+  const today = await journalCounters(ctx, journalDay(now));
+  if (today.scanningSince && now - today.scanningSince < 10 * 60_000) return;
+  if (!automatic && today.capturedAt && now - today.capturedAt < 60_000) return;
+  await ctx.db.patch(today._id, { scanningSince: now });
+  await ctx.scheduler.runAfter(0, internal.insights.scanJournalAccounts, {
+    rowId: today._id, started: now, cursor: null,
+    counts: { accounts: 0, enabled: 0, pending: 0, passwordLinked: 0, writingSync: 0 }
+  });
+}
+
+export const snapshotJournalAdoption = internalMutation({
+  args: {}, returns: v.null(),
+  handler: async ctx => {
+    await startJournalSnapshot(ctx, true);
+    return null;
+  }
+});
+
+export const refreshJournalAdoption = mutation({
+  args: {}, returns: v.null(),
+  handler: async ctx => {
+    await requireAdminUserId(ctx);
+    await startJournalSnapshot(ctx, false);
+    return null;
+  }
+});
+
+export const scanJournalAccounts = internalMutation({
+  args: { rowId: v.id("journalAdoptionDaily"), started: v.number(), cursor: v.union(v.null(), v.string()), counts: journalCounts },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const today = await ctx.db.get(args.rowId);
+    if (today?.scanningSince !== args.started) return null;
+    const page = await ctx.db.query("profiles").withIndex("by_auth_user_id", q => q.gt("authUserId", undefined))
+      .paginate({ cursor: args.cursor, numItems: 100, maximumBytesRead: 4_000_000 });
+    const counts = { ...args.counts };
+    for (const p of page.page) {
+      const user = p.authUserId;
+      if (!user) continue;
+      counts.accounts++;
+      if (p.writingConsent?.allowed && p.writingConsent.version === WRITING_CONSENT_VERSION) counts.writingSync++;
+      if (!p.journalVerifier) continue;
+      if (!p.journalReady) { counts.pending++; continue; }
+      counts.enabled++;
+      if (!p.privateLogin) continue;
+      // A password reset or email change makes an old link unusable.
+      const account = await ctx.db.query("authAccounts").withIndex("userIdAndProvider", q =>
+        q.eq("userId", user).eq("provider", "password")).first();
+      if (account?.emailVerified && account.secret && p.privateLogin.binding ===
+          bytesToHex(sha256(JSON.stringify([account._id, account.providerAccountId, account.secret])))) counts.passwordLinked++;
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.insights.scanJournalAccounts, { ...args, counts, cursor: page.continueCursor });
+    } else {
+      await ctx.db.patch(today._id, { snapshot: counts, capturedAt: Date.now(), scanningSince: undefined });
+    }
+    return null;
+  }
+});
+
+export const journalAdoption = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ scanningSince: v.optional(v.number()), rows: v.array(journalDaily) })),
+  handler: async ctx => {
+    if (!(await isAdmin(ctx))) return null;
+    const records = await ctx.db.query("journalAdoptionDaily").withIndex("by_day").order("desc").take(366);
+    return {
+      scanningSince: records[0]?.scanningSince,
+      rows: records.reverse().map(({ day, signups, signupActivations, activations, deactivations, snapshot, capturedAt }) =>
+        ({ day, signups, signupActivations, activations, deactivations, snapshot, capturedAt }))
+    };
+  }
+});

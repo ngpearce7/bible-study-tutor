@@ -458,21 +458,7 @@ function UnlockFields({ children, onClose }: React.PropsWithChildren<{ onClose: 
   return <>{children}</>;
 }
 
-function EncryptionHelp({ linked, canShowKey }: { linked: boolean; canShowKey: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  return <>
-    {linked && <Text style={s.body}>You can turn off encryption with your current account password and journal recovery key. Your password stays the same.</Text>}
-    <Pressable accessibilityRole="button" accessibilityLabel="How to turn off journal encryption" accessibilityState={{ expanded }} style={s.alternative}
-      onPress={() => setExpanded(open => !open)}>
-      <Text style={s.link}>How to turn off journal encryption {expanded ? "−" : "+"}</Text>
-    </Pressable>
-    {expanded && <>
-      <Text style={s.body}>Unlock your journal if it’s locked. Make sure writing sync is on. Select “Turn off journal encryption”, enter {linked ? "your current account password and " : ""}your journal recovery key, then confirm.</Text>
-      {canShowKey && <Text style={s.body}>If you need a copy of your journal recovery key, select “Show recovery key” above.</Text>}
-      <Text style={s.body}>This makes your synced writing readable to people with database access.</Text>
-    </>}
-  </>;
-}
+type PrivacySection = "lock" | "device" | "signIn" | "recovery" | "encryption";
 
 export function PrivacySettings({ children }: React.PropsWithChildren) {
   const key = useContext(JournalContext);
@@ -482,6 +468,8 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
   const [pending, setPending] = useState<PendingPasskey>();
   const checkStudies = useMutation(api.journal.checkStudies);
   const client = useConvex();
+  const [section, setSection] = useState<PrivacySection>();
+  const closeRecovery = React.useCallback(() => setSection(undefined), []);
   const [disabling, setDisabling] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const disableAttempt = React.useRef(0);
@@ -492,22 +480,53 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    setSection(undefined);
     setDisabling(false);
     setCurrentPassword("");
     confirm("");
   }, [key, state?.primaryPassword]);
   if (!state) return null;
   const linkedWebLogin = web && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled";
-  const recoveryControl = state.primaryPassword && linkedWebLogin
-    ? <React.Suspense fallback={null}><RecoveryKeyControl key={state.profile + state.verifier} profile={state.profile} verifier={state.verifier} /></React.Suspense>
-    : null;
-  const encryptionHelp = <EncryptionHelp linked={!!state.primaryPassword} canShowKey={!!recoveryControl} />;
+  function toggleSection(next: PrivacySection) {
+    setSection(current => current === next ? undefined : next);
+    setDisabling(false);
+    setCurrentPassword("");
+    confirm("");
+    setMessage("");
+  }
+  function row(id: PrivacySection, title: string, content: React.ReactNode, summary?: string) {
+    const expanded = section === id;
+    return <View key={id} style={s.row}>
+      <Pressable accessibilityRole="button" accessibilityLabel={summary ? title + ", " + summary : title}
+        accessibilityState={{ expanded }} disabled={busy} onPress={() => toggleSection(id)}
+        style={({ pressed }) => [s.rowHeader, pressed && { opacity: 0.6 }]}>
+        <Text style={s.rowTitle}>{title}</Text>
+        {!!summary && <Text style={s.rowSummary}>{summary}</Text>}
+        <View accessible={false} style={[s.chevron, expanded && s.chevronOpen]} />
+      </Pressable>
+      {expanded && <View style={s.rowContent}>{content}</View>}
+    </View>;
+  }
+  const canShowKey = state.primaryPassword && linkedWebLogin;
+  const recoveryControl = canShowKey && row("recovery", "Show recovery key",
+    <React.Suspense fallback={<Text style={s.body}>Loading recovery options…</Text>}>
+      <RecoveryKeyControl key={state.profile + state.verifier} profile={state.profile} verifier={state.verifier}
+        onClose={closeRecovery} />
+    </React.Suspense>);
+  const encryptionHelp = <>
+    <Text style={s.body}>{!key && "Unlock your journal first. "}Make sure writing sync is on. Select “Turn off journal encryption”, enter {state.primaryPassword ? "your current account password and " : ""}your journal recovery key, then confirm.{state.primaryPassword && " Your password stays the same."}</Text>
+    {canShowKey && <Text style={s.body}>Need your key? Select “Show recovery key” above.</Text>}
+    <Text style={s.body}>Turning off encryption makes synced writing readable to people with database access.</Text>
+  </>;
+  const helpTitle = "How to turn off journal encryption";
   if (state.verifier && !key) return <View style={s.card}>
     <Text style={s.heading}>Journal encryption is on</Text>
     <Text style={s.body}>Unlock your journal to manage encryption settings.</Text>
     {children}
-    {recoveryControl}
-    {encryptionHelp}
+    <View>
+      {recoveryControl}
+      {row("encryption", helpTitle, encryptionHelp)}
+    </View>
   </View>;
   async function activate() {
     if (!state || !candidate || normalizeKey(confirmation) !== candidate) return;
@@ -591,56 +610,66 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
     finally { setBusy(false); }
   }
   return <View style={s.card}>
-    <Text style={s.heading}>Journal privacy · Admin preview</Text>
+    <View style={s.header}>
+      <View style={s.status}>
+        <Text accessibilityRole="header" style={s.heading}>Journal privacy <Text style={s.preview}>· Admin preview</Text></Text>
+        <EncryptionBadge mode="account" />
+      </View>
+      {key && <Button label="Lock now" onPress={control.lock} disabled={busy} />}
+    </View>
     {key && pending && <PasskeyConfirmation journal={key} pending={pending} finish={saved => {
       device.setSaved(saved); setPending(undefined);
       setMessage(saved ? "Device unlock enabled. Keep your recovery key." : "This device wasn’t remembered.");
     }} />}
-    <EncryptionBadge mode="account" />
-    {!key && <Text style={s.body}>Journal encryption is off. Optional encryption can help protect the writing listed below when it syncs.</Text>}
-    <Text style={s.body}>This setting applies to study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes. Passage references, dates, account details and shared copies remain visible to the service. Edit shared copies separately.</Text>
-    {key ? <>
-      <Text style={s.body}>Restarting or signing out locks your journal. Save unfinished work before leaving.</Text>
-      <Pressable accessibilityRole="switch" accessibilityState={{ checked: control.idle }} style={s.button}
-        onPress={() => control.toggleIdle().catch(() => setMessage("Couldn’t save the lock preference."))}>
-        <Text style={s.label}>Lock after 15 minutes · {control.idle ? "On" : "Off"}</Text>
-      </Pressable>
-      {!control.idle && <Text style={s.body}>Anyone using this open session can read your writing until you lock it or sign out.</Text>}
-      <Button label="Lock now" onPress={control.lock} disabled={busy} />
-      <Text style={s.heading}>Quick unlock on this device</Text>
-      {device.saved ? <Text style={s.body}>Quick unlock is on. Each device still locks separately.</Text>
-        : device.available ? <>
-          <Text style={s.body}>Set this up once in each browser you trust. Your device may offer Face ID, Touch ID or a passcode. Keep your recovery key.</Text>
-          {web && <Text style={s.body}>Your password manager may sync the passkey. The protected copy of your journal key stays in this browser.</Text>}
-          <Button label={web ? "Set up passkey unlock" : "Set up device unlock"} disabled={busy} onPress={() => remember(true)} />
-        </> : <Text style={s.body}>Quick unlock is unavailable here. Use your usual journal unlock method.</Text>}
-      {device.saved && web && <>
-        <Text style={s.body}>If verification succeeds but your journal stays locked, refresh this browser’s saved key with the same passkey.</Text>
-        <Button label="Repair passkey unlock" disabled={busy} onPress={repair} />
-      </>}
-      {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.linkButton} disabled={busy} onPress={() => remember(false)}>
-        <Text style={s.link}>{web ? "Remove passkey unlock" : "Forget this device"}</Text>
-      </Pressable>}
-      {state.primaryPassword ? null : web && state.privateSignIn !== undefined && process.env.EXPO_PUBLIC_PRIVATE_LOGIN_PILOT === "enabled"
-        ? <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>
-        : web && globalThis.crypto?.subtle && <SignInSettings journal={key} />}
-      {recoveryControl}
-      {encryptionHelp}
-      {state.primaryPassword && !linkedWebLogin ? <Text style={s.body}>Open the web app with private sign-in enabled to turn off encryption.</Text> : disabling ? <>
-        <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
-        {state.primaryPassword && <>
-          <Text style={s.body}>To restore standard sign-in, the service will verify your current password and store a password hash. Your journal recovery key stays on this device.</Text>
-          <PasswordField label="Current account password" value={currentPassword} set={setCurrentPassword} />
+    {!key && <>
+      <Text style={s.body}>Journal encryption is off. Optional encryption can help protect the writing listed below when it syncs.</Text>
+      <Text style={s.body}>This setting applies to study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes. Passage references, dates, account details and shared copies remain visible to the service. Edit shared copies separately.</Text>
+    </>}
+    {key ? <View>
+      {row("lock", "Auto-lock", <>
+        <Text style={s.body}>Restarting or signing out locks your journal. Save unfinished work before leaving.</Text>
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: control.idle }} style={s.button}
+          onPress={() => control.toggleIdle().catch(() => setMessage("Couldn’t save the lock preference."))}>
+          <Text style={s.label}>Lock after 15 minutes · {control.idle ? "On" : "Off"}</Text>
+        </Pressable>
+        {!control.idle && <Text style={s.body}>Anyone using this open session can read your writing until you lock it or sign out.</Text>}
+      </>, control.idle ? "15 minutes" : "Off")}
+      {row("device", "Quick unlock on this device", <>
+        {device.saved ? <Text style={s.body}>Quick unlock is on. Each device still locks separately.</Text>
+          : device.available ? <>
+            <Text style={s.body}>Set this up once in each browser you trust. Your device may offer Face ID, Touch ID or a passcode. Keep your recovery key.</Text>
+            {web && <Text style={s.body}>Your password manager may sync the passkey. The protected copy of your journal key stays in this browser.</Text>}
+            <Button label={web ? "Set up passkey unlock" : "Set up device unlock"} disabled={busy} onPress={() => remember(true)} />
+          </> : <Text style={s.body}>Quick unlock is unavailable here. Use your usual journal unlock method.</Text>}
+        {device.saved && web && <>
+          <Text style={s.body}>If verification succeeds but your journal stays locked, refresh this browser’s saved key with the same passkey.</Text>
+          <Button label="Repair passkey unlock" disabled={busy} onPress={repair} />
         </>}
-        <Text style={s.body}>Writing sync must be on. Enter your journal recovery key to confirm.</Text>
-        <KeyInput value={confirmation} set={confirm} />
-        {normalizeKey(confirmation).length >= key.code.length && normalizeKey(confirmation) !== key.code &&
-          <Text accessibilityRole="alert" style={s.notice}>That recovery key doesn’t match this journal.</Text>}
-        <Button label="Decrypt writing and turn off encryption" disabled={busy || (!!state.primaryPassword && !currentPassword) || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
-        <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); setCurrentPassword(""); confirm(""); setMessage(""); }} />
-      </> : <Button label="Turn off journal encryption" onPress={() => { confirm(""); setDisabling(true); setMessage(""); }} />}
-
-    </> : candidate ? <>
+        {(device.saved || !web) && <Pressable accessibilityRole="button" style={s.linkButton} disabled={busy} onPress={() => remember(false)}>
+          <Text style={s.link}>{web ? "Remove passkey unlock" : "Forget this device"}</Text>
+        </Pressable>}
+      </>, device.saved ? "On" : device.available ? "Off" : "Unavailable")}
+      {!state.primaryPassword && web && (state.privateSignIn !== undefined && linkedWebLogin
+        ? row("signIn", "Account password", <React.Suspense fallback={<Text>Loading private sign-in…</Text>}><PrivateLogin journal={key} /></React.Suspense>)
+        : globalThis.crypto?.subtle && row("signIn", "Unlock with sign-in", <SignInSettings journal={key} />))}
+      {recoveryControl}
+      {row("encryption", helpTitle, <>
+        {!disabling && encryptionHelp}
+        {state.primaryPassword && !linkedWebLogin ? <Text style={s.body}>Open the web app with private sign-in enabled to turn off encryption.</Text> : disabling ? <>
+          <Text style={s.body}>Save drafts and close other sessions first. This will send your existing writing to the service in readable form. Future synced writing and backups may also be readable by people with database access. Turning encryption back on won’t erase older copies.</Text>
+          {state.primaryPassword && <>
+            <Text style={s.body}>To restore standard sign-in, the service will verify your current password and store a password hash. Your journal recovery key stays on this device.</Text>
+            <PasswordField label="Current account password" value={currentPassword} set={setCurrentPassword} />
+          </>}
+          <Text style={s.body}>Writing sync must be on. Enter your journal recovery key to confirm.</Text>
+          <KeyInput value={confirmation} set={confirm} />
+          {normalizeKey(confirmation).length >= key.code.length && normalizeKey(confirmation) !== key.code &&
+            <Text accessibilityRole="alert" style={s.notice}>That recovery key doesn’t match this journal.</Text>}
+          <Button label="Decrypt writing and turn off encryption" disabled={busy || (!!state.primaryPassword && !currentPassword) || normalizeKey(confirmation) !== key.code} onPress={disableEncryption} />
+          <Button label="Cancel" disabled={busy} onPress={() => { setDisabling(false); setCurrentPassword(""); confirm(""); setMessage(""); }} />
+        </> : <Button label="Turn off journal encryption" onPress={() => { confirm(""); setDisabling(true); setMessage(""); }} />}
+      </>)}
+    </View> : candidate ? <>
       <Text style={s.body}>Save this key in a password manager, separately from this device. Anyone with the key and the encrypted data can read your writing. Never send it to support.</Text>
       <Text selectable style={s.code}>{candidate.match(/.{8}/g)?.join("-")}</Text>
       <Text style={s.body}>Enter the saved key to confirm. Turning encryption off during the admin preview requires this key and is limited to smaller journals. Keep it for new devices and whenever device unlock is unavailable. Losing it can permanently lock you out of this account’s content, even after a password reset.</Text>
@@ -657,6 +686,16 @@ export function PrivacySettings({ children }: React.PropsWithChildren) {
   </View>;
 }
 const s = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 },
+  status: { alignItems: "flex-start", flexShrink: 1 },
+  preview: { fontSize: 12, fontWeight: "500", color: "#52657a" },
+  row: { borderTopWidth: 1, borderTopColor: "#d6e0e8" },
+  rowHeader: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingRight: 6 },
+  rowTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: "#182941" },
+  rowSummary: { color: "#52657a", fontSize: 14, flexShrink: 1 },
+  chevron: { width: 9, height: 9, borderColor: "#52657a", borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: "45deg" }] },
+  chevronOpen: { transform: [{ rotate: "225deg" }] },
+  rowContent: { gap: 12, paddingBottom: 16 },
   screen: { flexGrow: 1, justifyContent: "center", backgroundColor: "#eef3f7", paddingHorizontal: 16, paddingVertical: 24 },
   unlockCard: { maxWidth: 420, backgroundColor: "white", padding: 22, paddingBottom: 10 },
   unlockInput: { borderColor: "#a6b6c6", padding: 12 },

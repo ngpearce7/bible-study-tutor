@@ -15,7 +15,7 @@ const verifyPassword = vi.fn();
 vi.mock("convex/react", () => ({ useQuery: () => state, useMutation: vi.fn(), useConvex: () => db }));
 vi.mock("../components/PrivateLogin", () => ({
   confirmJournalPassword: verifyPassword,
-  RecoveryKeyControl: () => el("button", null, "Show recovery key")
+  RecoveryKeyControl: () => el("span", null, "Confirm your account password")
 }));
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({}) }));
 vi.mock("../components/WritingConsent", () => ({ useWritingConsent: vi.fn() }));
@@ -28,7 +28,8 @@ vi.mock("react-native", () => ({
   Platform: { OS: "web" }, StyleSheet: { create: (styles: unknown) => styles },
   View: ({ children }: any) => el("div", null, children),
   Text: ({ children }: any) => el("span", null, children),
-  Pressable: ({ children, onPress, disabled }: any) => el("button", { onClick: onPress, disabled }, children),
+  Pressable: ({ children, onPress, disabled, accessibilityState, accessibilityLabel }: any) =>
+    el("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-expanded": accessibilityState?.expanded }, children),
   TextInput: ({ value, onChangeText, placeholder }: any) =>
     el("input", { value, placeholder, onInput: (e: any) => onChangeText(e.target.value) })
 }));
@@ -46,7 +47,7 @@ test.each([false, true])("Account explains encryption before and after unlock (l
   const root = createRoot(host);
   const render = (open: boolean) => act(async () => root.render(el(JournalPrivacy, { state }, open && el(Account))));
   const click = (label: string) => act(async () => {
-    Array.from(host.querySelectorAll("button")).find(button => button.textContent === label)!.click();
+    Array.from(host.querySelectorAll("button")).find(button => (button.getAttribute("aria-label") ?? button.textContent) === label)!.click();
   });
   const enter = (value: string, field = 0) => act(async () => {
     const input = host.querySelectorAll("input")[field];
@@ -54,11 +55,11 @@ test.each([false, true])("Account explains encryption before and after unlock (l
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   const checkHelp = async () => {
-    await click("How to turn off journal encryption +");
+    await click("How to turn off journal encryption");
     expect(host.textContent).toContain("Make sure writing sync is on");
     expect(host.textContent?.includes("Your password stays the same")).toBe(linked);
     expect(host.textContent).not.toContain("reset your password");
-    await click("How to turn off journal encryption −");
+    await click("How to turn off journal encryption");
     expect(host.textContent).not.toContain("Make sure writing sync is on");
   };
   try {
@@ -78,7 +79,22 @@ test.each([false, true])("Account explains encryption before and after unlock (l
     await enter(code);
     await click("Unlock journal");
     expect(host.textContent).toContain("Browse settings");
+    expect(host.textContent).not.toContain("Lock after 15 minutes");
+    expect(host.textContent).not.toContain("Quick unlock is unavailable");
+    expect(host.textContent).not.toContain("Make sure writing sync is on");
+    await click("Auto-lock, 15 minutes");
+    expect(host.textContent).toContain("Lock after 15 minutes");
+    await click("Quick unlock on this device, Unavailable");
+    expect(host.textContent).not.toContain("Lock after 15 minutes");
+    expect(host.textContent).toContain("Quick unlock is unavailable");
+    if (linked) {
+      await click("Show recovery key");
+      expect(host.textContent).toContain("Confirm your account password");
+    }
     await checkHelp();
+    expect(host.textContent).not.toContain("Confirm your account password");
+    expect(host.querySelectorAll('[aria-expanded="true"]')).toHaveLength(0);
+    await click("How to turn off journal encryption");
     await click("Turn off journal encryption");
     const submit = "Decrypt writing and turn off encryption";
     const disabled = () => Array.from(host.querySelectorAll("button")).find(b => b.textContent === submit)!.disabled;
@@ -98,6 +114,11 @@ test.each([false, true])("Account explains encryption before and after unlock (l
       expect(db.action).not.toHaveBeenCalled();
       expect(disabled()).toBe(true);
       await enter("existing password");
+      await enter(code, 1);
+      await click("Auto-lock, 15 minutes");
+      await click("How to turn off journal encryption");
+      await click("Turn off journal encryption");
+      expect(Array.from(host.querySelectorAll("input"), input => input.value)).toEqual(["", ""]);
       await click("Cancel");
       await click("Turn off journal encryption");
       expect(host.querySelector("input")?.value).toBe("");

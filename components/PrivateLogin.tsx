@@ -92,11 +92,11 @@ export async function confirmJournalPassword(db: ReturnType<typeof useConvex>, p
   });
 }
 
-export function RecoveryKeyControl({ profile, verifier: expected }: {
-  profile: import("../convex/_generated/dataModel").Id<"profiles">; verifier: string;
+export function RecoveryKeyControl({ profile, verifier: expected, onClose }: {
+  profile: import("../convex/_generated/dataModel").Id<"profiles">; verifier: string; onClose?: () => void;
 }) {
   const db = useConvex();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!onClose);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -106,11 +106,12 @@ export function RecoveryKeyControl({ profile, verifier: expected }: {
   const hide = React.useCallback(() => {
     attempt.current++;
     setOpen(false);
+    onClose?.();
     setPassword("");
     setCode("");
     setBusy(false);
     setError("");
-  }, []);
+  }, [onClose]);
 
   React.useEffect(() => {
     const visibility = () => { if (document.hidden) hide(); };

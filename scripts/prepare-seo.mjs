@@ -1,4 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { updateHistory } from "./seo/lastmod.mjs";
 import { dirname, join } from "node:path";
 import { buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
 import { buildMethodComparisonGuide, methodComparisonStyles, methodComparisonScript } from "./seo/method-comparison.mjs";
@@ -3448,8 +3449,10 @@ const robots = [
 writeFileIfChanged(join(publicDir, "robots.txt"), robots);
 writeFileIfChanged(join(publicDir, "404.html"), buildNotFoundPage(siteUrl));
 
-seoPages.forEach((page) => {
-  writeFileIfChanged(join(publicDir, page.file), buildSeoPage(page, siteUrl));
+const pageContent = seoPages.map((page) => {
+  const html = buildSeoPage(page, siteUrl);
+  writeFileIfChanged(join(publicDir, page.file), html);
+  return [page.path, html];
 });
 
 const redirects = [
@@ -3459,14 +3462,16 @@ const redirects = [
 writeFileIfChanged(join(publicDir, "_redirects"), redirects);
 
 if (siteUrl) {
+  const history = updateHistory(pageContent);
   const sitemapUrls = [
-    { loc: `${siteUrl}/`, priority: "1.0", changefreq: "weekly" },
-    ...seoPages.map((page) => ({ loc: `${siteUrl}${page.path}`, priority: "0.8", changefreq: "monthly" }))
+    { path: "/", priority: "1.0", changefreq: "weekly" },
+    ...seoPages.map((page) => ({ path: page.path, priority: "0.8", changefreq: "monthly" }))
   ];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapUrls.map((url) => `  <url>
-    <loc>${url.loc}</loc>
+    <loc>${siteUrl}${url.path}</loc>
+    <lastmod>${history[url.path].date}</lastmod>
     <changefreq>${url.changefreq}</changefreq>
     <priority>${url.priority}</priority>
   </url>`).join("\n")}

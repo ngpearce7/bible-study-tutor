@@ -7,6 +7,14 @@ const siteOrigin = "https://biblestudytutor.org";
 const sitemap = readFileSync(join(publicDir, "sitemap.xml"), "utf8");
 const redirects = readFileSync(join(publicDir, "_redirects"), "utf8");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+const today = new Date().toISOString().slice(0, 10);
+for (const [, entry] of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+  const dates = [...entry.matchAll(/<lastmod>(.*?)<\/lastmod>/g)];
+  const date = dates[0]?.[1];
+  assert(dates.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date && date <= today,
+    `Expected one valid, non-future sitemap modification date in ${entry}`);
+}
 const sitemapPaths = new Set(sitemapUrls.map((value) => new URL(value).pathname));
 const seoPaths = [...sitemapPaths].filter((path) => path !== "/");
 const seoFiles = seoPaths.map((path) => ({ path, file: join(publicDir, `${path.slice(1)}.html`) }));

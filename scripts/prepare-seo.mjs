@@ -244,7 +244,7 @@ const seoPages = [
       ["Print from desktop or mobile", "Open the worksheet preview, then use your browser print or save-as-PDF controls. On a phone, use the browser share or print option to send it to a printer or save it."]
     ],
     cta: "Start with the Bible reader",
-    related: ["/printable-bible-word-study-worksheet", "/bible-study-app-with-printable-worksheets", "/printable-soap-bible-study-worksheet", "/printable-inductive-bible-study-worksheet", "/bible-study-for-small-groups"],
+    related: ["/printable-bible-word-study-worksheet", "/bible-study-app-with-printable-worksheets", "/printable-soap-bible-study-worksheet", "/printable-inductive-bible-study-worksheet", "/bible-study-for-small-groups", "/bible-study-worksheet-for-youth-groups"],
     schemaType: "FAQPage",
     faq: [
       ["Are the Bible study worksheets free?", "Yes. Bible Study Tutor includes printable worksheets as part of the free app experience."],
@@ -549,7 +549,7 @@ const seoPages = [
       ["Prayer", "Finish by praying honestly through what you have seen, asking God for help to receive and obey His Word."]
     ],
     cta: "Practise SOAP",
-    related: ["/printable-soap-bible-study-worksheet", "/bible-study-methods/oia", "/how-to-study-a-bible-passage", "/bible-study-app-with-printable-worksheets"],
+    related: ["/printable-soap-bible-study-worksheet", "/bible-study-methods/oia", "/how-to-study-a-bible-passage", "/bible-study-app-with-printable-worksheets", "/how-to-study-philippians"],
     schemaType: "FAQPage",
     faq: [
       ["What does SOAP stand for?", "SOAP stands for Scripture, Observation, Application, and Prayer."],
@@ -767,7 +767,7 @@ const seoPages = [
       ["Carry", "Choose a short phrase or truth from the passage to carry with you through the day."]
     ],
     cta: "Try Lectio Divina",
-    related: ["/bible-study-methods", "/bible-study-journal", "/bible-memory-verses", "/how-to-memorize-bible-verses"],
+    related: ["/bible-study-methods", "/bible-study-journal", "/bible-memory-verses", "/how-to-memorize-bible-verses", "/how-to-study-psalms"],
     schemaType: "HowTo",
     howToSteps: [
       "Choose a short Scripture passage.",
@@ -895,7 +895,7 @@ const seoPages = [
       ["Return to the passage", "Finish by stating how the word contributes to the author’s main point. A faithful word study explains the passage more clearly and leads to a response shaped by what the text actually says."]
     ],
     cta: "Choose a passage for word study",
-    related: ["/printable-bible-word-study-worksheet", "/bible-study-methods/verse-mapping", "/bible-study-methods/cross-reference-study", "/bible-study-methods/inductive", "/printable-bible-study-worksheets"],
+    related: ["/printable-bible-word-study-worksheet", "/bible-study-methods/verse-mapping", "/bible-study-methods/cross-reference-study", "/bible-study-methods/inductive", "/printable-bible-study-worksheets", "/how-to-study-ephesians"],
     schemaType: "HowTo",
     howToSteps: [
       "Choose an important or repeated word in a specific Bible passage.",
@@ -1054,7 +1054,7 @@ const seoPages = [
     ],
     cta: "Try the wisdom example",
     primaryLabel: "Study James 1:2-8 with OIA",
-    related: ["/bible-study-methods/word-study", "/bible-study-methods/cross-reference-study", "/bible-study-methods/character-study", "/printable-bible-study-worksheets"],
+    related: ["/bible-study-methods/word-study", "/bible-study-methods/cross-reference-study", "/bible-study-methods/character-study", "/printable-bible-study-worksheets", "/how-to-study-james", "/how-to-study-proverbs"],
     schemaType: "HowTo",
     howToSteps: [
       "Choose a clear topic or question.",
@@ -1117,7 +1117,7 @@ const seoPages = [
     ],
     cta: "Study a person in Scripture",
     primaryLabel: "Study Luke 1:26-38 with OIA",
-    related: ["/bible-study-methods/topical-study", "/bible-study-methods/inductive", "/bible-study-methods/verse-mapping", "/bible-study-methods/cross-reference-study"],
+    related: ["/bible-study-methods/topical-study", "/bible-study-methods/inductive", "/bible-study-methods/verse-mapping", "/bible-study-methods/cross-reference-study", "/how-to-study-mark", "/how-to-study-genesis"],
     schemaType: "HowTo",
     howToSteps: [
       "Choose a person in Scripture and gather the key passages where they appear.",
@@ -1180,7 +1180,7 @@ const seoPages = [
     ],
     cta: "Study a passage with cross references",
     primaryLabel: "Study Genesis 15:1-6 with Inductive Study",
-    related: ["/bible-study-methods/verse-mapping", "/bible-study-methods/topical-study", "/how-to-study-a-bible-passage", "/bible-study-methods/word-study"],
+    related: ["/bible-study-methods/verse-mapping", "/bible-study-methods/topical-study", "/how-to-study-a-bible-passage", "/bible-study-methods/word-study", "/how-to-study-matthew"],
     schemaType: "HowTo",
     howToSteps: [
       "Choose one main passage.",
@@ -2110,7 +2110,7 @@ const seoPages = [
       ["Continue after the meeting", "Members can save studies, memory verses, notes, and reflections so the group’s Scripture focus can continue during the week."]
     ],
     cta: "Prepare a group study",
-    related: ["/printable-bible-study-worksheets", "/printable-bible-study-worksheet-for-small-groups", "/bible-study-app-for-churches", "/bible-study-methods"],
+    related: ["/printable-bible-study-worksheets", "/printable-bible-study-worksheet-for-small-groups", "/bible-study-app-for-churches", "/bible-study-methods", "/bible-study-worksheet-for-youth-groups", "/free-bible-study-app-for-small-groups"],
     schemaType: "FAQPage",
     faq: [
       ["Can a small group use Bible Study Tutor for free?", "Yes. Bible Study Tutor is designed to be free for personal Bible study, small groups, churches, and youth groups."],
@@ -2175,7 +2175,7 @@ const seoPages = [
     cta: "Open the Bible reader",
     primaryHref: "/?tab=bible",
     primaryLabel: "Open the Bible reader",
-    related: ["/bible-study-for-small-groups", "/printable-bible-study-worksheet-for-small-groups", "/printable-bible-word-study-worksheet", "/bible-study-methods/oia"],
+    related: ["/bible-study-for-small-groups", "/printable-bible-study-worksheet-for-small-groups", "/printable-bible-word-study-worksheet", "/bible-study-methods/oia", "/free-bible-study-app-for-small-groups"],
     schemaType: "FAQPage",
     faq: [
       ["Can churches and small groups use Bible Study Tutor for free?", "Yes. The core Bible reading, guided study, journal, memory, plan, and web-printing tools are intended to remain free for individuals, churches, and small groups."],
@@ -2736,7 +2736,7 @@ const seoPages = [
       ["Recommended method", "Use OIA for signs and conversations, Lectio Divina for prayerful reflection, and word study for repeated themes such as life, light, and belief."]
     ],
     cta: "Study John’s Gospel",
-    related: ["/how-to-study-a-bible-passage", "/bible-study-methods/oia", "/bible-study-methods/lectio-divina", "/bible-study-for-beginners"],
+    related: ["/how-to-study-a-bible-passage", "/bible-study-methods/oia", "/bible-study-methods/lectio-divina", "/bible-study-for-beginners", "/how-to-study-luke"],
     schemaType: "HowTo",
     howToSteps: [
       "Read each passage as part of John’s purpose.",
@@ -3127,7 +3127,7 @@ const seoPages = [
       ["How can I study Luke without missing the bigger story?", "Keep asking how each scene contributes to Jesus' mission and how Luke prepares for the ongoing witness described in Acts."]
     ],
     cta: "Start a guided study",
-    related: ["/bible-study-methods/character-study", "/bible-study-methods/topical-study", "/bible-study-methods/lectio-divina"],
+    related: ["/bible-study-methods/character-study", "/bible-study-methods/topical-study", "/bible-study-methods/lectio-divina", "/how-to-study-acts"],
     extraBlocks: [
       {
         type: "example",
@@ -3189,7 +3189,7 @@ const seoPages = [
       ["Does Acts give a model for church life?", "Acts gives important patterns of prayer, teaching, fellowship, generosity, courage, and mission, but each passage should still be read in context."]
     ],
     cta: "Start a guided study",
-    related: ["/bible-study-methods/inductive", "/bible-study-methods/cross-reference-study", "/bible-study-methods/character-study"],
+    related: ["/bible-study-methods/inductive", "/bible-study-methods/cross-reference-study", "/bible-study-methods/character-study", "/how-to-study-luke"],
     extraBlocks: [
       {
         type: "example",
@@ -3418,12 +3418,12 @@ const seoPages = [
 seoPages.push({
   path: "/study-examples",
   file: "study-examples.html",
-  title: "Bible Study Examples | Worked Scripture Studies and Worksheets",
+  title: "Free Bible Study Examples by Book and Method | Bible Study Tutor",
   description: "Browse worked Bible study examples by method, passage, book, and printable worksheet. Each example shows Scripture, observations, meaning, and a possible response.",
-  heading: "Bible study examples",
+  heading: "Bible study examples by book and method",
   intro: "Choose a worked study below. Each link opens the example inside its guide, with the passage, context, observations, meaning, and one possible response. Try the questions yourself before comparing your notes.",
   sections: [],
-  related: ["/bible-study-methods", "/how-to-study-the-bible", "/printable-bible-study-worksheets"],
+  related: ["/bible-study-methods", "/how-to-study-the-bible", "/printable-bible-study-worksheets", "/bible-study-app-for-churches"],
   exampleDirectory: true,
   cta: "Start a guided study"
 });
@@ -3636,7 +3636,10 @@ function buildSeoPage(page, baseUrl) {
       .related-grid a { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); display: grid; gap: 6px; padding: 16px; text-decoration: none; }
       .related-grid strong { color: var(--navy); font-size: 16px; }
       .related-grid span { color: var(--muted); font-size: 14px; line-height: 1.45; }
-      .example-directory { margin-top: 24px; }
+      .example-topics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .example-topics a { background: #ecf3f8; border-radius: 10px; color: var(--navy); padding: 12px 14px; font-weight: 600; }
+      .example-topics a:hover, .example-topics a:focus-visible { background: var(--navy); color: white; }
+      .example-directory { margin-top: 24px; scroll-margin-top: 16px; }
       .example-directory h2 { margin-bottom: 14px; }
       .example-directory-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
       .example-directory-grid a { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); display: grid; gap: 6px; padding: 16px; text-decoration: none; }
@@ -3738,16 +3741,26 @@ function buildSeoPage(page, baseUrl) {
 
 function buildExampleDirectory() {
   const groups = [
-    ["Study method examples", (path) => path === "/bible-study-methods" || path.startsWith("/bible-study-methods/")],
-    ["Passage and book examples", (path) => path.startsWith("/how-to-study-") || path === "/bible-study-for-beginners"],
-    ["Printable worksheet examples", (path) => path.startsWith("/printable-") || path === "/bible-study-app-with-printable-worksheets"],
-    ["More guided examples", () => true]
+    ["Getting started", (path) => ["/bible-study-for-beginners", "/how-to-study-the-bible", "/how-to-study-a-bible-passage", "/free-bible-study-app"].includes(path)],
+    ["Bible books", (path) => path.startsWith("/how-to-study-")],
+    ["Study methods", (path) => path.startsWith("/bible-study-methods")],
+    ["Small groups and churches", (path) => path.includes("group")],
+    ["Scripture memory", (path) => path.includes("memor")],
+    ["Reading plans", (path) => path.includes("reading-plan")],
+    ["Printable worksheets", (path) => path.includes("printable")],
+    ["Journals and notes", (path) => path.includes("journal") || path.includes("notes")]
   ];
   const remaining = new Set(Object.keys(studyPages));
-  return groups.map(([heading, matches]) => {
+  const sections = groups.map(([heading, matches]) => {
     const paths = [...remaining].filter(matches);
     paths.forEach((path) => remaining.delete(path));
-    if (!paths.length) return "";
+    return { heading, paths };
+  }).filter(({ paths }) => paths.length);
+  if (remaining.size) throw new Error(`Uncategorised study examples: ${[...remaining].join(", ")}`);
+  const shortcuts = sections.map(({ heading }) =>
+    `<a href="#${slugifyForId(heading)}">${escapeHtml(heading)}</a>`
+  ).join("\n        ");
+  const directory = sections.map(({ heading, paths }) => {
     const cards = paths.map((path) => {
       const page = seoPages.find((candidate) => candidate.path === path);
       const guide = studyPages[path];
@@ -3760,6 +3773,7 @@ function buildExampleDirectory() {
         <div class="example-directory-grid">${cards}</div>
       </section>`;
   }).join("\n");
+  return `<nav class="example-topics" aria-label="Browse examples by topic">${shortcuts}</nav>${directory}`;
 }
 
 function buildExtraSeoBlock(block, featuredExampleAction = null) {

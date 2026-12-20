@@ -162,6 +162,22 @@ for (const method of ["read", "oia", "soap", "lectio", "hear", "coma", "inductiv
 }
 validateVisibleFaqSchema(comparison);
 const examplesDirectory = pageFor("/study-examples");
+// Count distinct referring pages, including deep links to worked examples.
+const incoming = new Map([...sitemapPaths].map(path => [path, new Set()]));
+for (const page of pages) {
+  for (const [, href] of page.html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+    const url = new URL(href, siteOrigin + page.path);
+    if (url.origin === siteOrigin && url.pathname !== page.path) {
+      incoming.get(url.pathname)?.add(page.path);
+    }
+  }
+}
+for (const [path, sources] of incoming) {
+  assert(sources.size >= 2, `${path}: needs links from at least two distinct public guides`);
+  if (path !== examplesDirectory.path) {
+    assert(sources.has(examplesDirectory.path), `${path}: unreachable from the study directory`);
+  }
+}
 for (const path of Object.keys(studyPages)) {
   assert(examplesDirectory.html.includes(`href="${path}#study-example"`), `${path}: missing from the study examples directory`);
   assert(pageFor(path).html.includes('id="study-example"'), `${path}: worked study anchor is missing`);

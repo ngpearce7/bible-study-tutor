@@ -122,7 +122,7 @@ function modalAccessibilityProps(label: string) {
   } as any;
 }
 
-function HomeSemanticResourceLinks({ darkMode = false }: { darkMode?: boolean }) {
+function HomeSemanticResourceLinks({ darkMode = false, signedIn }: { darkMode?: boolean; signedIn: boolean }) {
   if (Platform.OS !== "web") return null;
 
   const links = [
@@ -131,6 +131,12 @@ function HomeSemanticResourceLinks({ darkMode = false }: { darkMode?: boolean })
     ["/bible-study-app-for-churches", "For churches", "See ways churches and small groups can use Bible Study Tutor responsibly."],
     ["/bible-study-methods/word-study", "Learn word study", "Study key words while keeping the meaning anchored in context."]
   ];
+  if (!signedIn) {
+    links.unshift(
+      ["/study-examples", "Browse Bible study examples", "Explore worked examples by Bible book, study method or topic."],
+      ["/bible-study-for-beginners", "Start your first Bible study", "Follow a short passage step by step with questions for beginners."]
+    );
+  }
   const hiddenHeadingStyle = {
     border: 0,
     clip: "rect(0 0 0 0)",
@@ -9321,7 +9327,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   />
                 </View>
               </Card>
-              <HomeSemanticResourceLinks darkMode={homeDarkMode} />
+              <HomeSemanticResourceLinks darkMode={homeDarkMode} signedIn={isAuthenticated} />
             </View>
           </View>
         )}

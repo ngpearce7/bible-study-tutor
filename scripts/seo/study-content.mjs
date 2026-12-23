@@ -1,8 +1,12 @@
+import { bookGuides } from "./book-guides.mjs";
 import { readFileSync } from "node:fs";
 
 export const resources = JSON.parse(readFileSync(new URL("./resources.json", import.meta.url), "utf8"));
 export const studyLessons = JSON.parse(readFileSync(new URL("./study-lessons.json", import.meta.url), "utf8"));
-export const studyPages = JSON.parse(readFileSync(new URL("./study-pages.json", import.meta.url), "utf8"));
+export const studyPages = {
+  ...JSON.parse(readFileSync(new URL("./study-pages.json", import.meta.url), "utf8")),
+  ...bookGuides
+};
 export const scriptureExcerpts = JSON.parse(readFileSync(new URL("./scripture-excerpts.json", import.meta.url), "utf8"));
 export const scriptureEmphasis = JSON.parse(readFileSync(new URL("./scripture-emphasis.json", import.meta.url), "utf8"));
 const translationNames = { BSB: "Berean Standard Bible", WEB: "World English Bible", KJV: "King James Version" };
@@ -30,7 +34,7 @@ export function buildStudyLesson(path) {
       ["1. Observation · what does it say?", lesson.observation],
       ["2. Meaning · how does the context explain it?", lesson.meaning],
       ["3. Application · one possible response", lesson.application],
-      [guide.title, `Try it yourself: ${guide.question}\n\n${guide.practice}`],
+      [guide.title, `Try it yourself: ${guide.question}\n\n${guide.practice}${guide.answer ? `\n\nWorked answer: ${guide.answer}` : ""}`],
       ["A reading to avoid", lesson.caution],
       ["Pray and revisit", `${lesson.prayer}\n\nAfter trying your response, return to the passage: what did you learn, what did you do, and what still needs thought? You can revise your notes as your understanding grows.`]
     ]

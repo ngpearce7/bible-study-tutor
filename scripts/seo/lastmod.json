@@ -57,7 +57,7 @@
   },
   "/bible-study-methods/verse-mapping": {
     "date": "2026-12-23",
-    "hash": "c63cae3706129f33c1b09456d16e4a279c2dcf548e811eb9d2e3045c429db3f2"
+    "hash": "47ba3aa118f8638c7bc54a154208751f28e7c2deb37a5c6ccabadf1b738f9c36"
   },
   "/bible-study-methods/word-study": {
     "date": "2026-12-23",
@@ -93,7 +93,7 @@
   },
   "/printable-bible-study-worksheet-for-small-groups": {
     "date": "2026-12-23",
-    "hash": "6b554593b4fd22f0bf37a9f4537b60343d0983d5cb1633093b9b47487a0c7452"
+    "hash": "b42e70215f63ca06029c49ff099539dd6256168613a9dd17f6eba856c5c0d3d0"
   },
   "/printable-soap-bible-study-worksheet": {
     "date": "2026-12-23",
@@ -109,7 +109,7 @@
   },
   "/bible-study-worksheet-for-youth-groups": {
     "date": "2026-12-23",
-    "hash": "43f3f4828dbfc73ebfc02831e4b8f1538babd66e9dae8d0e30a02356db2e102a"
+    "hash": "378dbe902c80607cf95fdbf6778cf09b80cf2d86cca44fba5990c046d3089a1b"
   },
   "/bible-study-worksheet-for-church-groups": {
     "date": "2026-12-23",
@@ -149,7 +149,7 @@
   },
   "/free-bible-study-app-for-small-groups": {
     "date": "2026-12-23",
-    "hash": "5b20cd6a9bd3b16c813e9bf7e6912feddad82f21a79607b6ab22ea4e19ebd946"
+    "hash": "2913e8c7adeab53e1461252a62f89f631e53d85d55238589384267aedf16c214"
   },
   "/bible-reading-plan-app": {
     "date": "2026-12-23",
@@ -169,7 +169,7 @@
   },
   "/how-to-study-romans": {
     "date": "2026-12-23",
-    "hash": "64d1da9637ec3b80bf325ae94dd1a87b1a0ffe83772cc3a4122403702eba03c7"
+    "hash": "83e11cacdf59c9fd9ccfe284edb7ca09b4f2f9c5e7bb3d8ecb84e029107fca3c"
   },
   "/how-to-study-the-gospel-of-john": {
     "date": "2026-12-23",
@@ -205,7 +205,7 @@
   },
   "/how-to-study-ephesians": {
     "date": "2026-12-23",
-    "hash": "988edda140d157ea997b7e0d55a631d2a22dae49be36a7ef4f0dad81ba870b0d"
+    "hash": "cf924f81b65d8944eba9e87ec8d1501242a9aa72d3999a2048e2af4c091f8178"
   },
   "/how-to-study-philippians": {
     "date": "2026-12-23",
@@ -213,10 +213,26 @@
   },
   "/how-to-study-james": {
     "date": "2026-12-23",
-    "hash": "0fe6a4ace11d7a9fc4d756e1c4d53d93ecab116e2beb75ea116488b017ae1fc5"
+    "hash": "1fcb11a9f7dc173bfda2bc40a16e42cff20a0178b0c26d5381b82e918da0f65e"
   },
   "/study-examples": {
     "date": "2026-12-23",
-    "hash": "eaab4292913e137f2b3d51ba429007a3104cd6ffea7799a07310625748646bc4"
+    "hash": "6b29079eb6925cc71ae41f772897fe470f79233a2884f10a23a74e9da97761fb"
+  },
+  "/how-to-study-micah": {
+    "date": "2026-12-23",
+    "hash": "2690b265b9d050649893c25f26d8590b6cdb5fb1ee0911ec2edd404cffb2a492"
+  },
+  "/how-to-study-galatians": {
+    "date": "2026-12-23",
+    "hash": "4c82e6346d8f4b60c5c207889fd7c730a46699fa41b14e1602705c2cd977448b"
+  },
+  "/how-to-study-colossians": {
+    "date": "2026-12-23",
+    "hash": "9d80bf756a3ab02a84a4de7372eb4e37462f0abf114d86ac7e8f0e40f3ca953e"
+  },
+  "/how-to-study-1-timothy": {
+    "date": "2026-12-23",
+    "hash": "95b31b35a87ef9f9bbc8c1a1016d0a4710ac6d12508a52e3ba1e38d763c89815"
   }
 }

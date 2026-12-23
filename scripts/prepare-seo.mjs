@@ -1,3 +1,4 @@
+import { bookGuides, bookPage } from "./seo/book-guides.mjs";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { desktopPreviewPaths, guideHeader } from "./seo/guide-previews.mjs";
 import { publicPractice } from "./seo/public-practice.mjs";
@@ -3423,6 +3424,15 @@ const seoPages = [
   }
 ];
 
+for (const [path, guide] of Object.entries(bookGuides)) {
+  seoPages.push(bookPage(path, studyLessons[guide.lesson].reference));
+  for (const relatedPath of guide.related) {
+    const relatedPage = seoPages.find(page => page.path === relatedPath);
+    if (!relatedPage) throw new Error(`Missing related guide ${relatedPath} for ${path}`);
+    relatedPage.related.push(path);
+  }
+}
+
 seoPages.push({
   path: "/study-examples",
   file: "study-examples.html",
@@ -3507,6 +3517,7 @@ function buildSeoPage(page, baseUrl) {
   const featuredExampleAction = page.featuredExample ? {
     href: ctaHref,
     label: ctaLabel,
+    worksheet: page.worksheetAnchor,
     question: studyPages[page.path]?.question
   } : null;
   const leadStudyBlock = leadStudy ? buildExtraSeoBlock(leadStudy, featuredExampleAction) : "";
@@ -3735,9 +3746,9 @@ function buildSeoPage(page, baseUrl) {
       <nav class="breadcrumb" aria-label="Breadcrumb">
           ${breadcrumbLinks}
       </nav>
-      ${header}${practice}${comparisonBlock}${leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
+      ${header}${practice}${comparisonBlock}${page.readingPlan ? "" : leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
       ${sections ? `<div class="grid">${sections}</div>` : ""}
-      ${extraBlocks}
+      ${page.readingPlan ? buildExtraSeoBlock(page.readingPlan) + leadStudyBlock : ""}${extraBlocks}
       ${faqBlock}
       ${relatedLinks}
       <section class="cta-section" aria-labelledby="cta-heading">
@@ -3861,7 +3872,7 @@ function buildExtraSeoBlock(block, featuredExampleAction = null) {
         return `<section class="worksheet-section"><h3>${escapeHtml(section.title)}</h3>${prompt}${items}${lines}</section>`;
       })
       .join("\n        ");
-    return `<section class="extra-block printable-resource" id="${slugifyForId(block.title)}" aria-labelledby="${slugifyForId(block.title)}-heading">
+    return `<section class="extra-block printable-resource" id="${block.id || slugifyForId(block.title)}" aria-labelledby="${slugifyForId(block.title)}-heading">
         <div class="print-controls">
           <div class="print-controls-copy">
             <h2 id="${slugifyForId(block.title)}-heading">${escapeHtml(block.title)}</h2>
@@ -3894,7 +3905,7 @@ function buildExtraSeoBlock(block, featuredExampleAction = null) {
           <p>Read the passage above and make your own notes before comparing them with the worked study below. The guided study opens this passage and method; the worksheet prepares the same passage for study on paper.</p>
           <div class="cta-actions">
             <a class="button" href="${escapeHtml(featuredExampleAction.href)}">${escapeHtml(featuredExampleAction.label)}</a>
-            <a class="button secondary" href="${escapeHtml(`${featuredExampleAction.href}&print=worksheet`)}">Prepare a printable worksheet</a>
+            <a class="button secondary" href="${escapeHtml(featuredExampleAction.worksheet || `${featuredExampleAction.href}&print=worksheet`)}">Prepare a printable worksheet</a>
           </div>
         </div>`
       : "";
@@ -4162,7 +4173,7 @@ function getAppEntryQuery(page) {
     "/bible-study-methods/character-study": "oia",
     "/bible-study-methods/cross-reference-study": "inductive"
   };
-  const methodId = starterStudyMethods[page.path];
+  const methodId = bookGuides[page.path]?.method ?? starterStudyMethods[page.path];
   if (methodId) {
     const passage = studyLessons[studyPages[page.path]?.lesson]?.reference;
     if (!passage) throw new Error(`Missing worked passage for ${page.path}`);

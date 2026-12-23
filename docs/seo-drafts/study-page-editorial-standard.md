@@ -1,6 +1,6 @@
 # Study page editorial standard
 
-Local review draft. The churches page establishes the standard; 46 additional study/resource pages now use the same structure. The five informational pages retain their product-information purpose.
+Local review draft. The churches page establishes the standard; 50 additional study/resource pages now use the same structure. The five informational pages retain their product-information purpose.
 
 Each study includes its passage with a named translation, surrounding context, observations supported by verse references, interpretation with reasoning, one possible practical response, a page-specific exercise, a reading to avoid, and a prayer/follow-up. Examples are illustrative, not claims that every Christian must choose the same application.
 
@@ -32,7 +32,7 @@ Review priorities: confirm the interpretation against the passage and context; d
 | /printable-soap-bible-study-worksheet | Psalm 121:1-8 | WEB | Fill the SOAP boxes with connected answers |
 | /printable-inductive-bible-study-worksheet | Ephesians 2:8-10 | BSB | Mark the contrast on the worksheet |
 | /printable-bible-study-journal | Psalm 119:105-112 | KJV | Keep a journal entry open to correction |
-| /bible-study-worksheet-for-youth-groups | 1 Timothy 4:12-16 | BSB | Move from a category to a real setting |
+| /bible-study-worksheet-for-youth-groups | 1 Timothy 4:12-16 | BSB | Read the charge to Timothy in context |
 | /bible-study-worksheet-for-church-groups | Acts 2:42-47 | WEB | Distinguish the description from your response |
 | /online-bible-study-journal | John 15:1-8 | KJV | Use a digital journal to preserve your reasoning |
 | /bible-study-journal | Psalm 119:105-112 | KJV | Write more than a favourite quotation |
@@ -56,5 +56,15 @@ Review priorities: confirm the interpretation against the passage and context; d
 | /how-to-study-luke | Luke 19:1-10 | WEB | Attend to welcome and response in a narrative |
 | /how-to-study-acts | Acts 1:6-11 | BSB | Read a scene within Acts’ developing story |
 | /how-to-study-ephesians | Ephesians 2:8-10 | BSB | Follow the order from gift to new life |
-| /how-to-study-philippians | Philippians 1:20-26 | KJV | Read joy and service within Paul’s circumstances |
-| /how-to-study-james | James 1:22-27 | WEB | Follow the illustration into its practical examples |
+| /how-to-study-philippians | Philippians 4:4-9 | BSB | Read prayer and peace within Paul’s circumstances |
+| /how-to-study-james | James 1:2-8 | KJV | Ask for wisdom in the midst of trials |
+| /how-to-study-micah | Micah 6:6-8 | WEB | Follow the case against the city |
+| /how-to-study-galatians | Galatians 5:13-15 | BSB | Trace freedom into shared life |
+| /how-to-study-colossians | Colossians 3:12-17 | KJV | Connect peace at the cross with peace in one body |
+| /how-to-study-1-timothy | 1 Timothy 4:12-16 | BSB | Read the charge in its church setting |
+
+## Book guide review
+
+The four guides in `scripts/seo/book-guides.mjs` pair a whole-book plan with a closer reading of three connected passages. Check the speaker, audience and setting of each passage. Match the worked answer to the printed questions and distinguish the author’s argument from a possible response today. Capitalise divine personal pronouns in editorial prose and preserve the translation in quotations.
+
+Background reading for this group includes the [USCCB introduction to Micah](https://bible.usccb.org/bible/micah/0) and commentaries on [Galatians](https://www.thegospelcoalition.org/commentary/galatians/), [Colossians](https://www.thegospelcoalition.org/commentary/colossians/) and [1 Timothy](https://www.thegospelcoalition.org/commentary/1-timothy/).

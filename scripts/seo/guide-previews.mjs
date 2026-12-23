@@ -1,3 +1,4 @@
+import { bookGuides } from "./book-guides.mjs";
 import { scriptureExcerpts, studyPages } from "./study-content.mjs";
 
 // Each route follows the passage used in the full worked example.
@@ -56,6 +57,10 @@ const journals = {
 function visual(path, escape) {
   const key = studyPages[path]?.lesson;
   const excerpt = scriptureExcerpts[key];
+  const book = bookGuides[path];
+  if (book) {
+    return diagram("Explore the passage in context", [book.before, [excerpt.reference, book.question], book.after], escape);
+  }
   if (desktopPreviewPaths.has(path)) {
     return `<figure class="guide-screens"><div>${screen("desktop")}${screen("soap")}</div>
       <figcaption>Desktop home and mobile SOAP study · Select a screen to enlarge</figcaption></figure>`;
@@ -107,6 +112,9 @@ function visual(path, escape) {
 export function guideHeader(page, practice, hasExample, escape) {
   const art = visual(page.path, escape);
   const links = [];
+  if (bookGuides[page.path]) {
+    links.push(["#read-the-whole-book", "Whole-book reading plan"], ["#book-worksheet", "Printable study sheet"]);
+  }
   if (practice.includes('id="handout"') && (page.path.startsWith("/printable-") || page.path.includes("worksheet"))) {
     links.push(["#handout", "Get the free PDF"]);
   }

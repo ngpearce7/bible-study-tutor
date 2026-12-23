@@ -198,6 +198,18 @@ for (const path of Object.keys(studyPages)) {
   assert(examplesDirectory.html.includes(`href="${path}#study-example"`), `${path}: missing from the study examples directory`);
   assert(pageFor(path).html.includes('id="study-example"'), `${path}: worked study anchor is missing`);
 }
+const { bookGuides } = await import("./seo/book-guides.mjs");
+for (const [path, guide] of Object.entries(bookGuides)) {
+  const { html } = pageFor(path);
+  const reference = studyLessons[guide.lesson].reference;
+  assert(redirects.includes(`${path}.html ${path} 301`), `${path}: missing clean URL redirect`);
+  assert(html.includes(`?tab=study&amp;method=${guide.method}&amp;passage=${encodeURIComponent(reference)}"`), `${path}: wrong lesson link`);
+  assert(html.includes('id="book-worksheet"') && html.includes('href="#book-worksheet"') && html.includes('onclick="window.print()"'), `${path}: missing printable sheet`);
+  assert(count(html, 'class="worksheet-section"') === 4 && count(html, 'class="preview-card"') === 4, `${path}: incomplete reading or writing sections`);
+  for (const prompt of [guide.reflect, guide.discuss, guide.answer, ...guide.plan.flat()]) {
+    assert(html.includes(escapeHtml(prompt)), `${path}: missing guide content ${prompt}`);
+  }
+}
 const featuredExamples = [
   ["/how-to-study-psalms", "Psalm 23:1-6", "lectio"],
   ["/how-to-study-philippians", "Philippians 4:4-9", "soap"],

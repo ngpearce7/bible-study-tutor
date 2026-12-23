@@ -1,3 +1,4 @@
+import { library, catalogue, siteHeader, bookCrumbs, contents, directory, neighbours, enhanceNavigation } from "./seo/public-navigation.mjs";
 import { bookGuides, bookPage } from "./seo/book-guides.mjs";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { desktopPreviewPaths, guideHeader } from "./seo/guide-previews.mjs";
@@ -7,6 +8,7 @@ import { dirname, join } from "node:path";
 import { buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
 import { buildMethodComparisonGuide, methodComparisonStyles, methodComparisonScript } from "./seo/method-comparison.mjs";
 
+const navigationStyles = readFileSync(new URL("./seo/public-navigation.css", import.meta.url), "utf8");
 const previewStyles = readFileSync(new URL("./seo/guide-previews.css", import.meta.url), "utf8");
 const publicDir = join(process.cwd(), "public");
 const productionSiteUrl = "https://biblestudytutor.org";
@@ -3446,6 +3448,9 @@ seoPages.push({
   cta: "Start a guided study"
 });
 
+seoPages.push(library);
+const books = catalogue(seoPages);
+
 mkdirSync(publicDir, { recursive: true });
 copyFileSync(join(process.cwd(), "assets", "icon.png"), join(publicDir, "icon.png"));
 copyFileSync(join(process.cwd(), "assets", "favicon.png"), join(publicDir, "favicon.png"));
@@ -3508,7 +3513,7 @@ function buildSeoPage(page, baseUrl) {
   const ctaHref = getCtaHref(page, appUrl);
   const ctaLabel = getStandardCtaLabel(page);
   const analyticsSnippet = buildAnalyticsSnippet(page, ctaHref);
-  const breadcrumbs = getBreadcrumbs(page);
+  const breadcrumbs = bookCrumbs(books, page.path) || getBreadcrumbs(page);
   const relatedPages = (page.related || [])
     .map((path) => seoPages.find((candidate) => candidate.path === path))
     .filter(Boolean);
@@ -3616,6 +3621,7 @@ function buildSeoPage(page, baseUrl) {
       </aside>`
     : "";
   const jsonLd = buildSeoStructuredData(page, canonical, appUrl);
+  const toc = contents(page, { practice, leadStudy, pageExtraBlocks, relatedPages }, slugifyForId, escapeHtml);
   const header = guideHeader(page, practice, Boolean(leadStudy), escapeHtml);
 
   return `<!doctype html>
@@ -3647,11 +3653,6 @@ function buildSeoPage(page, baseUrl) {
       * { box-sizing: border-box; }
       body { background: var(--paper); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; }
       .shell { margin: 0 auto; max-width: 980px; padding-left: 20px; padding-right: 20px; }
-      .site-header { border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .84); }
-      .site-header .shell { align-items: center; display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; padding-bottom: 18px; padding-top: 18px; }
-      .brand { color: var(--navy); font-weight: 900; text-decoration: none; }
-      .main-nav { display: flex; flex-wrap: wrap; gap: 14px; }
-      .main-nav a { color: var(--navy); font-weight: 800; text-decoration: none; }
       main { padding-bottom: 48px; padding-top: 34px; }
       .breadcrumb { align-items: center; color: var(--muted); display: flex; flex-wrap: wrap; font-size: 14px; gap: 8px; margin-bottom: 22px; }
       .breadcrumb a { color: var(--navy); font-weight: 800; text-decoration: none; }
@@ -3722,47 +3723,34 @@ function buildSeoPage(page, baseUrl) {
       .site-footer { border-top: 1px solid var(--line); color: var(--muted); }
       .site-footer .shell { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding-bottom: 26px; padding-top: 18px; }
       .site-footer a { color: var(--navy); font-weight: 800; }
-    ${header.includes("guide-") ? previewStyles : ""}${practiceStyles}</style>${pageSpecificStyles}
+    ${header.includes("guide-") ? previewStyles : ""}${practiceStyles}${navigationStyles}</style>${pageSpecificStyles}
   </head>
   <body>
-    <header class="site-header">
-      <div class="shell">
-        <a class="brand" href="/">Bible Study Tutor</a>
-        <nav class="main-nav" aria-label="Main">
-          <a href="/">Open app</a>
-          <a href="/about">About</a>
-          <a href="/printable-bible-study-worksheets">Worksheets</a>
-          <a href="/bible-study-methods">Methods</a>
-          <a href="/bible-study-methods/compare">Compare methods</a>
-          <a href="/study-examples">Examples</a>
-          <a href="/how-it-works">How it works</a>
-          <a href="/pricing">Pricing</a>
-          <a href="/faq">FAQ</a>
-          <a href="/features">Features</a>
-        </nav>
-      </div>
-    </header>
-    <main class="shell">
+    ${siteHeader}
+    ${toc ? `<div class="guide-layout">${toc}` : ""}
+    <main class="shell" id="main-content" tabindex="-1">
       <nav class="breadcrumb" aria-label="Breadcrumb">
           ${breadcrumbLinks}
       </nav>
-      ${header}${practice}${comparisonBlock}${page.readingPlan ? "" : leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
-      ${sections ? `<div class="grid">${sections}</div>` : ""}
+      ${header}${page === library ? directory(books, escapeHtml) : ""}${practice}${comparisonBlock}${page.readingPlan ? "" : leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
+      ${sections ? `<div class="grid" id="guide-sections">${sections}</div>` : ""}
       ${page.readingPlan ? buildExtraSeoBlock(page.readingPlan) + leadStudyBlock : ""}${extraBlocks}
       ${faqBlock}
-      ${relatedLinks}
+      ${neighbours(books, page.path)}${relatedLinks}
       <section class="cta-section" aria-labelledby="cta-heading">
         <h2 id="cta-heading">Continue in Bible Study Tutor</h2>
         <p>Open the free app on desktop or mobile. Bible Study Tutor is privacy-aware, has no public timeline, and includes guided study, the Bible reader, memory verses, journal tools, and printable worksheets.</p>
         <a class="button" href="${escapeHtml(ctaHref)}" aria-label="${escapeHtml(`${ctaLabel} in Bible Study Tutor`)}">${escapeHtml(ctaLabel)}</a>
       </section>
     </main>
+    ${toc ? "</div>" : ""}
     <footer class="site-footer">
       <div class="shell">
         <span>Free Bible study app for desktop, mobile, and printable worksheets.</span>
         <span><a href="/">Bible Study Tutor</a></span>
       </div>
     </footer>
+    <script>(${enhanceNavigation.toString()})();</script>
     ${page.methodComparison ? methodComparisonScript : ""}
   </body>
 </html>
@@ -3869,7 +3857,7 @@ function buildExtraSeoBlock(block, featuredExampleAction = null) {
           ? `<ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
           : "";
         const lines = Array.from({ length: Math.max(0, Math.min(8, section.lines || 0)) }, () => '<div class="worksheet-line"></div>').join("");
-        return `<section class="worksheet-section"><h3>${escapeHtml(section.title)}</h3>${prompt}${items}${lines}</section>`;
+        return `<section class="worksheet-section"${block.id === "book-worksheet" ? ` id="${slugifyForId(section.title)}"` : ""}><h3>${escapeHtml(section.title)}</h3>${prompt}${items}${lines}</section>`;
       })
       .join("\n        ");
     return `<section class="extra-block printable-resource" id="${block.id || slugifyForId(block.title)}" aria-labelledby="${slugifyForId(block.title)}-heading">
@@ -4233,7 +4221,8 @@ function getBreadcrumbs(page) {
   } else if (page.path.includes("journal")) {
     breadcrumbs.push({ label: "Journal", href: "/bible-study-journal" });
   }
-  breadcrumbs.push({ label: page.heading, href: page.path });
+  if (breadcrumbs.at(-1).href === page.path) breadcrumbs.pop();
+  breadcrumbs.push({ label: page === library ? "Bible books" : page.heading, href: page.path });
   return breadcrumbs;
 }
 

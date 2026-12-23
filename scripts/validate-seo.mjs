@@ -165,7 +165,7 @@ for (const page of pages) {
     }
   }
 }
-const informationalPaths = new Set(["/about", "/how-it-works", "/pricing", "/faq", "/features", "/study-examples", "/bible-study-methods/compare"]);
+const informationalPaths = new Set(["/bible-books", "/about", "/how-it-works", "/pricing", "/faq", "/features", "/study-examples", "/bible-study-methods/compare"]);
 const comparison = pageFor("/bible-study-methods/compare");
 assert(count(comparison.html, 'class="method-card"') === 7, "method comparison must show all seven guided methods without JavaScript");
 assert(count(comparison.html, '<button type="button" class="method-filter') === 7, "method comparison must include seven goal filters");
@@ -178,6 +178,18 @@ for (const method of ["read", "oia", "soap", "lectio", "hear", "coma", "inductiv
 }
 validateVisibleFaqSchema(comparison);
 const examplesDirectory = pageFor("/study-examples");
+const { catalogue } = await import("./seo/public-navigation.mjs");
+const books = catalogue(pages);
+const directoryHtml = pageFor("/bible-books").html;
+for (const [index, book] of books.entries()) {
+  const html = pageFor(book.path).html;
+  const fragment = book.testament.toLowerCase().replace(" ", "-");
+  assert(directoryHtml.includes(`href="${book.path}" data-genre=`), `${book.path}: missing directory card`);
+  assert(directoryHtml.includes(`id="${fragment}"`) && html.includes(`href="/bible-books#${fragment}">${book.testament}</a>`), `${book.path}: missing testament link`);
+  const nav = html.match(/<nav aria-label="More book guides".*?<\/nav>/s)?.[0] || "";
+  const expected = [books[index - 1]?.path, "/bible-books", books[index + 1]?.path].filter(Boolean);
+  assert([...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]).join() === expected.join(), `${book.path}: incorrect guide order`);
+}
 // Count distinct referring pages, including deep links to worked examples.
 const incoming = new Map([...sitemapPaths].map(path => [path, new Set()]));
 for (const page of pages) {

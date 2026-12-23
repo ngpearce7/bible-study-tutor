@@ -12,6 +12,17 @@ export const scriptureEmphasis = JSON.parse(readFileSync(new URL("./scripture-em
 const translationNames = { BSB: "Berean Standard Bible", WEB: "World English Bible", KJV: "King James Version" };
 const escape = (value) => String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 
+export function scriptureBlock(key) {
+  const excerpt = scriptureExcerpts[key];
+  const heading = excerpt.superscription ? `<em>${escape(excerpt.superscription)}</em><br>` : "";
+  return {
+    reference: excerpt.reference,
+    translation: `${excerpt.translation} · ${translationNames[excerpt.translation]}`,
+    sourceUrl: excerpt.sourceUrl,
+    scriptureHtml: heading + excerpt.verses.map(verse => `<span class="study-verse"><sup>${verse.verse}</sup> ${renderEmphasizedVerse(verse.text, (scriptureEmphasis[key] || []).filter(([number]) => number === verse.verse))}</span>`).join(" "),
+  };
+}
+
 export function buildStudyLesson(path) {
   const guide = studyPages[path];
   if (!guide) return null;
@@ -25,10 +36,7 @@ export function buildStudyLesson(path) {
     layout: "lesson",
     title: `${guide.title}: ${lesson.reference}`,
     intro: "Read the passage before comparing your answers with the worked notes. Each example separates what the text says, how its meaning follows from context, and one possible response. Use a Bible and paper or your preferred study tool.",
-    reference: lesson.reference,
-    translation: `${lesson.translation} · ${translationNames[lesson.translation]}`,
-    sourceUrl: excerpt.sourceUrl,
-    scriptureHtml: excerpt.verses.map(verse => `<span class="study-verse"><sup>${verse.verse}</sup> ${renderEmphasizedVerse(verse.text, (scriptureEmphasis[guide.lesson] || []).filter(([number]) => number === verse.verse))}</span>`).join(" "),
+    ...scriptureBlock(guide.lesson),
     notes: [
       ["Read in context", lesson.context],
       ["1. Observation · what does it say?", lesson.observation],

@@ -1,6 +1,270 @@
 // Each plan covers the whole book. The shorter sequence in the header
 // locates the worked passage within that plan.
 export const bookGuides = {
+  "/how-to-study-genesis": {
+    book: "Genesis",
+    lesson: "abraham",
+    method: "inductive",
+    theme: "Promise in a childless household",
+    setting: "Genesis opens with the whole human family and then follows one family through whom God promises blessing to all families (12:1–3). Abram leaves Haran with Sarai and Lot. By chapter 15 he has land and descendants to hope for, but no child to inherit.",
+    plan: [
+      ["Genesis 1–11", "Compare the blessing in 1:28 with the scattering in 11:1–9. Why do the builders want to make a name for themselves?"],
+      ["Genesis 12–25", "Compare 12:1–3, 15:1–6 and 17:15–21. What becomes more specific about the promised family? Read about Isaac’s birth in 21:1–7."],
+      ["Genesis 26–36", "Where does God renew the promise to Isaac and Jacob? Compare 26:2–5 with 28:10–17. What conflict precedes Jacob’s meeting with Esau in chapter 33?"],
+      ["Genesis 37–50", "Trace the brothers’ actions from 37:18–28 to 50:15–21. How does Joseph distinguish their intent from God’s purpose?"]
+    ],
+    before: ["Genesis 12:1–4", "What will Abram leave and whom will God bless through him?"],
+    after: ["Genesis 17:1–8", "What does the new name Abraham say about the scope of the promise?"],
+    title: "Follow promise through narrative",
+    question: "What problem does Abram raise twice, and how does God answer it?",
+    practice: "Compare Abram’s expectations in 15:2–3 with the two parts of God’s reply in verses 4–5.",
+    answer: "Abram leaves his country and family. God promises blessing reaching all families on earth (12:1–3). Yet Abram has no child and expects a member of his household to inherit. God promises an heir from Abram himself, then uses the stars to picture the multitude to come. Verse 6 records trust before Abram sees the outcome.",
+    insight: "The builders at Babel seek a name for themselves (11:4). God promises to make Abram’s name great (12:2) and immediately speaks of blessing others. That wider purpose matters when the story narrows to one household.",
+    reflect: "Which part of Abram’s question could help me speak honestly to God? Which part of the answer belongs specifically to Abram?",
+    discuss: "Read 15:6 beside 15:8. What would we miss about faith if we treated every question as evidence of unbelief?"
+  },
+  "/how-to-study-psalms": {
+    book: "Psalms",
+    lesson: "shepherd",
+    method: "lectio",
+    theme: "From speaking about God to speaking to Him",
+    setting: "The Psalter collects songs and prayers from many settings in five books. Psalm 1 teaches its hearers about two ways of life. Psalm 13 addresses the LORD in distress. Listen for the speaker and audience before deciding how to pray a psalm.",
+    plan: [
+      ["Psalms 1–41", "What sustains the tree in Psalm 1? How does the sufferer in Psalm 22:1–5 speak of trust amid distress? Follow Psalm 23 from pasture to table."],
+      ["Psalms 42–72", "Trace the refrain in Psalms 42–43. Who is speaking to whom? In Psalm 72, what does a just king do for people in need?"],
+      ["Psalms 73–89", "Where does the speaker’s perspective change in Psalm 73? Compare the unresolved ending of Psalm 88 with the questions in Psalm 89."],
+      ["Psalms 90–150", "Read Books IV (90–106) and V (107–150) in shorter sittings. Compare the refuge of Psalm 90 with Psalm 121. Who joins the praise in Psalm 150?"]
+    ],
+    before: ["Psalm 22:1–5", "What two experiences of God stand side by side in these lines?"],
+    after: ["Psalm 24:1–6", "Who may stand in the LORD’s holy place?"],
+    title: "Read the movement of the whole poem",
+    question: "Where does the speaker begin addressing the shepherd directly, and what gives courage there?",
+    practice: "Trace the pronouns in verses 1–5. Name the dangers that remain when the shepherd provides comfort and the host prepares a table.",
+    answer: "Psalm 22 sets a present cry of abandonment beside the ancestors’ experience of rescue. In Psalm 23 the speaker describes the shepherd as “He” and turns to “You” in the valley (v. 4). The reason for courage is His presence. Even at the table the enemies remain in view (v. 5).",
+    insight: "Read the opening and closing lines together. The shepherd provides for the speaker’s needs along the way. The closing hope is to live in the LORD’s house. The images of being led, welcomed and accompanied give content to the opening confession.",
+    reflect: "Which words could I pray in a time of fear without claiming to know how the danger will end?",
+    discuss: "How might Psalms 22 and 23 together help us listen to someone who feels abandoned? Which lines give room for lament?"
+  },
+  "/how-to-study-proverbs": {
+    book: "Proverbs",
+    lesson: "trust",
+    method: "oia",
+    theme: "Trust and the limits of our wisdom",
+    setting: "The opening chapters often address a son receiving instruction (1:8). Later collections include sayings of Solomon, words of other wise teachers and the instruction of a king’s mother. Notice the difference between an extended appeal and a short saying.",
+    plan: [
+      ["Proverbs 1–9", "Listen to the invitations in chapter 9. What do wisdom and folly each offer? Read 3:1–12 as one appeal to a learner."],
+      ["Proverbs 10:1–22:16", "Collect contrasting sayings about speech. Compare 10:19, 12:18 and 15:1. What difference does the listener’s situation make?"],
+      ["Proverbs 22:17–29:27", "Read the warning about exploiting the poor in 22:22–23. Compare the two instructions in 26:4–5. What danger does each address?"],
+      ["Proverbs 30–31", "What does Agur fear in both wealth and poverty (30:7–9)? How do the king’s instructions in 31:8–9 relate to the woman’s conduct in 31:20?"]
+    ],
+    before: ["Proverbs 3:1–4", "What is the son asked to remember and keep close to his heart?"],
+    after: ["Proverbs 3:9–12", "How do giving and receiving correction put trust into practice?"],
+    title: "Read wisdom as wisdom",
+    question: "What does verse 7 add to the warning about relying on one’s own understanding?",
+    practice: "Pair each warning in verses 5–7 with its positive instruction. Read the image of bodily well-being in verse 8 alongside verses 11–12.",
+    answer: "The son is to remember instruction and keep loving devotion and faithfulness close (vv. 1–4). Trust includes acknowledging the LORD in all one’s ways. Verse 7 identifies the danger of considering oneself wise and connects reverence for the LORD with turning from evil. Verse 8 describes the good of this way of life in bodily terms.",
+    insight: "The same instruction that speaks of straight paths and refreshment prepares the learner to receive painful correction (3:11–12). A wise path may include experiences the learner would never have chosen.",
+    reflect: "What assumption about a decision am I reluctant to have challenged? How might seeking counsel help me practise verse 7?",
+    discuss: "How would you read verse 8 with someone living with illness? Why would it be wrong to use it to judge that person’s faith?"
+  },
+  "/how-to-study-matthew": {
+    book: "Matthew",
+    lesson: "commission",
+    method: "inductive",
+    theme: "The risen King and His disciples",
+    setting: "Matthew introduces Jesus as Son of David and Son of Abraham (1:1). The opening chapters draw on Israel’s Scriptures. At the end, the risen Jesus addresses eleven disciples in Galilee and sends them to people of all nations.",
+    plan: [
+      ["Matthew 1–7", "Trace the promise of God’s presence in 1:18–25. What distinguishes hearing Jesus’ words from doing them in 7:24–27?"],
+      ["Matthew 8–13", "Compare Jesus’ compassion in 9:35–38 with the instructions to the Twelve in chapter 10. How do listeners respond to the kingdom in chapter 13?"],
+      ["Matthew 14–20", "Follow Peter from 14:28–33 to 16:13–28. What does he confess and what does he resist? Compare greatness in 18:1–5 and 20:20–28."],
+      ["Matthew 21–28", "Read the entry into Jerusalem, the conflict and the passion as one movement. Compare 26:31–35, 28:7–10 and 28:16–20. Who brings the disciples back together?"]
+    ],
+    before: ["Matthew 28:1–10", "Who receives the instruction about Galilee, and what are they to do with it?"],
+    after: ["Matthew 5:43–48", "What specific act could disciples teach others to practise?"],
+    title: "Connect the ending to Jesus’ teaching",
+    question: "What frames the command to make disciples, and who receives it?",
+    practice: "Compare the response on the mountain with Jesus’ words about authority and presence. Return to the name Immanuel in 1:23.",
+    answer: "The women are sent to tell the disciples to go to Galilee. The eleven meet Jesus there and worship Him, though some doubt (28:16–17). His authority grounds the commission. His promise to remain with them recalls the opening announcement of God with us. Baptising and teaching obedience give the commission its shape.",
+    insight: "The mission in 10:5–6 concentrates on the lost sheep of Israel. The risen Jesus now names all nations (28:19). The change in scope is striking in a Gospel that opened with the family line of Abraham.",
+    reflect: "What would it mean to practise the command to pray for those who persecute me before teaching it to someone else?",
+    discuss: "Compare 7:24–27 and 28:20. How could we help someone learn obedience without making our own preferences into commands?"
+  },
+  "/how-to-study-mark": {
+    book: "Mark",
+    lesson: "serve",
+    method: "oia",
+    theme: "What greatness costs",
+    setting: "Mark opens with the good news of Jesus Christ and John’s call in the wilderness. Along the road to Jerusalem, Jesus repeatedly speaks of suffering while His disciples dispute status. Listen to the requests that surround the account of His life as a ransom.",
+    plan: [
+      ["Mark 1:1–4:34", "Compare the authority people recognise in 1:21–28 with objections in 2:1–12. What kinds of hearing appear in the parable of the soils?"],
+      ["Mark 4:35–8:26", "Follow the disciples’ questions from the storm to the two feedings. What does Jesus ask them to remember in 8:14–21?"],
+      ["Mark 8:27–10:52", "After each announcement in 8:31, 9:31 and 10:33–34, record the disciples’ response and Jesus’ correction."],
+      ["Mark 11–16", "Trace the conflicts in Jerusalem through the cross and the empty tomb. Read through 16:8 first. Some early manuscripts end there. Consult your translation’s note on 16:9–20 before comparing the endings."]
+    ],
+    before: ["Mark 10:32–41", "What has Jesus just predicted when James and John ask for places of honour?"],
+    after: ["Mark 10:46–52", "How does Bartimaeus answer a question like the one Jesus asked in verse 36?"],
+    title: "Notice how a scene corrects the disciples",
+    question: "How does Jesus’ explanation of His own mission change the disciples’ definition of greatness?",
+    practice: "Compare the ambitions of the two brothers with the Son of Man’s purpose in verse 45. Then notice who follows Jesus on the road in verse 52.",
+    answer: "Jesus has predicted rejection, death and resurrection. The brothers ask for positions beside Him in glory. Jesus contrasts ruling over others with serving them and grounds that reversal in His own life given as a ransom for many. Bartimaeus asks for sight and then follows Jesus along the road.",
+    insight: "Mark records similar questions from Jesus in 10:36 and 10:51. One request concerns honour and the other sight. The juxtaposition invites us to ask what the disciples still need to see about the journey to Jerusalem.",
+    reflect: "Where could I take on a necessary task that I normally expect someone with less influence to do?",
+    discuss: "What does the word “ransom” add to an explanation of Jesus as a model of service? Which words in verse 45 support your answer?"
+  },
+  "/how-to-study-luke": {
+    book: "Luke",
+    lesson: "zacchaeus",
+    method: "oia",
+    theme: "Who belongs at the table?",
+    setting: "Luke addresses Theophilus and describes an investigation drawing on earlier witnesses (1:1–4). The journey to Jerusalem begins in earnest at 9:51. As Jesus passes through Jericho, the crowd objects to His choice of host.",
+    plan: [
+      ["Luke 1–4", "Compare Mary’s song in 1:46–55 with Jesus’ reading in Nazareth in 4:16–30. Whose circumstances are reversed?"],
+      ["Luke 5:1–9:50", "Watch who eats with Jesus in chapter 5 and who questions His authority in chapter 7. What does Peter confess in 9:18–20?"],
+      ["Luke 9:51–19:27", "List the complaints about Jesus receiving sinners in chapters 15 and 19. Compare the two wealthy men in 18:18–30 and 19:1–10."],
+      ["Luke 19:28–24:53", "Follow Jesus into Jerusalem and through the passion. On the road to Emmaus, how do the travellers’ hopes compare with Jesus’ explanation of Scripture?"]
+    ],
+    before: ["Luke 18:18–30", "What happens when the ruler hears Jesus’ instructions about his wealth? What question follows?"],
+    after: ["Luke 19:11–13", "What expectation prompts Jesus to tell the next parable?"],
+    title: "Attend to Jesus’ welcome and Zacchaeus’ words",
+    question: "How does Jesus answer the crowd’s description of Zacchaeus as a sinner?",
+    practice: "Compare the crowd’s verdict in verse 7 with Jesus’ words in verses 9–10. What do we learn even if the timing of the restitution in verse 8 remains debated?",
+    answer: "The ruler becomes sad, and those listening ask who can be saved (18:23–26). In Jericho the crowd objects to Jesus lodging with a sinner. Jesus calls Zacchaeus too a son of Abraham, announces salvation for this house and explains His mission to seek and save the lost. Both readings of verse 8 must account for that explanation.",
+    insight: "Luke identifies Zacchaeus as rich before describing his efforts to see Jesus. The earlier question about who can be saved gives weight to the announcement in 19:9. The story ends with Jesus describing Himself as the seeker.",
+    reflect: "If my actions have cost someone money, what would repairing that loss involve beyond a general act of generosity?",
+    discuss: "Why does Jesus’ description of Zacchaeus as a son of Abraham matter in front of this crowd? What can we say confidently without settling the tense of verse 8?"
+  },
+  "/how-to-study-the-gospel-of-john": {
+    book: "John",
+    lesson: "purpose",
+    method: "oia",
+    theme: "From a sign to faith in Jesus",
+    setting: "The Gospel opens with the Word becoming flesh (1:14). Its stated purpose near the end invites readers to consider why these signs were selected. Listen to the witnesses, especially when different people see the same event but draw different conclusions.",
+    plan: [
+      ["John 1–4", "Trace the invitations to come and see in chapters 1 and 4. At Cana, compare what the servants know with what the master of the banquet knows."],
+      ["John 5–10", "Read the healing in chapter 9 alongside the questioning that follows. How does the man’s description of Jesus change from 9:11 to 9:38?"],
+      ["John 11–17", "Compare reactions to Lazarus’s return to life in 11:45–53. In chapters 13–17, what does Jesus tell His disciples before He leaves them?"],
+      ["John 18–21", "Follow the testimony about Jesus’ death and resurrection. Compare 19:35, 20:29–31 and 21:24–25. How are later readers included?"]
+    ],
+    before: ["John 20:24–29", "What does Thomas ask for, and what does he call Jesus when He appears?"],
+    after: ["John 2:1–11", "What does the narrator say the sign at Cana revealed, and who believed?"],
+    title: "Read the signs with John’s stated purpose in view",
+    question: "How does John’s account of Cana illustrate the purpose he states in 20:30–31?",
+    practice: "Separate what the servants know about the wine, what the master says about it and how the narrator interprets the sign.",
+    answer: "Thomas asks for evidence of the wounds and confesses Jesus as his Lord and God. At Cana the servants know where the wine came from. The master praises its quality. John says that Jesus revealed His glory through this sign and that His disciples believed in Him (2:11). That link between revelation and belief illustrates the Gospel’s purpose.",
+    insight: "Jesus blesses people who believe without seeing Him as Thomas did (20:29). The next sentences turn to written testimony. Readers who were absent can consider the signs the author has chosen and the identity to which they point.",
+    reflect: "What does the narrator’s explanation in 2:11 add to my response to the wedding story?",
+    discuss: "Compare 2:11 with 2:23–25. Why should we keep reading after someone responds positively to a sign?"
+  },
+  "/how-to-study-acts": {
+    book: "Acts",
+    lesson: "witness",
+    method: "inductive",
+    theme: "Witness between departure and return",
+    setting: "Acts addresses Theophilus and resumes the story of Jesus’ ministry after His resurrection. Read the ending of Luke alongside the opening of Acts. The apostles are in Jerusalem, asking about Israel’s restoration as Jesus prepares them to bear witness.",
+    plan: [
+      ["Acts 1–7", "Trace who speaks at Pentecost and what Peter says about Jesus. Compare the prayers for boldness in 4:23–31 with Stephen’s testimony."],
+      ["Acts 8–12", "Follow the scattered believers into Samaria and Peter into the home of Cornelius. What surprises the witnesses in 10:44–48?"],
+      ["Acts 13–20", "Read Paul’s speeches in chapters 13 and 17. Where does each begin? How does the Jerusalem meeting in chapter 15 address Gentile inclusion?"],
+      ["Acts 21–28", "Track the hearings, voyage and arrival in Rome. What constraints remain on Paul and what remains open at the end of chapter 28?"]
+    ],
+    before: ["Luke 24:44–49", "What are the disciples to proclaim, and why must they wait?"],
+    after: ["Acts 2:1–13", "What do visitors hear in their own languages?"],
+    title: "Read a scene within Acts’ developing story",
+    question: "How does Jesus distinguish what the apostles cannot know from what they are called to do?",
+    practice: "Compare the promise in verse 8 with the messengers’ words in verse 11. Which promise concerns the witnesses’ task and which concerns Jesus Himself?",
+    answer: "In Luke 24:46–49 Jesus says that repentance for the forgiveness of sins will be proclaimed in His name. He tells the witnesses to wait for power from on high. In Acts the Father holds the times in His authority. The Spirit will empower witness to Jesus. The messengers affirm that this same Jesus will return, without supplying a date.",
+    insight: "Acts 1:8 gives a direction to the narrative. In 8:1–4 persecution scatters believers who carry the word, even while the apostles stay in Jerusalem. The movement involves more people and more surprising means than a simple itinerary might suggest.",
+    reflect: "When I speak about faith, how much of my account actually explains what Jesus has done? Compare Peter’s testimony in 2:22–36.",
+    discuss: "What can we affirm about Jesus’ return from verses 9–11? Which questions about Israel and timing does this scene leave open?"
+  },
+  "/how-to-study-romans": {
+    book: "Romans",
+    lesson: "romans8",
+    method: "inductive",
+    theme: "Mercy, the Spirit and a transformed life",
+    setting: "Paul writes to believers in Rome whom he hopes to visit (1:7–15). He addresses Gentile readers directly in 11:13 and wrestles with the place of Israel in God’s purposes. Notice how his appeal to welcome one another in 15:7–13 draws these concerns together.",
+    plan: [
+      ["Romans 1–4", "Follow the claim about the gospel in 1:16–17 through 3:21–31. Why does Paul bring Abraham into the discussion of boasting in chapter 4?"],
+      ["Romans 5–8", "Trace the contrasts between Adam and Christ, slavery and freedom, flesh and Spirit. What still causes believers to groan in 8:18–27?"],
+      ["Romans 9–11", "Begin with Paul’s grief for Israel. What warning do the grafted branches receive in 11:17–24? Read the conclusion on mercy in 11:30–36."],
+      ["Romans 12–16", "What does Paul appeal to in 12:1? Follow the call to offer one’s body into the instructions about difference, food and welcome in chapters 14–15."]
+    ],
+    before: ["Romans 7:21–25", "What conflict leads to the cry for deliverance? Through whom does the speaker give thanks?"],
+    after: ["Romans 8:5–11", "What does Paul say about the Spirit dwelling in believers?"],
+    title: "Trace a claim through Paul’s reasoning",
+    question: "Why does Paul speak of sin being condemned in verse 3 after announcing no condemnation in verse 1?",
+    practice: "Name the people in verse 1, the object of condemnation in verse 3 and the purpose introduced in verse 4.",
+    answer: "The speaker delights in God’s law yet describes captivity to sin and gives thanks through Jesus Christ (7:22–25). Those in Christ are free from condemnation. God condemned sin in the flesh by sending His Son, so that the law’s requirement might be fulfilled in people walking according to the Spirit.",
+    insight: "Compare the warning against Gentile pride in 11:17–24 with the appeal to God’s mercies in 12:1. The movement from receiving mercy to serving others includes a warning against thinking too highly of oneself (12:3).",
+    reflect: "Where might I confuse taking responsibility for a wrong with trying to earn a verdict Paul grounds in Christ?",
+    discuss: "How do the promises in 8:1–4 and the groaning in 8:22–25 fit together? What should we avoid saying to someone who still struggles?"
+  },
+  "/how-to-study-ephesians": {
+    book: "Ephesians",
+    lesson: "grace",
+    method: "oia",
+    theme: "From grace to one new humanity",
+    setting: "The letter addresses believers in Christ and explicitly asks Gentile readers to remember their former exclusion (2:11–12). The shift from death to life in 2:1–10 leads into the reconciliation of people once divided.",
+    plan: [
+      ["Ephesians 1–2", "Mark God’s actions in 1:3–14 and 2:1–10. Then ask who the two groups are in 2:11–22 and what makes them one."],
+      ["Ephesians 3:1–4:16", "How does 3:6 describe Gentile inclusion? Compare the prayer for strength in love in 3:14–21 with the appeal in 4:1–6."],
+      ["Ephesians 4:17–5:20", "Trace changes in speech, work and relationships. What new purpose for work appears in 4:28?"],
+      ["Ephesians 5:21–6:24", "Read the household instructions together. What is required of those who hold power? What does the letter ask people to pray for in 6:18–20?"]
+    ],
+    before: ["Ephesians 2:1–7", "What condition are people in when God acts, and what moves Him to act?"],
+    after: ["Ephesians 2:11–22", "Who is brought near, and how does Christ make peace?"],
+    title: "Follow the order from gift to new life",
+    question: "How can works be excluded in verse 9 and given a central place in verse 10?",
+    practice: "Compare the former way of life in verse 2 with what God prepared in verse 10. Then follow the argument into verses 11–22.",
+    answer: "God acts out of mercy and love while people are dead in sins. Works give no one grounds to boast about salvation. Those created anew in Christ are to live out the works God prepared. The next paragraph describes Gentiles brought near through Christ’s blood and both groups reconciled to God in one body.",
+    insight: "Further reading in 4:1–6 shows what living in keeping with this calling involves. The readers are asked to preserve the unity of the Spirit. In 2:14–18 Christ has already made peace. That order gives patience and humility a foundation.",
+    reflect: "How might a change from taking to sharing, as in 4:28, express gratitude for grace in my working life?",
+    discuss: "Read 2:11–22 before 4:1–6. What has Christ already accomplished, and what responsibility does the community now have?"
+  },
+  "/how-to-study-philippians": {
+    book: "Philippians",
+    lesson: "prayer",
+    method: "soap",
+    theme: "Prayer and peace in a divided community",
+    setting: "Paul writes from imprisonment to a church that has shared in his work and sent support through Epaphroditus (1:3–14, 4:14–18). In the closing chapter he names two fellow workers and asks another person to help them.",
+    plan: [
+      ["Philippians 1", "How do Paul’s circumstances affect the spread of the gospel? What does he ask of the church in 1:27–30?"],
+      ["Philippians 2", "Compare 2:1–4 with the account of Christ in 2:5–11. How does Paul describe Timothy’s concern and Epaphroditus’s risk later in the chapter?"],
+      ["Philippians 3", "What did Paul once count as gain? Follow the change in how he evaluates his achievements and what he still pursues."],
+      ["Philippians 4", "Read 4:1–9 together before turning to the gift in 4:10–20. What has Paul learned in plenty and in need?"]
+    ],
+    before: ["Philippians 4:1–3", "What does Paul ask of Euodia, Syntyche and the person he calls his true companion?"],
+    after: ["Philippians 4:10–13", "What circumstances give meaning to Paul’s claim about strength in verse 13?"],
+    title: "Read prayer and peace within Paul’s circumstances",
+    question: "How do the peace of God in verse 7 and the God of peace in verse 9 relate to the church’s practice?",
+    practice: "List the instructions before each assurance. Read them as words to a community that includes the women named in verse 2.",
+    answer: "Paul urges both women to agree in the Lord and asks a companion to help them. He honours their work without telling us the cause of the dispute. Prayer with thanksgiving leads into the promise of guarding peace. Attention to what is worthy and practice of Paul’s example lead into the assurance of God’s presence.",
+    insight: "The plural instructions address the church together. Their neighbours should be able to see their gentleness (4:5). The appeal to the two women gives one setting for these words, though Paul does not limit prayer to this disagreement.",
+    reflect: "When I pray about a disagreement, what could I give thanks for in the other person’s service? How could gentleness become visible?",
+    discuss: "How might a helper follow verses 4–9 without taking sides or assuming that an anxious person has failed to pray?"
+  },
+  "/how-to-study-james": {
+    book: "James",
+    lesson: "wisdom",
+    method: "oia",
+    theme: "Wisdom when faith is tested",
+    setting: "James addresses the twelve tribes scattered abroad (1:1). The letter speaks to assemblies where a wealthy visitor can receive a better seat than a poor one (2:1–4). Keep those pressures in mind as James asks what wisdom looks like in practice.",
+    plan: [
+      ["James 1", "Compare 1:2–8 with 1:12–18. What can testing produce, and where does James locate the attraction to evil?"],
+      ["James 2", "Who gets the best seat? Read 2:14–17 alongside that scene. What would spoken goodwill leave undone?"],
+      ["James 3–4", "Follow the discussion of speech into the contrast between kinds of wisdom. Where does James trace the quarrels in 4:1–3?"],
+      ["James 5", "Whose cries are heard in 5:1–6? Follow the calls to patience, prayer and care for those who wander."]
+    ],
+    before: ["James 1:1", "How does James introduce himself and whom does he address?"],
+    after: ["James 3:13–18", "How does someone demonstrate wisdom? Which actions reveal its opposite?"],
+    title: "Ask for wisdom in the midst of trials",
+    question: "Why does the invitation to ask for wisdom follow the call to perseverance?",
+    practice: "Trace the link between lacking nothing in verse 4 and lacking wisdom in verse 5. Compare the wisdom from above in chapter 3.",
+    answer: "James identifies himself as a servant of God and of the Lord Jesus Christ and writes to the scattered twelve tribes. Testing calls for endurance as believers grow towards maturity. A reader aware of lacking wisdom can ask the generous God. Chapter 3 shows what that wisdom looks like in gentle conduct and peacemaking.",
+    insight: "In the KJV, “divers temptations” in verse 2 means trials of various kinds. Verse 12 speaks of enduring a trial. Verses 13–15 address the enticement to evil and reject blaming God for it. Following the argument prevents confusing the two experiences.",
+    reflect: "What would asking for wisdom change about the way I respond to someone during a difficult week? Use one quality from 3:17.",
+    discuss: "How can we encourage endurance without implying that suffering itself is good or that honest questions disqualify someone from prayer?"
+  },
   "/how-to-study-micah": {
     book: "Micah", lesson: "justice", method: "inductive",
     theme: "Justice, judgement and mercy",
@@ -179,10 +443,10 @@ export const bookGuides = {
   }
 };
 
-export function bookPage(path, reference) {
+export function bookPage(path, reference, existing) {
   const guide = bookGuides[path];
   const { book, plan, before, after, question, reflect, discuss } = guide;
-  return {
+  const page = {
     path,
     file: path.slice(1) + ".html",
     heading: "How to study " + book,
@@ -197,7 +461,7 @@ export function bookPage(path, reference) {
     readingPlan: {
       type: "previews",
       title: "Read the whole book",
-      intro: "Take one section at a time. Write down the verse that best supports each answer.",
+      intro: "Take as many sittings as you need for each section. Write down the verse that best supports each answer.",
       items: plan
     },
     extraBlocks: [
@@ -216,5 +480,16 @@ export function bookPage(path, reference) {
         ]
       }
     ]
+  };
+  if (!existing) return page;
+  // Retain the original guides’ metadata, FAQs, links and additional exercises.
+  return {
+    ...existing,
+    featuredExample: true,
+    keepAppPrint: existing.featuredExample,
+    worksheetAnchor: page.worksheetAnchor,
+    readingPlan: page.readingPlan,
+    sections: [...page.sections, ...existing.sections],
+    extraBlocks: [...page.extraBlocks, ...existing.extraBlocks]
   };
 }

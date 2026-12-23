@@ -142,7 +142,7 @@ function assert(condition, message) {
 }
 
 // Validate the published lesson rather than relying on headings or word counts alone.
-const { studyPages, studyLessons, scriptureExcerpts, scriptureEmphasis, buildStudyLesson, buildPracticeWorksheet } = await import("./seo/study-content.mjs");
+const { studyPages, studyLessons, scriptureExcerpts, scriptureEmphasis, scriptureBlock, buildPracticeWorksheet } = await import("./seo/study-content.mjs");
 const publicTabs = new Set(["home", "study", "bible", "plans", "methods", "memory", "resources", "help"]);
 const appMethods = new Set([...readFileSync(join(root, "data", "methods.ts"), "utf8").matchAll(/^    id: "([^"]+)"/gm)].map((match) => match[1]));
 assert(appMethods.size > 0, "No guided study methods found in the app");
@@ -211,6 +211,7 @@ for (const path of Object.keys(studyPages)) {
   assert(pageFor(path).html.includes('id="study-example"'), `${path}: worked study anchor is missing`);
 }
 const { bookGuides } = await import("./seo/book-guides.mjs");
+for (const book of books) assert(bookGuides[book.path], `${book.path}: missing whole-book guide`);
 for (const [path, guide] of Object.entries(bookGuides)) {
   const { html } = pageFor(path);
   const reference = studyLessons[guide.lesson].reference;
@@ -237,6 +238,22 @@ for (const [path, reference, method] of featuredExamples) {
   assert(lessonHtml.indexOf('class="example-next-step"') > lessonHtml.indexOf('class="journal-scripture"'), `${path}: invitation must follow the passage`);
   assert(lessonHtml.indexOf('class="example-next-step"') < lessonHtml.indexOf('class="journal-notes"'), `${path}: invitation must precede the worked answers`);
 }
+function verifyQuotation(page, key) {
+  const excerpt = scriptureExcerpts[key];
+  const annotations = scriptureEmphasis[key];
+  assert(annotations?.some(([, , kind]) => kind === "mark") && annotations.some(([, , kind]) => kind === "underline"), `${page.path}: key Scripture emphasis is missing`);
+  const { scriptureHtml: renderedScripture, reference, translation } = scriptureBlock(key);
+  assert(page.html.includes(renderedScripture), `${page.path}: annotated Scripture is not visible`);
+  const plainScripture = renderedScripture.replace(/<\/?(?:mark|span)(?: [^>]*)?>/g, "");
+  for (const verse of excerpt.verses) {
+    assert(plainScripture.includes(escapeHtml(verse.text)), `${page.path}: verse ${verse.verse} differs from verified source`);
+  }
+  assert(page.html.includes(`href="${escapeHtml(excerpt.sourceUrl)}"`), `${page.path}: missing quotation source`);
+  assert(page.html.includes(escapeHtml(`${reference} · ${translation}`)), `${page.path}: incorrect translation label`);
+}
+verifyQuotation(pageFor("/bible-study-app-for-churches"), "training");
+assert(scriptureExcerpts.training.verses[3].text.endsWith("throughly furnished unto all good works."), "Check 2 Timothy 3:17 against the KJV source");
+assert(scriptureExcerpts.shepherd.superscription === "A Psalm of David.", "Missing Psalm 23 superscription");
 const translationsUsed = new Set();
 for (const page of pages) {
   if (informationalPaths.has(page.path) || page.path === "/bible-study-app-for-churches") continue;
@@ -249,22 +266,14 @@ for (const page of pages) {
   const lesson = studyLessons[guide.lesson];
   const excerpt = scriptureExcerpts[guide.lesson];
   assert(lesson && excerpt, `${page.path}: missing lesson or verified Scripture`);
-  const annotations = scriptureEmphasis[guide.lesson];
-  assert(annotations?.some(([, , kind]) => kind === "mark") && annotations.some(([, , kind]) => kind === "underline"), `${page.path}: key Scripture emphasis is missing`);
-  const renderedScripture = buildStudyLesson(page.path).scriptureHtml;
-  assert(page.html.includes(renderedScripture), `${page.path}: annotated Scripture is not visible`);
+  verifyQuotation(page, guide.lesson);
   translationsUsed.add(lesson.translation);
   assert(lesson.reference === excerpt.reference && lesson.translation === excerpt.translation, `${page.path}: quotation attribution mismatch`);
   assert(count(page.html, 'class="extra-block journal-example study-lesson"') === 1, `${page.path}: expected one substantive study`);
-  const plainScripture = renderedScripture.replace(/<\/?(?:mark|span)(?: [^>]*)?>/g, "");
-  for (const verse of excerpt.verses) {
-    assert(plainScripture.includes(escapeHtml(verse.text)), `${page.path}: verse ${verse.verse} differs from verified source`);
-  }
   for (const field of ["context", "observation", "meaning", "application", "caution", "prayer"]) {
     for (const paragraph of lesson[field].split("\n\n")) assert(page.html.includes(escapeHtml(paragraph)), `${page.path}: missing ${field}`);
   }
   assert(page.html.includes(escapeHtml(guide.practice)), `${page.path}: missing page-specific exercise`);
-  assert(page.html.includes(`href="${escapeHtml(excerpt.sourceUrl)}"`), `${page.path}: missing quotation source`);
   assert(page.html.indexOf('class="extra-block journal-example study-lesson"') < page.html.indexOf('class="cta-section"'), `${page.path}: study must precede promotion`);
 }
 assert(translationsUsed.size === 3 && ["BSB", "WEB", "KJV"].every(id => translationsUsed.has(id)), "Study pages must include each app translation");

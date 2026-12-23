@@ -5,7 +5,7 @@ import { desktopPreviewPaths, guideHeader } from "./seo/guide-previews.mjs";
 import { publicPractice } from "./seo/public-practice.mjs";
 import { updateHistory } from "./seo/lastmod.mjs";
 import { dirname, join } from "node:path";
-import { buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
+import { scriptureBlock, buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
 import { buildMethodComparisonGuide, methodComparisonStyles, methodComparisonScript } from "./seo/method-comparison.mjs";
 
 const navigationStyles = readFileSync(new URL("./seo/public-navigation.css", import.meta.url), "utf8");
@@ -314,7 +314,7 @@ const seoPages = [
     title: "Bible Study Methods | SOAP, OIA, Inductive, Lectio Divina and READ",
     description: "Learn Bible study methods including SOAP, OIA, Inductive Study, Lectio Divina, READ, word study, verse mapping, character study, and prayerful reflection.",
     heading: "Bible study methods and guides",
-    intro: "Bible Study Tutor includes guided in-app methods and educational method guides. Choose an available guided method to answer one step at a time, or use a guide on this site to practise another approach with the Bible reader.",
+    intro: "The app offers seven guided methods. This site explains nine approaches, including four of those methods and five you can practise manually. Choose an available guided method to answer one step at a time, or use a guide on this site to practise another approach with the Bible reader.",
     sections: [
       ["Start with the passage", "Every method should serve careful reading of Scripture. Choose the passage first, then use the method to slow down, notice details, understand context, and respond faithfully."],
       ["Simple daily methods", "SOAP and OIA are useful when you want a clear rhythm for a short passage: read, observe, understand, apply, and pray."],
@@ -378,7 +378,7 @@ const seoPages = [
     title: "Compare Bible Study Methods | A Simple Beginner’s Guide",
     description: "Compare seven Bible study methods in plain language. Filter by your goal, see how each method works, and choose a guided study without feeling overwhelmed.",
     heading: "Which Bible study method should I use?",
-    intro: "Start with the passage, then pick a way to study it. Compare seven guided methods by time, focus, and the questions they ask. Try the goal filter below if the choices feel overwhelming.",
+    intro: "Start with the passage, then pick a way to study it. Compare the seven methods you can select in the app by time, focus and questions. The nine public guides also cover approaches you can practise manually. Try the goal filter below if the choices feel overwhelming.",
     sections: [],
     methodComparison: true,
     related: ["/bible-study-for-beginners", "/bible-study-methods", "/bible-study-methods/oia", "/bible-study-methods/soap", "/bible-study-methods/inductive", "/study-examples"],
@@ -1002,7 +1002,7 @@ const seoPages = [
         title: "Printable Bible word-study worksheet",
         eyebrow: "Bible Study Tutor · Word study",
         intro: "Read John 14:25–31 before choosing a word. Copy its sentence and compare nearby uses before looking for other passages.",
-        sample: "In John 14:27, Jesus contrasts the peace He gives with what the world gives. The next sentence addresses fear.",
+        sample: "In John 14:27, Jesus gives His disciples His peace. He contrasts how He gives with how the world gives, then urges them to let go of fear as He prepares to leave (verses 27–29).",
         meta: ["Passage", "Translation", "Focus word", "Date"],
         sections: [
           { title: "1. Read the whole passage", prompt: "What is the main point of the paragraph or chapter before you isolate the word?", lines: 4 },
@@ -2202,9 +2202,7 @@ const seoPages = [
             "layout": "lesson",
             "title": "Worked study: 2 Timothy 3:14–17",
             "intro": "Read the passage twice before looking at the notes. First ask what it says; then what it means in context; then how to respond. The answers below model the process rather than replace your own reading.",
-            "reference": "2 Timothy 3:14–17",
-            "translation": "KJV",
-            "scriptureHtml": "<sup>14</sup> But <mark>continue thou</mark> in the things which thou hast learned and hast been assured of, knowing of whom thou hast learned them;<br><br><sup>15</sup> And that from a child thou hast known the holy scriptures, which are able to make thee wise unto salvation <mark>through faith which is in Christ Jesus</mark>.<br><br><sup>16</sup> <mark>All scripture is given by inspiration of God</mark>, and is <span class=\"scripture-underline\">profitable for doctrine, for reproof, for correction, for instruction in righteousness</span>:<br><br><sup>17</sup> <span class=\"scripture-underline\">That the man of God may be perfect, thoroughly furnished unto all good works</span>.",
+            ...scriptureBlock("training"),
             "notes": [
                   [
                         "Before you begin · read the context",
@@ -2727,7 +2725,7 @@ const seoPages = [
       {
         type: "cta",
         title: "Start studying Romans",
-        intro: "Open a passage from Romans in Bible Study Tutor and use inductive study or word study to move slowly through the text.",
+        intro: "Open Romans 8:1–4 with Inductive Study in the app. For a manual word study, follow the public guide on this site.",
         href: "/?tab=study&method=inductive&passage=Romans%208%3A1-4",
         label: "Start a Romans study"
       }
@@ -2885,7 +2883,7 @@ const seoPages = [
       "Write a prayer shaped by the psalm."
     ],
     faq: [
-      ["How should I study Psalms?", "Read each psalm as poetry and prayer, noticing images, movement, repeated words, and how the psalm speaks to God."],
+      ["How should I study Psalms?", "Notice who speaks and to whom. Psalm 1 offers wisdom about two ways of life. Psalm 23 moves from describing the LORD to addressing Him in verse 4."],
       ["What psalms are good to start with?", "Psalm 1, Psalm 23, Psalm 27, Psalm 46, Psalm 51, Psalm 103, and Psalm 139 are helpful starter psalms."],
       ["Can I pray the Psalms?", "Yes. The Psalms teach honest prayer, including praise, lament, confession, thanksgiving, and trust."],
       ["What method works well for Psalms?", "Lectio Divina, SOAP, word study, and journaling all work well with Psalms."]
@@ -3290,7 +3288,7 @@ const seoPages = [
       {
         type: "cta",
         title: "Start studying Ephesians",
-        intro: "Open Ephesians 4:1-6 with OIA in Bible Study Tutor, or use the word-study guide on this site to trace repeated language carefully.",
+        intro: "Open Ephesians 2:8–10 with OIA. Then read 2:11–22. How does the peace Christ makes between Jews and Gentiles explain the call to preserve unity in 4:1–6?",
         href: "/?tab=study&method=oia&passage=Ephesians%202%3A8-10",
         label: "Study Ephesians with OIA"
       }
@@ -3427,7 +3425,13 @@ const seoPages = [
 ];
 
 for (const [path, guide] of Object.entries(bookGuides)) {
-  seoPages.push(bookPage(path, studyLessons[guide.lesson].reference));
+  const index = seoPages.findIndex(page => page.path === path);
+  const page = bookPage(path, studyLessons[guide.lesson].reference, seoPages[index]);
+  if (index >= 0) {
+    seoPages[index] = page;
+    continue;
+  }
+  seoPages.push(page);
   for (const relatedPath of guide.related) {
     const relatedPage = seoPages.find(page => page.path === relatedPath);
     if (!relatedPage) throw new Error(`Missing related guide ${relatedPath} for ${path}`);
@@ -3522,7 +3526,7 @@ function buildSeoPage(page, baseUrl) {
   const featuredExampleAction = page.featuredExample ? {
     href: ctaHref,
     label: ctaLabel,
-    worksheet: page.worksheetAnchor,
+    worksheet: page.keepAppPrint ? undefined : page.worksheetAnchor,
     question: studyPages[page.path]?.question
   } : null;
   const leadStudyBlock = leadStudy ? buildExtraSeoBlock(leadStudy, featuredExampleAction) : "";
@@ -3788,6 +3792,7 @@ function buildExampleDirectory() {
     }).join("\n          ");
     return `<section class="example-directory" aria-labelledby="${slugifyForId(heading)}">
         <h2 id="${slugifyForId(heading)}">${escapeHtml(heading)}</h2>
+        ${heading === "Study methods" ? "<p>Explore nine public method guides below. The app offers seven guided methods, including SOAP, OIA, Inductive Study and Lectio Divina.</p>" : ""}
         <div class="example-directory-grid">${cards}</div>
       </section>`;
   }).join("\n");
@@ -4144,18 +4149,6 @@ function getCtaHref(page, appUrl) {
 
 function getAppEntryQuery(page) {
   const starterStudyMethods = {
-    "/how-to-study-romans": "inductive",
-    "/how-to-study-the-gospel-of-john": "oia",
-    "/how-to-study-genesis": "inductive",
-    "/how-to-study-psalms": "lectio",
-    "/how-to-study-proverbs": "oia",
-    "/how-to-study-matthew": "inductive",
-    "/how-to-study-mark": "oia",
-    "/how-to-study-luke": "oia",
-    "/how-to-study-acts": "inductive",
-    "/how-to-study-ephesians": "oia",
-    "/how-to-study-philippians": "soap",
-    "/how-to-study-james": "oia",
     "/bible-study-methods/verse-mapping": "inductive",
     "/bible-study-methods/topical-study": "oia",
     "/bible-study-methods/character-study": "oia",

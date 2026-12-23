@@ -1,3 +1,5 @@
+import { scriptureExcerpts } from "./study-content.mjs";
+
 const methods = [
   {
     id: "read", name: "READ", fullName: "Read · Explore · Apply · Do", time: "10–15 min",
@@ -86,7 +88,7 @@ export function buildMethodComparisonGuide() {
     <div class="method-cards" id="method-cards">${cards}</div>
   </section>
   <section class="method-example" aria-labelledby="method-example-heading">
-    <div class="method-example-heading"><span class="method-kicker">One passage, different questions</span><h2 id="method-example-heading">How the methods differ in practice</h2><p>Read all of Psalm 23, then use verse 1 as a starting point: “The LORD is my shepherd; I shall not want.”</p></div>
+    <div class="method-example-heading"><span class="method-kicker">One passage, different questions</span><h2 id="method-example-heading">How the methods differ in practice</h2><p>Read all of Psalm 23, then use verse 1 (${scriptureExcerpts.shepherd.translation}) as a starting point. “${escapeHtml(scriptureExcerpts.shepherd.verses[0].text)}”</p></div>
     <div class="method-example-grid">
       <div><span>OIA · understand</span><strong>What does the shepherd image say about the Lord’s care in this psalm?</strong><p>Notice the image, read the rest of the psalm, then explain it before applying it.</p></div>
       <div><span>SOAP · pray</span><strong>How can I bring a real worry before the Lord as my shepherd?</strong><p>Observe the verse in context, write one response, and turn that response into prayer.</p></div>

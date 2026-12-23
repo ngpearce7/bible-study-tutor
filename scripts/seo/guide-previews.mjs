@@ -1,29 +1,13 @@
 import { bookGuides } from "./book-guides.mjs";
 import { scriptureExcerpts, studyPages } from "./study-content.mjs";
 
-// Each route follows the passage used in the full worked example.
-const routes = {
-  romans8: ["Romans 7:21–25", "What struggle leads to the cry for help?", "Romans 8:5–11", "Trace the contrast between flesh and Spirit."],
-  purpose: ["John 20:24–29", "What convinces Thomas?", "John 2:1–11", "Read the first sign in light of John’s purpose."],
-  abraham: ["Genesis 12:1–4", "What does God promise Abram?", "Genesis 17:1–8", "What changes when Abram receives a new name?"],
-  shepherd: ["Psalm 22:1–5", "Listen for the tension between distress and trust.", "Psalm 24:1–6", "What kind of person may stand in God’s holy place?"],
-  trust: ["Proverbs 3:1–4", "Who is speaking, and to whom?", "Proverbs 3:9–12", "How does trust shape the use of possessions?"],
-  commission: ["Matthew 4:18–22", "What does Jesus first ask of the fishermen?", "Matthew 5:1–12", "What could the disciples teach from this sermon?"],
-  serve: ["Mark 10:32–41", "What do James and John want?", "Mark 10:46–52", "Compare Jesus’ question here with verse 36."],
-  zacchaeus: ["Luke 18:18–30", "How does the ruler respond to Jesus?", "Luke 19:11–13", "What expectation prompts the next parable?"],
-  witness: ["Luke 24:44–49", "What are the disciples told to wait for?", "Acts 2:1–13", "Which people hear the disciples speak?"],
-  grace: ["Ephesians 2:1–7", "Who brings about the change in verse 4?", "Ephesians 2:11–18", "How does grace reshape relationships?"],
-  prayer: ["Philippians 4:1–3", "Where is help needed in the community?", "Philippians 4:10–13", "What has Paul learned in different circumstances?"],
-  wisdom: ["James 1:1", "Who receives this letter?", "James 3:13–18", "How could you recognise wisdom in someone’s conduct?"]
-};
-
 const methods = {
   soap: [["Scripture", "Choose a line from Psalm 23."], ["Observation", "Find the shift from “He” to “You”."], ["Application", "Name a fear to bring to God."], ["Prayer", "Respond in your own words."]],
   inductive: [["Observe", "Mark each mention of the law."], ["Interpret", "How does verse 3 explain verse 1?"], ["Apply", "Describe one way to walk by the Spirit."]],
-  oia: [["Observe", "List Paul’s instructions."], ["Interpret", "What does the promised peace guard?"], ["Apply", "Turn one concern into a prayer."]],
+  oia: [["Observe", "List Paul’s instructions."], ["Interpret", "How does the peace of God in verse 7 relate to the God of peace in verse 9?"], ["Apply", "Turn one concern into a prayer."]],
   "lectio-divina": [["Read", "Hear the whole psalm slowly."], ["Reflect", "Notice the noise around “Be still”."], ["Pray", "Bring one concern to God."], ["Rest", "Pause in silence before rereading."]],
   "verse-mapping": [["Question", "What do verses 6–7 offer?"], ["Answer", "Circle the three actions in verse 8."], ["Connection", "How does each action answer the question?"]],
-  "word-study": [["Find", "Locate “peace” in John 14:27."], ["Compare", "Whose peace does Jesus contrast with His?"], ["Explain", "Describe the difference in a sentence."]],
+  "word-study": [["Find", "Locate “peace” in John 14:27."], ["Compare", "How does Jesus contrast His way of giving with the world’s?"], ["Explain", "Describe the difference in a sentence."]],
   "topical-study": [["Ask", "When does James say to ask for wisdom?"], ["Compare", "Read James 3:13–18 alongside chapter 1."], ["Connect", "What might wisdom look like during a trial?"]],
   "character-study": [["Listen", "What does the angel tell Mary?"], ["Notice", "Compare her question and her reply."], ["Reflect", "What is distinctive about her calling?"]],
   "cross-reference-study": [["Start", "Read Abram’s question in Genesis 15."], ["Follow", "Find the quotation in Romans 4:3."], ["Return", "What was Abram trusting God to do?"]]
@@ -50,8 +34,8 @@ function diagram(title, steps, escape) {
 }
 
 const journals = {
-  lamp: ["Psalm 119:105", "A lamp lights the path. In the next verse the writer makes a commitment.", "Before my meeting tomorrow, I’ll reread the passage and choose one promise I can keep."],
-  vine: ["John 15:4–5", "The branch needs the vine to bear fruit. I keep trying to measure fruit by how busy I am.", "I’ll pause before opening my inbox and pray about the work ahead."]
+  lamp: ["Psalm 119:105–106", "The writer describes God’s word as a lamp and commits to keeping His righteous judgments.", "Leviticus 19:16 forbids slander. At tomorrow’s meeting I’ll decline to repeat a rumour about a colleague."],
+  vine: ["John 15:4–12", "A branch bears fruit by remaining in the vine. Jesus speaks of His words remaining in us (v. 7) and commands us to love one another (v. 12).", "Before replying to a harsh email from a fellow believer, I’ll ask Jesus to help me love them. I’ll ask what they meant instead of answering with an insult."]
 };
 
 function visual(path, escape) {
@@ -72,10 +56,6 @@ function visual(path, escape) {
   if (path.startsWith("/bible-study-methods/") && method) {
     return diagram(`Try it with ${excerpt.reference}`, method, escape);
   }
-  if (path.startsWith("/how-to-study-") && routes[key] && !["/how-to-study-the-bible", "/how-to-study-a-bible-passage"].includes(path)) {
-    const [start, before, end, after] = routes[key];
-    return diagram("Three readings to connect", [[start, before], [excerpt.reference, studyPages[path].question], [end, after]], escape);
-  }
   if (path.includes("journal") && journals[key]) {
     const [ref, note, response] = journals[key];
     return `<figure class="guide-visual notebook"><figcaption>Sample journal · Fictional entry</figcaption>
@@ -89,19 +69,20 @@ function visual(path, escape) {
   if (["/bible-memory-verses", "/scripture-memorization-app", "/printable-bible-memory-cards", "/how-to-memorize-bible-verses"].includes(path)) {
     const [reference, prompt] = {
       help: ["Psalm 121:1–2", "Where does help come from?"],
-      trust: ["Proverbs 3:5–6", "What two actions follow trust?"],
+      trust: ["Proverbs 3:5–6", "What should you avoid? What should you do? What will the LORD do?"],
       grace: ["Ephesians 2:8–9", "How does Paul describe salvation?"],
-      prayer: ["Philippians 4:4–5", "What should be evident to everyone?"]
+      prayer: ["Philippians 4:4–5", "What should be evident to everyone? Then practise verses 6–7 below."]
     }[key];
     return `<figure class="guide-visual recall-card"><figcaption>Memory card · ${excerpt.translation}</figcaption>
       <strong>${reference}</strong><p>${prompt}</p>
-      <details><summary>Reveal the verses</summary><blockquote>${escape(excerpt.verses.slice(0, 2).map(v => v.text).join(" "))}</blockquote></details></figure>`;
+      <details><summary>Reveal the verses</summary><blockquote>${escape(excerpt.verses.slice(0, 2).map(v => v.text).join(" "))}</blockquote></details>
+      ${key === "grace" ? `<details><summary>What place do good works have? Reveal Ephesians 2:10</summary><blockquote>${escape(excerpt.verses[2].text)}</blockquote></details>` : ""}</figure>`;
   }
   if (path === "/bible-study-for-beginners" || path === "/how-to-study-the-bible") {
     return diagram("Your first five minutes", [["Read slowly · 1 min", excerpt.reference], ["Notice · 2 min", key === "beginning" ? "What do the fishermen leave behind?" : "What does the shepherd provide?"], ["Respond · 2 min", "Write one question and a short prayer."]], escape);
   }
   if (path === "/how-to-study-a-bible-passage") {
-    return diagram("Follow the argument", [["Romans 8:1", "State the opening claim."], ["Verses 2–3", "Find the reasons Paul gives."], ["Verse 4", "What purpose does the final clause describe?"]], escape);
+    return diagram("Follow the argument", [["Romans 8:1", "State the opening claim."], ["Verses 2–3", "Find the reasons Paul gives."], ["Verse 4", "What did God intend to fulfil, and in whom?"]], escape);
   }
   if (path.includes("group") || path.includes("churches")) {
     return diagram("Lead a 30-minute discussion", [["Read · 5 min", excerpt?.reference || "2 Timothy 3:14–17"], ["Observe · 10 min", "Find two details and their verse numbers."], ["Discuss · 10 min", studyPages[path]?.question || "What does the passage equip a person to do?"], ["Respond · 5 min", "Choose one response and explain which verse led you to it."]], escape);

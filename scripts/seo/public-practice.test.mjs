@@ -143,3 +143,12 @@ test("the tracker pairs seven readings with prompts, answers and space to write"
     assert.equal(answers[i].textContent, answer);
   });
 });
+
+test("Philippians recall continues the opening memory card in the same translation", () => {
+  const panel = exercise("/how-to-memorize-bible-verses");
+  assert.match(panel.textContent, /Philippians 4:6–7 · BSB/);
+  panel.querySelector('[data-action="reveal"]').click();
+  const verse = panel.querySelector(".recall");
+  for (const input of verse.querySelectorAll("input")) input.replaceWith(input.value);
+  assert.equal(verse.textContent, scriptureExcerpts.prayer.verses.slice(2, 4).map(v => v.text).join(" "));
+});

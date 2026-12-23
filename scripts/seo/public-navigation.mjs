@@ -65,7 +65,7 @@ export function directory(books, escape) {
 
 const groups = {
   "Bible books": [["/bible-books", "All book guides"], ["/bible-books#old-testament", "Old Testament"], ["/bible-books#new-testament", "New Testament"]],
-  "Study methods": [["/bible-study-methods", "All study methods"], ["/bible-study-methods/compare", "Compare methods"],
+  "Study methods": [["/bible-study-methods", "Nine method guides"], ["/bible-study-methods/compare", "Compare methods"],
     ...Object.entries({soap:"SOAP",inductive:"Inductive study",oia:"OIA","lectio-divina":"Lectio Divina","verse-mapping":"Verse mapping","word-study":"Word study","topical-study":"Topical study","character-study":"Character study","cross-reference-study":"Cross-reference study"}).map(([slug,name]) => ["/bible-study-methods/"+slug,name])],
   Resources: [["/study-examples", "Study examples"], ["/bible-study-for-beginners","Beginner guides"], ["/printable-bible-study-worksheets","Printable worksheets"], ["/bible-study-journal","Journals"], ["/bible-memory-verses","Scripture memory"], ["/bible-reading-plan-app","Reading plans"], ["/bible-study-for-small-groups","Small groups"], ["/bible-study-app-for-churches","Churches"]],
   About: [["/about","About Bible Study Tutor"], ["/features","Features"], ["/how-it-works","How it works"], ["/pricing","Pricing"], ["/faq","FAQ"]]

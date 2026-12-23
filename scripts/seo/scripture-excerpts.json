@@ -28,7 +28,8 @@
         "verse": 6,
         "text": "Surely goodness and mercy will follow me all the days of my life, and I will dwell in the house of the LORD forever."
       }
-    ]
+    ],
+    "superscription": "A Psalm of David."
   },
   "romans8": {
     "reference": "Romans 8:1-4",
@@ -1067,6 +1068,29 @@
       {
         "verse": 12,
         "text": "No one has ever seen God; but if we love one another, God remains in us, and His love is perfected in us."
+      }
+    ]
+  },
+  "training": {
+    "reference": "2 Timothy 3:14–17",
+    "translation": "KJV",
+    "sourceUrl": "https://bible-api.com/2%20Timothy%203%3A14-17?translation=kjv",
+    "verses": [
+      {
+        "verse": 14,
+        "text": "But continue thou in the things which thou hast learned and hast been assured of, knowing of whom thou hast learned them;"
+      },
+      {
+        "verse": 15,
+        "text": "And that from a child thou hast known the holy scriptures, which are able to make thee wise unto salvation through faith which is in Christ Jesus."
+      },
+      {
+        "verse": 16,
+        "text": "All scripture is given by inspiration of God, and is profitable for doctrine, for reproof, for correction, for instruction in righteousness:"
+      },
+      {
+        "verse": 17,
+        "text": "That the man of God may be perfect, throughly furnished unto all good works."
       }
     ]
   }

@@ -22,8 +22,8 @@ function handout(key, item, directory) {
 }
 
 function passage(key, escape) {
-  const { reference, translation, verses } = scriptureExcerpts[key];
-  return `<div class="reading"><strong>${reference} · ${translation}</strong><p>${verses.map(v => `<sup>${v.verse}</sup> ${escape(v.text)}`).join(" ")}</p></div>`;
+  const { reference, translation, verses, superscription } = scriptureExcerpts[key];
+  return `<div class="reading"><strong>${reference} · ${translation}</strong>${superscription ? `<p><em>${escape(superscription)}</em></p>` : ""}<p>${verses.map(v => `<sup>${v.verse}</sup> ${escape(v.text)}`).join(" ")}</p></div>`;
 }
 
 function sample(text, escape) {
@@ -39,10 +39,12 @@ function exercise(kind, path, escape) {
       <label><input type="checkbox"> I’ve read day ${i+1}</label></details>`).join("");
   }
   if (kind === "recall") {
-    const verse = scriptureExcerpts.trust.verses[0].text;
-    const blanks = verse.replace(/heart|understanding/g, word =>
+    const [reference, verse, words] = path === "/how-to-memorize-bible-verses"
+      ? ["Philippians 4:6–7", scriptureExcerpts.prayer.verses.slice(2, 4).map(v => v.text).join(" "), /thanksgiving|guard/g]
+      : ["Proverbs 3:5", scriptureExcerpts.trust.verses[0].text, /heart|understanding/g];
+    const blanks = verse.replace(words, word =>
       `<input aria-label="Missing word starting with ${word[0]}" data-word="${word}" size="${word.length}" spellcheck="false" autocomplete="off">`);
-    return `<strong>Proverbs 3:5 · BSB</strong><p class="recall">${blanks}</p>
+    return `<strong>${reference} · BSB</strong><p class="recall">${blanks}</p>
       <div class="paper-actions"><button type="button" data-action="check">Check answers</button>
       <button type="button" data-action="hint">Show hint</button><button type="button" data-action="reveal">Reveal answers</button></div>`;
   }
@@ -54,8 +56,8 @@ function exercise(kind, path, escape) {
         answer: "God’s Kingdom is at hand. Jesus calls people to repent and believe the Good News (v. 15)." },
       { title: "2 minutes · Notice", question: "What are the two pairs of brothers doing in verses 16 and 19? How does Jesus use their work to describe His call?",
         answer: "Simon and Andrew cast a net. James and John mend nets. When Jesus speaks of fishing for people (v. 17), He uses work they know to describe a new task He will teach them." },
-      { title: "1 minute · Compare", question: "What does each pair leave behind? Which action do the two pairs have in common?",
-        answer: "Simon and Andrew leave their nets (v. 18). James and John leave their father in the boat with the hired servants (v. 20). Both pairs go after Jesus." },
+      { title: "1 minute · Compare", question: "What does each pair leave behind? How does their response illustrate taking the kingdom announcement in verse 15 seriously?",
+        answer: "Simon and Andrew leave their nets (v. 18). James and John leave their father in the boat with the hired servants (v. 20). Both pairs immediately change direction to follow the One who announced God’s kingdom. Their actions show what trusting His call looks like in this scene." },
       { title: "1 minute · Respond", question: "A reader says everyone must quit their job to follow Jesus. Who receives the call in verse 17? What does verse 15 ask of the wider audience?",
         answer: "Jesus speaks to Simon and Andrew in verse 17. His public invitation in verse 15 is to repent and believe. I could begin by admitting that I took credit for a colleague’s work and correcting the record." }
     ]
@@ -138,8 +140,13 @@ export function publicPractice(path, escape) {
   const item = resources[kind];
   const names = { cards: "Make a memory card", tracker: "Explore seven days of readings", beginner: "Try a five-minute study", recall: "Fill in the missing words" };
   const heading = directory ? "Free printable library" : names[kind] || `Try ${item.title} online`;
+  const introduction = {
+    "/bible-study-methods/soap": "The online exercise uses Psalm 23. The PDF gives you a second SOAP study on Psalm 121.",
+    "/bible-study-methods/inductive": 'The online exercise uses Romans 8. The PDF offers a second study on Ephesians 2:8–10. To work on Romans offline, <a href="/how-to-study-romans#book-worksheet">print the Romans 8 study sheet</a>.',
+    "/bible-reading-plan-app": "The worked study in Mark is a separate example. Begin the seven-day tracker with its own first reading."
+  }[path];
   const content = directory ? `<div class="paper-grid">${Object.entries(resources).map(([key, data]) => handout(key, data, true)).join("")}</div>` :
-    `${item ? handout(kind, item, false) : ""}
+    `${introduction ? `<p>${introduction}</p>` : ""}${item ? handout(kind, item, false) : ""}
     <details id="practice" ${item ? "" : "open"}><summary>${heading}</summary>
       ${item?.days ? `<p class="exercise-instructions">${escape(item.instructions)}</p>` : ""}
       <p class="practice-note">${kind === "recall" ? "" : "Try your answer before opening the example. "}Refreshing clears your work.</p>

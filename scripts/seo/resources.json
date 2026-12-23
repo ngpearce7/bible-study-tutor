@@ -1,0 +1,79 @@
+{
+  "soap": {
+    "title": "SOAP Bible study", "path": "/printable-soap-bible-study-worksheet",
+    "intro": "Move from a verse to a practical response and a prayer.",
+    "prompts": [
+      ["Scripture", "Copy one sentence. What happens just before and after it?"],
+      ["Observation", "Which repeated word, contrast or action catches your attention?"],
+      ["Application", "Where could you put this into practice today? Name one specific moment."],
+      ["Prayer", "Use a phrase from the passage to begin a prayer in your own words."]
+    ]
+  },
+  "inductive": {
+    "title": "Inductive Bible study", "path": "/printable-inductive-bible-study-worksheet",
+    "intro": "Work from details in the text to meaning and action.",
+    "prompts": [
+      ["Observe", "Who is speaking, to whom, and what happens? Mark the verse numbers."],
+      ["Connect", "Find a cause, contrast or result. Which words link the ideas?"],
+      ["Interpret", "What would the first readers have understood? What supports your reading?"],
+      ["Apply", "What change follows from that meaning? How will you check back on it?"]
+    ]
+  },
+  "mapping": {
+    "title": "Verse mapping", "path": "/bible-study-methods/verse-mapping",
+    "intro": "Trace one verse through its setting, words and connections.",
+    "prompts": [
+      ["Anchor verse", "Write the verse and its translation. Circle the main action."],
+      ["Context", "Read the paragraph. Which question or problem does this verse address?"],
+      ["Key words", "Choose two words. How do they work together in this sentence?"],
+      ["Connections", "Find a related verse. What does it clarify, and where does the comparison end?"]
+    ]
+  },
+  "journal": {
+    "title": "Bible study journal", "path": "/printable-bible-study-journal",
+    "intro": "Keep a record of a passage, a question and a response.",
+    "prompts": [
+      ["A line to remember", "Copy a phrase that you want to carry into the day."],
+      ["Reflection", "What does the passage show about God or about people?"],
+      ["An open question", "What still puzzles you? Where could you look for more context?"],
+      ["Prayer and follow-up", "Write a prayer and choose a date to revisit your response."]
+    ]
+  },
+  "cards": {
+    "title": "Scripture memory cards", "path": "/printable-bible-memory-cards",
+    "intro": "Cut out six cards. Cover the verse and use its reference to practise recall."
+  },
+  "groups": {
+    "title": "Small group discussion", "path": "/printable-bible-study-worksheet-for-small-groups",
+    "intro": "Use four rounds for a 30-minute discussion. Allow anyone to pass.",
+    "prompts": [
+      ["Read together  /  5 min", "Read twice with different voices. Which phrase did you notice the second time?"],
+      ["Explore  /  10 min", "What question would you ask the writer? Which details suggest an answer?"],
+      ["Listen  /  10 min", "Where do our readings differ? What does the surrounding paragraph clarify?"],
+      ["Respond  /  5 min", "Choose one shared action. Who will follow up at the next meeting?"]
+    ]
+  },
+  "youth": {
+    "title": "Youth group study", "path": "/bible-study-worksheet-for-youth-groups",
+    "intro": "Try this with a partner. Use imaginary situations to keep personal stories private.",
+    "prompts": [
+      ["Set the scene", "Sketch the scene or describe it in three words. Who is there?"],
+      ["Spot a surprise", "Which line would you read twice? What did you expect instead?"],
+      ["Try a scenario", "Imagine a group chat or a lunch break. How could this teaching shape a reply?"],
+      ["Take a small step", "Choose something to try this week. What would help you remember?"]
+    ]
+  },
+  "tracker": {
+    "title": "Bible reading tracker", "path": "/bible-reading-plan-app",
+    "intro": "Track seven readings at your own pace. Tick each box after reading.",
+    "days": [
+      ["Mark 1:14-20", "What do the fishermen leave behind?","beginning"],
+      ["Psalm 23:1-6", "Where does the speaker begin addressing God directly?","shepherd"],
+      ["Proverbs 3:5-8", "Which actions describe trust?","trust"],
+      ["Micah 6:6-8", "How does the answer change the focus of the questions?","justice"],
+      ["Matthew 5:14-16", "Who receives the praise when people see good works?","light"],
+      ["John 15:1-8", "What connects the branches to their source of life?","vine"],
+      ["James 1:22-27", "What would it mean to act on one thing you read this week?","doing"]
+    ]
+  }
+}

@@ -94,6 +94,10 @@ function validateInternalLinks(page, knownPaths) {
     if (href.startsWith("mailto:") || href.startsWith("tel:")) continue;
     const url = new URL(href, siteOrigin);
     if (url.origin !== siteOrigin) continue;
+    if (/^\/downloads\/[a-z]+\.pdf$/.test(url.pathname)) {
+      assert(existsSync(join(publicDir, url.pathname)), `Missing download: ${href}`);
+      continue;
+    }
     assert(knownPaths.has(url.pathname), `${page.path}: internal link target is not in the sitemap: ${href}`);
   }
 }

@@ -1,4 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { publicPractice } from "./seo/public-practice.mjs";
 import { updateHistory } from "./seo/lastmod.mjs";
 import { dirname, join } from "node:path";
 import { buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
@@ -1997,7 +1998,7 @@ const seoPages = [
       ["Group by theme", "Collections can help you print verses around themes such as identity in Christ, prayer, comfort, wisdom, faith, or evangelism."],
       ["Keep cards simple", "Cards focus on the Scripture reference and verse text, with a clean footer and room for practical use."]
     ],
-    cta: "Print memory cards",
+    cta: "Open saved memory verses",
     related: ["/bible-memory-verses", "/scripture-memorization-app", "/printable-bible-study-worksheets", "/how-to-memorize-bible-verses"],
     schemaType: "FAQPage",
     faq: [
@@ -2048,7 +2049,7 @@ const seoPages = [
         title: "Print Bible memory cards",
         intro: "Open Memory in Bible Study Tutor, choose saved verses or a collection, and print clean cards for review through the week.",
         href: "/?tab=memory",
-        label: "Print memory cards"
+        label: "Open saved memory verses"
       }
     ]
   },
@@ -3483,6 +3484,8 @@ ${sitemapUrls.map((url) => `  <url>
 }
 
 function buildSeoPage(page, baseUrl) {
+  const practice = publicPractice(page.path, escapeHtml);
+  const practiceStyles = practice ? readFileSync(new URL("./seo/public-practice.css", import.meta.url), "utf8") : "";
   const canonical = baseUrl ? `${baseUrl}${page.path}` : page.path;
   const appUrl = baseUrl ? `${baseUrl}/` : "/";
   const image = baseUrl ? `${baseUrl}/social-preview.png` : "/social-preview.png";
@@ -3693,7 +3696,7 @@ function buildSeoPage(page, baseUrl) {
       .site-footer { border-top: 1px solid var(--line); color: var(--muted); }
       .site-footer .shell { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding-bottom: 26px; padding-top: 18px; }
       .site-footer a { color: var(--navy); font-weight: 800; }
-    </style>${pageSpecificStyles}
+    ${practiceStyles}</style>${pageSpecificStyles}
   </head>
   <body>
     <header class="site-header">
@@ -3721,7 +3724,7 @@ function buildSeoPage(page, baseUrl) {
         <div class="eyebrow">Bible Study Tutor</div>
         <h1 id="page-heading">${escapeHtml(page.heading)}</h1>
         <p class="intro">${escapeHtml(page.intro)}</p>
-      </section>${comparisonBlock}${leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
+      </section>${practice}${comparisonBlock}${leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
       ${sections ? `<div class="grid">${sections}</div>` : ""}
       ${extraBlocks}
       ${faqBlock}
@@ -4187,7 +4190,7 @@ function getStandardCtaLabel(page) {
   if (value.includes("feature") || value.includes("about") || value.includes("free bible study app")) return "Start a guided study";
   if (value.includes("reading plan")) return "Open reading plans";
   if (page.path === "/bible-study-methods" || value.includes("method")) return "Choose a study method";
-  if (page.path.includes("memory-card")) return "Print memory cards";
+  if (page.path.includes("memory-card")) return "Open saved memory verses";
   if (value.includes("memor") || value.includes("memory")) return "Open memory verses";
   if (value.includes("worksheet") || value.includes("printable")) return "Print a worksheet";
   if (value.includes("reader") || value.includes("highlight")) return "Open the Bible reader";

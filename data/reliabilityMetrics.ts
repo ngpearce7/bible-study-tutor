@@ -48,7 +48,7 @@ export function installPrivacySafeErrorReporting() {
 function currentSurface() {
   if (typeof window === "undefined") return "app";
   const tab = new URLSearchParams(window.location.search).get("tab");
-  if (tab && ["home", "study", "bible", "plans", "methods", "memory", "help"].includes(tab)) return tab;
+  if (tab && ["home", "study", "bible", "plans", "methods", "memory", "resources", "help"].includes(tab)) return tab;
   const firstPathSegment = window.location.pathname.split("/").filter(Boolean)[0];
   return firstPathSegment && /^[a-z0-9-]{1,40}$/i.test(firstPathSegment) ? firstPathSegment : "app";
 }

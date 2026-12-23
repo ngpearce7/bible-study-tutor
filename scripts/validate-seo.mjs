@@ -143,7 +143,7 @@ function assert(condition, message) {
 
 // Validate the published lesson rather than relying on headings or word counts alone.
 const { studyPages, studyLessons, scriptureExcerpts, scriptureEmphasis, buildStudyLesson, buildPracticeWorksheet } = await import("./seo/study-content.mjs");
-const publicTabs = new Set(["home", "study", "bible", "plans", "methods", "memory", "help"]);
+const publicTabs = new Set(["home", "study", "bible", "plans", "methods", "memory", "resources", "help"]);
 const appMethods = new Set([...readFileSync(join(root, "data", "methods.ts"), "utf8").matchAll(/^    id: "([^"]+)"/gm)].map((match) => match[1]));
 assert(appMethods.size > 0, "No guided study methods found in the app");
 for (const page of pages) {

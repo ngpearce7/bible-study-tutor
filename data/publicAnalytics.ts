@@ -86,7 +86,7 @@ function safePublicPath(path?: string) {
     if (/^\/(?:account|admin|journal|accountability|community)(?:\/|$)/i.test(url.pathname)) return undefined;
     const safeParams = new URLSearchParams();
     const tab = url.searchParams.get("tab");
-    if (tab && ["home", "study", "bible", "plans", "methods", "memory", "help"].includes(tab)) safeParams.set("tab", tab);
+    if (tab && ["home", "study", "bible", "plans", "methods", "memory", "resources", "help"].includes(tab)) safeParams.set("tab", tab);
     const method = url.searchParams.get("method");
     if (method && /^[a-z0-9-]{1,40}$/i.test(method)) safeParams.set("method", method);
     const query = safeParams.toString();

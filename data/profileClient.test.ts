@@ -43,7 +43,7 @@ import { PilotServicesContext } from "./journalContext";
 import { needsJournalUnlock } from "./journalAccess";
 
 test("only tabs with protected writing prompt for a key", () => {
-  for (const tab of ["home", "methods", "plans", "account", "admin", "help"]) expect(needsJournalUnlock(tab)).toBe(false);
+  for (const tab of ["home", "methods", "plans", "account", "admin", "resources", "help"]) expect(needsJournalUnlock(tab)).toBe(false);
   for (const tab of ["journal", "study", "memory", "accountability", "bible"]) expect(needsJournalUnlock(tab)).toBe(true);
 });
 

@@ -54,10 +54,10 @@ import { JournalContext, JournalPilotContext, PilotServicesContext, WritingSyncO
 import { useContext, Component, Suspense, createElement, lazy, memo, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
 import { Alert, Animated, AppState, Easing, Image, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
-type Tab = "home" | "study" | "bible" | "plans" | "methods" | "memory" | "accountability" | "journal" | "account" | "help" | "admin";
+type Tab = "home" | "study" | "bible" | "plans" | "methods" | "memory" | "resources" | "accountability" | "journal" | "account" | "help" | "admin";
 type ProfileConnectionState = "idle" | "loading" | "ready" | "error";
-const tabs: Tab[] = ["home", "study", "bible", "plans", "methods", "memory", "accountability", "journal", "account", "help", "admin"];
-const publicUrlTabs = new Set<Tab>(["home", "study", "bible", "plans", "methods", "memory", "help"]);
+const tabs: Tab[] = ["home", "study", "bible", "plans", "methods", "memory", "resources", "accountability", "journal", "account", "help", "admin"];
+const publicUrlTabs = new Set<Tab>(["home", "study", "bible", "plans", "methods", "memory", "resources", "help"]);
 type BibleReadingPlanCorpus = {
   plans: BibleReadingPlan[];
   getDetails: (plan: BibleReadingPlan) => ReturnType<typeof import("@/data/bibleReadingPlans")["getBibleReadingPlanDetails"]>;
@@ -101,6 +101,7 @@ const LazyAdminDashboard = lazy(() => import("@/components/AdminDashboard").then
 const LazyBibleTab = lazy(() => import("@/components/BibleTab").then((module) => ({ default: module.BibleTab })));
 const LazyCommunityTab = lazy(() => import("@/components/CommunityTab").then((module) => ({ default: module.CommunityTab })));
 const LazyContextHelpDialog = lazy(() => import("@/components/ContextHelpDialog"));
+const LazyResourcesTab = lazy(() => import("@/components/ResourcesTab"));
 const LazyHelpTab = lazy(() => import("@/components/HelpTab").then((module) => ({ default: module.HelpTab })));
 const LazyJournalTab = lazy(() => import("@/components/JournalTab").then((module) => ({ default: module.JournalTab })));
 const LazyMemoryTab = lazy(() => import("@/components/MemoryTab").then((module) => ({ default: module.MemoryTab })));
@@ -1469,8 +1470,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [tab]);
 
   useEffect(() => {
-    if (browseTab) appScrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [browseTab]);
+    if (browseTab || tab === "resources") appScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [browseTab, tab]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
@@ -9047,7 +9048,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         </View>
       )}
 
-      <View
+      <ScrollView
+        contentContainerStyle={{ gap: compactLayout ? 10 : 22 }}
         nativeID={!layoutReady ? "startup-sidebar" : undefined}
         accessibilityViewIsModal={phoneLayout && mobileMenuOpen}
         {...(Platform.OS === "web" && phoneLayout && mobileMenuOpen ? ({ "aria-modal": true, "data-mobile-menu-modal": true, tabIndex: -1 } as any) : {})}
@@ -9076,6 +9078,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             ["plans", "Plans", "calendar-outline"],
             ["methods", "Methods", "layers-outline"],
             ["memory", "Memory", "sparkles-outline"],
+            ["resources", "Resources", "library-outline"],
             ["accountability", "Community", "people-outline"],
             ["journal", "Journal", "journal-outline"],
             ["account", "Account", "person-circle-outline"],
@@ -9116,7 +9119,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
           </>
         )}
-      </View>
+      </ScrollView>
 
       <ScrollView
         nativeID={!layoutReady ? "startup-content" : undefined}
@@ -9159,7 +9162,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <AppButton label="Retry saving" variant="secondary" onPress={() => setProfileInitializationAttempt((attempt) => attempt + 1)} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
           </View>
         )}
-        {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
+        {!["home", "study", "memory", "plans", "help", "bible", "resources"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {(browseTab === "bible" || browseTab === "memory") && (
           <Pressable accessibilityRole="button" onPress={() => setUnlockRequest({ action: "unlock" })}
             style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 6, minHeight: 44, paddingHorizontal: 10 }}>
@@ -12371,6 +12374,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               friendlyName={friendlyName}
               setTab={setTab}
               />
+            </Suspense>
+          </TabErrorBoundary>
+        )}
+
+        {tab === "resources" && (
+          <TabErrorBoundary resetKey="resources" fallback={
+            <Card style={accountDarkMode && styles.accountDarkMainCard}>
+              <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Resources could not load. Try another tab, then return to Resources.</Text>
+            </Card>
+          }>
+            <Suspense fallback={<Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Loading resources…</Text>}>
+              <LazyResourcesTab dark={accountDarkMode} phone={phoneLayout} />
             </Suspense>
           </TabErrorBoundary>
         )}

@@ -146,7 +146,7 @@ export const styles = StyleSheet.create({
     backgroundColor: theme.light.sidebar,
     borderColor: theme.light.line,
     borderRightWidth: 1,
-    gap: 22,
+    flexGrow: 0,
     padding: 16,
     width: 200
   },
@@ -157,7 +157,6 @@ export const styles = StyleSheet.create({
   compactSidebar: {
     borderBottomWidth: 1,
     borderRightWidth: 0,
-    gap: 10,
     padding: 12,
     width: "100%"
   },

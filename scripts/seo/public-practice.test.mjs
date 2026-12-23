@@ -1,5 +1,5 @@
 import { guideHeader } from "./guide-previews.mjs";
-import { scriptureExcerpts, studyPages } from "./study-content.mjs";
+import { buildPracticeWorksheet, resources, scriptureExcerpts, studyPages } from "./study-content.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -104,4 +104,37 @@ test("memory cards reveal the exact first two verses of each reviewed passage", 
     const excerpt = scriptureExcerpts[studyPages[path].lesson];
     assert.equal(doc.querySelector("details blockquote").textContent, excerpt.verses.slice(0, 2).map(v => v.text).join(" "));
   }
+});
+
+test("each guided exercise uses examples from the passage being read", () => {
+  for (const item of Object.values(resources)) {
+    assert.ok(item.instructions);
+    if (!item.prompts) continue;
+    const paths = [item.path];
+    if (item === resources.soap) paths.push("/bible-study-methods/soap");
+    if (item === resources.inductive) paths.push("/bible-study-methods/inductive");
+    for (const path of paths) {
+      const panel = exercise(path);
+      const answers = [...panel.querySelectorAll(".sample-answer")];
+      assert.equal(answers.length, item.prompts.length);
+      assert.deepEqual(answers.map(el => el.querySelector("p").textContent), item.examples[studyPages[path].lesson]);
+      assert.ok(answers.every(el => !el.open));
+      answers[0].open = true;
+      panel.querySelector('[data-action="reset"]').click();
+      assert.equal(answers[0].open, false);
+    }
+    const sheet = buildPracticeWorksheet(item.path);
+    if (sheet) assert.deepEqual(sheet.sections.map(el => el.prompt), item.prompts.map(([, prompt]) => prompt));
+  }
+});
+
+test("the tracker pairs seven readings with prompts, answers and space to write", () => {
+  const panel = exercise(resources.tracker.path);
+  assert.equal(panel.querySelectorAll("textarea").length, 7);
+  const answers = panel.querySelectorAll(".sample-answer p");
+  resources.tracker.days.forEach(([ref, prompt, key, answer], i) => {
+    assert.equal(ref, scriptureExcerpts[key].reference);
+    assert.ok(panel.textContent.includes(prompt));
+    assert.equal(answers[i].textContent, answer);
+  });
 });

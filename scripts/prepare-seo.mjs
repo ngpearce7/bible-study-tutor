@@ -998,7 +998,8 @@ const seoPages = [
         type: "worksheet",
         title: "Printable Bible word-study worksheet",
         eyebrow: "Bible Study Tutor · Word study",
-        intro: "Print this blank worksheet and work through one word in one passage. Keep your Bible open so every note can be checked against the text.",
+        intro: "Read John 14:25–31 before choosing a word. Copy its sentence and compare nearby uses before looking for other passages.",
+        sample: "In John 14:27, Jesus contrasts the peace he gives with what the world gives. The next sentence addresses fear.",
         meta: ["Passage", "Translation", "Focus word", "Date"],
         sections: [
           { title: "1. Read the whole passage", prompt: "What is the main point of the paragraph or chapter before you isolate the word?", lines: 4 },
@@ -1008,7 +1009,7 @@ const seoPages = [
           { title: "5. Check wider Scripture carefully", prompt: "Which cross references genuinely clarify this passage? Write their context as well as their references.", lines: 5 },
           { title: "6. Optional language-tool notes", prompt: "If you used a lexicon or original-language tool, which observation fits this sentence and grammar? Leave blank if no tool was needed.", lines: 4 },
           { title: "7. Return to the passage", prompt: "In one or two sentences, how does this word help explain the author’s main point?", lines: 4 },
-          { title: "8. Respond faithfully", prompt: "Write one prayer, belief, or action shaped by the passage—not by the word in isolation.", lines: 4 }
+          { title: "8. Respond faithfully", prompt: "How does the whole passage shape a prayer or action you could take this week?", lines: 4 }
         ]
       },
       {
@@ -1306,7 +1307,7 @@ const seoPages = [
       {
         type: "list",
         title: "What is included free",
-        intro: "The free app experience is designed around practical Scripture engagement.",
+        intro: "Try reading a passage, studying it with a guide or reviewing it from memory.",
         items: [
           "Bible reading by book and chapter.",
           "Bible search and selected passage study.",
@@ -1678,7 +1679,7 @@ const seoPages = [
     title: "Bible Study Worksheet for Youth Groups | Printable Scripture Study",
     description: "Create printable Bible study worksheets for youth groups with Scripture, simple prompts, discussion flow, example passages, leader tips, and prayer response.",
     heading: "Bible study worksheet for youth groups",
-    intro: "Explore 1 Timothy 4:12–16 in pairs. The free sheet uses sketches and imagined situations so teenagers can discuss real choices without sharing private stories.",
+    intro: "Explore 1 Timothy 4:12–16 in pairs. Find the advice Paul gives Timothy, then try applying it to an imaginary conversation at school or online.",
     sections: [
       ["Keep the passage visible", "Print the selected Scripture so students can mark, reread, and discuss the passage without needing to switch apps or screens."],
       ["Use simple guided prompts", "SOAP, OIA, and READ-style questions help students notice what the passage says and how to respond."],
@@ -1692,7 +1693,7 @@ const seoPages = [
       ["What makes a good youth Bible study worksheet?", "It should keep the passage visible, use clear prompts, allow quiet thinking time, and end with practical prayer or response."],
       ["How long should a youth group passage be?", "A short passage or paragraph is usually best, especially when discussion time is limited."],
       ["Can students use SOAP?", "Yes. SOAP is simple enough for students because it gives four clear steps: Scripture, Observation, Application, and Prayer."],
-      ["Should youth worksheets include answers?", "They can include prompts, but it is often better to help students observe the passage themselves before giving summary answers."]
+      ["Should youth worksheets include answers?", "Give students time to read and write first. Then compare their ideas with page 2 of the PDF and ask which verses support each answer."]
     ],
     extraBlocks: [
       {
@@ -2284,7 +2285,8 @@ const seoPages = [
             "type": "worksheet",
             "title": "Printable leader session sheet",
             "eyebrow": "Bible Study Tutor · Small-group study",
-            "intro": "Use with 2 Timothy 3:14–17 or another passage. Try your own answers before comparing them with the worked example above. This prints the blank worksheet.",
+            "intro": "Read 2 Timothy 3:14–17 aloud. Give everyone a minute to mark what Scripture does. Ask for verse numbers before discussing how to respond.",
+            "sample": "Verse 16 mentions teaching and correction. Verse 17 explains the goal of equipping the person of God for good work.",
             "meta": [
                   "Group",
                   "Date",
@@ -2294,23 +2296,23 @@ const seoPages = [
             "sections": [
                   {
                         "title": "Read in context",
-                        "prompt": "Who is speaking to whom? What comes immediately before and after this passage?",
-                        "lines": 3
+                        "prompt": "What is Timothy asked to continue doing in verse 14? Why does his childhood matter here?",
+                        "lines": 2
                   },
                   {
                         "title": "Observe",
-                        "prompt": "Write three things the passage says. Include a verse reference for each. Notice commands, repeated words, contrasts, and connections.",
-                        "lines": 5
+                        "prompt": "List three uses of Scripture in verse 16. Which words describe each one?",
+                        "lines": 3
                   },
                   {
                         "title": "Understand",
-                        "prompt": "What is the main point for the original hearers? Explain which words or connections support your answer. Record any uncertainty.",
-                        "lines": 5
+                        "prompt": "How does verse 17 explain why teaching, correction and training matter?",
+                        "lines": 3
                   },
                   {
                         "title": "Respond",
-                        "prompt": "What belief, attitude, or action could change? Explain how that response follows from the passage, and name a realistic next step.",
-                        "lines": 4
+                        "prompt": "Choose one use of Scripture in verse 16. How could it help your group serve someone this week?",
+                        "lines": 3
                   },
                   {
                         "title": "Pray",
@@ -3533,6 +3535,7 @@ function buildSeoPage(page, baseUrl) {
       .print-sheet-header { border-bottom: 2px solid var(--navy); margin-bottom: 20px; padding-bottom: 16px; }
       .print-sheet-header .eyebrow { margin-bottom: 8px; }
       .print-sheet-header h2 { color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; margin-bottom: 8px; }
+      .worksheet-sample { border-left: 3px solid var(--bronze); margin-top: 12px; padding-left: 12px; }
       .worksheet-meta { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 18px; }
       .worksheet-meta-field { color: var(--navy); font-size: 13px; font-weight: 900; }
       .worksheet-blank { border-bottom: 1px solid #becbd6; display: block; height: 24px; margin-top: 3px; }
@@ -3554,8 +3557,15 @@ function buildSeoPage(page, baseUrl) {
         .print-controls { display: none; }
         .print-sheet { padding: 0; }
         .print-sheet-header h2 { font-size: 28px; }
-        .worksheet-section { break-inside: avoid; page-break-inside: avoid; padding: 10px 12px; }
-        .worksheet-line { height: 20px; }
+        .worksheet-section { break-inside: avoid; page-break-inside: avoid; }
+        .print-sheet-header { margin-bottom: 10px; padding-bottom: 8px; }
+        .print-sheet-header p, .worksheet-section p { font-size: 13px; line-height: 1.35; }
+        .worksheet-meta { margin-bottom: 8px; gap: 6px; }
+        .worksheet-blank { height: 19px; }
+        .worksheet-section { margin-top: 8px; padding: 7px 12px; }
+        .worksheet-line { height: 19px; }
+        #printable-bible-word-study-worksheet .worksheet-section:nth-of-type(5) { break-before: page; }
+        #printable-bible-word-study-worksheet .worksheet-section:nth-of-type(n+5) .worksheet-line { height: 26px; }
       }
     `
     : "";
@@ -3864,6 +3874,7 @@ function buildExtraSeoBlock(block, featuredExampleAction = null) {
             <div class="eyebrow">${escapeHtml(block.eyebrow || "Bible Study Tutor worksheet")}</div>
             <h2>${escapeHtml(block.title)}</h2>
             <p>${escapeHtml(block.intro || "")}</p>
+            ${block.sample ? `<p class="worksheet-sample"><strong>Example</strong> ${escapeHtml(block.sample)}</p>` : ""}
           </header>
           <div class="worksheet-meta">${meta}</div>
           ${worksheetSections}

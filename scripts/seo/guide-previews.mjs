@@ -99,7 +99,7 @@ function visual(path, escape) {
     return diagram("Follow the argument", [["Romans 8:1", "State the opening claim."], ["Verses 2–3", "Find the reasons Paul gives."], ["Verse 4", "What purpose does the final clause describe?"]], escape);
   }
   if (path.includes("group") || path.includes("churches")) {
-    return diagram("Lead a 30-minute discussion", [["Read · 5 min", excerpt?.reference || "2 Timothy 3:14–17"], ["Discuss · 15 min", studyPages[path]?.question || "What does the passage equip a person to do?"], ["Respond · 10 min", "Agree on one action to revisit next time."]], escape);
+    return diagram("Lead a 30-minute discussion", [["Read · 5 min", excerpt?.reference || "2 Timothy 3:14–17"], ["Observe · 10 min", "Find two details and their verse numbers."], ["Discuss · 10 min", studyPages[path]?.question || "What does the passage equip a person to do?"], ["Respond · 5 min", "Choose one response and explain which verse led you to it."]], escape);
   }
   return "";
 }

@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { scriptureExcerpts, studyPages } from "./study-content.mjs";
+import { resources, scriptureExcerpts, studyPages } from "./study-content.mjs";
 
-const resources = JSON.parse(readFileSync(new URL("./resources.json", import.meta.url), "utf8"));
 const aliases = {
   "/bible-study-methods/soap": "soap",
   "/bible-study-methods/inductive": "inductive",
@@ -16,6 +14,7 @@ function handout(key, item, directory) {
   return `<article class="handout"${directory ? "" : ' id="handout"'}>
     <a href="${file}" target="_blank" rel="noopener"><img loading="lazy" src="/downloads/${key}.png" width="453" height="640" alt="Preview of ${item.title} (PDF)"></a>
     <div><h3>${item.title}</h3><p>${item.intro}</p>
+    <p class="paper-guide">Page 1 · Fill in or print<br>Page 2 · ${item.days ? "Seven sample answers" : "Worked example with " + scriptureExcerpts[studyPages[item.path].lesson].reference}</p>
     <div class="paper-actions"><a class="button" download="bible-study-tutor-${key}.pdf" href="${file}">Download free PDF</a>
     <a href="${file}" target="_blank" rel="noopener">Open to print</a>
     ${directory ? `<a href="${item.path}#practice">Try online</a>` : ""}</div></div>
@@ -27,10 +26,16 @@ function passage(key, escape) {
   return `<div class="reading"><strong>${reference} · ${translation}</strong><p>${verses.map(v => `<sup>${v.verse}</sup> ${escape(v.text)}`).join(" ")}</p></div>`;
 }
 
+function sample(text, escape) {
+  return `<details class="sample-answer"><summary>See one possible answer</summary><p>${escape(text)}</p></details>`;
+}
+
 function exercise(kind, path, escape) {
   if (kind === "tracker") {
-    return resources.tracker.days.map(([ref, prompt, key], i) =>
-      `<details><summary>Day ${i+1} · ${ref}</summary>${passage(key, escape)}<p>${prompt}</p>
+    return resources.tracker.days.map(([ref, prompt, key, answer], i) =>
+      `<details><summary>Day ${i+1} · ${ref}</summary>${passage(key, escape)}<p>${escape(prompt)}</p>
+      <label>My answer and verse number<textarea rows="2" autocomplete="off"></textarea></label>
+      ${sample(answer, escape)}
       <label><input type="checkbox"> I’ve read day ${i+1}</label></details>`).join("");
   }
   if (kind === "recall") {
@@ -42,7 +47,7 @@ function exercise(kind, path, escape) {
       <button type="button" data-action="hint">Show hint</button><button type="button" data-action="reveal">Reveal answers</button></div>`;
   }
   if (kind === "cards") {
-    return `<label>Reference and translation<input id="ref" maxlength="48" value="Psalm 121:2 · WEB"></label>
+    return `<p>Read Psalm 121:1–2. Verse 2 answers the question in verse 1. Use the example below or replace both fields with your own verse.</p><label>Reference and translation<input id="ref" maxlength="48" value="Psalm 121:2 · WEB"></label>
       <label>Verse<textarea maxlength="220" rows="4">${escape(scriptureExcerpts.help.verses[1].text)}</textarea></label>
       <div class="sample-card"><strong></strong><p></p></div>
       <button type="button" data-action="print">Print this card</button>`;
@@ -57,8 +62,11 @@ function exercise(kind, path, escape) {
     <details><summary>Act justly</summary><p>Notice the verb “act”. Whose treatment could change through a decision you make?</p></details>
     <details><summary>Love mercy</summary><p>How does loving mercy go beyond a single generous act?</p></details>
     <details><summary>Walk humbly</summary><p>Who walks with you in the final phrase? Compare this with the offerings in verses 6–7.</p></details>` : "";
-  return passage(studyPages[path].lesson, escape) + mapping + prompts.map(([title, prompt]) =>
-    `<label><strong>${title}</strong><span>${prompt}</span><textarea rows="2" autocomplete="off"></textarea></label>`).join("");
+  const lesson = studyPages[path].lesson;
+  const answers = resources[kind]?.examples[lesson];
+  return passage(lesson, escape) + mapping + prompts.map(([title, prompt], index) =>
+    `<label><strong>${escape(title)}</strong><span>${escape(prompt)}</span><textarea rows="2" autocomplete="off"></textarea></label>
+     ${answers ? sample(answers[index], escape) : ""}`).join("");
 }
 
 // Embedded only in the static guide. No form submission, storage or app session.
@@ -77,7 +85,7 @@ function activatePractice() {
     if (card) {
       card.querySelector("strong").textContent = fields[0].value;
       card.querySelector("p").textContent = fields[1].value;
-    } else if (fields[0].type === "checkbox") {
+    } else if (panel.querySelector('input[type="checkbox"]')) {
       status.textContent = fields.filter(el => el.checked).length + " of 7 readings complete";
     } else if (!words.length) {
       const done = fields.filter(el => el.value.trim()).length;
@@ -90,8 +98,9 @@ function activatePractice() {
       case "reset":
         fields.forEach(el => {
           el.value = el.defaultValue;
-          el.checked = false;
+          if (el.type === "checkbox") el.checked = false;
         });
+        panel.querySelectorAll(".sample-answer").forEach(el => { el.open = false; });
         update();
         fields[0].focus();
         break;
@@ -127,7 +136,8 @@ export function publicPractice(path, escape) {
   const content = directory ? `<div class="paper-grid">${Object.entries(resources).map(([key, data]) => handout(key, data, true)).join("")}</div>` :
     `${item ? handout(kind, item, false) : ""}
     <details id="practice" ${item ? "" : "open"}><summary>${heading}</summary>
-      <p class="practice-note">This practice stays on this page. Refreshing clears your work.</p>
+      ${item ? `<p class="exercise-instructions">${escape(kind === "cards" ? "Choose a complete thought from your reading. After printing, cover the verse, recite it and check the wording against your Bible." : item.instructions)}</p>` : ""}
+      <p class="practice-note">${item?.prompts || item?.days ? "Try your answer before opening the example. " : ""}Refreshing clears your work.</p>
       ${exercise(kind, path, escape)}
       <div role="status"></div><button type="button" data-action="reset">${kind === "recall" ? "Try again" : "Reset exercise"}</button>
     </details><script>(${activatePractice.toString()})();</script>`;

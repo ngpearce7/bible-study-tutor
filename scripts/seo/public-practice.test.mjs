@@ -24,6 +24,8 @@ test("each download has a preview, local file and working practice target", () =
     const card = link.closest("article");
     const pdf = link.getAttribute("href");
     assert.match(pdf, /^\/downloads\/[a-z]+\.pdf$/);
+    assert.equal(readFileSync("public" + pdf, "latin1").match(/\/Type\s*\/Page\b/g).length, 3);
+    assert.match(card.textContent, /Page 3/);
     const preview = card.querySelector("img").getAttribute("src");
     assert.equal(preview, pdf.replace(".pdf", ".png"));
     assert.equal(readFileSync("public" + pdf).toString("ascii", 0, 5), "%PDF-");
@@ -109,22 +111,25 @@ test("memory cards reveal the exact first two verses of each reviewed passage", 
 test("each guided exercise uses examples from the passage being read", () => {
   for (const item of Object.values(resources)) {
     assert.ok(item.instructions);
-    if (!item.prompts) continue;
+    if (item.days) continue;
     const paths = [item.path];
     if (item === resources.soap) paths.push("/bible-study-methods/soap");
     if (item === resources.inductive) paths.push("/bible-study-methods/inductive");
     for (const path of paths) {
       const panel = exercise(path);
       const answers = [...panel.querySelectorAll(".sample-answer")];
-      assert.equal(answers.length, item.prompts.length);
-      assert.deepEqual(answers.map(el => el.querySelector("p").textContent), item.examples[studyPages[path].lesson]);
+      const { steps } = item.studies[studyPages[path].lesson];
+      assert.equal(steps.length, 4);
+      assert.ok(steps.every(step => step.answer.trim() && panel.textContent.includes(step.question)));
+      assert.equal(answers.length, steps.length);
+      assert.deepEqual(answers.map(el => el.querySelector("p").textContent), steps.map(step => step.answer));
       assert.ok(answers.every(el => !el.open));
       answers[0].open = true;
       panel.querySelector('[data-action="reset"]').click();
       assert.equal(answers[0].open, false);
     }
     const sheet = buildPracticeWorksheet(item.path);
-    if (sheet) assert.deepEqual(sheet.sections.map(el => el.prompt), item.prompts.map(([, prompt]) => prompt));
+    if (sheet) assert.deepEqual(sheet.sections.map(el => el.prompt), item.studies[studyPages[item.path].lesson].steps.map(step => step.question));
   }
 });
 

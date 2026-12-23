@@ -22,7 +22,7 @@ const methods = {
   oia: [["Observe", "List Paul’s instructions."], ["Interpret", "What does the promised peace guard?"], ["Apply", "Turn one concern into a prayer."]],
   "lectio-divina": [["Read", "Hear the whole psalm slowly."], ["Reflect", "Notice the noise around “Be still”."], ["Pray", "Bring one concern to God."], ["Rest", "Pause in silence before rereading."]],
   "verse-mapping": [["Question", "What do verses 6–7 offer?"], ["Answer", "Circle the three actions in verse 8."], ["Connection", "How does each action answer the question?"]],
-  "word-study": [["Find", "Locate “peace” in John 14:27."], ["Compare", "Whose peace does Jesus contrast with his?"], ["Explain", "Describe the difference in a sentence."]],
+  "word-study": [["Find", "Locate “peace” in John 14:27."], ["Compare", "Whose peace does Jesus contrast with His?"], ["Explain", "Describe the difference in a sentence."]],
   "topical-study": [["Ask", "When does James say to ask for wisdom?"], ["Compare", "Read James 3:13–18 alongside chapter 1."], ["Connect", "What might wisdom look like during a trial?"]],
   "character-study": [["Listen", "What does the angel tell Mary?"], ["Notice", "Compare her question and her reply."], ["Reflect", "What is distinctive about her calling?"]],
   "cross-reference-study": [["Start", "Read Abram’s question in Genesis 15."], ["Follow", "Find the quotation in Romans 4:3."], ["Return", "What was Abram trusting God to do?"]]

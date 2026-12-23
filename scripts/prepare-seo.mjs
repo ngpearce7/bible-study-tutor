@@ -999,7 +999,7 @@ const seoPages = [
         title: "Printable Bible word-study worksheet",
         eyebrow: "Bible Study Tutor · Word study",
         intro: "Read John 14:25–31 before choosing a word. Copy its sentence and compare nearby uses before looking for other passages.",
-        sample: "In John 14:27, Jesus contrasts the peace he gives with what the world gives. The next sentence addresses fear.",
+        sample: "In John 14:27, Jesus contrasts the peace He gives with what the world gives. The next sentence addresses fear.",
         meta: ["Passage", "Translation", "Focus word", "Date"],
         sections: [
           { title: "1. Read the whole passage", prompt: "What is the main point of the paragraph or chapter before you isolate the word?", lines: 4 },
@@ -1591,9 +1591,9 @@ const seoPages = [
         title: "Example worksheet flow: Ephesians 2:8-10",
         intro: "Ephesians 2:8-10 is a helpful short passage for inductive study because it includes grace, faith, works, and purpose.",
         items: [
-          ["Observation", "Notice repeated ideas: grace, faith, gift, works, created, and walk. The passage contrasts salvation by grace with boasting in works."],
+          ["Observation", "Find “works” in verses 9 and 10. Compare what people cannot claim credit for with what God created them to do."],
           ["Interpretation", "In context, Paul is explaining what God has done in Christ. Good works do not earn salvation; they are prepared by God as the fruit of His saving grace."],
-          ["Application", "A faithful response might include humility before God, gratitude for grace, and a willingness to walk in the good works God gives."],
+          ["Application", "Read Ephesians 4:28. How does the change from stealing to sharing illustrate the new way of life in 2:10?"],
           ["Prayer", "Lord, keep me from boasting in myself. Help me receive grace with humility and walk faithfully in what You prepare."]
         ]
       },
@@ -1679,7 +1679,7 @@ const seoPages = [
     title: "Bible Study Worksheet for Youth Groups | Printable Scripture Study",
     description: "Create printable Bible study worksheets for youth groups with Scripture, simple prompts, discussion flow, example passages, leader tips, and prayer response.",
     heading: "Bible study worksheet for youth groups",
-    intro: "Explore 1 Timothy 4:12–16 in pairs. Find the advice Paul gives Timothy, then try applying it to an imaginary conversation at school or online.",
+    intro: "Read 1 Timothy 4:1–16 in pairs. Trace the connection between the warning about false teaching and Paul’s instructions to Timothy. Then pray for those who teach your group.",
     sections: [
       ["Keep the passage visible", "Print the selected Scripture so students can mark, reread, and discuss the passage without needing to switch apps or screens."],
       ["Use simple guided prompts", "SOAP, OIA, and READ-style questions help students notice what the passage says and how to respond."],
@@ -1698,13 +1698,13 @@ const seoPages = [
     extraBlocks: [
       {
         type: "example",
-        title: "Example youth study: Matthew 5:14-16",
-        intro: "Matthew 5:14-16 is short, visual, and practical, which makes it useful for youth discussion.",
+        title: "How to lead the study on 1 Timothy 4",
+        intro: "Read the whole chapter before focusing on verses 12–16.",
         items: [
-          ["Read", "Read the passage aloud and ask students to underline words about light, visibility, and good works."],
-          ["Notice", "Ask what Jesus says His followers are and what their lives should point toward."],
-          ["Discuss", "Talk about ordinary places where students are tempted to hide their faith or seek attention for themselves."],
-          ["Pray", "Pray for courage to live visibly for God’s glory, not personal praise."]
+          ["Read", "What will some teachers forbid in verse 3? Why does Paul point to creation in verses 4–5?"],
+          ["Notice", "Compare what Timothy is to teach in verses 6 and 11 with how he is to live in verse 12."],
+          ["Discuss", "Ask who is called Saviour in verse 10 and whose salvation is mentioned in verse 16. Give students time to explore how those verses fit together."],
+          ["Pray", "Ask God to help teachers and hearers remain faithful to the truth."]
         ]
       },
       {

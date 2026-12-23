@@ -14,7 +14,7 @@ function handout(key, item, directory) {
   return `<article class="handout"${directory ? "" : ' id="handout"'}>
     <a href="${file}" target="_blank" rel="noopener"><img loading="lazy" src="/downloads/${key}.png" width="453" height="640" alt="Preview of ${item.title} (PDF)"></a>
     <div><h3>${item.title}</h3><p>${item.intro}</p>
-    <p class="paper-guide">Page 1 · Fill in or print<br>Page 2 · ${item.days ? "Seven sample answers" : "Worked example with " + scriptureExcerpts[studyPages[item.path].lesson].reference}</p>
+    <p class="paper-guide">Page 1 · ${item.days ? "Seven guided readings" : "Study " + scriptureExcerpts[studyPages[item.path].lesson].reference}<br>Page 2 · Worked answers<br>Page 3 · ${key === "cards" ? "Six blank cards" : "Reusable blank sheet"}</p>
     <div class="paper-actions"><a class="button" download="bible-study-tutor-${key}.pdf" href="${file}">Download free PDF</a>
     <a href="${file}" target="_blank" rel="noopener">Open to print</a>
     ${directory ? `<a href="${item.path}#practice">Try online</a>` : ""}</div></div>
@@ -46,27 +46,32 @@ function exercise(kind, path, escape) {
       <div class="paper-actions"><button type="button" data-action="check">Check answers</button>
       <button type="button" data-action="hint">Show hint</button><button type="button" data-action="reveal">Reveal answers</button></div>`;
   }
+  const lesson = studyPages[path].lesson;
+  const study = kind === "beginner" ? {
+    context: "Read Mark 1:14–20. Listen for what Jesus announces before He speaks to the fishermen.",
+    steps: [
+      { title: "1 minute · Read", question: "What news does Jesus announce in verse 15? What two responses does He ask for?",
+        answer: "God’s Kingdom is at hand. Jesus calls people to repent and believe the Good News (v. 15)." },
+      { title: "2 minutes · Notice", question: "What are the two pairs of brothers doing in verses 16 and 19? How does Jesus use their work to describe His call?",
+        answer: "Simon and Andrew cast a net. James and John mend nets. When Jesus speaks of fishing for people (v. 17), He uses work they know to describe a new task He will teach them." },
+      { title: "1 minute · Compare", question: "What does each pair leave behind? Which action do the two pairs have in common?",
+        answer: "Simon and Andrew leave their nets (v. 18). James and John leave their father in the boat with the hired servants (v. 20). Both pairs go after Jesus." },
+      { title: "1 minute · Respond", question: "A reader says everyone must quit their job to follow Jesus. Who receives the call in verse 17? What does verse 15 ask of the wider audience?",
+        answer: "Jesus speaks to Simon and Andrew in verse 17. His public invitation in verse 15 is to repent and believe. I could begin by admitting that I took credit for a colleague’s work and correcting the record." }
+    ]
+  } : resources[kind].studies[lesson];
+  const reading = `<p class="exercise-instructions">${escape(study.context)}</p>` + passage(lesson, escape);
   if (kind === "cards") {
-    return `<p>Read Psalm 121:1–2. Verse 2 answers the question in verse 1. Use the example below or replace both fields with your own verse.</p><label>Reference and translation<input id="ref" maxlength="48" value="Psalm 121:2 · WEB"></label>
+    const practice = study.steps.map(({ title, question, answer }) =>
+      `<p><strong>${escape(title)}</strong> ${escape(question)}</p>${sample(answer, escape)}`).join("");
+    return reading + practice + `<p>Edit the card below or print it as it is. Cover the words and practise from the reference.</p><label>Reference and translation<input id="ref" maxlength="48" value="Psalm 121:2 · WEB"></label>
       <label>Verse<textarea maxlength="220" rows="4">${escape(scriptureExcerpts.help.verses[1].text)}</textarea></label>
       <div class="sample-card"><strong></strong><p></p></div>
       <button type="button" data-action="print">Print this card</button>`;
   }
-  const prompts = kind === "beginner" ? [
-    ["1 minute · Read", "Read Mark 1:14–20 slowly. Who is speaking and who is listening?"],
-    ["2 minutes · Notice", "Find two things the fishermen were doing before Jesus called them."],
-    ["1 minute · Think", "What does their response suggest about following Jesus?"],
-    ["1 minute · Respond", "Write one question you would like to explore tomorrow."]
-  ] : resources[kind].prompts;
-  const mapping = kind === "mapping" ? `<p>Explore three phrases from Micah 6:8 before mapping the verse.</p>
-    <details><summary>Act justly</summary><p>Notice the verb “act”. Whose treatment could change through a decision you make?</p></details>
-    <details><summary>Love mercy</summary><p>How does loving mercy go beyond a single generous act?</p></details>
-    <details><summary>Walk humbly</summary><p>Who walks with you in the final phrase? Compare this with the offerings in verses 6–7.</p></details>` : "";
-  const lesson = studyPages[path].lesson;
-  const answers = resources[kind]?.examples[lesson];
-  return passage(lesson, escape) + mapping + prompts.map(([title, prompt], index) =>
-    `<label><strong>${escape(title)}</strong><span>${escape(prompt)}</span><textarea rows="2" autocomplete="off"></textarea></label>
-     ${answers ? sample(answers[index], escape) : ""}`).join("");
+  return reading + study.steps.map(({ title, question, answer }) =>
+    `<label><strong>${escape(title)}</strong><span>${escape(question)}</span><textarea rows="2" autocomplete="off"></textarea></label>
+     ${sample(answer, escape)}`).join("");
 }
 
 // Embedded only in the static guide. No form submission, storage or app session.
@@ -89,7 +94,7 @@ function activatePractice() {
       status.textContent = fields.filter(el => el.checked).length + " of 7 readings complete";
     } else if (!words.length) {
       const done = fields.filter(el => el.value.trim()).length;
-      status.textContent = done === fields.length ? "Study complete. Compare your notes with the worked example below." : done + " of " + fields.length + " responses";
+      status.textContent = done === fields.length ? "Study complete. Compare your notes with the answer under each question." : done + " of " + fields.length + " responses";
     }
   }
   panel.addEventListener("input", update);
@@ -136,8 +141,8 @@ export function publicPractice(path, escape) {
   const content = directory ? `<div class="paper-grid">${Object.entries(resources).map(([key, data]) => handout(key, data, true)).join("")}</div>` :
     `${item ? handout(kind, item, false) : ""}
     <details id="practice" ${item ? "" : "open"}><summary>${heading}</summary>
-      ${item ? `<p class="exercise-instructions">${escape(kind === "cards" ? "Choose a complete thought from your reading. After printing, cover the verse, recite it and check the wording against your Bible." : item.instructions)}</p>` : ""}
-      <p class="practice-note">${item?.prompts || item?.days ? "Try your answer before opening the example. " : ""}Refreshing clears your work.</p>
+      ${item?.days ? `<p class="exercise-instructions">${escape(item.instructions)}</p>` : ""}
+      <p class="practice-note">${kind === "recall" ? "" : "Try your answer before opening the example. "}Refreshing clears your work.</p>
       ${exercise(kind, path, escape)}
       <div role="status"></div><button type="button" data-action="reset">${kind === "recall" ? "Try again" : "Reset exercise"}</button>
     </details><script>(${activatePractice.toString()})();</script>`;

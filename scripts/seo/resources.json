@@ -1,155 +1,442 @@
 {
   "soap": {
-    "title": "SOAP Bible study", "path": "/printable-soap-bible-study-worksheet",
+    "title": "SOAP Bible study",
+    "path": "/printable-soap-bible-study-worksheet",
     "intro": "Follow one verse from the words on the page to a prayer.",
     "instructions": "Read a whole psalm or paragraph twice. Choose one verse, then complete the four steps in order. Use the surrounding lines to check your observation before applying it.",
     "prompts": [
-      ["S · Scripture", "Copy a verse and its reference. What question or idea leads up to it?"],
-      ["O · Observation", "What word or image stands out? How does a nearby verse help explain it?"],
-      ["A · Application", "What could you trust or do in response? Name the verse that led you there."],
-      ["P · Prayer", "Use words from the passage to thank God or ask for help with that response."]
-    ],
-    "examples": {
-      "help": [
-        "“My help comes from Yahweh, who made heaven and earth.” (v. 2) The singer has just asked where help comes from.",
-        "The word “help” links the question in verse 1 to the answer in verse 2. Verse 3 pictures the Creator as a keeper who stays awake.",
-        "Before tomorrow’s journey I’ll pray about my fear. Verse 2 gives me someone to trust even when I don’t know how the trip will go.",
-        "Maker of heaven and earth, thank you for watching over me. Help me trust you as I travel."
+      [
+        "S · Scripture",
+        "Copy a verse and its reference. What question or idea leads up to it?"
       ],
-      "shepherd": [
-        "“Even though I walk through the valley of the shadow of death, I will fear no evil, for You are with me; Your rod and Your staff, they comfort me.” (v. 4) The earlier verses describe green pastures and quiet waters.",
-        "The speaker changes from “He” in verses 1–3 to “You” in verse 4. In danger the speaker talks directly to the shepherd.",
-        "Before my appointment I can pray honestly about fear. The comfort in verse 4 comes from the shepherd being there.",
-        "Lord, when I am afraid, help me remember that you are with me."
+      [
+        "O · Observation",
+        "What word or image stands out? How does a nearby verse help explain it?"
+      ],
+      [
+        "A · Application",
+        "What could you trust or do in response? Name the verse that led you there."
+      ],
+      [
+        "P · Prayer",
+        "Use words from the passage to thank God or ask for help with that response."
       ]
+    ],
+    "studies": {
+      "help": {
+        "context": "Psalm 121 is a Song of Ascents. Listen for the change from “my” to “you”. Trace how the answer in verse 2 unfolds through the rest of the song.",
+        "steps": [
+          {
+            "title": "S · Scripture",
+            "question": "Where does the singer look in verse 1? Copy the line in verse 2 that answers the singer’s question.",
+            "answer": "The singer looks toward the hills and asks where help comes from. “My help comes from Yahweh, who made heaven and earth.” (Psalm 121:2, WEB) The hills are what the singer sees. The answer names their maker."
+          },
+          {
+            "title": "O · Observation",
+            "question": "Who is kept in verses 3–5? How do day and night (v. 6) and going out and coming in (v. 8) expand the picture?",
+            "answer": "The one who keeps Israel (v. 4) is also called “your keeper” (v. 5). The pairs take in the whole day and the ordinary movements of life. The final words extend that care into the future."
+          },
+          {
+            "title": "A · Application",
+            "question": "What does verse 7 say God keeps? When I am afraid, what can I affirm from verses 4–8? What details of my future remain unknown?",
+            "answer": "The psalm says Yahweh will keep me from all evil and keep my soul. It entrusts my whole life to the keeper of Israel, who never sleeps. I can repeat that assurance when I fear what lies ahead, without claiming to know how a particular journey will end."
+          },
+          {
+            "title": "P · Prayer",
+            "question": "Pray using the description of God in verse 2 and the promise in verse 8. Include the people named in verse 4.",
+            "answer": "Maker of heaven and earth, You never sleep. Keep watch over Israel. As I go out and come in today, help me trust You with my whole life, now and in the days to come."
+          }
+        ]
+      },
+      "shepherd": {
+        "context": "Read Psalm 23 aloud. Notice where the writer stops describing the shepherd to someone else and begins talking to the shepherd.",
+        "steps": [
+          {
+            "title": "S · Scripture",
+            "question": "Copy the words in verse 4 that explain why the speaker need not fear. What is happening at that moment?",
+            "answer": "“I will fear no evil, for You are with me” (Psalm 23:4, BSB). The speaker is walking through the valley of the shadow of death."
+          },
+          {
+            "title": "O · Observation",
+            "question": "Compare “He” in verses 2–3 with “You” in verse 4. Which two objects bring comfort in the valley?",
+            "answer": "The writer first describes what the shepherd does, then speaks directly to Him in danger. The rod and staff are the shepherd’s tools. Their presence gives the speaker comfort while the valley is still there."
+          },
+          {
+            "title": "A · Application",
+            "question": "Where are the enemies when the table is prepared (v. 5)? How does that scene deepen the confidence you could express in a time of fear?",
+            "answer": "The enemies are still present. The shepherd who is with the speaker in the valley now welcomes the speaker like a generous host. I can ask God for courage in a threatening situation while I still wait for it to change."
+          },
+          {
+            "title": "P · Prayer",
+            "question": "Address the LORD directly. Draw on both the shepherd and the table, then include the hope of verse 6.",
+            "answer": "Lord, stay with me in the valley. When I feel surrounded, remind me of the place You prepare at Your table. Let Your goodness and mercy follow me all my days."
+          }
+        ]
+      }
     }
   },
   "inductive": {
-    "title": "Inductive Bible study", "path": "/printable-inductive-bible-study-worksheet",
+    "title": "Inductive Bible study",
+    "path": "/printable-inductive-bible-study-worksheet",
     "intro": "Observe the words, explain their meaning and choose a response.",
     "instructions": "Read one paragraph and the lines on either side. Write what you can see in the text. Then use those details to explain the writer’s point before deciding how to respond.",
     "prompts": [
-      ["Observe", "Who is being addressed? Copy a repeated word or idea and give the verse numbers."],
-      ["Trace the argument", "Find a contrast, cause or result. How does one verse help explain the next?"],
-      ["Interpret", "What does the writer want the readers to understand? Give evidence from two verses."],
-      ["Apply", "What belief or action could change this week because of that teaching?"]
-    ],
-    "examples": {
-      "grace": [
-        "The writer addresses people who have been saved (v. 8). The word “works” appears twice, in verses 9 and 10.",
-        "Verse 9 rules out works as the reason for boasting. Verse 10 gives good works a different place as the purpose for which people are created in Christ.",
-        "Salvation is God’s gift (v. 8). Good works follow from what God has done (v. 10). They cannot be the price of the gift.",
-        "I’ll take a meal to my neighbour without looking for credit. Verse 10 gives me a reason to serve and verse 9 challenges my desire to boast."
+      [
+        "Observe",
+        "Who is being addressed? Copy a repeated word or idea and give the verse numbers."
       ],
-      "romans8": [
-        "Paul speaks of people in Christ Jesus (v. 1). The words “Spirit” and “law” recur in verses 2–4.",
-        "Verse 3 contrasts what the law could not do with what God did by sending his Son. Verse 4 describes the purpose of that action.",
-        "The opening declaration of no condemnation (v. 1) rests on God’s action in Christ (v. 3). Verse 4 connects it with walking by the Spirit.",
-        "When I need to admit a wrong, I can remember verse 1, apologise and ask for help to act differently."
+      [
+        "Trace the argument",
+        "Find a contrast, cause or result. How does one verse help explain the next?"
+      ],
+      [
+        "Interpret",
+        "What does the writer want the readers to understand? Give evidence from two verses."
+      ],
+      [
+        "Apply",
+        "What belief or action could change this week because of that teaching?"
       ]
+    ],
+    "studies": {
+      "grace": {
+        "context": "Read Ephesians 2:1–10. Compare the way people once lived (vv. 1–3) with the life described in verse 10. Mark who acts in verses 4–6 and 8–10.",
+        "steps": [
+          {
+            "title": "Observe",
+            "question": "What condition were the readers in when God acted? What did God do for them with Christ (vv. 4–6)?",
+            "answer": "They were dead in their trespasses. Out of mercy and love, God made them alive with Christ, raised them with Him and seated them with Him in the heavenly realms. Verse 5 already calls this being saved by grace."
+          },
+          {
+            "title": "Follow the argument",
+            "question": "How does verse 8 describe salvation? What reason does verse 9 give for excluding works?",
+            "answer": "They have been saved by grace through faith. Paul describes this as God’s gift and rules out a human source. Verse 9 excludes works so that no one can boast. The emphasis falls on what God has done for people who were dead in sins."
+          },
+          {
+            "title": "Interpret",
+            "question": "How can Paul say “not by works” in verse 9 and “to do good works” in verse 10? Who prepares those works?",
+            "answer": "Verse 9 rules out works as the basis of salvation. Verse 10 gives the purpose for which God has created us anew in Christ. God even prepared the good works in advance. They describe the life His gift makes possible."
+          },
+          {
+            "title": "Apply in context",
+            "question": "Read Ephesians 4:28. What change does it describe? How would you explain its place in the new life of 2:10?",
+            "answer": "The person who stole is to work honestly so as to have something to share with someone in need. That is a concrete change from taking to giving. I can ask how my own work enables me to share. Such generosity gives expression to the new life Paul describes."
+          }
+        ]
+      },
+      "romans8": {
+        "context": "At the end of Romans 7 Paul asks who will rescue him. Read the opening of chapter 8 looking for what God does and what changes for those in Christ.",
+        "steps": [
+          {
+            "title": "Observe",
+            "question": "What verdict does verse 1 announce? How does this translation describe those in Christ? Compare the last words of verse 4.",
+            "answer": "There is no condemnation for those in Christ Jesus. The WEB describes them as walking according to the Spirit. Some translations have this description only in verse 4, where it identifies those in whom the law’s requirement is fulfilled."
+          },
+          {
+            "title": "Compare",
+            "question": "What sets people free in verse 2? What kept the law from doing this, and how did God act (v. 3)?",
+            "answer": "The law of the Spirit of life in Christ frees from the law of sin and death. The weakness lay in the flesh. God sent His own Son in the likeness of sinful flesh and for sin. He condemned sin in the flesh."
+          },
+          {
+            "title": "Interpret",
+            "question": "What is condemned in verse 3? How does that help explain the verdict in verse 1?",
+            "answer": "Verse 3 says God condemned sin. Verse 1 says those in Christ are free from condemnation. Read together, these verses show both the seriousness of sin and the reason for confidence in Christ."
+          },
+          {
+            "title": "Apply",
+            "question": "What purpose does verse 4 give for God’s action? Read verses 5–6. What question could you ask yourself about the direction of your mind?",
+            "answer": "God acted so that the law’s requirement might be fulfilled in us who walk according to the Spirit. Verses 5–6 link that walk with what occupies the mind. I can ask, “As I plan today, what am I setting my mind on, and how does it reflect the Spirit’s concerns?”"
+          }
+        ]
+      }
     }
   },
   "mapping": {
-    "title": "Verse mapping", "path": "/bible-study-methods/verse-mapping",
+    "title": "Verse mapping",
+    "path": "/bible-study-methods/verse-mapping",
     "intro": "Connect a verse to its paragraph, its key words and a related passage.",
     "instructions": "Read the paragraph before choosing a verse. Copy its key phrases into the first box. Trace how its words answer or develop the earlier lines. Check a related passage in its own context.",
     "prompts": [
-      ["Anchor verse", "Name the verse and translation. Copy the words that express the main actions or ideas."],
-      ["Context", "What question, event or claim in the surrounding verses helps explain this line?"],
-      ["Key words", "Choose two words or phrases. What does each add to the meaning of the verse?"],
-      ["Connections", "Read a related passage. What do the two texts share, and how do their settings differ?"]
-    ],
-    "examples": {
-      "justice": [
-        "Micah 6:8 (World English Bible) asks what God requires. The three actions are “act justly”, “love mercy” and “walk humbly”.",
-        "Verses 6–7 ask what offering would be enough. Verse 8 answers by describing how to live with God and other people.",
-        "“Act justly” points to what I do. “Love mercy” asks what I value. Both belong with walking humbly with God.",
-        "Matthew 23:23 also brings justice and mercy together. Jesus addresses leaders who carefully tithe, while Micah’s speaker asks about increasingly costly offerings."
+      [
+        "Anchor verse",
+        "Name the verse and translation. Copy the words that express the main actions or ideas."
+      ],
+      [
+        "Context",
+        "What question, event or claim in the surrounding verses helps explain this line?"
+      ],
+      [
+        "Key words",
+        "Choose two words or phrases. What does each add to the meaning of the verse?"
+      ],
+      [
+        "Connections",
+        "Read a related passage. What do the two texts share, and how do their settings differ?"
       ]
+    ],
+    "studies": {
+      "justice": {
+        "context": "Read Micah 6:1–12. The LORD brings a case against Israel (vv. 1–2). Map the speakers, what God has done and what He requires. WEB uses “Yahweh” for the LORD.",
+        "steps": [
+          {
+            "title": "Who speaks?",
+            "question": "What does the LORD remind Israel of in verses 3–5? Whose question do we hear in verse 6?",
+            "answer": "The LORD recalls bringing Israel out of slavery in Egypt and leading the people through danger. In verse 6 a worshipper asks how to approach God. The question comes after God has reminded Israel of His saving acts."
+          },
+          {
+            "title": "Trace the questions",
+            "question": "What happens to the scale and cost of the offerings in verses 6–7? What is the speaker trying to deal with by the end?",
+            "answer": "Year-old calves give way to thousands of rams and vast quantities of oil. Finally the speaker asks about giving a firstborn child for sin. This shocking proposal is a question from the worshipper. God has issued no such command here."
+          },
+          {
+            "title": "Map the answer",
+            "question": "What has already been shown to the worshipper (v. 8)? Pair each verb with the words that complete it.",
+            "answer": "God has already shown what is good. The three phrases are “act justly”, “love mercy” and “walk humbly with your God”. The reply to the question about approaching God concerns how people treat others and how they walk with God."
+          },
+          {
+            "title": "Check the next lines",
+            "question": "Read verses 10–12. Which practices violate verse 8? How do these accusations help explain why a larger offering would miss the point?",
+            "answer": "Short measures and dishonest weights cheat buyers. Verse 12 adds violence and lies. Someone could bring more rams and still cheat every customer. Using honest weights would be one concrete expression of the justice God requires."
+          }
+        ]
+      }
     }
   },
   "journal": {
-    "title": "Bible study journal", "path": "/printable-bible-study-journal",
+    "title": "Bible study journal",
+    "path": "/printable-bible-study-journal",
     "intro": "Keep the Bible text, your reflections and your questions distinct.",
     "instructions": "Read a short passage. Copy one line exactly, then switch to your own words. Give a verse number for each observation so you can check it when you return to this entry.",
     "prompts": [
-      ["A line to remember", "Copy a line with its verse number. What image or word drew your attention?"],
-      ["Reflection", "Read the next few verses. What do they add to your understanding of that line?"],
-      ["A question to explore", "What is still unclear? Write a question and one verse you will reread for clues."],
-      ["Prayer and follow-up", "Pray about what you read. When will you return to your question or try a response?"]
-    ],
-    "examples": {
-      "lamp": [
-        "“Thy word is a lamp unto my feet, and a light unto my path.” (v. 105) I noticed the picture of walking with a lamp.",
-        "The writer promises to obey in verse 106 and describes suffering in verse 107. The light guides a person who is still facing trouble.",
-        "How does the writer hold on to God’s word in danger? I want to reread verses 109–110 and list what the writer remembers.",
-        "Lord, teach me what to do when the path is hard. On Friday I’ll reread verse 110 and consider one decision I made this week."
+      [
+        "A line to remember",
+        "Copy a line with its verse number. What image or word drew your attention?"
+      ],
+      [
+        "Reflection",
+        "Read the next few verses. What do they add to your understanding of that line?"
+      ],
+      [
+        "A question to explore",
+        "What is still unclear? Write a question and one verse you will reread for clues."
+      ],
+      [
+        "Prayer and follow-up",
+        "Pray about what you read. When will you return to your question or try a response?"
       ]
+    ],
+    "studies": {
+      "lamp": {
+        "context": "Read Psalm 119:105–112 as a prayer addressed to God. In the King James Version “quicken me” means “give me life”. Trace the words the writer uses for God’s instruction.",
+        "steps": [
+          {
+            "title": "Record the image",
+            "question": "Copy verse 105. What does the writer call God’s word in the next verse, and what has the writer sworn to do?",
+            "answer": "“Thy word is a lamp unto my feet, and a light unto my path.” In verse 106 the writer swears to keep God’s righteous judgments. The path image introduces a commitment to live by God’s instruction."
+          },
+          {
+            "title": "Listen to the prayer",
+            "question": "What does the writer ask for in verses 107–108? How do these requests sit alongside the oath in verse 106?",
+            "answer": "In deep affliction the writer asks God for life according to His word, for acceptance of spoken offerings and for instruction. The person who has sworn to obey still depends on God to sustain and teach them."
+          },
+          {
+            "title": "Test an interpretation",
+            "question": "Would “The lamp keeps the path free of danger” fit verses 109–110? What does the writer say about the snare and God’s precepts?",
+            "answer": "The writer’s life is at risk and the wicked have laid a trap. Yet the writer remembers God’s law and has not strayed from His precepts. The lamp image describes direction for a faithful life even when the road is dangerous."
+          },
+          {
+            "title": "Pray from the stanza",
+            "question": "What brings the writer joy in verse 111? How does that help explain the resolve in verse 112? Write a prayer using both verses.",
+            "answer": "The writer treasures God’s testimonies as a lasting inheritance and a source of joy. That delight goes together with a lifelong intention to obey. “Lord, teach me to treasure Your instruction. Help me keep following it when obedience is costly.”"
+          }
+        ]
+      }
     }
   },
   "cards": {
-    "title": "Scripture memory cards", "path": "/printable-bible-memory-cards",
+    "title": "Scripture memory cards",
+    "path": "/printable-bible-memory-cards",
     "intro": "Make six cards and practise recalling each verse in context.",
     "instructions": "Read the paragraph first. Write the reference and translation, then copy a complete thought. Cut along the dotted lines. Cover the words, recite the verse and check it against your Bible.",
-    "examples": {
-      "help": [
-        "Read Psalm 121:1–8 aloud. Verse 1 asks where help comes from. Verse 2 answers that question, so it makes a useful first card.",
-        "Cover the verse and leave the reference visible. Say the words aloud, then uncover the card. Check the wording against verse 2 and repeat any phrase you missed.",
-        "Ask who gives help and how the singer describes him. The answer points to the maker of heaven and earth. Verses 3–4 describe his watchfulness.",
-        "Tomorrow, try saying verse 2 before looking. Then read verses 1–2 together so you remember both the question and the answer."
-      ]
+    "studies": {
+      "help": {
+        "context": "Read Psalm 121 aloud. Make a card that helps you remember both the wording of verse 2 and the question it answers. Try saying the answer aloud before checking the wording.",
+        "steps": [
+          {
+            "title": "Choose the cue",
+            "question": "Which question in verse 1 would prompt you to recall verse 2? Write it as a cue.",
+            "answer": "“Where does my help come from?” (Psalm 121:1, WEB). Verse 2 picks up the words “my help” from the question and names its source."
+          },
+          {
+            "title": "Make the card",
+            "question": "Copy verse 2 exactly, including the words after the comma. Add the reference and translation.",
+            "answer": "Psalm 121:2 · WEB — “My help comes from Yahweh, who made heaven and earth.”"
+          },
+          {
+            "title": "Check the meaning",
+            "question": "Which words in verses 4–5 connect the maker of heaven and earth with Israel and with the person addressed?",
+            "answer": "The one who keeps Israel is called “your keeper”. The maker named in verse 2 is the same LORD who watches over His people and the individual being addressed."
+          },
+          {
+            "title": "Practise recall",
+            "question": "Cover verse 2 and answer the cue aloud. If you left out “who made heaven and earth”, what would your answer miss?",
+            "answer": "I would leave out the description of Yahweh as Creator. The singer looks up at the hills and names the one who made all that the singer sees. I will check that I can repeat both the name and the description."
+          }
+        ]
+      }
     }
   },
   "groups": {
-    "title": "Small group discussion", "path": "/printable-bible-study-worksheet-for-small-groups",
+    "title": "Small group discussion",
+    "path": "/printable-bible-study-worksheet-for-small-groups",
     "intro": "Lead a 30-minute discussion that starts and ends with Scripture.",
     "instructions": "Choose a paragraph from a letter. Ask one person to read and another to record the group’s ideas. Give everyone time to look back at the verses. Anyone may pass.",
     "prompts": [
-      ["Read together  /  5 min", "How does the writer describe the readers? Which verse tells you this?"],
-      ["Observe  /  10 min", "Find two instructions. What reason or example does the writer give for following them?"],
-      ["Interpret  /  10 min", "How do those instructions fit together? Which words support your group’s reading?"],
-      ["Respond  /  5 min", "Choose one instruction. How could the group practise it together before you meet again?"]
-    ],
-    "examples": {
-      "clothe": [
-        "Verse 12 calls the readers “holy and beloved”. Before the writer describes how they should treat each other, he tells them who they are.",
-        "Verse 12 calls for kindness and verse 13 calls for forgiveness. The example in verse 13 is the way Christ forgave them.",
-        "Verse 14 describes love as a bond. Kindness and forgiveness are ways of living that love when members of the one body (v. 15) disagree.",
-        "We chose kindness (v. 12). This week each of us will invite someone who is often left out to join us for a meal. Next time we’ll share what we learned."
+      [
+        "Read together  /  5 min",
+        "How does the writer describe the readers? Which verse tells you this?"
+      ],
+      [
+        "Observe  /  10 min",
+        "Find two instructions. What reason or example does the writer give for following them?"
+      ],
+      [
+        "Interpret  /  10 min",
+        "How do those instructions fit together? Which words support your group’s reading?"
+      ],
+      [
+        "Respond  /  5 min",
+        "Choose one instruction. How could the group practise it together before you meet again?"
       ]
+    ],
+    "studies": {
+      "clothe": {
+        "context": "Read Colossians 3:8–17 together. Compare what the readers put off in verses 8–9 with what they put on in verse 12. In this translation “charity” means love.",
+        "steps": [
+          {
+            "title": "Read together · 5 min",
+            "question": "What do verses 9–11 say has changed? How does Paul describe the people he addresses in verse 12?",
+            "answer": "They have put off the old self and put on the new, which is being renewed. Verse 11 names divisions such as Greek and Jew, slave and free, then says Christ is all and in all. Paul addresses this community as God’s chosen people, holy and loved."
+          },
+          {
+            "title": "Forgive · 10 min",
+            "question": "When one member has a complaint against another, what does verse 13 ask of them? What has Christ already done?",
+            "answer": "They must bear with one another and forgive one another. “Even as Christ forgave you” points to forgiveness they have already received. Christ’s action supplies the pattern for how they treat a fellow member against whom they have a complaint."
+          },
+          {
+            "title": "One body · 10 min",
+            "question": "What binds the virtues together (v. 14)? How does “one body” in verse 15 help explain whose peace is in view?",
+            "answer": "Love binds the virtues together. The readers are called to peace in one body. Although peace is to rule in their hearts, the quarrel in verse 13 shows why it matters for their life together. Private calm alone would leave the grievance untouched."
+          },
+          {
+            "title": "Worship · 5 min",
+            "question": "How does the word of Christ shape the group in verses 16–17? How could we practise this together today?",
+            "answer": "The members teach and admonish one another and sing with gratitude. All their words and deeds belong under Jesus’ name. We could read verse 13 together, thank Christ for forgiving us and sing a hymn that reminds the whole group of that mercy."
+          }
+        ]
+      }
     }
   },
   "youth": {
-    "title": "Youth group study", "path": "/bible-study-worksheet-for-youth-groups",
+    "title": "Youth group study",
+    "path": "/bible-study-worksheet-for-youth-groups",
     "intro": "Read a letter together and connect its teaching to everyday choices.",
     "instructions": "Read a short section of a Bible letter aloud. In pairs, find advice the writer gives and the reason for it. Use an invented situation for the last question. No one needs to share a personal story.",
     "prompts": [
-      ["Who is the advice for?", "Name the reader and one challenge the writer mentions. Give a verse number."],
-      ["Find the instruction", "Choose one thing the writer asks the reader to do. Copy the words that show it."],
-      ["Look for the reason", "How might following that advice affect other people? Find a clue in another verse."],
-      ["Put it into practice", "Imagine a choice at school or online. What could someone say or do to follow that verse?"]
-    ],
-    "examples": {
-      "youth": [
-        "Paul is writing to Timothy. Verse 12 mentions that people might look down on him because he is young.",
-        "Paul tells Timothy to “set an example for the believers in speech” (v. 12). I chose speech because other people hear the words we use.",
-        "Verse 16 connects Timothy’s life and teaching with the people who hear him. What he says and how he lives both matter to those listening.",
-        "A class chat starts mocking a new student. To put verse 12 into practice, someone could write, “Let’s stop making jokes about her. Who wants to invite her to lunch?”"
+      [
+        "Who is the advice for?",
+        "Name the reader and one challenge the writer mentions. Give a verse number."
+      ],
+      [
+        "Find the instruction",
+        "Choose one thing the writer asks the reader to do. Copy the words that show it."
+      ],
+      [
+        "Look for the reason",
+        "How might following that advice affect other people? Find a clue in another verse."
+      ],
+      [
+        "Put it into practice",
+        "Imagine a choice at school or online. What could someone say or do to follow that verse?"
       ]
+    ],
+    "studies": {
+      "youth": {
+        "context": "Read 1 Timothy 4:1–16 in your Bible. Paul warns that some will abandon the faith (vv. 1–5). Timothy must teach the believers (vv. 6, 11). In verse 10, whom does Paul call the Saviour?",
+        "steps": [
+          {
+            "title": "An example to whom?",
+            "question": "What might lead people to dismiss Timothy? Who is meant to learn from his example, and in what five areas (v. 12)?",
+            "answer": "His youth might count against him. The believers are to see an example in his speech, conduct, love, faith and purity. The person charged with teaching them in verse 11 must also show them how to live."
+          },
+          {
+            "title": "Timothy’s work",
+            "question": "What must Timothy do until Paul comes (v. 13)? What does verse 14 tell us about the gift he is to use?",
+            "answer": "He is to read Scripture publicly, exhort and teach. The gift was given through prophecy when the elders laid hands on him. Paul tells him to use it. Verse 14 leaves the precise name of the gift unstated."
+          },
+          {
+            "title": "What is at stake?",
+            "question": "What two things must Timothy watch (v. 16)? Who is affected if he perseveres? Read the last sentence alongside verse 10.",
+            "answer": "Timothy must watch his life and his teaching. Paul connects his perseverance with the salvation of both Timothy and his hearers. Verse 10 identifies the living God as Saviour. One way to understand the link is that God uses faithful ministry to keep people in the faith."
+          },
+          {
+            "title": "Pray for a teacher",
+            "question": "How does “until I come” locate this charge in Timothy’s ministry? Use verses 12 and 16 to pray for a teacher today.",
+            "answer": "The charge to teach until Paul comes belongs to Timothy. I can pray for a teacher today. “God, help our leader explain Scripture faithfully and show us the love they teach. Keep our teacher and all of us who listen faithful to You.”"
+          }
+        ]
+      }
     }
   },
   "tracker": {
-    "title": "Bible reading tracker", "path": "/bible-reading-plan-app",
+    "title": "Bible reading tracker",
+    "path": "/bible-reading-plan-app",
     "intro": "Read seven passages at your own pace and record one discovery each day.",
     "instructions": "Read the whole passage for each day. Write a short answer with the verse number that helped you. Tick the box when you finish. On day seven, revisit one earlier answer.",
+    "blankInstructions": "Choose seven readings. Write a reference beside each day. After reading, note one thing you learned and the verse that helped you see it. Tick the box when you finish.",
     "days": [
-      ["Mark 1:14-20", "What did each pair of brothers leave when Jesus called them?", "beginning", "Simon and Andrew left their nets (v. 18). James and John left their father in the boat with the hired men (v. 20)."],
-      ["Psalm 23:1-6", "Where does the speaker start talking directly to the shepherd? What has changed?", "shepherd", "In verse 4 the speaker enters a dark valley. The description of what the shepherd does becomes a direct expression of trust in his presence."],
-      ["Proverbs 3:5-8", "What does the writer ask us to do instead of relying on our own understanding?", "trust", "Verses 5–6 call for trust in the LORD and for acknowledging him in all our ways. Verse 7 adds turning away from evil."],
-      ["Micah 6:6-8", "Compare the offerings in verses 6–7 with what God asks for in verse 8.", "justice", "The offerings grow more costly. Verse 8 shifts attention to justice, mercy and humility in walking with God."],
-      ["Matthew 5:14-16", "According to Jesus, what should people see and whom should they glorify?", "light", "People see the disciples’ good works and give glory to their Father in heaven (v. 16)."],
-      ["John 15:1-8", "Who are the vine and branches? What does Jesus say a branch needs to bear fruit?", "vine", "Jesus is the vine and his disciples are the branches (v. 5). A branch needs to remain in the vine to bear fruit (v. 4)."],
-      ["James 1:22-27", "What does the mirror illustrate? Choose one action from verses 26–27 to practise.", "doing", "The hearer sees a reflection and forgets it (vv. 23–24). I can act on verse 26 by pausing before I answer someone in anger."]
+      [
+        "Mark 1:14-20",
+        "What does Jesus promise in verse 17? How do both pairs respond (vv. 18–20)?",
+        "beginning",
+        "Jesus promises to make Simon and Andrew fishers for people. They leave their nets. James and John leave their father in the boat. Both pairs follow Jesus."
+      ],
+      [
+        "Psalm 23:1-6",
+        "Why does the speaker fear no evil in verse 4? What danger remains in verse 5?",
+        "shepherd",
+        "The speaker addresses the shepherd directly and trusts His presence in the valley. In verse 5 a table is prepared even while the enemies are present."
+      ],
+      [
+        "Proverbs 3:5-8",
+        "How does verse 7 clarify what it means to trust the LORD in verses 5–6?",
+        "trust",
+        "Trust involves acknowledging the LORD in every way. Verse 7 contrasts being wise in one’s own eyes with fearing the LORD and turning from evil."
+      ],
+      [
+        "Micah 6:6-8",
+        "What gifts are proposed in verses 6–7? What does the LORD require in verse 8?",
+        "justice",
+        "The questions escalate from calves to thousands of rams and even a firstborn child. The LORD requires justice, love of mercy and a humble walk with Him."
+      ],
+      [
+        "Matthew 5:14-16",
+        "Why is a lamp placed on a stand? What is the purpose of visible good works (vv. 15–16)?",
+        "light",
+        "The lamp gives light to everyone in the house. People who see the disciples’ good works are to glorify their Father in heaven."
+      ],
+      [
+        "John 15:1-8",
+        "What can a branch do apart from the vine? Who receives glory from the fruit (vv. 4–8)?",
+        "vine",
+        "A branch cannot bear fruit by itself. The disciples depend on Jesus as branches depend on the vine. Their abundant fruit glorifies the Father (v. 8)."
+      ],
+      [
+        "James 1:22-27",
+        "What does the mirror illustrate? How would a doer respond to verse 27?",
+        "doing",
+        "The hearer walks away and forgets (vv. 23–24). A doer continues in the word (v. 25). One response is to visit a widow in distress and attend to her needs (v. 27)."
+      ]
     ]
   }
 }

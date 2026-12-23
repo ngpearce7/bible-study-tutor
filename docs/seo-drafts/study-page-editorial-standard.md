@@ -1,6 +1,6 @@
 # Study page editorial standard
 
-Local review draft. The churches page establishes the standard; 50 additional study/resource pages now use the same structure. The five informational pages retain their product-information purpose.
+Local review draft. The churches page establishes the standard; 54 additional study/resource pages now use the same structure. The five informational pages retain their product-information purpose.
 
 Each study includes its passage with a named translation, surrounding context, observations supported by verse references, interpretation with reasoning, one possible practical response, a page-specific exercise, a reading to avoid, and a prayer/follow-up. Examples are illustrative, not claims that every Christian must choose the same application.
 
@@ -62,9 +62,20 @@ Review priorities: confirm the interpretation against the passage and context; d
 | /how-to-study-galatians | Galatians 5:13-15 | BSB | Trace freedom into shared life |
 | /how-to-study-colossians | Colossians 3:12-17 | KJV | Connect peace at the cross with peace in one body |
 | /how-to-study-1-timothy | 1 Timothy 4:12-16 | BSB | Read the charge in its church setting |
+| /how-to-study-ruth | Ruth 2:8-13 | BSB | Follow the blessing into the field |
+| /how-to-study-jonah | Jonah 4:5-11 | BSB | Compare the two prayers |
+| /how-to-study-titus | Titus 3:3-8 | BSB | Trace the reasons for doing good |
+| /how-to-study-1-john | 1 John 4:7-12 | BSB | Read the two references to seeing God |
 
 ## Book guide review
 
-The four guides in `scripts/seo/book-guides.mjs` pair a whole-book plan with a closer reading of three connected passages. Check the speaker, audience and setting of each passage. Match the worked answer to the printed questions and distinguish the author’s argument from a possible response today. Capitalise divine personal pronouns in editorial prose and preserve the translation in quotations.
+The guides in `scripts/seo/book-guides.mjs` pair a whole-book plan with a closer reading of three connected passages. Check the speaker, audience and setting of each passage. Match the worked answer to the printed questions and distinguish the author’s argument from a possible response today. Capitalise divine personal pronouns in editorial prose and preserve the translation in quotations.
 
 Background reading for this group includes the [USCCB introduction to Micah](https://bible.usccb.org/bible/micah/0) and commentaries on [Galatians](https://www.thegospelcoalition.org/commentary/galatians/), [Colossians](https://www.thegospelcoalition.org/commentary/colossians/) and [1 Timothy](https://www.thegospelcoalition.org/commentary/1-timothy/).
+
+### Second group
+
+- [Ruth 2](https://www.workingpreacher.org/commentaries/narrative-lectionary/preaching-series-on-ruth-week-2-of-4/commentary-on-ruth-21-23-2) and [Ruth 3:9 language notes](https://hebrewsyntax.org/bbh2new/00_Ruth_notes.pdf#page=39) inform the comparison of the blessing and the garment. Ruth initiates the request in chapter 3.
+- [Jonah](https://www.thegospelcoalition.org/commentary/jonah/) ends with a question. Leave Jonah’s response open.
+- [Titus](https://www.thegospelcoalition.org/commentary/titus/) distinguishes the ground of salvation from the good deeds urged on believers. Acknowledge differing readings of the washing in 3:5.
+- [1 John](https://www.thegospelcoalition.org/commentary/1-john/) connects love with the sending of the Son. Read 4:12 alongside 4:20 and 3:16–18.

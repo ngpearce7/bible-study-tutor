@@ -941,5 +941,133 @@
         "text": "but these are written, that you may believe that Jesus is the Christ, the Son of God, and that believing you may have life in his name."
       }
     ]
+  },
+  "refuge": {
+    "reference": "Ruth 2:8-13",
+    "translation": "BSB",
+    "sourceUrl": "https://bible.helloao.org/api/BSB/RUT/2.json",
+    "verses": [
+      {
+        "verse": 8,
+        "text": "Then Boaz said to Ruth, “Listen, my daughter. Do not go and glean in another field, and do not go away from this place, but stay here close to my servant girls."
+      },
+      {
+        "verse": 9,
+        "text": "Let your eyes be on the field they are harvesting, and follow along after these girls. Indeed, I have ordered the young men not to touch you. And when you are thirsty, go and drink from the jars the young men have filled.”"
+      },
+      {
+        "verse": 10,
+        "text": "At this, she fell on her face, bowing low to the ground, and said to him, “Why have I found such favor in your eyes that you should take notice of me, even though I am a foreigner?”"
+      },
+      {
+        "verse": 11,
+        "text": "Boaz replied, “I have been made fully aware of all you have done for your mother-in-law since the death of your husband, how you left your father and mother and the land of your birth, and how you came to a people you did not know before."
+      },
+      {
+        "verse": 12,
+        "text": "May the LORD repay your work, and may you receive a rich reward from the LORD, the God of Israel, under whose wings you have taken refuge.”"
+      },
+      {
+        "verse": 13,
+        "text": "“My lord,” she said, “may I continue to find favor in your eyes, for you have comforted and spoken kindly to your maidservant, though I am not like one of your servant girls.”"
+      }
+    ]
+  },
+  "compassion": {
+    "reference": "Jonah 4:5-11",
+    "translation": "BSB",
+    "sourceUrl": "https://bible.helloao.org/api/BSB/JON/4.json",
+    "verses": [
+      {
+        "verse": 5,
+        "text": "Then Jonah left the city and sat down east of it, where he made himself a shelter and sat in its shade to see what would happen to the city."
+      },
+      {
+        "verse": 6,
+        "text": "So the LORD God appointed a vine, and it grew up to provide shade over Jonah’s head to ease his discomfort, and Jonah was greatly pleased with the plant."
+      },
+      {
+        "verse": 7,
+        "text": "When dawn came the next day, God appointed a worm that attacked the plant so that it withered."
+      },
+      {
+        "verse": 8,
+        "text": "As the sun was rising, God appointed a scorching east wind, and the sun beat down on Jonah’s head so that he grew faint and wished to die, saying, “It is better for me to die than to live.”"
+      },
+      {
+        "verse": 9,
+        "text": "Then God asked Jonah, “Have you any right to be angry about the plant?” “I do,” he replied. “I am angry enough to die!”"
+      },
+      {
+        "verse": 10,
+        "text": "But the LORD said, “You cared about the plant, which you neither tended nor made grow. It sprang up in a night and perished in a night."
+      },
+      {
+        "verse": 11,
+        "text": "So should I not care about the great city of Nineveh, which has more than 120,000 people who cannot tell their right hand from their left, and many cattle as well?”"
+      }
+    ]
+  },
+  "renewal": {
+    "reference": "Titus 3:3-8",
+    "translation": "BSB",
+    "sourceUrl": "https://bible.helloao.org/api/BSB/TIT/3.json",
+    "verses": [
+      {
+        "verse": 3,
+        "text": "For at one time we too were foolish, disobedient, misled, and enslaved to all sorts of desires and pleasures — living in malice and envy, being hated and hating one another."
+      },
+      {
+        "verse": 4,
+        "text": "But when the kindness of God our Savior and His love for mankind appeared,"
+      },
+      {
+        "verse": 5,
+        "text": "He saved us, not by the righteous deeds we had done, but according to His mercy, through the washing of new birth and renewal by the Holy Spirit."
+      },
+      {
+        "verse": 6,
+        "text": "This is the Spirit He poured out on us abundantly through Jesus Christ our Savior,"
+      },
+      {
+        "verse": 7,
+        "text": "so that, having been justified by His grace, we would become heirs with the hope of eternal life."
+      },
+      {
+        "verse": 8,
+        "text": "This saying is trustworthy. And I want you to emphasize these things, so that those who have believed God will take care to devote themselves to good deeds. These things are excellent and profitable for the people."
+      }
+    ]
+  },
+  "love": {
+    "reference": "1 John 4:7-12",
+    "translation": "BSB",
+    "sourceUrl": "https://bible.helloao.org/api/BSB/1JN/4.json",
+    "verses": [
+      {
+        "verse": 7,
+        "text": "Beloved, let us love one another, because love comes from God. Everyone who loves has been born of God and knows God."
+      },
+      {
+        "verse": 8,
+        "text": "Whoever does not love does not know God, because God is love."
+      },
+      {
+        "verse": 9,
+        "text": "This is how God’s love was revealed among us: God sent His one and only Son into the world, so that we might live through Him."
+      },
+      {
+        "verse": 10,
+        "text": "And love consists in this: not that we loved God, but that He loved us and sent His Son as the atoning sacrifice for our sins."
+      },
+      {
+        "verse": 11,
+        "text": "Beloved, if God so loved us, we also ought to love one another."
+      },
+      {
+        "verse": 12,
+        "text": "No one has ever seen God; but if we love one another, God remains in us, and His love is perfected in us."
+      }
+    ]
   }
 }

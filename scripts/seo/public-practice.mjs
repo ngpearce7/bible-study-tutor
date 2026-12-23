@@ -13,7 +13,7 @@ const aliases = {
 
 function handout(key, item, directory) {
   const file = `/downloads/${key}.pdf`;
-  return `<article class="handout">
+  return `<article class="handout"${directory ? "" : ' id="handout"'}>
     <a href="${file}" target="_blank" rel="noopener"><img loading="lazy" src="/downloads/${key}.png" width="453" height="640" alt="Preview of ${item.title} (PDF)"></a>
     <div><h3>${item.title}</h3><p>${item.intro}</p>
     <div class="paper-actions"><a class="button" download="bible-study-tutor-${key}.pdf" href="${file}">Download free PDF</a>
@@ -65,6 +65,9 @@ function exercise(kind, path, escape) {
 function activatePractice() {
   const panel = document.querySelector("#practice");
   if (location.hash === "#practice") panel.open = true;
+  document.querySelector('.guide-links a[href="#practice"]')?.addEventListener("click", () => {
+    panel.open = true;
+  });
   const status = panel.querySelector('[role="status"]');
   const words = [...panel.querySelectorAll("[data-word]")];
   const fields = [...panel.querySelectorAll("input, textarea")];
@@ -129,6 +132,6 @@ export function publicPractice(path, escape) {
       <div role="status"></div><button type="button" data-action="reset">${kind === "recall" ? "Try again" : "Reset exercise"}</button>
     </details><script>(${activatePractice.toString()})();</script>`;
   return `<section class="practice-panel" aria-label="Free resources">
-    ${directory ? "<h2>Free printable library</h2>" : ""}
+    ${directory ? '<h2 id="printables">Free printable library</h2>' : ""}
     <div class="eyebrow">${directory || item ? "Fillable PDF · A4 · " : ""}No account required</div>${content}</section>`;
 }

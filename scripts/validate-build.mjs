@@ -79,6 +79,10 @@ for (const file of htmlFiles) {
     if (!pathWithQuery.startsWith("/")) continue;
     const path = pathWithQuery.split("?")[0].replace(/\/$/, "") || "/";
     if (path.startsWith("/_expo/") || /\.(?:css|ico|js|json|png|svg|ttf|webmanifest|xml)$/i.test(path)) continue;
+    if (/^\/previews\/[a-z]+\.jpg$/.test(path)) {
+      assert(existsSync(join(distDir, path)), `Missing screenshot: ${href}`);
+      continue;
+    }
     if (/^\/downloads\/[a-z]+\.pdf$/.test(path)) {
       assert(existsSync(join(distDir, path)), `Missing exported PDF: ${path}`);
       continue;

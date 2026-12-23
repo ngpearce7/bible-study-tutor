@@ -1,10 +1,12 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { desktopPreviewPaths, guideHeader } from "./seo/guide-previews.mjs";
 import { publicPractice } from "./seo/public-practice.mjs";
 import { updateHistory } from "./seo/lastmod.mjs";
 import { dirname, join } from "node:path";
 import { buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
 import { buildMethodComparisonGuide, methodComparisonStyles, methodComparisonScript } from "./seo/method-comparison.mjs";
 
+const previewStyles = readFileSync(new URL("./seo/guide-previews.css", import.meta.url), "utf8");
 const publicDir = join(process.cwd(), "public");
 const productionSiteUrl = "https://biblestudytutor.org";
 const rawSiteUrl = process.env.EXPO_PUBLIC_SITE_URL || process.env.SITE_URL || "";
@@ -190,7 +192,7 @@ const seoPages = [
     title: "Bible Study Tutor FAQ | Free Bible Study App Questions",
     description: "Answers to common questions about Bible Study Tutor, including how to study Scripture, use reading plans, print worksheets, save notes, and create a free account.",
     heading: "Bible Study Tutor FAQ",
-    intro: "Here are practical answers for new visitors and church leaders who want to understand how Bible Study Tutor works before using or sharing it.",
+    intro: "Find out what you can do without an account, how to keep a copy of your work and where to find printable resources.",
     sections: [
       ["Getting started", "You can use Bible Study Tutor without signing in, but creating a free account helps save progress across desktop and mobile devices."],
       ["Reading plans and guided study", "Bible reading plans help you keep reading through Scripture, while guided study methods help you slow down over a selected passage."],
@@ -203,6 +205,8 @@ const seoPages = [
     faq: [
       ["Can I use Bible Study Tutor without signing in?", "Yes. You can explore the app without an account. A free account helps save your study data across devices."],
       ["What is the difference between a reading plan and a guided study?", "A reading plan helps you keep moving through Scripture over days or weeks. A guided study helps you examine one passage with a method such as SOAP, OIA, or Inductive Study."],
+      ["Will my answers on a public practice page be saved?", "The short practice exercises on these guides clear when you refresh. For a copy to keep, download a fillable PDF first and save the completed file on your device."],
+      ["Where are the free PDF worksheets?", "Choose Worksheets above. Select Download free PDF to save a copy, Open to print to see the full page, or Try online to practise in your browser."],
       ["Can I print from my phone?", "Yes. Use the print worksheet or print memory cards options, then use your phone browser’s share or print controls to save or print the page."],
       ["Where do my notes go?", "Saved studies, meditations, highlights, bookmarks, and reflections are kept in the Journal so you can revisit them by date, Scripture, or type."],
       ["Is Bible Study Tutor private?", "Bible Study Tutor avoids public timelines. Friends and circles are designed for trusted encouragement, and the app does not track private journal text or study answers for public analytics."],
@@ -236,9 +240,9 @@ const seoPages = [
     path: "/printable-bible-study-worksheets",
     file: "printable-bible-study-worksheets.html",
     title: "Printable Bible Study Worksheets | Free Worksheets for Scripture Study",
-    description: "Print free Bible study worksheets for personal study, small groups, youth groups, sermon notes, and church classes using guided methods like SOAP, OIA, and Inductive Study.",
+    description: "Download eight free fillable Bible study PDFs, including SOAP, inductive study, verse mapping, memory cards and group discussion sheets. No account required.",
     heading: "Printable Bible study worksheets",
-    intro: "Bible Study Tutor can turn selected verses into clean printable worksheets for personal study, church groups, youth groups, Bible classes, sermon follow-up, or anyone who prefers pen and paper.",
+    intro: "Choose one of eight free, fillable A4 PDFs. Print a blank copy, type into the downloaded file, or try the matching exercise here without an account.",
     sections: [
       ["Choose any passage", "Select verses in the Bible reader or open a passage in Study, then print a worksheet for the selected Scripture. For example, select Romans 8:1-4, choose SOAP, and print a one-page reflection sheet."],
       ["Pick a study method", "Worksheets can use guided methods such as SOAP, OIA, Inductive Study, Lectio Divina, READ, and other Scripture study patterns, so the questions match the way you want to study."],
@@ -1236,7 +1240,7 @@ const seoPages = [
     title: "Bible Study Tutor Features | Read, Study, Journal, Memorize and Print",
     description: "Explore Bible Study Tutor features: Bible reader, Scripture search, guided study, printable worksheets, journal, memory verses, highlights, bookmarks, and private encouragements.",
     heading: "Bible Study Tutor features",
-    intro: "Bible Study Tutor brings reading, study, memory, journaling, and simple community rhythms together in one free app.",
+    intro: "Choose a passage in the Bible reader, follow the prompts in Study, then return to your notes in Journal. Memory helps you practise verses you want to keep.",
     sections: [
       ["Read and search Scripture", "Navigate by book and chapter, search exact words or themes, follow Bible reading plans, and send selected verses into Study."],
       ["Study with structure", "Use guided methods such as SOAP, OIA, Inductive Study, Lectio Divina, READ, HEAR, and COMA, or follow the site’s educational guides for other study approaches."],
@@ -1281,7 +1285,7 @@ const seoPages = [
     title: "Free Bible Study App | Bible Study Tutor for Desktop and Mobile",
     description: "Use Bible Study Tutor as a free Bible study app for reading Scripture, guided study, journaling, memory verses, printable worksheets, and private encouragements.",
     heading: "A free Bible study app for desktop and mobile",
-    intro: "Bible Study Tutor is designed to stay free and accessible for everyday believers, churches, Bible study groups, and anyone who wants a simple place to read, study, remember, and respond to Scripture.",
+    intro: "Read a passage, work through a guided study or practise a memory verse on your phone or computer. Start with a short study of Mark 1 without creating an account.",
     sections: [
       ["No paywall for core study", "Read Scripture, use guided study methods, save notes, create journal entries, review memory verses, and print worksheets without needing a paid subscription."],
       ["Works where people study", "Use the app on a desktop at a desk, on a phone during the day, or with printed worksheets when pen and paper is the better fit."],
@@ -1325,9 +1329,9 @@ const seoPages = [
     path: "/bible-study-for-beginners",
     file: "bible-study-for-beginners.html",
     title: "Bible Study for Beginners | Simple Guided Scripture Study",
-    description: "Start Bible study as a beginner with simple steps, recommended passages, guided methods, examples, printable worksheets, and clear next actions.",
+    description: "Try a five-minute Bible study on Mark 1:14–20 with guided questions, space for your own responses and a worked example. No account required.",
     heading: "Bible study for beginners",
-    intro: "Bible Study Tutor helps new Bible readers slow down and understand a passage one step at a time, without needing to know where to begin. Start small, stay close to the text, and let Scripture shape prayer and response.",
+    intro: "Start with Mark 1:14–20. Read the scene, notice what changes for the fishermen and write one question. You can compare your notes with a worked example afterwards.",
     sections: [
       ["Start with a short passage", "Open a chapter, select a few verses, and send them into Study so the app can guide you through the passage. A paragraph is usually better than a whole book when you are learning."],
       ["Use clear prompts", "Methods such as SOAP, OIA, and READ ask simple questions about what you notice, what the passage means, and how to respond."],
@@ -1401,7 +1405,7 @@ const seoPages = [
     title: "Printable Bible Study Worksheet for Small Groups | Free Group Study Sheet",
     description: "Create printable Bible study worksheets for small groups with selected Scripture, guided questions, leader workflow, example passages, discussion prompts, and prayer space.",
     heading: "Printable Bible study worksheet for small groups",
-    intro: "Bible Study Tutor can help small group leaders prepare simple Scripture worksheets that work well around a table, in a class, or in a church group. A good worksheet gives people room to observe the passage before the discussion starts.",
+    intro: "Plan a 30-minute conversation around Colossians 3:12–17. Use the printable sheet for group discussion or rehearse the questions online before you lead.",
     sections: [
       ["Choose the passage", "Select the verses your group will study and print the Scripture with enough room for people to write their own observations. A short passage usually creates better discussion than a large section rushed through quickly."],
       ["Use a shared method", "SOAP, OIA, Inductive Study, and Lectio Divina can give the group a common rhythm without making the handout complicated."],
@@ -1468,7 +1472,7 @@ const seoPages = [
     title: "Printable SOAP Bible Study Worksheet | Free Scripture Study Sheet",
     description: "Learn how to use a printable SOAP Bible study worksheet with step-by-step guidance, a worked example, common mistakes, FAQs, and a free worksheet CTA.",
     heading: "Printable SOAP Bible study worksheet",
-    intro: "A printable SOAP worksheet gives readers a simple way to slow down with Scripture, write observations, apply the passage, and respond in prayer. It is useful for personal devotions, small groups, youth groups, sermon reflection, and anyone who studies best with pen and paper.",
+    intro: "Download a blank SOAP sheet for any passage or practise with Psalm 121 here. Each section takes you from a line of Scripture to a prayer in your own words.",
     sections: [
       ["What SOAP stands for", "SOAP stands for Scripture, Observation, Application, and Prayer. The method keeps the Bible text first, then helps you notice what the passage says, respond personally, and pray from Scripture."],
       ["Scripture section", "Choose the passage and print the selected verses so the study begins with the Bible text, not only a blank form. A short passage usually works best: one verse, a paragraph, or a small section."],
@@ -1544,10 +1548,10 @@ const seoPages = [
       },
       {
         type: "cta",
-        title: "Print a SOAP worksheet in Bible Study Tutor",
-        intro: "Open the Bible reader, select a passage, choose the worksheet option, and print or save a SOAP worksheet for desktop, mobile, or paper study.",
-        href: "/?tab=bible",
-        label: "Print a SOAP worksheet"
+        title: "Print a blank SOAP worksheet",
+        intro: "Open the free PDF and print one copy for each person. Leave room to discuss the passage before writing a response.",
+        href: "#handout",
+        label: "Get the free SOAP PDF"
       }
     ]
   },
@@ -1557,7 +1561,7 @@ const seoPages = [
     title: "Printable Inductive Bible Study Worksheet | Observation, Interpretation, Application",
     description: "Create a printable inductive Bible study worksheet with step-by-step guidance, observation prompts, interpretation safeguards, examples, FAQs, and worksheet CTA.",
     heading: "Printable inductive Bible study worksheet",
-    intro: "An inductive worksheet helps readers slow down, mark observations, interpret the passage in context, and write a specific response. It works well for deeper personal study, small groups, Bible classes, and sermon follow-up.",
+    intro: "Print a blank sheet or follow Ephesians 2:8–10 online. Notice how the word “works” changes between verses 9 and 10 before writing your interpretation.",
     sections: [
       ["Observation space", "Record repeated words, structure, commands, contrasts, people, places, and questions directly from the passage. This section should be filled from the text, not from assumptions."],
       ["Interpretation prompts", "Use context, surrounding verses, author, audience, and related Scripture to ask what the passage means before applying it."],
@@ -1619,7 +1623,7 @@ const seoPages = [
     title: "Printable Bible Study Journal | Free Scripture Reflection Pages",
     description: "Use printable Bible study journal pages with Scripture notes, prayer, reflection prompts, examples, journaling rhythms, and paper study workflows.",
     heading: "Printable Bible study journal",
-    intro: "Printable Bible study journal pages give people room to write by hand while still following a clear Scripture-centred rhythm. They are helpful for quiet time, sermon reflection, guided study, memory verses, and prayer.",
+    intro: "Download a reusable journal page with space for a verse, a reflection, a question and a prayer. Practise with Psalm 119 or choose your own passage for the PDF.",
     sections: [
       ["Write Scripture notes", "Use journal space for observations, questions, key words, cross references, and what the passage reveals about God."],
       ["Record prayer and response", "Turn study into prayer, application, repentance, gratitude, or encouragement for someone else."],
@@ -1674,7 +1678,7 @@ const seoPages = [
     title: "Bible Study Worksheet for Youth Groups | Printable Scripture Study",
     description: "Create printable Bible study worksheets for youth groups with Scripture, simple prompts, discussion flow, example passages, leader tips, and prayer response.",
     heading: "Bible study worksheet for youth groups",
-    intro: "Youth group Bible study worksheets should be clear, Scripture-centred, and practical enough to help students read, think, discuss, and respond. A good worksheet gives students time to notice the Bible text before answering out loud.",
+    intro: "Explore 1 Timothy 4:12–16 in pairs. The free sheet uses sketches and imagined situations so teenagers can discuss real choices without sharing private stories.",
     sections: [
       ["Keep the passage visible", "Print the selected Scripture so students can mark, reread, and discuss the passage without needing to switch apps or screens."],
       ["Use simple guided prompts", "SOAP, OIA, and READ-style questions help students notice what the passage says and how to respond."],
@@ -1729,7 +1733,7 @@ const seoPages = [
     title: "Bible Study Worksheet for Church Groups | Printable Group Study Pages",
     description: "Create printable Bible study worksheets for church groups with Scripture passages, guided questions, discussion flow, leader use cases, privacy notes, and prayer space.",
     heading: "Bible study worksheet for church groups",
-    intro: "Church group worksheets help people study the same passage together while leaving space for personal notes, prayer, and discussion. They can support small groups, classes, sermon follow-up, youth ministry, and discipleship pathways.",
+    intro: "Read Acts 2:42–47 together. Use the printable questions to distinguish what Luke describes from a practice your church might choose this week.",
     sections: [
       ["Use one shared passage", "Print the selected Scripture and method prompts so everyone can follow the same study path during the group."],
       ["Make room for prayer", "Include space for reflection, prayer points, application, and encouragement after the discussion."],
@@ -1784,7 +1788,7 @@ const seoPages = [
     title: "Online Bible Study Journal | Save Scripture Notes and Reflections",
     description: "Keep an online Bible study journal with saved studies, Scripture notes, meditations, highlights, bookmarks, pinned entries, filters, and calendar views.",
     heading: "Online Bible study journal",
-    intro: "Bible Study Tutor keeps your study notes, reflections, meditations, highlights, and saved Scripture work together so your journal becomes a useful record of growth.",
+    intro: "A useful entry gives you enough context to understand your notes next month. See how a short reflection on John 15 connects a detail in the passage with an everyday decision.",
     sections: [
       ["Save studies and drafts", "Guided studies can be saved as completed entries or kept as drafts while you continue working through a passage."],
       ["Find entries later", "Filter journal entries by status, date, Scripture book and chapter, pinned entries, meditations, highlights, and study notes."],
@@ -1832,7 +1836,7 @@ const seoPages = [
     title: "Bible Study Journal | Save Scripture Notes, Prayers and Reflections",
     description: "Use a Bible study journal to save Scripture notes, prayers, reflections, meditations, highlights, bookmarks, and completed studies.",
     heading: "Bible study journal",
-    intro: "A Bible study journal helps you remember what you have read, how you prayed, and how Scripture shaped your thinking over time.",
+    intro: "Start with a phrase from Psalm 119, write what you notice and choose a time to revisit it. Keep the words of the passage separate from your own response.",
     sections: [
       ["Save more than notes", "Bible Study Tutor can keep guided studies, meditations, highlights, bookmarks, drafts, prayers, and reflections together."],
       ["Find your way back", "Filter journal entries by Scripture, date, type, status, or pinned favourites when you want to revisit a passage."],
@@ -1944,9 +1948,9 @@ const seoPages = [
     path: "/scripture-memorization-app",
     file: "scripture-memorization-app.html",
     title: "Scripture Memorization App | Practice Verses with Blanks and Hints",
-    description: "Use a Scripture memorization app with fill-in-the-blank practice, hints, review schedules, collections, Scripture reflection, and memory history.",
+    description: "Practise Proverbs 3:5 with missing words, hints and instant answers. Learn how to save Bible verses and schedule reviews in Bible Study Tutor.",
     heading: "Scripture memorization with blanks, hints, and review",
-    intro: "Bible Study Tutor makes memorization practical by combining saved verses, typed recall, gentle hints, review scheduling, Scripture-centred reflection prompts, and memory history.",
+    intro: "Try two missing words from Proverbs 3:5. Use a hint if you get stuck, then repeat the verse from memory. In the app you can build a collection and schedule reviews.",
     sections: [
       ["Practise actively", "Instead of only rereading, users type missing words and receive clear feedback as they remember each verse."],
       ["Use helpful hints", "Hints can reveal more of a difficult word when needed, while still encouraging users to recall the verse for themselves."],
@@ -1989,9 +1993,9 @@ const seoPages = [
     path: "/printable-bible-memory-cards",
     file: "printable-bible-memory-cards.html",
     title: "Printable Bible Memory Cards | Free Scripture Memory Cards",
-    description: "Create printable Bible memory cards from saved verses with practical review ideas, collections, examples, group uses, printing tips, and Scripture memory FAQs.",
+    description: "Print six free Scripture memory cards on one A4 sheet or make a single card online with your own Bible verse and reference.",
     heading: "Printable Bible memory cards",
-    intro: "Bible Study Tutor can turn saved memory verses into printable cards so Scripture can move beyond the screen and stay close through the day. Cards can be used for personal review, family rhythms, church groups, youth groups, and encouragement.",
+    intro: "Make a single card with your own verse or download a sheet of six blank cards. Try recalling Psalm 121 before revealing the words.",
     sections: [
       ["Choose saved verses", "Print due verses, reviewed verses, a current filtered list, a collection, or a custom selection of saved memory verses."],
       ["Print more than one copy", "Choose how many copies to print when preparing cards for personal use, family, a Bible study group, or a church class."],
@@ -2403,9 +2407,9 @@ const seoPages = [
     path: "/bible-reading-plan-app",
     file: "bible-reading-plan-app.html",
     title: "Bible Reading Plan App | Follow Scripture Reading Plans",
-    description: "Follow Bible reading plans in Bible Study Tutor, track progress, mark readings complete, continue across devices, and study selected passages.",
+    description: "Try a seven-day Bible reading plan with a passage and question for each day. Download a free reading tracker or choose a longer plan in the app.",
     heading: "Bible reading plan app",
-    intro: "Bible Study Tutor includes Bible reading plans to help users keep a steady rhythm of reading Scripture, then slow down into deeper study when a passage needs attention.",
+    intro: "Try seven short readings with one question each, or print the tracker to keep a record. In the app, open Plans to follow a longer reading plan.",
     sections: [
       ["Follow a plan", "Choose a short, medium, or long reading plan and continue from the next reading. Plans can help with John, Romans, Psalms, the Gospels, the New Testament, or the whole Bible."],
       ["Keep reading and study connected", "Open a plan reading in the Bible reader, then send the passage to Study when you want guided prompts, notes, prayer, or a printable worksheet."],
@@ -3488,7 +3492,7 @@ function buildSeoPage(page, baseUrl) {
   const practiceStyles = practice ? readFileSync(new URL("./seo/public-practice.css", import.meta.url), "utf8") : "";
   const canonical = baseUrl ? `${baseUrl}${page.path}` : page.path;
   const appUrl = baseUrl ? `${baseUrl}/` : "/";
-  const image = baseUrl ? `${baseUrl}/social-preview.png` : "/social-preview.png";
+  const image = `${baseUrl || ""}${desktopPreviewPaths.has(page.path) ? "/previews/desktop.jpg" : "/social-preview.png"}`;
   const ctaHref = getCtaHref(page, appUrl);
   const ctaLabel = getStandardCtaLabel(page);
   const analyticsSnippet = buildAnalyticsSnippet(page, ctaHref);
@@ -3591,6 +3595,7 @@ function buildSeoPage(page, baseUrl) {
       </aside>`
     : "";
   const jsonLd = buildSeoStructuredData(page, canonical, appUrl);
+  const header = guideHeader(page, practice, Boolean(leadStudy), escapeHtml);
 
   return `<!doctype html>
 <html lang="en-AU">
@@ -3696,7 +3701,7 @@ function buildSeoPage(page, baseUrl) {
       .site-footer { border-top: 1px solid var(--line); color: var(--muted); }
       .site-footer .shell { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding-bottom: 26px; padding-top: 18px; }
       .site-footer a { color: var(--navy); font-weight: 800; }
-    ${practiceStyles}</style>${pageSpecificStyles}
+    ${header.includes("guide-") ? previewStyles : ""}${practiceStyles}</style>${pageSpecificStyles}
   </head>
   <body>
     <header class="site-header">
@@ -3720,11 +3725,7 @@ function buildSeoPage(page, baseUrl) {
       <nav class="breadcrumb" aria-label="Breadcrumb">
           ${breadcrumbLinks}
       </nav>
-      <section class="hero" aria-labelledby="page-heading">
-        <div class="eyebrow">Bible Study Tutor</div>
-        <h1 id="page-heading">${escapeHtml(page.heading)}</h1>
-        <p class="intro">${escapeHtml(page.intro)}</p>
-      </section>${practice}${comparisonBlock}${leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
+      ${header}${practice}${comparisonBlock}${leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
       ${sections ? `<div class="grid">${sections}</div>` : ""}
       ${extraBlocks}
       ${faqBlock}
@@ -4187,12 +4188,12 @@ function getStandardCtaLabel(page) {
   if (page.primaryLabel) return page.primaryLabel;
   const value = `${page.path} ${page.cta} ${page.title}`.toLowerCase();
   if (page.path === "/bible-study-methods/word-study") return "Open the Bible reader";
-  if (value.includes("feature") || value.includes("about") || value.includes("free bible study app")) return "Start a guided study";
+  if (value.includes("feature") || value.includes("about") || value.includes("free bible study app")) return "Open the app";
   if (value.includes("reading plan")) return "Open reading plans";
   if (page.path === "/bible-study-methods" || value.includes("method")) return "Choose a study method";
   if (page.path.includes("memory-card")) return "Open saved memory verses";
   if (value.includes("memor") || value.includes("memory")) return "Open memory verses";
-  if (value.includes("worksheet") || value.includes("printable")) return "Print a worksheet";
+  if (value.includes("worksheet") || value.includes("printable")) return "Choose a passage to print";
   if (value.includes("reader") || value.includes("highlight")) return "Open the Bible reader";
   return "Start a guided study";
 }

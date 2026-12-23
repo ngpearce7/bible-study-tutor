@@ -94,6 +94,10 @@ function validateInternalLinks(page, knownPaths) {
     if (href.startsWith("mailto:") || href.startsWith("tel:")) continue;
     const url = new URL(href, siteOrigin);
     if (url.origin !== siteOrigin) continue;
+    if (/^\/previews\/[a-z]+\.jpg$/.test(url.pathname)) {
+      assert(existsSync(join(publicDir, url.pathname)), `Missing screenshot: ${href}`);
+      continue;
+    }
     if (/^\/downloads\/[a-z]+\.pdf$/.test(url.pathname)) {
       assert(existsSync(join(publicDir, url.pathname)), `Missing download: ${href}`);
       continue;

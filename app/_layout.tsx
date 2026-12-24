@@ -18,50 +18,47 @@ const SITE_DESCRIPTION =
   "Study the Bible for free on desktop or mobile. Read Scripture, follow a guided study, keep a journal and print worksheets for yourself or a group.";
 const siteUrl = (process.env.EXPO_PUBLIC_SITE_URL || "").replace(/\/$/, "");
 const siteImage = siteUrl ? `${siteUrl}/social-preview.png` : undefined;
-const siteIcon = siteUrl ? `${siteUrl}/apple-touch-icon.png` : undefined;
-const structuredDataItems = [
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Bible Study Tutor",
-    applicationCategory: "EducationalApplication",
-    operatingSystem: "Web, iOS, Android",
-    description: SITE_DESCRIPTION,
-    url: siteUrl || undefined,
-    image: siteImage,
-    featureList: [
-      "Bible reader",
-      "Bible reading plans",
-      "Guided Bible study methods",
-      "Printable Bible study worksheets",
-      "Scripture memorization",
-      "Bible study journal",
-      "Private encouragement circles"
-    ],
-    offers: {
-      "@type": "Offer",
-      price: "0",
-      priceCurrency: "AUD"
-    }
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Bible Study Tutor",
-    url: siteUrl || undefined,
-    description: SITE_DESCRIPTION
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Bible Study Tutor",
-    url: siteUrl || undefined,
-    logo: siteIcon
-  }
-].map((item) => Object.fromEntries(Object.entries(item).filter(([, value]) => value !== undefined)));
+const siteRoot = (siteUrl || "https://biblestudytutor.org") + "/";
+const publisher = { "@id": siteRoot + "#organization" };
+const website = { "@id": siteRoot + "#website" };
+const application = { "@id": siteRoot + "#application" };
 const structuredData = {
   "@context": "https://schema.org",
-  "@graph": structuredDataItems.map(({ ["@context"]: _context, ...item }) => item)
+  "@graph": [
+    {
+      ...publisher, "@type": "Organization", name: "Bible Study Tutor",
+      url: siteRoot, logo: siteRoot + "apple-touch-icon.png"
+    },
+    {
+      ...website, "@type": "WebSite", name: "Bible Study Tutor",
+      url: siteRoot, description: SITE_DESCRIPTION, publisher
+    },
+    {
+      "@type": "WebPage", "@id": siteRoot + "#webpage",
+      name: SITE_TITLE, description: SITE_DESCRIPTION, url: siteRoot,
+      isPartOf: website, publisher, mainEntity: application
+    },
+    {
+      ...application, "@type": "SoftwareApplication", name: "Bible Study Tutor",
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web, iOS, Android",
+      description: SITE_DESCRIPTION, url: siteRoot, image: siteImage, publisher,
+      featureList: [
+        "Bible reader",
+        "Bible reading plans",
+        "Guided Bible study methods",
+        "Printable Bible study worksheets",
+        "Scripture memorization",
+        "Bible study journal",
+        "Private encouragement circles"
+      ],
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "AUD"
+      }
+    }
+  ]
 };
 
 function resolveConvexUrl() {

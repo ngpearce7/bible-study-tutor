@@ -1,3 +1,4 @@
+import { validateStructuredData } from "./seo/validate-structured-data.mjs";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -101,6 +102,8 @@ for (const file of htmlFiles) {
 }
 
 const homepage = readFileSync(join(distDir, "index.html"), "utf8");
+const rootUrl = new URL(capture(readFileSync(join(distDir, "sitemap.xml"), "utf8"), /<loc>(.*?)<\/loc>/, "sitemap homepage")).href;
+validateStructuredData(homepage, rootUrl);
 for (const directory of ["/study-examples", "/bible-books", "/bible-study-methods"]) {
   assert(homepage.includes(`href="${directory}"`), `Public homepage is missing the ${directory} link`);
 }

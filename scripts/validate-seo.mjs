@@ -1,3 +1,4 @@
+import { validateStructuredData } from "./seo/validate-structured-data.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -7,10 +8,12 @@ const siteOrigin = "https://biblestudytutor.org";
 const sitemap = readFileSync(join(publicDir, "sitemap.xml"), "utf8");
 const redirects = readFileSync(join(publicDir, "_redirects"), "utf8");
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+const modified = new Map();
 const today = new Date().toISOString().slice(0, 10);
 for (const [, entry] of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
   const dates = [...entry.matchAll(/<lastmod>(.*?)<\/lastmod>/g)];
   const date = dates[0]?.[1];
+  modified.set(capture(entry, /<loc>(.*?)<\/loc>/, "sitemap location"), date);
   assert(dates.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date && date <= today,
     `Expected one valid, non-future sitemap modification date in ${entry}`);
@@ -52,6 +55,7 @@ for (const page of pages) {
     assert(css.includes("@media print") && css.includes(".print-sheet"), `${page.path}: missing worksheet print rules`);
   }
   validateInternalLinks(page, sitemapPaths);
+  validateStructuredData(page.html, canonical, modified.get(canonical));
   assert(page.html.includes('href="/study-examples"'), `${page.path}: study examples navigation link is missing`);
   assert(page.html.includes('<a href="/bible-study-methods/compare">Compare methods</a>'), `${page.path}: method comparison navigation link is missing`);
 }
@@ -70,8 +74,6 @@ assert(churches.html.includes("15-minute leader setup"), "churches page leader c
 assert(churches.html.includes("Printable leader session sheet"), "churches page printable leader sheet is missing");
 assert(churches.html.includes("not a church management system"), "churches page product boundaries are missing");
 
-for (const page of [worksheet, churches]) validateVisibleFaqSchema(page);
-
 const requiredInboundLinks = [
   "/bible-study-methods/word-study",
   "/printable-bible-study-worksheets",
@@ -88,7 +90,7 @@ for (const page of pages) {
   assert(!page.html.includes("method=word-study"), `${page.path}: unsupported word-study app deep link remains`);
 }
 
-console.log(`Validated ${pages.length} SEO pages, ${sitemapUrls.length} sitemap URLs, internal links, worksheet coverage, and visible FAQ schema.`);
+console.log(`Validated ${pages.length} SEO pages, ${sitemapUrls.length} sitemap URLs, internal links, worksheet coverage, and structured data.`);
 
 function pageFor(path) {
   const page = pages.find((candidate) => candidate.path === path);
@@ -115,18 +117,6 @@ function validateInternalLinks(page, knownPaths) {
       continue;
     }
     assert(knownPaths.has(url.pathname), `${page.path}: internal link target is not in the sitemap: ${href}`);
-  }
-}
-
-function validateVisibleFaqSchema(page) {
-  const jsonLdText = capture(page.html, /<script type="application\/ld\+json">(.*?)<\/script>/s, `${page.path}: JSON-LD`);
-  const jsonLd = JSON.parse(jsonLdText);
-  const graph = Array.isArray(jsonLd["@graph"]) ? jsonLd["@graph"] : [jsonLd];
-  const faq = graph.find((item) => item["@type"] === "FAQPage");
-  assert(faq?.mainEntity?.length, `${page.path}: FAQPage schema is missing`);
-  for (const item of faq.mainEntity) {
-    assert(page.html.includes(escapeHtml(item.name)), `${page.path}: structured FAQ question is not visible: ${item.name}`);
-    assert(page.html.includes(escapeHtml(item.acceptedAnswer?.text || "")), `${page.path}: structured FAQ answer is not visible: ${item.name}`);
   }
 }
 
@@ -188,7 +178,6 @@ for (const method of ["read", "oia", "soap", "lectio", "hear", "coma", "inductiv
   assert(comparison.html.includes(`id="method-${method}"`), `method comparison is missing ${method}`);
   assert(comparison.html.includes(`href="/?tab=study&amp;method=${method}"`), `method comparison must open ${method} in the app`);
 }
-validateVisibleFaqSchema(comparison);
 const examplesDirectory = pageFor("/study-examples");
 const { catalogue } = await import("./seo/public-navigation.mjs");
 const books = catalogue(pages);

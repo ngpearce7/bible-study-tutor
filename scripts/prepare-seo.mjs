@@ -1,3 +1,4 @@
+import { guideSchema } from "./seo/structured-data.mjs";
 import { prepareGuideAssets } from "./seo/guide-assets.mjs";
 import { library, catalogue, siteHeader, bookCrumbs, contents, directory, neighbours, navigationScript } from "./seo/public-navigation.mjs";
 import { bookGuides, bookPage } from "./seo/book-guides.mjs";
@@ -49,7 +50,7 @@ const seoPages = [
       ["Privacy-aware and practical", "Bible Study Tutor avoids a public timeline and focuses on private study, trusted encouragement, and simple tools that help people keep returning to Scripture."],
       ["Why it stays focused", "The app is not trying to replace church, pastoral care, or in-person discipleship. It is a companion for reading, studying, remembering, praying, and preparing practical study resources."]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Who is Bible Study Tutor for?", "Bible Study Tutor is for individuals, churches, small groups, youth groups, and anyone who wants practical help reading and studying Scripture."],
       ["Is Bible Study Tutor free?", "Yes. The core Bible study tools are designed to remain free and accessible."],
@@ -97,7 +98,6 @@ const seoPages = [
     ],
     cta: "Start a guided study",
     related: ["/features", "/bible-study-methods", "/printable-bible-study-worksheets", "/faq", "/free-bible-study-app"],
-    schemaType: "HowTo",
     howToSteps: [
       "Open the Bible reader and choose a passage.",
       "Send the passage into a guided study method.",
@@ -149,7 +149,7 @@ const seoPages = [
     ],
     cta: "Start studying free",
     related: ["/free-bible-study-app", "/about", "/faq", "/bible-study-app-for-churches"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Is Bible Study Tutor free?", "Yes. The core Bible study tools are free to use on desktop and mobile."],
       ["Do I need to pay to print worksheets?", "No. Printable Bible study worksheets and memory cards are part of the free app experience."],
@@ -207,7 +207,7 @@ const seoPages = [
     ],
     cta: "Open Bible Study Tutor",
     related: ["/how-it-works", "/pricing", "/features", "/printable-bible-study-worksheets", "/free-bible-study-app"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Can I use Bible Study Tutor without signing in?", "Yes. You can explore the app without an account. A free account helps save your study data across devices."],
       ["What is the difference between a reading plan and a guided study?", "A reading plan helps you keep moving through Scripture over days or weeks. A guided study helps you examine one passage with a method such as SOAP, OIA, or Inductive Study."],
@@ -257,7 +257,7 @@ const seoPages = [
     ],
     cta: "Start with the Bible reader",
     related: ["/printable-bible-word-study-worksheet", "/bible-study-app-with-printable-worksheets", "/printable-soap-bible-study-worksheet", "/printable-inductive-bible-study-worksheet", "/bible-study-for-small-groups", "/bible-study-worksheet-for-youth-groups"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Are the Bible study worksheets free?", "Yes. Bible Study Tutor includes printable worksheets as part of the free app experience."],
       ["Can I use these worksheets for a small group?", "Yes. You can print selected passages and guided questions for small groups, youth groups, church classes, or personal study."],
@@ -325,7 +325,7 @@ const seoPages = [
       ["Reflective methods", "Use Lectio Divina, READ, and prayerful reflection when you want to meditate slowly on Scripture and turn the passage into prayer.", ["Lectio Divina", "/bible-study-methods/lectio-divina"]],
       ["Save or print the study", "After studying, save the notes to your journal or print a worksheet for personal study, small groups, Bible classes, or youth groups.", ["youth groups", "/bible-study-worksheet-for-youth-groups"]]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Which Bible study method should a beginner use first?", "SOAP or OIA are usually the easiest places to begin because they use simple prompts and work well with short passages."],
       ["When should I use inductive Bible study?", "Use inductive study when you want to spend more time observing the text, understanding context, and applying a passage carefully."],
@@ -391,7 +391,7 @@ const seoPages = [
       ["Do I need to finish one method before trying another?", "No. Try a short passage with one method, then use another method later. You can return to the same passage and ask different questions without changing its meaning."],
       ["Which method works best for a small group?", "OIA gives a group a simple observe, interpret, apply sequence. COMA adds an explicit context step, which can help when discussing a teaching passage."],
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     cta: "Choose a guided method",
   },
   {
@@ -408,7 +408,6 @@ const seoPages = [
       ["Respond with obedience", "A good Bible study does not stop at information. Write a prayer, choose one next step, and return to the passage through the week."],
       ["Keep a record", "Save notes, questions, prayers, highlights, and memory verses so your study can grow over time rather than disappearing after one reading.", ["highlights", "/bible-highlighting-and-notes"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a Bible passage that is short enough to study carefully.",
       "Pray and read the surrounding context.",
@@ -484,7 +483,6 @@ const seoPages = [
       ["Write a clear response", "Turn your study into prayer, action, memory, or encouragement. Save the notes in your journal so you can revisit them later.", ["journal", "/printable-bible-study-journal"]],
       ["Print when paper helps", "If handwriting helps you think, print a worksheet with the selected passage and use it for quiet study, small groups, or sermon follow-up.", ["print a worksheet", "/bible-study-app-with-printable-worksheets"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the passage and the surrounding context.",
       "Write observations from the text before applying it.",
@@ -562,7 +560,7 @@ const seoPages = [
     ],
     cta: "Practise SOAP",
     related: ["/printable-soap-bible-study-worksheet", "/bible-study-methods/oia", "/how-to-study-a-bible-passage", "/bible-study-app-with-printable-worksheets", "/how-to-study-philippians"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What does SOAP stand for?", "SOAP stands for Scripture, Observation, Application, and Prayer."],
       ["When is SOAP a good Bible study method?", "SOAP is useful for beginners, daily devotions, small groups, and short passages where you want a simple structure."],
@@ -643,7 +641,6 @@ const seoPages = [
     ],
     cta: "Try inductive study",
     related: ["/printable-inductive-bible-study-worksheet", "/how-to-study-a-bible-passage", "/bible-study-methods/oia", "/how-to-study-romans"],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the passage and surrounding context carefully.",
       "Write observations from the text before explaining meaning.",
@@ -718,7 +715,6 @@ const seoPages = [
     ],
     cta: "Practise OIA",
     related: ["/how-to-study-a-bible-passage", "/bible-study-methods/inductive", "/bible-study-methods/soap", "/printable-bible-word-study-worksheet", "/printable-bible-study-worksheets", "/how-to-study-philippians"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a short passage and read it slowly.",
       "Write observations from the words and structure of the passage.",
@@ -780,7 +776,6 @@ const seoPages = [
     ],
     cta: "Try Lectio Divina",
     related: ["/bible-study-methods", "/bible-study-journal", "/bible-memory-verses", "/how-to-memorize-bible-verses", "/how-to-study-psalms"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a short Scripture passage.",
       "Read the passage slowly more than once.",
@@ -843,7 +838,6 @@ const seoPages = [
     cta: "Study a mapped verse",
     primaryLabel: "Study Micah 6:6-8 with Inductive Study",
     related: ["/bible-study-methods/word-study", "/printable-bible-word-study-worksheet", "/bible-study-methods/cross-reference-study", "/printable-bible-study-journal", "/bible-study-methods/inductive"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose one verse or a short passage.",
       "Write the reference and surrounding context.",
@@ -908,7 +902,6 @@ const seoPages = [
     ],
     cta: "Choose a passage for word study",
     related: ["/printable-bible-word-study-worksheet", "/bible-study-methods/verse-mapping", "/bible-study-methods/cross-reference-study", "/bible-study-methods/inductive", "/printable-bible-study-worksheets", "/how-to-study-ephesians", "/how-to-study-the-gospel-of-john"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose an important or repeated word in a specific Bible passage.",
       "Read the whole paragraph or chapter and summarize its main point before isolating the word.",
@@ -991,7 +984,7 @@ const seoPages = [
     primaryHref: "#printable-bible-word-study-worksheet",
     primaryLabel: "Go to the printable worksheet",
     related: ["/bible-study-methods/word-study", "/printable-bible-study-worksheets", "/bible-study-methods/inductive", "/bible-study-methods/verse-mapping"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Is this Bible word-study worksheet free?", "Yes. You can print this worksheet from your browser or save it as a PDF without creating an account."],
       ["What should a Bible word-study worksheet include?", "It should record the passage and its main point, the selected word in its sentence, nearby repetition, careful comparisons, optional tool notes, a contextual summary, and a faithful response."],
@@ -1068,7 +1061,6 @@ const seoPages = [
     cta: "Try the wisdom example",
     primaryLabel: "Study James 1:2-8 with OIA",
     related: ["/bible-study-methods/word-study", "/bible-study-methods/cross-reference-study", "/bible-study-methods/character-study", "/printable-bible-study-worksheets", "/how-to-study-james", "/how-to-study-proverbs"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a clear topic or question.",
       "Gather several relevant passages.",
@@ -1131,7 +1123,6 @@ const seoPages = [
     cta: "Study a person in Scripture",
     primaryLabel: "Study Luke 1:26-38 with OIA",
     related: ["/bible-study-methods/topical-study", "/bible-study-methods/inductive", "/bible-study-methods/verse-mapping", "/bible-study-methods/cross-reference-study", "/how-to-study-mark", "/how-to-study-genesis", "/how-to-study-luke"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a person in Scripture and gather the key passages where they appear.",
       "Read each passage in context.",
@@ -1194,7 +1185,6 @@ const seoPages = [
     cta: "Study a passage with cross references",
     primaryLabel: "Study Genesis 15:1-6 with Inductive Study",
     related: ["/bible-study-methods/verse-mapping", "/bible-study-methods/topical-study", "/how-to-study-a-bible-passage", "/bible-study-methods/word-study", "/how-to-study-matthew", "/how-to-study-genesis", "/how-to-study-romans"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose one main passage.",
       "Identify words, themes, quotations, or background that need comparison.",
@@ -1255,7 +1245,7 @@ const seoPages = [
       ["Memorize and review", "Save memory verses and practise them in three simple steps with blanks, hints, review dates, collections, and printable cards.", ["memory verses", "/scripture-memorization-app"]],
       ["Print for paper study", "Create printable worksheets and memory cards for personal study, small groups, youth groups, church classes, and people who prefer handwriting.", ["youth groups", "/bible-study-worksheet-for-youth-groups"]]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What can I do in Bible Study Tutor?", "You can read Scripture, follow reading plans, study passages, save notes, highlight verses, memorize Scripture, print worksheets, and keep a Bible study journal."],
       ["Does Bible Study Tutor work on mobile?", "Yes. It is designed for desktop and mobile, with account sync available for signed-in users."],
@@ -1300,7 +1290,7 @@ const seoPages = [
       ["Privacy-aware by design", "The app avoids public timelines and does not need to turn private study notes, answers, prayers, or journal entries into public content."],
       ["Useful for churches", "Because the core tools are free, a church or small group can recommend the app without asking people to pay for the basic study experience.", ["small group", "/free-bible-study-app-for-small-groups"]]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Is Bible Study Tutor really free?", "Yes. The core app is intended to remain free for Bible reading, guided study, journaling, memory verses, and printable worksheets."],
       ["Why is the app free?", "The goal is to make practical Bible study tools accessible to individuals, small groups, and churches without a paywall."],
@@ -1347,7 +1337,6 @@ const seoPages = [
     ],
     cta: "Open guided study",
     related: ["/bible-study-methods/compare", "/how-to-study-the-bible", "/how-to-study-a-bible-passage", "/bible-study-methods/soap", "/printable-soap-bible-study-worksheet", "/how-to-study-mark"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a short passage from a Gospel, Psalm, or New Testament letter.",
       "Read the passage slowly and notice repeated words or main ideas.",
@@ -1421,7 +1410,7 @@ const seoPages = [
     ],
     cta: "Print a worksheet",
     related: ["/bible-study-for-small-groups", "/printable-bible-study-worksheets", "/bible-study-methods/soap", "/bible-study-methods/oia"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What should a small group Bible study worksheet include?", "It should include the Scripture passage, observation prompts, discussion questions, application space, and prayer response."],
       ["How long should the passage be?", "A paragraph or short section usually works best for a group discussion."],
@@ -1489,7 +1478,6 @@ const seoPages = [
     ],
     cta: "Print a SOAP worksheet",
     related: ["/bible-study-methods/soap", "/printable-bible-study-worksheets", "/printable-bible-study-worksheet-for-small-groups", "/bible-study-app-with-printable-worksheets"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a short Bible passage and read it slowly in context.",
       "Write the Scripture reference and selected text in the worksheet.",
@@ -1577,7 +1565,6 @@ const seoPages = [
     ],
     cta: "Print an inductive worksheet",
     related: ["/bible-study-methods/inductive", "/how-to-study-a-bible-passage", "/printable-bible-study-worksheets", "/bible-study-worksheet-for-church-groups"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a passage and print it with space for notes.",
       "Write observations from the passage before interpreting it.",
@@ -1639,7 +1626,7 @@ const seoPages = [
     ],
     cta: "Open journal tools",
     related: ["/bible-study-journal", "/online-bible-study-journal", "/bible-study-methods/verse-mapping", "/printable-bible-study-worksheets", "/how-to-study-psalms"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What should I write in a Bible study journal?", "You can write observations, questions, prayers, applications, memory verses, cross references, and reflections from the passage."],
       ["Is a printable journal different from a worksheet?", "A worksheet usually guides one study session. A journal helps you keep a longer record of study, prayer, and reflection."],
@@ -1694,7 +1681,7 @@ const seoPages = [
     ],
     cta: "Prepare a youth worksheet",
     related: ["/printable-bible-study-worksheets", "/bible-study-methods/soap", "/bible-study-methods/oia", "/bible-study-for-beginners"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What makes a good youth Bible study worksheet?", "It should keep the passage visible, use clear prompts, allow quiet thinking time, and end with practical prayer or response."],
       ["How long should a youth group passage be?", "A short passage or paragraph is usually best, especially when discussion time is limited."],
@@ -1749,7 +1736,7 @@ const seoPages = [
     ],
     cta: "Prepare a church worksheet",
     related: ["/bible-study-app-for-churches", "/printable-bible-study-worksheet-for-small-groups", "/bible-study-methods/inductive", "/bible-study-for-small-groups"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Can churches print worksheets for free?", "Yes. Bible Study Tutor is designed so churches can print worksheets without asking members to pay for basic Bible study tools."],
       ["What church settings work well for worksheets?", "Small groups, Bible classes, youth groups, sermon follow-up, pastoral care, and new believer studies can all use printed worksheets."],
@@ -1803,7 +1790,7 @@ const seoPages = [
       ["Use pinned entries carefully", "Pin entries you want to revisit, such as a repeated question, an important memory verse, a completed meditation, or a passage you are still praying through."],
       ["Keep private reflections private", "The journal is designed for personal Scripture notes and reflection, not a public social feed."]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What can I save in the online Bible study journal?", "You can save guided studies, drafts, meditations, highlights, bookmarks, notes, prayers, and reflections."],
       ["Can I find old journal entries?", "Yes. Filters help you return to entries by Scripture, type, date, status, or pinned favourites."],
@@ -1850,7 +1837,7 @@ const seoPages = [
       ["Connect reading with memory", "Journal entries can sit alongside highlighted passages and saved memory verses so Scripture is easier to return to through the week.", ["saved memory verses", "/scripture-memorization-app"]],
       ["Build a record of growth", "Your journal becomes a quiet history of what you have noticed, prayed, and returned to in Scripture."]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What goes into a Bible study journal?", "A journal can include observations, questions, prayers, applications, highlights, bookmarks, meditations, memory verses, and completed studies."],
       ["How is the journal different from notes?", "Notes can be attached to passages, while the journal gives a broader place to revisit saved studies, meditations, highlights, bookmarks, and reflections."],
@@ -1909,7 +1896,7 @@ const seoPages = [
       ["Reflect before reviewing", "Meditation prompts help users slow down and think about what the verse reveals, how to pray, and how to carry the passage into the day."],
       ["Group verses by theme", "Collections can gather verses around themes such as identity in Christ, prayer, comfort, wisdom, faith, or a book of the Bible."]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["How does Bible Study Tutor help with memory verses?", "It lets users save verses, practise with blanks and hints, set review schedules, group verses into collections, and print memory cards."],
       ["Can I memorize more than one verse?", "Yes. You can save individual verses, passages, or themed collections and review them over time."],
@@ -1965,7 +1952,7 @@ const seoPages = [
       ["Meditate on the verse", "Scripture meditation mode helps users notice, reflect, pray, and carry a verse rather than only testing recall."],
       ["Print and review offline", "Memory cards can be printed so Scripture can be reviewed away from the screen.", ["Memory cards", "/printable-bible-memory-cards"]]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What makes Scripture memorization more effective?", "Active recall, repeated review, prayerful reflection, and reviewing verses in context all help Scripture memory become more meaningful."],
       ["Does the app only test exact typing?", "The review flow is designed to help users practise recall with blanks, hints, and feedback, while still encouraging careful memory of the verse."],
@@ -2011,7 +1998,7 @@ const seoPages = [
     ],
     cta: "Open saved memory verses",
     related: ["/bible-memory-verses", "/scripture-memorization-app", "/printable-bible-study-worksheets", "/how-to-memorize-bible-verses"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["How do printable Bible memory cards work?", "Save verses in Bible Study Tutor, choose which verses or collection to print, then open the card preview and print or save as PDF."],
       ["Can I print more than one copy?", "Yes. The print dialog lets you choose multiple copies for personal use, families, groups, or church classes."],
@@ -2078,7 +2065,7 @@ const seoPages = [
       ["Keep notes connected", "Highlights, bookmarks, and notes can be revisited from the Journal so important passages are not lost after reading.", ["Journal", "/online-bible-study-journal"]],
       ["Use marks with purpose", "Highlighting is most helpful when colours point to real categories such as truth, prayer, warning, comfort, or application."]
     ],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What is the difference between a highlight and a bookmark?", "A highlight marks selected Scripture visually, while a bookmark saves a passage you want to revisit."],
       ["Can I add notes to Bible passages?", "Yes. Notes can be saved with passages and revisited later in the Journal."],
@@ -2126,7 +2113,7 @@ const seoPages = [
     ],
     cta: "Prepare a group study",
     related: ["/printable-bible-study-worksheets", "/printable-bible-study-worksheet-for-small-groups", "/bible-study-app-for-churches", "/bible-study-methods", "/bible-study-worksheet-for-youth-groups", "/free-bible-study-app-for-small-groups", "/bible-study-worksheet-for-church-groups"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Can a small group use Bible Study Tutor for free?", "Yes. Bible Study Tutor is designed to be free for personal Bible study, small groups, churches, and youth groups."],
       ["Can leaders print worksheets before a group meeting?", "Yes. Leaders can select a passage and print worksheets for SOAP, OIA, Inductive Study, or other guided methods."],
@@ -2191,7 +2178,7 @@ const seoPages = [
     primaryHref: "/?tab=bible",
     primaryLabel: "Open the Bible reader",
     related: ["/bible-study-for-small-groups", "/printable-bible-study-worksheet-for-small-groups", "/printable-bible-word-study-worksheet", "/bible-study-methods/oia", "/free-bible-study-app-for-small-groups", "/bible-study-worksheet-for-church-groups"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Can churches and small groups use Bible Study Tutor for free?", "Yes. The core Bible reading, guided study, journal, memory, plan, and web-printing tools are intended to remain free for individuals, churches, and small groups."],
       ["Do group members need an account?", "No account is needed to explore Scripture or use browser-printable resources. A free sign-in is needed to sync saved work across devices or use private friend and circle features."],
@@ -2360,7 +2347,7 @@ const seoPages = [
     ],
     cta: "Prepare a group study",
     related: ["/bible-study-for-small-groups", "/printable-bible-study-worksheet-for-small-groups", "/bible-study-methods/soap", "/pricing"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Can small groups use Bible Study Tutor for free?", "Yes. Bible Study Tutor is designed to be free and accessible for small groups, churches, and personal Scripture study."],
       ["Can a leader print worksheets for a group?", "Yes. A leader can select a passage and print worksheets using guided methods such as SOAP, OIA, or Inductive Study."],
@@ -2426,7 +2413,7 @@ const seoPages = [
     ],
     cta: "Open reading plans",
     related: ["/how-to-start-a-bible-reading-plan", "/how-it-works", "/features", "/how-to-study-the-bible", "/faq"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["What is a Bible reading plan?", "A Bible reading plan gives you a sequence of passages to read over a set number of days."],
       ["Can I study a reading plan passage?", "Yes. You can open a plan reading in the Bible reader and send it into a guided study method."],
@@ -2482,7 +2469,6 @@ const seoPages = [
     ],
     cta: "Open reading plans",
     related: ["/bible-reading-plan-app", "/how-it-works", "/bible-study-methods/soap", "/bible-study-journal", "/how-to-study-genesis"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose one clear goal, such as reading a Gospel, studying a book, or building a daily Scripture habit.",
       "Select a book or theme that serves that goal and read enough context to avoid collecting disconnected verses.",
@@ -2549,7 +2535,7 @@ const seoPages = [
     ],
     cta: "Print a worksheet",
     related: ["/printable-bible-study-worksheets", "/printable-soap-bible-study-worksheet", "/printable-inductive-bible-study-worksheet", "/bible-study-worksheet-for-church-groups"],
-    schemaType: "FAQPage",
+    includeFaqSchema: true,
     faq: [
       ["Can Bible Study Tutor be used without printing?", "Yes. The app supports digital Bible reading, guided study, notes, journaling, memory verses, and reading plans."],
       ["Why include printable worksheets?", "Some people think, pray, and discuss more easily with pen and paper, especially in small groups or church classes."],
@@ -2614,7 +2600,6 @@ const seoPages = [
     ],
     cta: "Open memory verses",
     related: ["/bible-memory-verses", "/scripture-memorization-app", "/printable-bible-memory-cards", "/bible-study-journal"],
-    schemaType: "HowTo",
     howToSteps: [
       "Choose a verse or passage to save to memory.",
       "Read the verse carefully in context.",
@@ -2678,7 +2663,6 @@ const seoPages = [
     ],
     cta: "Study Romans",
     related: ["/bible-study-methods/inductive", "/bible-study-methods/word-study", "/how-to-study-a-bible-passage", "/bible-study-journal"],
-    schemaType: "HowTo",
     howToSteps: [
       "Read Romans in manageable paragraphs.",
       "Trace Paul’s argument and connecting words.",
@@ -2752,7 +2736,6 @@ const seoPages = [
     ],
     cta: "Study John’s Gospel",
     related: ["/how-to-study-a-bible-passage", "/bible-study-methods/oia", "/bible-study-methods/lectio-divina", "/bible-study-for-beginners", "/how-to-study-luke"],
-    schemaType: "HowTo",
     howToSteps: [
       "Read each passage as part of John’s purpose.",
       "Notice signs, conversations, I am sayings, witnesses, and responses.",
@@ -2815,7 +2798,6 @@ const seoPages = [
     ],
     cta: "Start a guided study",
     related: ["/bible-study-methods/inductive", "/bible-study-methods/character-study", "/bible-study-methods/cross-reference-study", "/bible-study-methods/word-study"],
-    schemaType: "HowTo",
     howToSteps: [
       "Read Genesis as narrative and notice repeated promises and themes.",
       "Trace creation, fall, covenant, blessing, family conflict, and God’s faithfulness.",
@@ -2880,7 +2862,6 @@ const seoPages = [
     featuredExample: true,
     primaryLabel: "Try Psalm 23 yourself",
     related: ["/bible-study-methods/lectio-divina", "/bible-study-methods/soap", "/bible-study-methods/word-study", "/printable-bible-study-journal"],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the psalm slowly as poetry and prayer.",
       "Notice images, repeated words, emotional movement, and direct address to God.",
@@ -2943,7 +2924,6 @@ const seoPages = [
     ],
     cta: "Start a guided study",
     related: ["/bible-study-methods/topical-study", "/bible-study-methods/word-study", "/bible-study-methods/oia", "/bible-study-for-beginners"],
-    schemaType: "HowTo",
     howToSteps: [
       "Read Proverbs as wisdom literature.",
       "Begin with the fear of the Lord as the foundation of wisdom.",
@@ -3004,7 +2984,6 @@ const seoPages = [
       ["Suggested starter passages", "Begin with Matthew 5-7, Matthew 13, Matthew 16:13-28, Matthew 26-28, and Matthew 28:16-20."],
       ["Links to Bible study methods", "Matthew works well with cross-reference study, inductive study, and character study.", ["character study", "/bible-study-methods/character-study"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the passage and note what Jesus reveals about the kingdom of heaven.",
       "Look up Old Testament quotations or echoes when Matthew points to fulfillment.",
@@ -3066,7 +3045,6 @@ const seoPages = [
       ["Suggested starter passages", "Begin with Mark 1:1-15, Mark 2:1-12, Mark 4:35-41, Mark 8:27-38, Mark 10:35-45, and Mark 15-16."],
       ["Links to Bible study methods", "Mark pairs well with OIA, character study, and inductive study.", ["inductive study", "/bible-study-methods/inductive"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the scene and identify what Jesus says or does.",
       "Notice how people respond to Jesus with faith, fear, confusion, or opposition.",
@@ -3128,7 +3106,6 @@ const seoPages = [
       ["Suggested starter passages", "Begin with Luke 4:16-30, Luke 10:25-37, Luke 15, Luke 18:9-14, Luke 19:1-10, and Luke 24."],
       ["Links to Bible study methods", "Luke works well with character study, topical study, and Lectio Divina.", ["Lectio Divina", "/bible-study-methods/lectio-divina"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the passage and identify who meets Jesus or listens to Him.",
       "Notice reversals, mercy, prayer, and references to salvation.",
@@ -3190,7 +3167,6 @@ const seoPages = [
       ["Suggested starter passages", "Begin with Acts 1:1-11, Acts 2, Acts 4:23-31, Acts 8, Acts 10, Acts 13, and Acts 17:16-34."],
       ["Links to Bible study methods", "Acts pairs well with inductive study, cross-reference study, and character study.", ["cross-reference study", "/bible-study-methods/cross-reference-study"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Track where the gospel is spreading and who is involved.",
       "Observe the role of prayer, the Spirit, witness, opposition, and courage.",
@@ -3252,7 +3228,6 @@ const seoPages = [
       ["Suggested starter passages", "Begin with Ephesians 1:3-14, Ephesians 2:1-10, Ephesians 3:14-21, Ephesians 4:1-16, and Ephesians 6:10-20."],
       ["Links to Bible study methods", "Ephesians works well with word study, OIA, and topical study.", ["OIA", "/bible-study-methods/oia"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the passage and identify whether Paul is emphasizing gospel truth, prayer, or practical walking.",
       "Mark repeated phrases such as in Christ, grace, walk, body, and love.",
@@ -3314,7 +3289,6 @@ const seoPages = [
       ["Suggested starter passages", "Begin with Philippians 1:3-11, Philippians 1:21-30, Philippians 2:1-11, Philippians 3:7-14, and Philippians 4:4-13."],
       ["Links to Bible study methods", "Philippians pairs well with SOAP, word study, and Lectio Divina.", ["word study", "/bible-study-methods/word-study"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the passage and mark repeated words such as joy, rejoice, gospel, mind, and Christ.",
       "Notice Paul's circumstances and how they shape the passage.",
@@ -3378,7 +3352,6 @@ const seoPages = [
       ["Suggested starter passages", "Begin with James 1:2-8, James 1:19-27, James 2:14-26, James 3:1-12, James 4:1-10, and James 5:13-20."],
       ["Links to Bible study methods", "James works well with topical study, OIA, SOAP, and word study.", ["SOAP", "/bible-study-methods/soap"]]
     ],
-    schemaType: "HowTo",
     howToSteps: [
       "Read the passage and underline direct commands or contrasts.",
       "Identify the practical issue James addresses: trials, speech, partiality, wisdom, prayer, or works.",
@@ -3482,10 +3455,11 @@ writeFileIfChanged(join(publicDir, "robots.txt"), robots);
 writeFileIfChanged(join(publicDir, "404.html"), buildNotFoundPage(siteUrl));
 
 const guideAssets = await prepareGuideAssets(publicDir, Object.keys(resources));
-const pageContent = seoPages.map((page) => {
-  const html = buildSeoPage(page, siteUrl);
-  writeFileIfChanged(join(publicDir, page.file), html);
-  return [page.path, html];
+// Hash the undated markup so the generated date cannot trigger another revision.
+const renderers = seoPages.map(page => buildSeoPage(page, siteUrl));
+const history = updateHistory(seoPages.map((page, i) => [page.path, renderers[i]()]));
+seoPages.forEach((page, i) => {
+  writeFileIfChanged(join(publicDir, page.file), renderers[i](history[page.path].date));
 });
 
 const redirects = [
@@ -3495,7 +3469,6 @@ const redirects = [
 writeFileIfChanged(join(publicDir, "_redirects"), redirects);
 
 if (siteUrl) {
-  const history = updateHistory(pageContent);
   const sitemapUrls = [
     { path: "/", priority: "1.0", changefreq: "weekly" },
     ...seoPages.map((page) => ({ path: page.path, priority: "0.8", changefreq: "monthly" }))
@@ -3597,11 +3570,17 @@ function buildSeoPage(page, baseUrl) {
         </div>
       </aside>`
     : "";
-  const jsonLd = buildSeoStructuredData(page, canonical, appUrl);
+  const bookDirectory = page === library ? directory(books, escapeHtml) : "";
+  const jsonLd = guideSchema({
+    page, canonical, appUrl, breadcrumbs, relatedPages, practice, study: leadStudy,
+    directory: bookDirectory || exampleDirectoryBlock,
+    worksheets: pageExtraBlocks.filter(block => block.type === "worksheet")
+      .map(block => ({ title: block.title, id: block.id || slugifyForId(block.title) }))
+  });
   const toc = contents(page, { practice, leadStudy, pageExtraBlocks, relatedPages }, slugifyForId, escapeHtml);
   const header = guideHeader(page, practice, Boolean(leadStudy), escapeHtml);
 
-  return `<!doctype html>
+  return dateModified => `<!doctype html>
 <html lang="en-AU">
   <head>
     <meta charset="utf-8" />
@@ -3625,7 +3604,7 @@ function buildSeoPage(page, baseUrl) {
     <meta name="twitter:title" content="${escapeHtml(page.title)}" />
     <meta name="twitter:description" content="${escapeHtml(page.description)}" />
     <meta name="twitter:image" content="${escapeHtml(image)}" />
-    <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+    <script type="application/ld+json">${jsonLd(dateModified)}</script>
     ${analyticsSnippet}
     ${pageSpecificStyles}
   </head>
@@ -3636,7 +3615,7 @@ function buildSeoPage(page, baseUrl) {
       <nav class="breadcrumb" aria-label="Breadcrumb">
           ${breadcrumbLinks}
       </nav>
-      ${header}${page === library ? directory(books, escapeHtml) : ""}${practice}${comparisonBlock}${page.readingPlan ? "" : leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
+      ${header}${bookDirectory}${practice}${comparisonBlock}${page.readingPlan ? "" : leadStudyBlock}${exampleDirectoryBlock}${leadHowToBlock}
       ${sections ? `<div class="grid" id="guide-sections">${sections}</div>` : ""}
       ${page.readingPlan ? buildExtraSeoBlock(page.readingPlan) + leadStudyBlock : ""}${extraBlocks}
       ${faqBlock}
@@ -3892,87 +3871,6 @@ function buildNotFoundPage(baseUrl) {
 </body>
 </html>
 `;
-}
-
-function buildSeoStructuredData(page, canonical, appUrl) {
-  const webPage = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: page.title,
-    description: page.description,
-    url: canonical,
-    isPartOf: {
-      "@type": "WebSite",
-      name: "Bible Study Tutor",
-      url: appUrl
-    },
-    about: ["Bible study", "Scripture", "Printable Bible study worksheets", "Bible study methods"]
-  };
-
-  if (page.schemaType === "FAQPage" && page.faq?.length) {
-    return {
-      "@context": "https://schema.org",
-      "@graph": [
-        stripContext(webPage),
-        {
-          "@type": "FAQPage",
-          name: page.heading,
-          url: canonical,
-          mainEntity: page.faq.map(([question, answer]) => ({
-            "@type": "Question",
-            name: question,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: answer
-            }
-          }))
-        }
-      ]
-    };
-  }
-
-  if (page.schemaType === "HowTo" && page.howToSteps?.length) {
-    const faqSchema = page.includeFaqSchema && page.faq?.length
-      ? [{
-          "@type": "FAQPage",
-          name: `${page.heading} questions`,
-          url: canonical,
-          mainEntity: page.faq.map(([question, answer]) => ({
-            "@type": "Question",
-            name: question,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: answer
-            }
-          }))
-        }]
-      : [];
-    return {
-      "@context": "https://schema.org",
-      "@graph": [
-        stripContext(webPage),
-        {
-          "@type": "HowTo",
-          name: page.heading,
-          description: page.description,
-          url: canonical,
-          step: page.howToSteps.map((step, index) => ({
-            "@type": "HowToStep",
-            position: index + 1,
-            text: step
-          }))
-        },
-        ...faqSchema
-      ]
-    };
-  }
-
-  return webPage;
-}
-
-function stripContext(item) {
-  const { ["@context"]: _context, ...rest } = item;
-  return rest;
 }
 
 function buildAnalyticsSnippet(page, ctaHref) {

@@ -1,258 +1,258 @@
 {
   "/": {
     "date": "2026-12-24",
-    "hash": "88cceeb002e687140d416ac5dbe9c28bcf6920f5cf72aa84af3f3f3ce77b0af6"
+    "hash": "da7484a72069822dbad26db494d0073861649c5d44c265b38f2d335d62b00642"
   },
   "/about": {
     "date": "2026-12-24",
-    "hash": "3879bbd8dfb5a175d13b794e94c92565a0f765ef7b15cb0299ad339177c90f3d"
+    "hash": "b86f99d80b7705a9751172d10edd7cc5f0e24489f81e649160eaa8b66696ae40"
   },
   "/how-it-works": {
     "date": "2026-12-24",
-    "hash": "76087f5664d2fa33bc9cabc5a1f973f8561bedad808dac4aa81796f765b969b6"
+    "hash": "ae94fdc2a1a960ab7d4d330100bb6cad1fa0298b2af3102dc91bcc8aa4372858"
   },
   "/pricing": {
     "date": "2026-12-24",
-    "hash": "2afd3140fd502b8622fc3b420c88cad27a2a79a46a39bf0930c669f47b6c8499"
+    "hash": "2fce85b33ac15fac37f114e4313178806296fd165736f7a48b686cf9cf5f7dfe"
   },
   "/faq": {
     "date": "2026-12-24",
-    "hash": "3e5f5d6912f3a005283cedb2d3159cdb8b41ab7ce3eaef34b8da49d2b2bd108d"
+    "hash": "44e0b7223459e7683569e2f43efd57abc032f1494fbb39983c7eb01488150661"
   },
   "/printable-bible-study-worksheets": {
     "date": "2026-12-24",
-    "hash": "ef6d05104dff1266c821f1860e588d3716c923eeb9963510ae55799909d1d352"
+    "hash": "ea4d0284d37eaaad0a5e4c0c86663d508f9a1f1264aec3152d25d76031a75774"
   },
   "/bible-study-methods": {
     "date": "2026-12-24",
-    "hash": "1598b219a4238e22752cc6bec98ef435588774ca4636aabcc16ee1cf5c8d9908"
+    "hash": "260239ab77712c43e8e03078f6927493d815f1c583d585fd5595b4a353dd495b"
   },
   "/bible-study-methods/compare": {
     "date": "2026-12-24",
-    "hash": "df1fde01474242e511d9d954cf8d19e0047b3a0ae6b52646cd8a2f96acd1658d"
+    "hash": "8877fb14ae0e9ce678d419fb0e175a12d3967c17c14c3bbfc08d8e62de511a3f"
   },
   "/how-to-study-the-bible": {
     "date": "2026-12-24",
-    "hash": "89d43d4550dc09a83cab49d204b093151ea58cee5889785c9909f4dda701af2d"
+    "hash": "81933ddb0bbc7e2a10ebd33fae9664d4cd235445660837c71147f6c1687111e9"
   },
   "/how-to-study-a-bible-passage": {
     "date": "2026-12-24",
-    "hash": "d172e67837b2e12c0155ef343aa9a83823477533ae82cdef3ad4eb24b160717c"
+    "hash": "82bf17e02e3af3c92a8e54ae6e55aae3ea8bda2806218e290bf0e2091e607c91"
   },
   "/bible-study-methods/soap": {
     "date": "2026-12-24",
-    "hash": "0a091a39df0651d49c807be86a22d5814f54d10b2a65f823ea43f481359b1eaf"
+    "hash": "cca22cb09b5c72871672f520c924ca04fbfd1eea38a89329eaed23a2f948c3c9"
   },
   "/bible-study-methods/inductive": {
     "date": "2026-12-24",
-    "hash": "665ecf9a8f3274aaaf50f31196a67bb0010593963b924e2ac4fc38e2cf4e7de9"
+    "hash": "605e0a4d316f5bd61e37d311b95c258404e4b2f4f3a600a3fc8e9a04be5eefb1"
   },
   "/bible-study-methods/oia": {
     "date": "2026-12-24",
-    "hash": "e9229c8d72ead97b984032752c173a01ef9f166440ba0672f847118d040f4ab3"
+    "hash": "300ba77a93474c66864e7f5d8a6e1959e42cba96770921e6cd602177c2bf0746"
   },
   "/bible-study-methods/lectio-divina": {
     "date": "2026-12-24",
-    "hash": "90ec1fc390fe89713725d7a937070e2bfbd22c6f8e9a492b56cb7efb5419feb7"
+    "hash": "ea2e7718380e70afbb8567cce5411fad89c52ef356e9841d947d6c3c41179be8"
   },
   "/bible-study-methods/verse-mapping": {
     "date": "2026-12-24",
-    "hash": "4f7c69aa4aca125a55f7c42457ad26c8ecc6ccb9cbc2359c4488bcb5ce633f79"
+    "hash": "a1e2889501d363bc6eddd909293df528a7f580b174b7e758365af7110b199239"
   },
   "/bible-study-methods/word-study": {
     "date": "2026-12-24",
-    "hash": "6d827173c1a2eca40a71b03db8f53a6f3d7945d9488899d5072601e5af9993cd"
+    "hash": "46dbb9b9bdb71e247fd7e47fbaf5942f61d69d79f05ca2b36796ac5b4a465fdb"
   },
   "/printable-bible-word-study-worksheet": {
     "date": "2026-12-24",
-    "hash": "e61c2ec7fab30afc11f3ceb3cf340b96b9ff45c0c81fb2aaf3c110612ca99354"
+    "hash": "fc4b0e9c9e1920a24b34ff378c37bf10b167c47329b20db451611e9c09374bbd"
   },
   "/bible-study-methods/topical-study": {
     "date": "2026-12-24",
-    "hash": "1de3baf7d82066ef0c8e44fd32bd1ab1016b2f93cd778636da3c90c0058f8710"
+    "hash": "f09f1b8622c98f4b54d6c92df4f90d832344258c88bd8d237453c3364ad30cc9"
   },
   "/bible-study-methods/character-study": {
     "date": "2026-12-24",
-    "hash": "eb0d6ce1d5332b2e96e6474d15a845fc9556979343642ae9a4f319c94d762dbf"
+    "hash": "aa35b1cfe7ad67fd48fa60bf23d945009664a2e7a452a921eec41de6e01a07e9"
   },
   "/bible-study-methods/cross-reference-study": {
     "date": "2026-12-24",
-    "hash": "029e2a85bcf0802587b86d87868e51467c06eed159418a9bb2985a570c8e711b"
+    "hash": "6a57a7412703854486b15b6d9ff0009bc0fb0e79943eb303f4e648068a0374a8"
   },
   "/features": {
     "date": "2026-12-24",
-    "hash": "35b0881c67e8deebf7976862f6b90f8fd7671b7e8a7b18e90ea33333b8ad71ee"
+    "hash": "1f7cba70846d858d6a1fc0364a605eb8ba81333cbbc4cb87d25de714e22fc8bc"
   },
   "/free-bible-study-app": {
     "date": "2026-12-24",
-    "hash": "ec8c2ac0c501f29814547f5b921e2921efdb4394e0e0184198a01da7ada60e91"
+    "hash": "336b3a72e144883ccede38b238eae77c75407833d449932cf304f2b07404986f"
   },
   "/bible-study-for-beginners": {
     "date": "2026-12-24",
-    "hash": "dd97fb7f9b8737912375717ee97df36fe84cffbad44a5276e5a10709da5a8a33"
+    "hash": "27d8b133d6b2e95e2970d914d50e3d5c4953b8b1e7ec4c1c3025185202b1d52c"
   },
   "/printable-bible-study-worksheet-for-small-groups": {
     "date": "2026-12-24",
-    "hash": "408b749621898876233dd7f5c401d33fa7f2989d9cf79c8e2884a2db2ebc274d"
+    "hash": "f2d3e97afc3526d089ed8d792a87730dda8050529ac753b731a0e21fdbcfd8ef"
   },
   "/printable-soap-bible-study-worksheet": {
     "date": "2026-12-24",
-    "hash": "cff3a436f1511e761deee957d56a3641f80102c0f85984f90c4295007dcc860a"
+    "hash": "3475cb25cedc51a21b6092cc7aa420b97a75fedf96b9ca3dc83c1beb43a907ab"
   },
   "/printable-inductive-bible-study-worksheet": {
     "date": "2026-12-24",
-    "hash": "c892c54020292a1a6c5a0e2c54813247863be1f5039312210647f7dad5b07b37"
+    "hash": "0ba38771b3572af57556b81f4c8ee59f6949e928d3f68b02a1e0677156bfcf30"
   },
   "/printable-bible-study-journal": {
     "date": "2026-12-24",
-    "hash": "a908d9ff53c5bc415fc49e99b42802ee61fba99e6df1c25cec5b4311bf07bb41"
+    "hash": "4a186156eb775a669a4c21b1c543daf5a0f7f28fae240f377a27d2f59e704c79"
   },
   "/bible-study-worksheet-for-youth-groups": {
     "date": "2026-12-24",
-    "hash": "334c413a18176dbc59c9d472288e329738522190a44ff6cc2c17371540e24077"
+    "hash": "00f3ff2a70f2c4e237e1a3fc0bde5b06e77112828621ffcd4f8c8351ff6c307e"
   },
   "/bible-study-worksheet-for-church-groups": {
     "date": "2026-12-24",
-    "hash": "eb8cb293992819c34919bf9d45d572dd4676a018e98cb4bc0a116b422a426b42"
+    "hash": "98c165d244417fd12cc6e7832ab638d1a43e31c225350fb34e3a466f3aa0f51c"
   },
   "/online-bible-study-journal": {
     "date": "2026-12-24",
-    "hash": "e90c29af2278c1d57ad43ff82ec67b6928e55025ae98b6908c9fe8f344830297"
+    "hash": "5517d1e369d1baa5f402b204df87ab687a9ef6cb3179b565128ee330150ecced"
   },
   "/bible-study-journal": {
     "date": "2026-12-24",
-    "hash": "da85ea41b309b9a8d74fbb2305c0aa816dc9d66e459acd33236c6490e8ef05ca"
+    "hash": "75b0c32b5633e8e4fb9dac17053ecaac3a86d15d1630fdfbbde97d7de5ecd835"
   },
   "/bible-memory-verses": {
     "date": "2026-12-24",
-    "hash": "5915ce5c7177a9b29747eee04a4d528ad09a3cd5a5fe4af675b913a9b388d192"
+    "hash": "99a69cb0e9a87554566f5b2fdbbaaca557ba358da6786e196a63fc6fb2c748a7"
   },
   "/scripture-memorization-app": {
     "date": "2026-12-24",
-    "hash": "a4d8637948b3fd069bb7b51a3d11c60f0645c080d99a21feaaf289fba17b9757"
+    "hash": "3c497c29cc189bca9413a2521edb7ef3ae94271597607fc15b142537e67ab3d3"
   },
   "/printable-bible-memory-cards": {
     "date": "2026-12-24",
-    "hash": "2944a226c96e052128f0a141435e2de2f4059623632a547de48d738e25184f95"
+    "hash": "8f39c54204a9c333ec512d4ec1bcce01d76d09ec336a1a66b3aef4b0c9af9da4"
   },
   "/bible-highlighting-and-notes": {
     "date": "2026-12-24",
-    "hash": "463f65f3d8e2235644f1e870a3a6ee5e80b0876b862a832b4550717c38bb6e42"
+    "hash": "179f0bcf91321e7453714246aa2f78d403c96f80cb1ec960825bc2e1f9ef52c0"
   },
   "/bible-study-for-small-groups": {
     "date": "2026-12-24",
-    "hash": "483316c268868730bdf9db01d4725e0aa753594ebf2f94679c2719882422b6a9"
+    "hash": "c2e9165eed5af4e18ad7139aa25ea68b5d55c44ba4a2fee211464c80b144e4f3"
   },
   "/bible-study-app-for-churches": {
     "date": "2026-12-24",
-    "hash": "1284fc5af4e8ce47f931cb78543442b4ba30b3f7f6e14063b17fd033ab2e7d85"
+    "hash": "82deb907435f26bbbb2eddab83f19a62dc75b08466a5c5fffb840d32d6114533"
   },
   "/free-bible-study-app-for-small-groups": {
     "date": "2026-12-24",
-    "hash": "0d8e7a9ce99b85161a64d986201e19d7bd6206214081f5ecf62ab7146ca7d5ec"
+    "hash": "3a0948fb230cdd859a770e90bfd5ec9116b4dd5f2569eebf8d760de93c4dc7f2"
   },
   "/bible-reading-plan-app": {
     "date": "2026-12-24",
-    "hash": "c3fec67146f0c5f06222c031d80990d5a82d15c9289e00eb183548ba9800c670"
+    "hash": "c270c15e1cf9392308a080899d33c134ac6b84c2022f54902f0a0da65d995ea1"
   },
   "/how-to-start-a-bible-reading-plan": {
     "date": "2026-12-24",
-    "hash": "799390bd10b53642821969cf5932511d788028ff8ca1bf27a7e930abbf3a5dd7"
+    "hash": "095e8c3d7a11bbfd59b7de4c7621c5bff7fdf6ee7c07f229893cd76e01b3d6df"
   },
   "/bible-study-app-with-printable-worksheets": {
     "date": "2026-12-24",
-    "hash": "351a0ca0b348a503b64968da4faab4b4bd5a19f270cf21607110f79999607be5"
+    "hash": "1077bb6bce4b25a74a5372a8859634aea25a2a312afd0a2da126177289cb64ef"
   },
   "/how-to-memorize-bible-verses": {
     "date": "2026-12-24",
-    "hash": "e8fd06e140b1241591e802c401f7102dd89855d5bf499d40626489045cee7eb0"
+    "hash": "528b3655da7b99fcf4b6f194cbe8fba818924571f2d229cbfc09c3e8159b01a5"
   },
   "/how-to-study-romans": {
     "date": "2026-12-24",
-    "hash": "7720b9b798ffa0b3767618dc5035adce6a7bc7490c767b1e66a2c00e72097639"
+    "hash": "60c33af4ac72bb0926e300495802d7325033299cedaf047a6b9eae11356b0efd"
   },
   "/how-to-study-the-gospel-of-john": {
     "date": "2026-12-24",
-    "hash": "85d5781a081a9746b14557dbf6a9fc108441ee98838f3b61570e60bfe6a853cc"
+    "hash": "8634cd7b231cd5746244dc67b993e0b400b7671749ddc96ac5af9a81f9d4969e"
   },
   "/how-to-study-genesis": {
     "date": "2026-12-24",
-    "hash": "fe41a563a5a3a2c07b3d03631640a5ad3679cee815e07e0be4b76c929c838dd6"
+    "hash": "a78c0379337f8b40757b42607af48cd0d537b921bb795036054a40a04f9d7359"
   },
   "/how-to-study-psalms": {
     "date": "2026-12-24",
-    "hash": "7a102587d94f1af28afdcc769a683153720f3b9d6edebfb07525aacdc2407265"
+    "hash": "c2c608b09574e747266a6fdeb218efadefce5d581f88b88d55526418789aa356"
   },
   "/how-to-study-proverbs": {
     "date": "2026-12-24",
-    "hash": "0bb183cb98df7de2b79bb1b6473d09acee1153ff0d47748439914171be90adc2"
+    "hash": "6b77ac4aead80eeb8940ee8938c78dd66ada5293ade66dc4d1ce2cae6443538b"
   },
   "/how-to-study-matthew": {
     "date": "2026-12-24",
-    "hash": "3042c08597f61dd40aef3ab8672d0e7dcdf73077b3704e40dca24f93089f258b"
+    "hash": "0551b1cc40b5e96de18bc3561208e28c4a82b8e0f8485a21dc62407db4594ebf"
   },
   "/how-to-study-mark": {
     "date": "2026-12-24",
-    "hash": "8379eb206bf439b9f5ffd95dc423025fe43dd5f6f9c37f3a5b4582ab7539ea89"
+    "hash": "ed2abf500cdce3cfddd36629c1dd7ceec6c5e051eea19e548f511d56ae0857ce"
   },
   "/how-to-study-luke": {
     "date": "2026-12-24",
-    "hash": "b8a810d6d001eab222d4d394664fb69b188ee06fe7e747bb5a3d75ccfba434e1"
+    "hash": "43f843ceb54797eeb5ff0c05c6b8e54c8995e946a610e73839277306c3d18df3"
   },
   "/how-to-study-acts": {
     "date": "2026-12-24",
-    "hash": "a758c054b06acdb78014d8f50761d26f375d7f2a3723eac756ceaa6cfb3c1ad8"
+    "hash": "6eab0f283a09a2a76423fd14be674ed2b57a2077790dca2f55e1066c7a434005"
   },
   "/how-to-study-ephesians": {
     "date": "2026-12-24",
-    "hash": "c114dc0bc057980fe818981ce74822a432c107f35342077b19e2161b56011622"
+    "hash": "ef640b914d1d25fa3b9be5550f088f86d4246b5332d290425004bc36175a99c7"
   },
   "/how-to-study-philippians": {
     "date": "2026-12-24",
-    "hash": "24a2e946acf3db2b4e5d418500f7eb4aab6920dd4b9e5547bb5c4517905f24e0"
+    "hash": "527ebc9f7c21456a11614ee09cbe5029065c17eae7270ef087c3108bf7a74733"
   },
   "/how-to-study-james": {
     "date": "2026-12-24",
-    "hash": "6b33ca64d4605631bde7f0cc0d7a0f9891be291dabcfab38c30bad9d808ed715"
+    "hash": "7d065fe281ae39b4ab6363b5a38c9ec4d9e533e9946e67b7b129fba8eeb9af4c"
   },
   "/study-examples": {
     "date": "2026-12-24",
-    "hash": "e1a365f76fa809aeca0f4acfe19b7fbf2edefdc84eddc69bb35001343da4cb35"
+    "hash": "a6a0f9188a2137bd2064fd869fbb46b6710cf76c1b2b4367a06b38912409d61e"
   },
   "/how-to-study-micah": {
     "date": "2026-12-24",
-    "hash": "1614fd0a73a907f6d539605f93305bd9409b58028de6ed8284ccfec9339f0686"
+    "hash": "5c3e475a6a1434a250e6747a979d61924e37827268da976aa33fad924173661b"
   },
   "/how-to-study-galatians": {
     "date": "2026-12-24",
-    "hash": "80c4b6070413070100637de21c641a2826d27d7d658bdd014630cf45d1bb8dae"
+    "hash": "e55f2c3f373c0475ba4a170abf45c171b6c9710b79f0e5da18a00438e79f46ed"
   },
   "/how-to-study-colossians": {
     "date": "2026-12-24",
-    "hash": "18f83da956e623e096a7c45b4d7aee021941022a9ea3df5c93465e98caace2cf"
+    "hash": "96fdb6d07a21f58dffeeea024554e8aeeedbdd4a5b0d7a2bc2cfc6dff2be67b7"
   },
   "/how-to-study-1-timothy": {
     "date": "2026-12-24",
-    "hash": "202fb62cd8c10df117ca4dc51d7871032e40191d225f15d067fb4e44ee55bdf0"
+    "hash": "b6cab96574079c54c8c1a6e96e08b4aa697f2394698fb39044d3de54036e059c"
   },
   "/how-to-study-ruth": {
     "date": "2026-12-24",
-    "hash": "ab7be3cad545bbe35566ce87a35257e8dd64000cc5ec1bfaad7b394d14480aad"
+    "hash": "faaefa27f040b7145cdfe94243c0c51e8f7f7109c52c1458c67c7d994e7d1d4e"
   },
   "/how-to-study-jonah": {
     "date": "2026-12-24",
-    "hash": "732bcfc9e08a62c41e82fa5f0809a2b5ce56015673e358d6370eda98b5a52e86"
+    "hash": "2fa55f678d6ee378d0745872b432ac275fd2d1d07540afdabe0c9d27fbcf2271"
   },
   "/how-to-study-titus": {
     "date": "2026-12-24",
-    "hash": "58640876fc66b1a13f6ade18dd826e6b4ec7174bf6aecfb33670ae6477ed6f49"
+    "hash": "0ad88c21c98ccef2a88aa0cdc440bf5e47608b612c91989d2c0094e8c7949b36"
   },
   "/how-to-study-1-john": {
     "date": "2026-12-24",
-    "hash": "8debd85b2d83890855aba4597b302f4eea75d527048ba696324d2a973533eec2"
+    "hash": "03ef51f5ce611863cc7deeb0d6774607cd76175945ce3ea27f0f5051e55ee894"
   },
   "/bible-books": {
     "date": "2026-12-24",
-    "hash": "b1dfc6a493f359241b3ee31ef776ec3f7d34947e0d2937dc03410df1b141daab"
+    "hash": "3001f8a54a5e50154d6e2e5695348ca583aea1132ac525680c1e2f0dbb892d40"
   }
 }

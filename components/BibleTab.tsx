@@ -15,6 +15,7 @@ export function BibleTab({
   bibleDarkMode,
   relatedPassageReference,
   relatedPlanDay,
+  relatedFromHome,
   relatedPassageFocused,
   onToggleRelatedPassage,
   onReturnToPlan,
@@ -235,15 +236,15 @@ export function BibleTab({
         {!!relatedPassageReference && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, marginBottom: 14, borderWidth: 1, borderRadius: 12, borderColor: bibleDarkMode ? "#735a3a" : "#c7d8e3", backgroundColor: bibleDarkMode ? "#292727" : "#f7f9fb" }}>
             <View style={{ flex: 1, minWidth: 180 }}>
-              <Text style={{ color: bibleDarkMode ? "#d5a45f" : "#8d5528", fontSize: 12, fontWeight: "700", letterSpacing: 0.5 }}>GO DEEPER · {relatedPassageReference}</Text>
+              <Text style={{ color: bibleDarkMode ? "#d5a45f" : "#8d5528", fontSize: 12, fontWeight: "700", letterSpacing: 0.5 }}>{relatedFromHome ? "SEASONAL READING" : "GO DEEPER"} · {relatedPassageReference}</Text>
               <Text style={{ color: bibleDarkMode ? "#c4beb8" : "#53677e", marginTop: 4 }}>{relatedPassageFocused ? "Showing the linked verses. Tap a verse to bookmark, highlight, add notes, or study it." : "Showing the whole chapter for context. Tap a verse to bookmark, highlight, add notes, or study it."}</Text>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {linkedVerseRange && <Pressable accessibilityRole="button" accessibilityLabel={relatedPassageFocused ? "Read whole chapter for context" : "Show linked verses"} onPress={onToggleRelatedPassage} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderRadius: 9, borderColor: bibleDarkMode ? "#735a3a" : "#c7d8e3" }}>
                 <Text style={{ color: bibleDarkMode ? "#d5a45f" : "#285679", fontWeight: "700" }}>{relatedPassageFocused ? "Read whole chapter" : "Show linked verses"}</Text>
               </Pressable>}
-              <Pressable accessibilityRole="button" accessibilityLabel={`Back to plan Day ${relatedPlanDay}`} onPress={onReturnToPlan} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderRadius: 9, borderColor: bibleDarkMode ? "#735a3a" : "#c7d8e3" }}>
-                <Text style={{ color: bibleDarkMode ? "#d5a45f" : "#285679", fontWeight: "700" }}>‹ Back to Day {relatedPlanDay}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={relatedFromHome ? "Back to Home" : `Back to plan Day ${relatedPlanDay}`} onPress={onReturnToPlan} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderWidth: 1, borderRadius: 9, borderColor: bibleDarkMode ? "#735a3a" : "#c7d8e3" }}>
+                <Text style={{ color: bibleDarkMode ? "#d5a45f" : "#285679", fontWeight: "700" }}>‹ Back to {relatedFromHome ? "Home" : `Day ${relatedPlanDay}`}</Text>
               </Pressable>
             </View>
           </View>

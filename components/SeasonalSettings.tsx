@@ -6,7 +6,7 @@ import { seasonalKeys, seasonForDay, type SeasonalKey, type SeasonalPreferences 
 
 const labels: Record<SeasonalKey, string> = {
   seasonalThemes: "Seasonal themes",
-  seasonalReadingSuggestions: "Reading plan suggestions",
+  seasonalReadingSuggestions: "Seasonal reading suggestions",
   seasonalMemorySuggestions: "Memory verse suggestions",
   seasonalNotifications: "Seasonal notifications"
 };
@@ -37,7 +37,7 @@ export function SeasonalSettings({ today, preferences, dark, save }: {
     <AccountSection title="Seasonal preferences" icon="calendar-outline" dark={dark}
       summary={`${season?.label ?? "Outside a season"} · ${mode} theme`}>
       <Text style={muted}>Choose what you’d like during Advent, Christmas, Holy Week and Easter. Dates follow the Western calendar and your local time.</Text>
-      <Text style={muted}>These choices are saved for upcoming features. Your appearance stays the same and no notifications are sent yet.</Text>
+      <Text style={muted}>Automatic themes add colour and artwork to Home. Turn off reading suggestions to hide the featured passage. Memory suggestions and notifications are saved for future updates.</Text>
       {seasonalKeys.map(key => (
         <Pressable key={key} accessibilityRole="switch" accessibilityLabel={labels[key]}
           accessibilityState={{ checked: preferences[key], disabled: !!pending }}

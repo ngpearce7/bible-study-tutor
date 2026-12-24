@@ -45,6 +45,7 @@ import { buildStudyContextReference, getStudyCrossReferences, isVerseWithinRefer
 import { buildStudyHelpLinks } from "@/data/studyHelp";
 import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/ui";
 import { theme } from "@/components/theme";
+import { homeSeason, SeasonalFeature } from "@/components/SeasonalHome";
 import { SeasonalSettings } from "@/components/SeasonalSettings";
 import { seasonalKeys, seasonalPreferences, type SeasonalKey } from "@/data/seasons";
 import { AccountSection } from "@/components/AccountSection";
@@ -1338,7 +1339,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [readerStatus, setReaderStatus] = useState("Loading chapter...");
   const [readerMemoryStatus, setReaderMemoryStatus] = useState("");
   const [readerPlanReading, setReaderPlanReading] = useState<ReaderPlanReading | null>(null);
-  const [relatedPlanReturn, setRelatedPlanReturn] = useState<{ planId: string; day: number; sourceTab: "plans" | "bible"; reference: string; scrollY: number; wholeChapter: boolean } | null>(null);
+  const [relatedPlanReturn, setRelatedPlanReturn] = useState<({
+    sourceTab: "plans" | "bible"; planId: string; day: number;
+  } | { sourceTab: "home" }) & { reference: string; scrollY: number; wholeChapter: boolean } | null>(null);
   const [readerBookSearch, setReaderBookSearch] = useState("");
   const [readerNavCollapsed, setReaderNavCollapsed] = useState(true);
   const [activeBibleReadingPlanId, setActiveBibleReadingPlanId] = useState("");
@@ -2916,6 +2919,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const resolvedDarkMode = useAppDarkMode(appearanceMode);
   const accountDarkMode = DARK_MODE_ENABLED && resolvedDarkMode;
   const homeDarkMode = accountDarkMode;
+  const seasonalHome = visibleTab === "home" && layoutReady && profileMatchesActiveState
+    ? homeSeason(todayDateKey, seasonPrefs, homeDarkMode) : null;
+  const heroPalette = seasonalHome?.palette;
   const helpDarkMode = accountDarkMode;
   const studyDarkMode = accountDarkMode;
   const bibleDarkMode = accountDarkMode;
@@ -7207,14 +7213,21 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return true;
   }
 
-  function openGoDeeperPassage(reference: string, planId: string, planDay: BibleReadingPlanDay) {
+  useEffect(() => {
+    if (relatedPlanReturn?.sourceTab === "home" && tab !== "bible") setRelatedPlanReturn(null);
+  }, [tab, relatedPlanReturn]);
+
+  function openLinkedPassage(reference: string, plan?: { planId: string; day: number }) {
     const firstChunk = expandPlanReadingReferences(reference)[0];
     const book = firstChunk ? readerBookFromReferenceBook(firstChunk.book) : "";
     if (!firstChunk || !bibleBooks.includes(book)) {
       setBiblePlanStatus(`Could not open ${reference} in the Bible reader.`);
       return;
     }
-    setRelatedPlanReturn({ planId, day: planDay.day, sourceTab: tab === "plans" ? "plans" : "bible", reference, scrollY: appScrollYRef.current, wholeChapter: false });
+    const link = { reference, scrollY: appScrollYRef.current, wholeChapter: false };
+    setRelatedPlanReturn(plan
+      ? { ...link, ...plan, sourceTab: tab === "plans" ? "plans" : "bible" }
+      : { ...link, sourceTab: "home" });
     setReaderPlanReading(null);
     setReaderBook(book);
     setReaderChapter(firstChunk.chapter);
@@ -7263,13 +7276,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   function returnFromGoDeeperPassage() {
     if (!relatedPlanReturn) return;
-    const { planId, day, sourceTab, scrollY } = relatedPlanReturn;
+    const { sourceTab, scrollY } = relatedPlanReturn;
     setRelatedPlanReturn(null);
-    if (sourceTab === "plans") {
-      setTab("plans");
+    if (sourceTab === "plans" || sourceTab === "home") {
+      setTab(sourceTab);
       setTimeout(() => appScrollRef.current?.scrollTo?.({ y: scrollY, animated: false }), 80);
       return;
     }
+    const { planId, day } = relatedPlanReturn;
     const planDay = allBibleReadingPlans.find((plan) => plan.id === planId)?.days.find((item) => item.day === day);
     if (planDay) openBibleReadingPlanDay(planDay, planId, { skipOverdueGuard: true });
     else setTab("plans");
@@ -8649,7 +8663,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               {renderDevotionalTextSizeControl(darkMode)}
             </View>
             {hasPlanDeeperContext(planDay, planDayCount) ? (
-              <PlanDeeperContext day={planDay} planDayCount={planDayCount} darkMode={darkMode} textSize={devotionalTextSize} onOpenRelatedPassage={(reference) => openGoDeeperPassage(reference, planId, planDay)} />
+              <PlanDeeperContext day={planDay} planDayCount={planDayCount} darkMode={darkMode} textSize={devotionalTextSize} onOpenRelatedPassage={(reference) => openLinkedPassage(reference, { planId, day: planDay.day })} />
             ) : (
               <>
             {!!planDay.context && (
@@ -9208,9 +9222,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               )}
               <View nativeID={webMedia.hero ? "home-hero" : undefined} style={[styles.homeHero, homeDarkMode && styles.homeDarkHero]}>
                 {!webMedia.hero && <Image source={require("../assets/home-hero.jpg")} accessible={false} resizeMode="cover" style={styles.homeHeroImage} />}
-                <View style={[styles.homeHeroOverlay, homeDarkMode && styles.homeDarkHeroOverlay]} />
+                <View style={[styles.homeHeroOverlay, homeDarkMode && styles.homeDarkHeroOverlay, heroPalette?.overlay]} />
                 <View style={styles.homeHeroCopy}>
-                  <Text style={[styles.homeScriptureRef, styles.homeDarkAccentText]}>{firstName ? `Welcome back, ${firstName}` : "Bible Study Tutor"}</Text>
+                  <Text style={[styles.homeScriptureRef, styles.homeDarkAccentText, heroPalette?.highlight]}>{firstName ? `Welcome back, ${firstName}` : "Bible Study Tutor"}</Text>
                   <Text nativeID={!layoutReady ? "startup-hero-title" : undefined} style={[styles.homeHeroTitle, phoneLayout && styles.phoneHomeHeroTitle]}>
                     Deepen your understanding of God’s Word
                   </Text>
@@ -9218,7 +9232,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     Bible study resources, tools, and guidance for a life shaped by Scripture.
                   </Text>
                   <View nativeID={!layoutReady ? "startup-actions" : undefined} style={styles.homeActionRow}>
-                    <AppButton label="Start a guided study" onPress={() => openStudyFromPublicSource("home_hero")} style={[styles.homeHeroPrimaryButton, phoneLayout && styles.homePhoneActionButton]} labelStyle={styles.homeHeroPrimaryButtonText} />
+                    <AppButton label="Start a guided study" onPress={() => openStudyFromPublicSource("home_hero")} style={[styles.homeHeroPrimaryButton, heroPalette?.button, phoneLayout && styles.homePhoneActionButton]} labelStyle={styles.homeHeroPrimaryButtonText} />
                     <AppButton
                       label="Open the Bible reader"
                       variant="secondary"
@@ -9229,6 +9243,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   </View>
                 </View>
               </View>
+
+              <SeasonalFeature current={seasonalHome} onRead={openLinkedPassage}
+                loading={!storedBibleReadingPlanProgressHydrated || (isAuthenticated && remoteBibleReaderState === undefined)} />
 
               {showHomeStarterPaths && (
                 <View style={[styles.homeStarterPanel, homeDarkMode && styles.accountDarkMainCard]}>
@@ -10515,7 +10532,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               phoneLayout={phoneLayout}
               bibleDarkMode={bibleDarkMode}
               relatedPassageReference={relatedPlanReturn?.reference || ""}
-              relatedPlanDay={relatedPlanReturn?.day || 0}
+              relatedFromHome={relatedPlanReturn?.sourceTab === "home"}
+              relatedPlanDay={relatedPlanReturn && "day" in relatedPlanReturn ? relatedPlanReturn.day : 0}
               relatedPassageFocused={readerLoadRequest.mode === "related"}
               onToggleRelatedPassage={toggleGoDeeperWholeChapter}
               onReturnToPlan={returnFromGoDeeperPassage}
@@ -10681,7 +10699,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               planReadingFullChapter={readerPlanChunkIsFullCurrentChapter}
               onMarkActiveReadingPlanDayComplete={markCurrentBibleReadingPlanDayComplete}
               onExitPlanReading={exitBibleReadingPlanMode}
-              onOpenRelatedPassage={(reference: string, day: BibleReadingPlanDay) => openGoDeeperPassage(reference, readerBibleReadingPlan?.id || "", day)}
+              onOpenRelatedPassage={(reference: string, day: BibleReadingPlanDay) => openLinkedPassage(reference, { planId: readerBibleReadingPlan?.id || "", day: day.day })}
               currentSelectionBookmarked={currentSelectionBookmarked}
               currentSelectionBookmark={currentSelectionBookmark}
               selectedReaderVersesAlreadyInMemory={selectedReaderVersesAlreadyInMemory}

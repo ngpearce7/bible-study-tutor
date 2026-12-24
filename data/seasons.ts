@@ -41,10 +41,10 @@ export function seasonCalendar(year: number) {
   const christmas = Date.UTC(year, 11, 25);
   const daysSinceSunday = new Date(christmas).getUTCDay() || 7;
   return {
-    advent: { label: "Advent", start: dayKey(christmas, -21 - daysSinceSunday), end: dayKey(christmas, -1) },
-    christmas: { label: "Christmas", start: dayKey(christmas), end: dayKey(christmas, 6) },
-    holyWeek: { label: "Holy Week", start: dayKey(easter, -7), end: dayKey(easter, -1) },
-    easter: { label: "Easter", start: dayKey(easter), end: dayKey(easter, 49) }
+    advent: { id: "advent" as const, label: "Advent", start: dayKey(christmas, -21 - daysSinceSunday), end: dayKey(christmas, -1) },
+    christmas: { id: "christmas" as const, label: "Christmas", start: dayKey(christmas), end: dayKey(christmas, 6) },
+    holyWeek: { id: "holyWeek" as const, label: "Holy Week", start: dayKey(easter, -7), end: dayKey(easter, -1) },
+    easter: { id: "easter" as const, label: "Easter", start: dayKey(easter), end: dayKey(easter, 49) }
   };
 }
 

@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Text } from "react-native";
+import { homeSeason, SeasonalFeature } from "./SeasonalHome";
+import hero from "../assets/home-hero.jpg";
+import { webMedia } from "@/data/webMedia";
+import { Image, Text, View } from "react-native";
 import { seasonCalendar, seasonForDay, type Season, type SeasonalPreferences } from "@/data/seasons";
 import { AdminChoices, AdminMessage, AdminPanel } from "./AdminControls";
 import { styles } from "./appStyles";
@@ -15,6 +18,7 @@ export function AdminSeasonPreview({ today, preferences, darkMode }: {
   const year = Number(today.slice(0, 4));
   const calendar = seasonCalendar(year);
   const day = preview === "today" ? today : preview === "standard" ? `${year}-07-01` : calendar[preview].start;
+  const current = homeSeason(day, preferences, darkMode);
   const { season, theme, reading, memory, notifications } = seasonForDay(day, preferences);
   return (
     <AdminPanel title="Seasonal preview" darkMode={darkMode}>
@@ -26,6 +30,15 @@ export function AdminSeasonPreview({ today, preferences, darkMode }: {
         {season ? `${season.label} · ${season.start} – ${season.end}` : `Outside a season · ${day}`}
       </Text>
       <AdminMessage darkMode={darkMode}>Theme · {theme} ({darkMode ? "dark" : "light"})</AdminMessage>
+      {current?.palette && (
+        <View style={[styles.homeHero, { minHeight: 100, padding: 18 }]}>
+          <Image accessible={false} source={webMedia.hero ? { uri: webMedia.hero } : hero} resizeMode="cover" style={styles.homeHeroImage} />
+          <View style={[styles.homeHeroOverlay, current.palette.overlay]} />
+          <Text style={[styles.homeScriptureRef, current.palette.highlight]}>Bible Study Tutor</Text>
+          <Text style={[styles.homeHeroText, { textAlign: "center" }]}>Deepen your understanding of God’s Word</Text>
+        </View>
+      )}
+      <SeasonalFeature current={current} />
       <AdminMessage darkMode={darkMode}>Reading suggestions · {reading ? "On" : "Off"}{"\n"}Memory suggestions · {memory ? "On" : "Off"}{"\n"}Seasonal notifications · {notifications ? "Opted in" : "Off"}</AdminMessage>
       <AdminMessage darkMode={darkMode}>Preview only. No notifications are sent.</AdminMessage>
     </AdminPanel>

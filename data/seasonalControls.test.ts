@@ -62,3 +62,45 @@ test("only admins can simulate a season and leaving System clears the preview", 
     vi.unstubAllGlobals();
   }
 });
+
+test("Home applies reading and theme choices independently, including in dark mode", async () => {
+  const { homeSeason, SeasonalFeature } = await import("../components/SeasonalHome");
+  const { buildReaderLoadRequest } = await import("./biblePlanReader");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const onRead = vi.fn();
+  const render = async (day: string, settings = seasonalDefaults, dark = false) => {
+    const current = homeSeason(day, settings, dark);
+    await act(async () => root.render(el(SeasonalFeature, { current, onRead })));
+    return current;
+  };
+  try {
+    for (const [date, reference] of [
+      ["2026-12-01", "Luke 1:26-38"], ["2026-12-25", "Luke 2:1-20"],
+      ["2026-04-03", "Mark 15:21-41"], ["2026-04-05", "John 20:1-18"]
+    ]) {
+      const light = await render(date);
+      const dark = await render(date, seasonalDefaults, true);
+      expect(light?.palette?.paper).not.toEqual(dark?.palette?.paper);
+      const button = host.querySelector<HTMLElement>('[role="button"]')!;
+      expect(button.textContent).toContain(reference.replace("-", "–"));
+      await act(async () => button.click());
+      expect(onRead).toHaveBeenLastCalledWith(reference);
+      const chapter = reference.split(":")[0];
+      expect(buildReaderLoadRequest(false, null, chapter, reference)).toEqual({ mode: "related", reference });
+      expect(buildReaderLoadRequest(false, null, chapter, reference, true)).toEqual({ mode: "chapter", reference: chapter });
+    }
+    const standard = await render("2026-12-25", { ...seasonalDefaults, seasonalThemes: false });
+    expect(standard?.palette).toBeNull();
+    expect(host.textContent).toContain("Read Luke");
+    const themed = await render("2026-12-25", { ...seasonalDefaults, seasonalReadingSuggestions: false });
+    expect(themed?.palette).toBeTruthy();
+    expect(host.textContent).toBe("");
+    expect(await render("2026-07-01")).toBeNull();
+    expect(host.textContent).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

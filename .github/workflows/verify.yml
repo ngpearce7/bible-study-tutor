@@ -17,6 +17,8 @@ jobs:
       EXPO_PUBLIC_ANALYTICS_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 20

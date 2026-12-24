@@ -9,6 +9,12 @@ const historyFile = new URL("./lastmod.json", import.meta.url);
 export function pageRevision(html, previous, today = new Date().toISOString().slice(0, 10)) {
   const doc = JSDOM.fragment(html);
   const schema = [...doc.querySelectorAll('script[type="application/ld+json"]')].map(el => JSON.parse(el.textContent));
+  // The export adds dateModified after hashing. Exclude only that derived value.
+  for (const data of schema) {
+    for (const node of data["@graph"] || []) {
+      if (node["@id"]?.endsWith("#webpage")) delete node.dateModified;
+    }
+  }
   doc.querySelectorAll("script, style, noscript, svg").forEach(el => el.remove());
   const content = [
     doc.textContent.replace(/\s+/g, " ").trim(),

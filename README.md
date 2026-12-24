@@ -73,6 +73,14 @@ npm run web:export
 
 The published output directory is `dist`. This is also recorded in `wrangler.toml` so Cloudflare uploads the generated Expo JavaScript assets under `dist/_expo/static/js/web/`.
 
+## Public SEO checks
+
+Every `npm run web:export` checks the finished `dist` folder before the build succeeds. Run `npm run seo:health` to inspect that export again without rebuilding. Run `npm run verify` for the CI suite, including structured data, printable resources and app bundle checks.
+
+The report identifies affected URLs. Errors block the export. Warnings flag unusually short or long metadata and pages with fewer than five referring pages for editorial review. Fewer than two referring pages is an error. These thresholds and the size budgets in `scripts/seo/health.mjs` are project choices.
+
+The audit checks local files, internal links and generated redirect rules. It does not contact external sites, query Search Console or measure live page load times. The previous-date check compares with the local Git commit or the first parent in GitHub Actions. If that history is unavailable, the report says so and still compares the sitemap with the exported content and revision file.
+
 ## Notes
 
 Convex generates `convex/_generated/*` after `npx convex dev`. Until then, the app code that imports `api` will not typecheck locally.

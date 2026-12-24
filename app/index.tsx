@@ -45,6 +45,8 @@ import { buildStudyContextReference, getStudyCrossReferences, isVerseWithinRefer
 import { buildStudyHelpLinks } from "@/data/studyHelp";
 import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/ui";
 import { theme } from "@/components/theme";
+import { SeasonalSettings } from "@/components/SeasonalSettings";
+import { seasonalKeys, seasonalPreferences, type SeasonalKey } from "@/data/seasons";
 import { AccountSection } from "@/components/AccountSection";
 import type { AdminStats } from "@/components/AdminDashboard";
 import { CustomStudyReviewControl, FormattedNoteText } from "@/components/StudyReviewHelpers";
@@ -406,6 +408,7 @@ type DevotionalTextSize = StoredDevotionalTextSize;
 type StudyReviewPreset = "tomorrow" | "three-days" | "next-week" | "next-month";
 type StudySidePanelKey = "community" | "plan" | "feedback" | "helps";
 type UiPreferenceKey =
+  | SeasonalKey
   | "studyMethodId"
   | "studyStepIndex"
   | "studyFocusMode"
@@ -703,6 +706,7 @@ const NOTE_HIGHLIGHT_COLOR_OPTIONS = [
   { label: "Lavender", value: "#e7ddf4" }
 ];
 const UI_PREFERENCE_KEYS: UiPreferenceKey[] = [
+  ...seasonalKeys,
   "studyMethodId",
   "studyStepIndex",
   "studyFocusMode",
@@ -2087,6 +2091,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     String((profile as any)?._id || "") === String(activeProfileId) &&
     (isAuthenticated ? !!(profile as any)?.authUserId : !(profile as any)?.authUserId);
   const profileUiPreferences = useMemo(() => normalizeUiPreferences((profile as any)?.uiPreferences), [profile]);
+  const seasonPrefs = useMemo(() => seasonalPreferences(profileUiPreferences), [profileUiPreferences]);
   const shouldLoadStudyLists = profileMatchesActiveState && (tab === "account" || tab === "journal");
   const shouldLoadDueStudyReviews = profileMatchesActiveState && (tab === "home" || tab === "journal");
   const shouldLoadEncouragements = profileMatchesActiveState && (tab === "account" || tab === "accountability" || tab === "journal");
@@ -12059,6 +12064,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     </View>
                   </View>
                 )}
+                {profileMatchesActiveState && activeProfileId && (
+                  <SeasonalSettings key={activeProfileId} dark={accountDarkMode} today={todayDateKey} preferences={seasonPrefs}
+                    save={(key, value) => saveUiPreference({ profileId: activeProfileId, key, value })} />
+                )}
                 {isAuthenticated && (
                   <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
                     <View style={styles.feedbackHeader}>
@@ -12241,6 +12250,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, adminDarkMode && styles.accountDarkMainCard]}><Text style={[styles.body, adminDarkMode && styles.accountDarkText]}>Loading admin insights...</Text></Card>}>
               <LazyAdminDashboard
+                today={todayDateKey}
+                seasonPrefs={seasonPrefs}
                 adminStats={adminStats}
                 loading={authLoading || (isAuthenticated && adminOverview === undefined)}
                 selectedProfileId={selectedAdminProfileId}

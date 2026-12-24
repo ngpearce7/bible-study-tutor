@@ -1,3 +1,5 @@
+import { AdminSeasonPreview } from "./AdminSeasonPreview";
+import type { SeasonalPreferences } from "@/data/seasons";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle, type TextStyle } from "react-native";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -63,9 +65,11 @@ const sections = [["inbox", "Inbox"], ["users", "Users"], ["insights", "Insights
 type Section = typeof sections[number][0];
 
 export const AdminDashboard = memo(function AdminDashboard({
-  adminStats, loading, selectedProfileId, onSelectProfile, onOpenAccount,
+  today, seasonPrefs, adminStats, loading, selectedProfileId, onSelectProfile, onOpenAccount,
   readScroll, restoreScroll, now, compactLayout, phoneLayout, darkMode, MetricComponent
 }: {
+  today: string;
+  seasonPrefs: SeasonalPreferences;
   adminStats: AdminStats | null;
   loading: boolean;
   selectedProfileId: Id<"profiles"> | null;
@@ -133,6 +137,7 @@ export const AdminDashboard = memo(function AdminDashboard({
             backLabel={profileOrigin === "inbox" ? "Back to queue" : compactLayout ? "Back to users" : "Close profile"}
             now={now} compactLayout={compactLayout} phoneLayout={phoneLayout} darkMode={darkMode} MetricComponent={MetricComponent} />
           {section === "insights" && <AdminInsights stats={adminStats} now={now} compactLayout={compactLayout} darkMode={darkMode} />}
+          {section === "system" && <AdminSeasonPreview today={today} preferences={seasonPrefs} darkMode={darkMode} />}
           {section === "system" && <AdminSystem stats={adminStats} darkMode={darkMode} phoneLayout={phoneLayout} />}
         </>
       )}

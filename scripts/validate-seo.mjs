@@ -44,6 +44,13 @@ for (const page of pages) {
   }
   titles.set(title, page.path);
   descriptions.set(description, page.path);
+  assert(/<link rel="stylesheet" href="\/guide-assets\/guide-[a-f0-9]{64}\.css"/.test(page.html), `${page.path}: missing shared guide styles`);
+  const worksheetCss = page.html.match(/<link rel="stylesheet" href="(\/guide-assets\/worksheet-[a-f0-9]{64}\.css)"/)?.[1];
+  assert(Boolean(worksheetCss) === page.html.includes('class="print-sheet"'), `${page.path}: incorrect worksheet styles`);
+  if (worksheetCss) {
+    const css = readFileSync(join(publicDir, worksheetCss), "utf8");
+    assert(css.includes("@media print") && css.includes(".print-sheet"), `${page.path}: missing worksheet print rules`);
+  }
   validateInternalLinks(page, sitemapPaths);
   assert(page.html.includes('href="/study-examples"'), `${page.path}: study examples navigation link is missing`);
   assert(page.html.includes('<a href="/bible-study-methods/compare">Compare methods</a>'), `${page.path}: method comparison navigation link is missing`);
@@ -56,7 +63,6 @@ assert(redirects.includes(`${worksheetPath}.html ${worksheetPath} 301`), "word-s
 assert(worksheet.html.includes("Printable Bible Word Study Worksheet | Free Study Guide"), "word-study worksheet metadata title is missing");
 assert(count(worksheet.html, 'class="worksheet-section"') === 8, "word-study worksheet must contain eight printable sections");
 assert(worksheet.html.includes('onclick="window.print()"'), "word-study worksheet print control is missing");
-assert(worksheet.html.includes("@media print"), "word-study worksheet print styles are missing");
 
 const churches = pageFor("/bible-study-app-for-churches");
 assert(churches.html.includes("A 30–45 minute small-group session"), "churches page session plan is missing");

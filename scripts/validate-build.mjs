@@ -64,9 +64,16 @@ for (const file of htmlFiles) {
   knownRoutes.add(route);
 }
 
+const guideAssets = new Set();
 let linkCount = 0;
 for (const file of htmlFiles) {
   const html = readFileSync(file, "utf8");
+  for (const [, asset] of html.matchAll(/(?:href|srcset)="(\/guide-assets\/[^"]+)"/g)) {
+    if (guideAssets.has(asset)) continue;
+    const hash = createHash("sha256").update(readFileSync(join(distDir, asset))).digest("hex");
+    assert(asset.endsWith(`-${hash}.css`) || asset.endsWith(`-${hash}.webp`), `Incorrect guide asset fingerprint: ${asset}`);
+    guideAssets.add(asset);
+  }
   const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]));
   for (const match of html.matchAll(/\bhref=["']([^"']+)["']/g)) {
     const href = match[1];
@@ -110,6 +117,7 @@ for (const [pattern, limit] of [[/icons-[a-f0-9]{64}\.woff2$/, 40000], [/home-[a
 }
 
 const headers = readFileSync(join(root, "public", "_headers"), "utf8");
+assert(immutableRuleFor(headers, "/guide-assets/*") && /\/guide-assets\/\*\s+! Cache-Control/.test(headers), "Guide assets must override the default cache rule");
 assert(headers.includes("/_expo/static/*") && immutableRuleFor(headers, "/_expo/static/*"), "hashed Expo assets need an immutable cache rule");
 assert(headers.includes("/cross-references/*") && immutableRuleFor(headers, "/cross-references/*"), "cross-reference assets need an immutable cache rule");
 

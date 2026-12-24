@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { bookCrumbs, catalogue, directory, enhanceNavigation, neighbours, siteHeader } from "./public-navigation.mjs";
+import { bookCrumbs, catalogue, directory, navigationScript, neighbours, siteHeader } from "./public-navigation.mjs";
 
 const pages = ["1-john", "ruth", "psalms", "the-gospel-of-john", "genesis"]
   .map(slug => ({ path: "/how-to-study-" + slug, intro: "Study this book" }));
@@ -26,7 +26,8 @@ test("all guides are linked in static HTML and filtering preserves their destina
   const all = books.map(b => b.path);
   assert.deepEqual(visible(), all);
   assert.ok(doc.querySelector(".book-filters").hidden);
-  dom.window.eval(`(${enhanceNavigation.toString()})()`);
+  assert.doesNotMatch(navigationScript(false), /book-filters/);
+  dom.window.eval(navigationScript(true));
   assert.ok(!doc.querySelector(".book-filters").hidden);
   const search = doc.querySelector("input[type=search]");
   search.value = "1JOHN";

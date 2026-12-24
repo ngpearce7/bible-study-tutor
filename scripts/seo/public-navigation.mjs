@@ -103,7 +103,12 @@ export function contents(page, { practice, leadStudy, pageExtraBlocks, relatedPa
 }
 
 // All destinations and book cards are present in the original HTML.
-export function enhanceNavigation() {
+export function navigationScript(isBookDirectory) {
+  const scripts = isBookDirectory ? [enhanceNavigation, filterBooks] : [enhanceNavigation];
+  return scripts.map(fn => `(${fn.toString()})();`).join("");
+}
+
+function enhanceNavigation() {
   const header = document.querySelector(".site-header");
   const toggle = document.querySelector("#menu-toggle");
   function close() {
@@ -137,6 +142,9 @@ export function enhanceNavigation() {
       if (!wide.matches) toc.open = false;
     });
   }
+}
+
+function filterBooks() {
   const filters = document.querySelector(".book-filters");
   if (!filters) return;
   const search = filters.querySelector("input");

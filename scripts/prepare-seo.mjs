@@ -1,15 +1,14 @@
-import { library, catalogue, siteHeader, bookCrumbs, contents, directory, neighbours, enhanceNavigation } from "./seo/public-navigation.mjs";
+import { prepareGuideAssets } from "./seo/guide-assets.mjs";
+import { library, catalogue, siteHeader, bookCrumbs, contents, directory, neighbours, navigationScript } from "./seo/public-navigation.mjs";
 import { bookGuides, bookPage } from "./seo/book-guides.mjs";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { desktopPreviewPaths, guideHeader } from "./seo/guide-previews.mjs";
 import { publicPractice } from "./seo/public-practice.mjs";
 import { updateHistory } from "./seo/lastmod.mjs";
 import { dirname, join } from "node:path";
-import { scriptureBlock, buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
+import { resources, scriptureBlock, buildStudyLesson, buildPracticeWorksheet, studyPages, studyLessons } from "./seo/study-content.mjs";
 import { buildMethodComparisonGuide, methodComparisonStyles, methodComparisonScript } from "./seo/method-comparison.mjs";
 
-const navigationStyles = readFileSync(new URL("./seo/public-navigation.css", import.meta.url), "utf8");
-const previewStyles = readFileSync(new URL("./seo/guide-previews.css", import.meta.url), "utf8");
 const publicDir = join(process.cwd(), "public");
 const productionSiteUrl = "https://biblestudytutor.org";
 const rawSiteUrl = process.env.EXPO_PUBLIC_SITE_URL || process.env.SITE_URL || "";
@@ -3482,6 +3481,7 @@ const robots = [
 writeFileIfChanged(join(publicDir, "robots.txt"), robots);
 writeFileIfChanged(join(publicDir, "404.html"), buildNotFoundPage(siteUrl));
 
+const guideAssets = await prepareGuideAssets(publicDir, Object.keys(resources));
 const pageContent = seoPages.map((page) => {
   const html = buildSeoPage(page, siteUrl);
   writeFileIfChanged(join(publicDir, page.file), html);
@@ -3527,8 +3527,7 @@ function sectionText(body, link) {
 }
 
 function buildSeoPage(page, baseUrl) {
-  const practice = publicPractice(page.path, escapeHtml);
-  const practiceStyles = practice ? readFileSync(new URL("./seo/public-practice.css", import.meta.url), "utf8") : "";
+  const practice = publicPractice(page.path, escapeHtml, guideAssets.previews);
   const canonical = baseUrl ? `${baseUrl}${page.path}` : page.path;
   const appUrl = baseUrl ? `${baseUrl}/` : "/";
   const image = `${baseUrl || ""}${desktopPreviewPaths.has(page.path) ? "/previews/desktop.jpg" : "/social-preview.png"}`;
@@ -3562,54 +3561,10 @@ function buildSeoPage(page, baseUrl) {
       .comparison-table td { background: #ffffff; color: var(--muted); }
     `
     : "";
-  const worksheetStyles = pageExtraBlocks.some((block) => block.type === "worksheet")
-    ? `
-      .printable-resource { padding: 0; }
-      .print-controls { align-items: center; background: #ecf3f8; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; padding: 18px 20px; }
-      .print-controls-copy { max-width: 650px; }
-      .print-controls-copy h2 { margin-bottom: 6px; }
-      .print-controls .button { border: 0; cursor: pointer; font: inherit; }
-      .print-sheet { background: #ffffff; padding: clamp(22px, 4vw, 42px); }
-      .print-sheet-header { border-bottom: 2px solid var(--navy); margin-bottom: 20px; padding-bottom: 16px; }
-      .print-sheet-header .eyebrow { margin-bottom: 8px; }
-      .print-sheet-header h2 { color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; margin-bottom: 8px; }
-      .worksheet-sample { border-left: 3px solid var(--bronze); margin-top: 12px; padding-left: 12px; }
-      .worksheet-meta { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 18px; }
-      .worksheet-meta-field { color: var(--navy); font-size: 13px; font-weight: 900; }
-      .worksheet-blank { border-bottom: 1px solid #becbd6; display: block; height: 24px; margin-top: 3px; }
-      .worksheet-section { border: 1px solid var(--line); border-radius: 12px; break-inside: avoid; margin-top: 12px; padding: 14px; }
-      .worksheet-section h3 { color: var(--navy); font-size: 16px; margin: 0 0 5px; }
-      .worksheet-section p { font-size: 14px; }
-      .worksheet-section ul { color: var(--muted); line-height: 1.5; margin: 8px 0 0; padding-left: 20px; }
-      .worksheet-line { border-bottom: 1px solid #becbd6; height: 25px; }
-      .worksheet-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; margin-top: 18px; padding-top: 8px; text-align: center; }
-      @media (max-width: 640px) { .worksheet-meta { grid-template-columns: 1fr; } .print-controls { align-items: stretch; } .print-controls .button { justify-content: center; width: 100%; } }
-      @media print {
-        @page { margin: 9mm; }
-        body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .site-header, .site-footer { display: none !important; }
-        main.shell { max-width: none; padding: 0; }
-        main.shell > * { display: none !important; }
-        main.shell > .printable-resource { display: block !important; }
-        .printable-resource { border: 0; margin: 0; }
-        .print-controls { display: none; }
-        .print-sheet { padding: 0; }
-        .print-sheet-header h2 { font-size: 28px; }
-        .worksheet-section { break-inside: avoid; page-break-inside: avoid; }
-        .print-sheet-header { margin-bottom: 10px; padding-bottom: 8px; }
-        .print-sheet-header p, .worksheet-section p { font-size: 13px; line-height: 1.35; }
-        .worksheet-meta { margin-bottom: 8px; gap: 6px; }
-        .worksheet-blank { height: 19px; }
-        .worksheet-section { margin-top: 8px; padding: 7px 12px; }
-        .worksheet-line { height: 19px; }
-        #printable-bible-word-study-worksheet .worksheet-section:nth-of-type(5) { break-before: page; }
-        #printable-bible-word-study-worksheet .worksheet-section:nth-of-type(n+5) .worksheet-line { height: 26px; }
-      }
-    `
-    : "";
+  const worksheet = pageExtraBlocks.some(block => block.type === "worksheet");
   const comparisonStyles = page.methodComparison ? methodComparisonStyles : "";
-  const pageSpecificStyles = tableStyles || worksheetStyles || comparisonStyles
-    ? `<style>${tableStyles}${worksheetStyles}${comparisonStyles}</style>`
+  const pageSpecificStyles = tableStyles || comparisonStyles
+    ? `<style>${tableStyles}${comparisonStyles}</style>`
     : "";
   const comparisonBlock = page.methodComparison ? buildMethodComparisonGuide() : "";
   const sections = page.sections
@@ -3652,6 +3607,8 @@ function buildSeoPage(page, baseUrl) {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(page.title)}</title>
+    <link rel="stylesheet" href="${guideAssets.styles}" />${worksheet ? `
+    <link rel="stylesheet" href="${guideAssets.worksheet}" />` : ""}
     <meta name="description" content="${escapeHtml(page.description)}" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
@@ -3670,83 +3627,7 @@ function buildSeoPage(page, baseUrl) {
     <meta name="twitter:image" content="${escapeHtml(image)}" />
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
     ${analyticsSnippet}
-    <style>
-      :root { color-scheme: light; --ink: #10233b; --muted: #50647a; --paper: #edf1f4; --panel: #ffffff; --line: #dce4ea; --navy: #244a70; --bronze: #855120; }
-      * { box-sizing: border-box; }
-      body { background: var(--paper); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; }
-      .shell { margin: 0 auto; max-width: 980px; padding-left: 20px; padding-right: 20px; }
-      main { padding-bottom: 48px; padding-top: 34px; }
-      .breadcrumb { align-items: center; color: var(--muted); display: flex; flex-wrap: wrap; font-size: 14px; gap: 8px; margin-bottom: 22px; }
-      #guide-sections a { color: var(--navy); text-underline-offset: 0.16em; }
-      .breadcrumb a { color: var(--navy); font-weight: 800; text-decoration: none; }
-      .button { align-items: center; background: var(--navy); border-radius: 999px; color: white; display: inline-flex; font-weight: 800; min-height: 42px; padding: 10px 16px; text-decoration: none; }
-      .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: clamp(24px, 5vw, 46px); }
-      .eyebrow { color: var(--bronze); font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
-      h1 { color: var(--ink); font-size: clamp(34px, 7vw, 64px); line-height: .98; margin: 12px 0 18px; max-width: 780px; }
-      .intro { color: var(--ink); font-size: 19px; line-height: 1.65; max-width: 760px; }
-      .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 28px 0; }
-      section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-      h2 { color: var(--navy); font-size: 20px; margin: 0 0 8px; }
-      p { color: var(--muted); line-height: 1.65; margin: 0; }
-      .related { background: #ecf3f8; border: 1px solid var(--line); border-radius: 16px; margin: 30px 0; padding: 22px; }
-      .related h2 { margin-bottom: 14px; }
-      .related-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-      .related-grid a { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); display: grid; gap: 6px; padding: 16px; text-decoration: none; }
-      .related-grid strong { color: var(--navy); font-size: 16px; }
-      .related-grid span { color: var(--muted); font-size: 14px; line-height: 1.45; }
-      .example-topics { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-      .example-topics a { background: #ecf3f8; border-radius: 10px; color: var(--navy); padding: 12px 14px; font-weight: 600; }
-      .example-topics a:hover, .example-topics a:focus-visible { background: var(--navy); color: white; }
-      .example-directory { margin-top: 24px; scroll-margin-top: 16px; }
-      .example-directory h2 { margin-bottom: 14px; }
-      .example-directory-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-      .example-directory-grid a { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); display: grid; gap: 6px; padding: 16px; text-decoration: none; }
-      .example-directory-grid a:hover, .example-directory-grid a:focus-visible { border-color: var(--navy); }
-      .example-directory-grid strong { color: var(--navy); }
-      .example-directory-grid span { color: var(--muted); font-size: 14px; line-height: 1.45; }
-      .faq-section { margin-top: 28px; }
-      .faq-list { display: grid; gap: 10px; margin-top: 14px; }
-      .extra-block { margin-top: 18px; }
-      .extra-block ul, .extra-block ol { color: var(--muted); line-height: 1.65; margin: 12px 0 0; padding-left: 22px; }
-      .extra-block li + li { margin-top: 7px; }
-      .example-grid, .preview-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 14px; }
-      .example-card, .preview-card { background: #ecf3f8; border: 1px solid var(--line); border-radius: 12px; padding: 15px; }
-      .example-card h3, .preview-card h3 { color: var(--bronze); font-size: 14px; letter-spacing: .04em; margin: 0 0 8px; text-transform: uppercase; }
-      .journal-example { display: grid; gap: 14px; }
-      .journal-scripture { background: #ffffff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-      .journal-reference { color: var(--bronze); font-size: 13px; font-weight: 900; letter-spacing: .05em; margin-bottom: 10px; text-transform: uppercase; }
-      .scripture-text { color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: 22px; line-height: 1.65; }
-      .scripture-text sup { color: var(--bronze); font-family: ui-sans-serif, system-ui, sans-serif; font-size: .55em; font-weight: 900; margin-right: 4px; }
-      .scripture-text mark { background: #f4dfb6; border-radius: 6px; box-decoration-break: clone; color: inherit; -webkit-box-decoration-break: clone; padding: 1px 4px; }
-      .scripture-underline { border-bottom: 3px solid rgba(133, 81, 32, .42); padding-bottom: 1px; }
-      .journal-notes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-      .journal-note { background: #ecf3f8; border: 1px solid var(--line); border-radius: 12px; padding: 15px; }
-      .study-lesson { max-width: 780px; margin-inline: auto; }
-      .study-verse { display: block; margin-bottom: 12px; }
-      .study-verse:last-child { margin-bottom: 0; }
-      .study-lesson .journal-notes { display: block; }
-      .study-lesson .journal-note { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 22px 0; }
-      .study-lesson .journal-note h3 { font-size: 20px; }
-      .study-lesson .journal-note p + p { margin-top: 14px; }
-      .example-next-step { background: #ecf3f8; border: 1px solid var(--line); border-radius: 12px; margin-top: 16px; padding: 18px; }
-      .example-next-step h3 { color: var(--navy); font-size: 19px; margin: 0 0 8px; }
-      .example-next-step p + p { margin-top: 8px; }
-      .example-next-step .cta-actions { margin-top: 14px; }
-      .journal-note h3 { color: var(--navy); font-size: 15px; margin: 0 0 7px; }
-      .extra-cta { align-items: flex-start; display: grid; gap: 14px; }
-      .cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-      .button.secondary { background: transparent; border: 1px solid var(--navy); color: var(--navy); }
-      details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-      summary { color: var(--navy); cursor: pointer; font-weight: 900; }
-      details p { margin-top: 10px; }
-      .cta-section { background: var(--navy); border-radius: 18px; color: white; margin-top: 30px; padding: 24px; }
-      .cta-section h2 { color: white; }
-      .cta-section p { color: rgba(255, 255, 255, .84); margin-bottom: 16px; max-width: 680px; }
-      .cta-section .button { background: var(--bronze); }
-      .site-footer { border-top: 1px solid var(--line); color: var(--muted); }
-      .site-footer .shell { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding-bottom: 26px; padding-top: 18px; }
-      .site-footer a { color: var(--navy); font-weight: 800; }
-    ${header.includes("guide-") ? previewStyles : ""}${practiceStyles}${navigationStyles}</style>${pageSpecificStyles}
+    ${pageSpecificStyles}
   </head>
   <body>
     ${siteHeader}
@@ -3773,7 +3654,7 @@ function buildSeoPage(page, baseUrl) {
         <span><a href="/">Bible Study Tutor</a></span>
       </div>
     </footer>
-    <script>(${enhanceNavigation.toString()})();</script>
+    <script>${navigationScript(page === library)}</script>
     ${page.methodComparison ? methodComparisonScript : ""}
   </body>
 </html>

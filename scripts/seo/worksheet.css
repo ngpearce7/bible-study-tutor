@@ -1,0 +1,41 @@
+.printable-resource { padding: 0; }
+.print-controls { align-items: center; background: #ecf3f8; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; padding: 18px 20px; }
+.print-controls-copy { max-width: 650px; }
+.print-controls-copy h2 { margin-bottom: 6px; }
+.print-controls .button { border: 0; cursor: pointer; font: inherit; }
+.print-sheet { background: #ffffff; padding: clamp(22px, 4vw, 42px); }
+.print-sheet-header { border-bottom: 2px solid var(--navy); margin-bottom: 20px; padding-bottom: 16px; }
+.print-sheet-header .eyebrow { margin-bottom: 8px; }
+.print-sheet-header h2 { color: var(--ink); font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; margin-bottom: 8px; }
+.worksheet-sample { border-left: 3px solid var(--bronze); margin-top: 12px; padding-left: 12px; }
+.worksheet-meta { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 18px; }
+.worksheet-meta-field { color: var(--navy); font-size: 13px; font-weight: 900; }
+.worksheet-blank { border-bottom: 1px solid #becbd6; display: block; height: 24px; margin-top: 3px; }
+.worksheet-section { border: 1px solid var(--line); border-radius: 12px; break-inside: avoid; margin-top: 12px; padding: 14px; }
+.worksheet-section h3 { color: var(--navy); font-size: 16px; margin: 0 0 5px; }
+.worksheet-section p { font-size: 14px; }
+.worksheet-section ul { color: var(--muted); line-height: 1.5; margin: 8px 0 0; padding-left: 20px; }
+.worksheet-line { border-bottom: 1px solid #becbd6; height: 25px; }
+.worksheet-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; margin-top: 18px; padding-top: 8px; text-align: center; }
+@media (max-width: 640px) { .worksheet-meta { grid-template-columns: 1fr; } .print-controls { align-items: stretch; } .print-controls .button { justify-content: center; width: 100%; } }
+@media print {
+  @page { margin: 9mm; }
+  body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .site-header, .site-footer { display: none !important; }
+  main.shell { max-width: none; padding: 0; }
+  main.shell > * { display: none !important; }
+  main.shell > .printable-resource { display: block !important; }
+  .printable-resource { border: 0; margin: 0; }
+  .print-controls { display: none; }
+  .print-sheet { padding: 0; }
+  .print-sheet-header h2 { font-size: 28px; }
+  .worksheet-section { break-inside: avoid; page-break-inside: avoid; }
+  .print-sheet-header { margin-bottom: 10px; padding-bottom: 8px; }
+  .print-sheet-header p, .worksheet-section p { font-size: 13px; line-height: 1.35; }
+  .worksheet-meta { margin-bottom: 8px; gap: 6px; }
+  .worksheet-blank { height: 19px; }
+  .worksheet-section { margin-top: 8px; padding: 7px 12px; }
+  .worksheet-line { height: 19px; }
+  #printable-bible-word-study-worksheet .worksheet-section:nth-of-type(5) { break-before: page; }
+  #printable-bible-word-study-worksheet .worksheet-section:nth-of-type(n+5) .worksheet-line { height: 26px; }
+}

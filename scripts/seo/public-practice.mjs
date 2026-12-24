@@ -9,10 +9,10 @@ const aliases = {
   "/how-to-memorize-bible-verses": "recall"
 };
 
-function handout(key, item, directory) {
+function handout(key, item, directory, previews) {
   const file = `/downloads/${key}.pdf`;
   return `<article class="handout"${directory ? "" : ' id="handout"'}>
-    <a href="${file}" target="_blank" rel="noopener"><img loading="lazy" src="/downloads/${key}.png" width="453" height="640" alt="Preview of ${item.title} (PDF)"></a>
+    <a href="${file}" target="_blank" rel="noopener"><picture>${previews[key] ? `<source type="image/webp" srcset="${previews[key]}">` : ""}<img loading="lazy" src="/downloads/${key}.png" width="453" height="640" alt="Preview of ${item.title} (PDF)"></picture></a>
     <div><h3>${item.title}</h3><p>${item.intro}</p>
     <p class="paper-guide">Page 1 · ${item.days ? "Seven guided readings" : "Study " + scriptureExcerpts[studyPages[item.path].lesson].reference}<br>Page 2 · Worked answers<br>Page 3 · ${key === "cards" ? "Six blank cards" : "Reusable blank sheet"}</p>
     <div class="paper-actions"><a class="button" download="bible-study-tutor-${key}.pdf" href="${file}">Download free PDF</a>
@@ -133,7 +133,7 @@ function activatePractice() {
   update();
 }
 
-export function publicPractice(path, escape) {
+export function publicPractice(path, escape, previews = {}) {
   const directory = path === "/printable-bible-study-worksheets";
   const kind = aliases[path] || Object.keys(resources).find(key => resources[key].path === path);
   if (!directory && !kind) return "";
@@ -145,8 +145,8 @@ export function publicPractice(path, escape) {
     "/bible-study-methods/inductive": 'The online exercise uses Romans 8. The PDF offers a second study on Ephesians 2:8–10. To work on Romans offline, <a href="/how-to-study-romans#book-worksheet">print the Romans 8 study sheet</a>.',
     "/bible-reading-plan-app": "The worked study in Mark is a separate example. Begin the seven-day tracker with its own first reading."
   }[path];
-  const content = directory ? `<div class="paper-grid">${Object.entries(resources).map(([key, data]) => handout(key, data, true)).join("")}</div>` :
-    `${introduction ? `<p>${introduction}</p>` : ""}${item ? handout(kind, item, false) : ""}
+  const content = directory ? `<div class="paper-grid">${Object.entries(resources).map(([key, data]) => handout(key, data, true, previews)).join("")}</div>` :
+    `${introduction ? `<p>${introduction}</p>` : ""}${item ? handout(kind, item, false, previews) : ""}
     <details id="practice" ${item ? "" : "open"}><summary>${heading}</summary>
       ${item?.days ? `<p class="exercise-instructions">${escape(item.instructions)}</p>` : ""}
       <p class="practice-note">${kind === "recall" ? "" : "Try your answer before opening the example. "}Refreshing clears your work.</p>

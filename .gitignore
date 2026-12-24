@@ -80,3 +80,4 @@ expo-env.d.ts
 # Generated during static web export
 /web-export-assets/
 /public/web-export-assets/
+/public/guide-assets/

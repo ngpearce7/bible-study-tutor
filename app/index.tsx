@@ -135,7 +135,9 @@ function HomeSemanticResourceLinks({ darkMode = false, signedIn }: { darkMode?: 
   if (!signedIn) {
     links.unshift(
       ["/study-examples", "Browse Bible study examples", "Explore worked examples by Bible book, study method or topic."],
-      ["/bible-study-for-beginners", "Start your first Bible study", "Follow a short passage step by step with questions for beginners."]
+      ["/bible-study-for-beginners", "Start your first Bible study", "Follow a short passage step by step with questions for beginners."],
+      ["/bible-books", "Study by Bible book", "Choose a book and explore a passage with a worked example."],
+      ["/bible-study-methods", "Nine method guides", "Bible study methods and guides"]
     );
   }
   const hiddenHeadingStyle = {

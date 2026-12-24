@@ -36,6 +36,12 @@ for (const page of pages) {
   assert(ogUrl === canonical, `${page.path}: og:url does not match canonical`);
   assert(!titles.has(title), `${page.path}: duplicate title also used by ${titles.get(title)}`);
   assert(!descriptions.has(description), `${page.path}: duplicate description also used by ${descriptions.get(description)}`);
+  assert(!/\bCTA\b/i.test(title + " " + description), `${page.path}: editorial shorthand in search metadata`);
+  for (const [field, value] of [["title", title], ["description", description]]) {
+    for (const attribute of [`property="og:${field}"`, `name="twitter:${field}"`]) {
+      assert(page.html.includes(`<meta ${attribute} content="${value}"`), `${page.path}: inconsistent ${attribute}`);
+    }
+  }
   titles.set(title, page.path);
   descriptions.set(description, page.path);
   validateInternalLinks(page, sitemapPaths);

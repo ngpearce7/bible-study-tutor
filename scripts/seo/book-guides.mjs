@@ -268,6 +268,7 @@ export const bookGuides = {
   "/how-to-study-micah": {
     book: "Micah", lesson: "justice", method: "inductive",
     theme: "Justice, judgement and mercy",
+    description: "Trace God’s case against His people through Micah. Study Micah 6:6–8 in context and print questions on justice, mercy and walking humbly with God.",
     intro: "Why does a question about worship lead to an accusation about dishonest scales? Read Micah’s case against injustice alongside the promise of a God who forgives.",
     setting: "Micah 1:1 identifies a prophet from Moresheth in the days of three kings of Judah. His message concerns Samaria and Jerusalem. In 1:2 the whole earth is summoned to listen. In 6:1–2 even the mountains hear the LORD’s case against His people.",
     plan: [
@@ -290,6 +291,7 @@ export const bookGuides = {
   "/how-to-study-galatians": {
     book: "Galatians", lesson: "freedom", method: "oia",
     theme: "Faith, freedom and life in the Spirit",
+    description: "Follow Paul’s argument about faith and freedom. Explore service through love in Galatians 5:13–15 with a reading plan and printable study sheet.",
     intro: "Paul tells the Galatians to stand firm in freedom and then asks them to serve one another. Follow the argument from a disputed meal in Antioch to the practical work of carrying one another’s burdens.",
     setting: "Paul writes to several churches in Galatia (1:2). The dispute involves Gentile believers, circumcision and belonging to God’s people. Notice how the question becomes visible at a shared table when Cephas withdraws from eating with Gentiles (2:11–14).",
     plan: [
@@ -312,6 +314,7 @@ export const bookGuides = {
   "/how-to-study-colossians": {
     book: "Colossians", lesson: "clothe", method: "inductive",
     theme: "Christ and the new community",
+    description: "Explore how Paul connects Christ’s work with forgiveness and peace in Colossians 3:12–17. Print questions for personal study or discussion.",
     intro: "What does Christ’s work of reconciliation have to do with a quarrel in a church? Follow the language of peace from the cross in chapter 1 to the life of one body in chapter 3.",
     setting: "The letter opens with greetings from Paul and Timothy to believers in Colossae. They learned the gospel from Epaphras (1:1–8). Paul writes about his imprisonment in 4:3 and 4:18. Notice how much he asks for on behalf of people he knows through reports.",
     plan: [
@@ -334,6 +337,7 @@ export const bookGuides = {
   "/how-to-study-1-timothy": {
     book: "1 Timothy", lesson: "youth", method: "oia",
     theme: "Teaching and the household of God",
+    description: "Read Paul’s charge to Timothy in the context of the church in Ephesus. Work through 1 Timothy 4:12–16 with a printable discussion sheet.",
     intro: "Read Paul’s charge to Timothy in the setting of the church in Ephesus. Follow the connection between what the church teaches, how its leaders live and how it cares for people in need.",
     setting: "In 1:3–5 Paul recalls asking Timothy to remain in Ephesus to address different teaching. Read the purpose statement in 3:14–15. A letter addressed to one person is intended to shape the conduct of a whole household.",
     plan: [
@@ -356,6 +360,7 @@ export const bookGuides = {
   "/how-to-study-ruth": {
     book: "Ruth", lesson: "refuge", method: "inductive",
     theme: "Refuge in the harvest field",
+    description: "Follow Ruth and Naomi from Moab to Bethlehem. Explore Boaz’s words and actions in Ruth 2:8–13 and print the questions for your group.",
     intro: "Ruth asks why Boaz has noticed a foreigner. His reply tells us what he has heard about her. What he does next helps us understand his prayer for her.",
     setting: "The story opens in the days of the judges. Famine takes a family from Bethlehem to Moab. After the deaths of her husband and sons, Naomi returns with Ruth, her Moabite daughter-in-law. They arrive as the barley harvest begins (1:1–5, 22). Gleaning means gathering grain left by the harvesters. Deuteronomy 24:19–22 names foreigners and widows among those for whom produce is to be left.",
     plan: [
@@ -378,6 +383,7 @@ export const bookGuides = {
   "/how-to-study-jonah": {
     book: "Jonah", lesson: "compassion", method: "oia",
     theme: "A prophet’s anger and God’s compassion",
+    description: "Compare Jonah’s prayers and explore God’s question about Nineveh in Jonah 4:5–11. Use the chapter plan and print a study sheet.",
     intro: "Jonah is angry when a city is spared and delighted when a plant shades him. Follow the two conversations about his anger and consider why the book leaves the LORD’s last question unanswered.",
     setting: "The LORD sends Jonah son of Amittai to Nineveh, a major Assyrian city, because of its wickedness (1:1–2). The book spends only a few words on Jonah’s public warning. Much of the story concerns his response to the God who sent him.",
     plan: [
@@ -400,6 +406,7 @@ export const bookGuides = {
   "/how-to-study-titus": {
     book: "Titus", lesson: "renewal", method: "inductive",
     theme: "Mercy and good works",
+    description: "Trace the connection between God’s mercy and good works in Titus 3:3–8. Read the letter in four sections and print the discussion questions.",
     intro: "Why does Paul tell Titus to insist on good deeds immediately after ruling them out as the reason God saved us? Trace the place of mercy in the letter’s instructions for life in Crete.",
     setting: "Paul addresses Titus, whom he left in Crete to complete unfinished work and appoint elders in each town (1:4–5). Some teachers are disrupting households (1:10–11). Their actions contradict their claim to know God (1:16). This helps explain the letter’s repeated interest in the conduct of teachers and hearers.",
     plan: [
@@ -422,6 +429,7 @@ export const bookGuides = {
   "/how-to-study-1-john": {
     book: "1 John", lesson: "love", method: "oia",
     theme: "God’s love and the gift of His Son",
+    description: "Study how 1 John 4:7–12 connects God’s gift of His Son with love for one another. Follow the letter with a reading plan and printable questions.",
     intro: "Why does the writer bring up the unseen God in a discussion about loving a brother we can see? Follow the argument from the sending of God’s Son to the visible needs of fellow believers.",
     setting: "The writer addresses believers after some have left their community (2:18–19). The dispute concerns the identity of Jesus (2:22–26). The letter returns repeatedly to what the readers confess about the Son, how they live and whether they love one another. Its stated aim in 5:13 is assurance for those who believe.",
     plan: [
@@ -451,7 +459,7 @@ export function bookPage(path, reference, existing) {
     file: path.slice(1) + ".html",
     heading: "How to study " + book,
     title: `How to Study ${book} | ${guide.theme}`,
-    description: `Study ${book} in four readings with historical context, a worked example on ${reference}, discussion questions and a free printable worksheet.`,
+    description: guide.description,
     intro: guide.intro,
     sections: [["Setting and audience", guide.setting], [guide.theme, guide.insight]],
     related: guide.related,

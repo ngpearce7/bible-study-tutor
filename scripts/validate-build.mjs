@@ -94,7 +94,9 @@ for (const file of htmlFiles) {
 }
 
 const homepage = readFileSync(join(distDir, "index.html"), "utf8");
-assert(/<a\b[^>]*\bhref="\/study-examples"/.test(homepage), "public homepage must link directly to the study directory");
+for (const directory of ["/study-examples", "/bible-books", "/bible-study-methods"]) {
+  assert(homepage.includes(`href="${directory}"`), `Public homepage is missing the ${directory} link`);
+}
 // Count each startup script once, even if HTML also preloads it. Checking
 // the entry alone misses code moved into the initial route or layout.
 const startupBundles = bundleRows.filter(row => homepage.includes(row.file.split(sep).pop()));

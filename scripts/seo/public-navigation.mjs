@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 
 export const library = {
   path: "/bible-books", file: "bible-books.html",
-  title: "Bible Book Study Guides | Old and New Testament",
+  title: "Bible Book Study Guides | Reading Plans and Worksheets",
   heading: "Bible book study guides",
-  description: "Find a Bible study guide by book or genre. Explore historical context, key passages, worked examples and questions for personal or group study.",
+  description: "Find an Old or New Testament guide by book or genre. Each includes a reading plan, a worked passage and a free printable study sheet.",
   intro: "Choose a book to explore its setting, follow a passage in context and compare your notes with a worked example.",
   sections: [], related: ["/study-examples", "/how-to-study-the-bible", "/printable-bible-study-worksheets"],
   primaryLabel: "Open the Bible reader", primaryHref: "/?tab=bible"

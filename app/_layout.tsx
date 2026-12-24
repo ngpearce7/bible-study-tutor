@@ -15,7 +15,7 @@ const navigationTheme = Platform.OS === "web"
 
 const SITE_TITLE = "Bible Study Tutor | Free Bible Study App and Printable Worksheets";
 const SITE_DESCRIPTION =
-  "A free, privacy-aware Bible study app for desktop and mobile with Scripture reading, guided methods, reading plans, printable worksheets, journaling, memory verses, highlights, and simple church encouragements.";
+  "Study the Bible for free on desktop or mobile. Read Scripture, follow a guided study, keep a journal and print worksheets for yourself or a group.";
 const siteUrl = (process.env.EXPO_PUBLIC_SITE_URL || "").replace(/\/$/, "");
 const siteImage = siteUrl ? `${siteUrl}/social-preview.png` : undefined;
 const siteIcon = siteUrl ? `${siteUrl}/apple-touch-icon.png` : undefined;

@@ -61,3 +61,10 @@ export function seasonForDay(day: string, preferences: SeasonalPreferences) {
     notifications: !!season && preferences.seasonalNotifications
   };
 }
+
+export const seasonalPlanIds = {
+  advent: "advent-david-and-luke",
+  christmas: "christmas-witnesses",
+  holyWeek: "holy-week-mark",
+  easter: "easter-witnesses-and-hope"
+} as const satisfies Record<Season, string>;

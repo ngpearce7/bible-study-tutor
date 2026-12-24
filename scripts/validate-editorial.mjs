@@ -34,7 +34,12 @@ transpileToCjs("data/bibleLibrary.ts", "bibleLibrary.cjs", [
 ]);
 transpileToCjs("data/bibleReadingPlanTypes.ts", "bibleReadingPlanTypes.cjs");
 transpileToCjs("data/bibleReadingPlanDetails.ts", "bibleReadingPlanDetails.cjs");
+transpileToCjs("data/seasons.ts", "seasons.cjs");
+transpileToCjs("data/seasonalReadingPlans.ts", "seasonalReadingPlans.cjs", [
+  ['"./seasons"', '"./seasons.cjs"']
+]);
 const plansPath = transpileToCjs("data/bibleReadingPlans.ts", "bibleReadingPlans.cjs", [
+  ['"./seasonalReadingPlans"', '"./seasonalReadingPlans.cjs"'],
   ['"@/data/bibleReadingPlanDetails"', '"./bibleReadingPlanDetails.cjs"'],
   ['"@/data/bibleLibrary"', '"./bibleLibrary.cjs"'],
   ['"@/data/bibleReadingPlanTypes"', '"./bibleReadingPlanTypes.cjs"']

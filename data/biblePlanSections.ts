@@ -1,5 +1,5 @@
 export const DEFAULT_OPEN_BIBLE_PLAN_SECTIONS: Record<string, boolean> = {
-  custom: true, start: true, books: false, life: false, story: false, whole: false, intensive: false
+  custom: true, start: true, seasonal: false, books: false, life: false, story: false, whole: false, intensive: false
 };
 
 export function normalizePlanSectionIds(value: unknown[]): string[] {

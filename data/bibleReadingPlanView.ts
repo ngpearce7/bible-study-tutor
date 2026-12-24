@@ -2,7 +2,7 @@ import type { BibleReadingPlan, BibleReadingPlanDay } from "@/data/bibleReadingP
 import { bibleReadingPlanDayKey } from "@/data/bibleReadingPlanProgress";
 
 export type BibleReadingPlanGroup = {
-  id: "paused" | "custom" | "start" | "books" | "life" | "story" | "whole" | "intensive";
+  id: "paused" | "custom" | "start" | "seasonal" | "books" | "life" | "story" | "whole" | "intensive";
   title: string;
   description: string;
   plans: BibleReadingPlan[];
@@ -106,6 +106,7 @@ export function buildBibleReadingPlanView({
     },
     ...([
       ["start", "Start here", "Three approachable starting points for a sustainable reading habit."],
+      ["seasonal", "Seasonal reading plans", "Seven-day studies for Advent, Christmas, Holy Week and Easter. Start any time and keep your progress year-round."],
       ["books", "Bible books", "Stay with a book or collection, with room to read and reflect."],
       ["life", "Prayer and daily life", "Focused readings for prayer, wisdom, faith and difficult seasons."],
       ["story", "Bible story and people", "Selected passages and character studies that connect the wider story."],

@@ -34,7 +34,12 @@ transpileToCjs("data/bibleLibrary.ts", "bibleLibrary.cjs", [
 ]);
 transpileToCjs("data/bibleReadingPlanTypes.ts", "bibleReadingPlanTypes.cjs");
 transpileToCjs("data/bibleReadingPlanDetails.ts", "bibleReadingPlanDetails.cjs");
+const { seasonalPlanIds } = require(transpileToCjs("data/seasons.ts", "seasons.cjs"));
+transpileToCjs("data/seasonalReadingPlans.ts", "seasonalReadingPlans.cjs", [
+  ['"./seasons"', '"./seasons.cjs"']
+]);
 const plansPath = transpileToCjs("data/bibleReadingPlans.ts", "bibleReadingPlans.cjs", [
+  ['"./seasonalReadingPlans"', '"./seasonalReadingPlans.cjs"'],
   ['"@/data/bibleReadingPlanDetails"', '"./bibleReadingPlanDetails.cjs"'],
   ['"@/data/bibleLibrary"', '"./bibleLibrary.cjs"'],
   ['"@/data/bibleReadingPlanTypes"', '"./bibleReadingPlanTypes.cjs"']
@@ -723,6 +728,22 @@ function printDuplicateContextReport() {
   }
 }
 
+const seasonalIds = new Set(Object.values(seasonalPlanIds));
+for (const id of seasonalIds) {
+  const plan = bibleReadingPlans.find(item => item.id === id);
+  if (plan?.browseGroup !== "seasonal" || plan.days.length !== 7) {
+    errors.push(`${id}: expected a seven-day seasonal plan.`);
+    continue;
+  }
+  for (const day of plan.days) {
+    const deeper = day.deeperContext;
+    if (!hasCompletePreview(day) || deeper?.contextReference !== day.reference.split(":")[0] ||
+        !deeper.contextNote || !deeper.comparePrompt?.endsWith("?") || !deeper.connections?.length ||
+        deeper.connections.some(link => !link.reference || link.reference === day.reference || !link.note || !link.relationship)) {
+      pushIssue(errors, plan, day, "expected full guidance and a curated passage comparison.");
+    }
+  }
+}
 const seenIds = new Set();
 const devotionalBodiesByText = new Map();
 const wisdomPlan = bibleReadingPlans.find((plan) => plan.id === "fourteen-days-wisdom");
@@ -750,8 +771,8 @@ for (const plan of bibleReadingPlans) {
   inventory.builtInPlans += 1;
   if (seenIds.has(plan.id)) errors.push(`${plan.id}: duplicate plan id.`);
   seenIds.add(plan.id);
-  if (plan.id !== "fourteen-days-wisdom" && plan.days.some((day) => day.deeperContext)) {
-    errors.push(`${plan.id}: deeper context should be limited to the Wisdom pilot.`);
+  if (plan.id !== "fourteen-days-wisdom" && !seasonalIds.has(plan.id) && plan.days.some((day) => day.deeperContext)) {
+    errors.push(`${plan.id}: curated deeper context requires a dedicated plan audit.`);
   }
   checkPlan(plan);
   for (const day of plan.days) {

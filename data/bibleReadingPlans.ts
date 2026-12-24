@@ -1,3 +1,4 @@
+import { seasonalReadingPlans } from "./seasonalReadingPlans";
 import { enrichPlanMetadata } from "@/data/bibleReadingPlanDetails";
 export { getBibleReadingPlanDetails } from "@/data/bibleReadingPlanDetails";
 import { BIBLE_CHAPTER_COUNTS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from "@/data/bibleLibrary";
@@ -5948,7 +5949,7 @@ function catalogueReadingTime(plan: BibleReadingPlan): string {
   return `About ${low}–${high} minutes reading; allow another 5–10 for reflection. Longer chapters may take more time.`;
 }
 
-export const builtInBibleReadingPlans: BibleReadingPlan[] = [...originalBibleReadingPlans, ...revisedPlans].map(plan => ({
+export const builtInBibleReadingPlans: BibleReadingPlan[] = [...originalBibleReadingPlans, ...revisedPlans, ...seasonalReadingPlans.map(enrichPlanMetadata)].map(plan => ({
   ...plan,
   retired: retiredPlanIds.has(plan.id),
   browseGroup: catalogueGroup(plan),

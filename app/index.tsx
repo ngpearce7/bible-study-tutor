@@ -1368,6 +1368,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [customBiblePlanStatus, setCustomBiblePlanStatus] = useState("");
   const [biblePlanStatus, setBiblePlanStatus] = useState("");
   const [readingCompletionNotice, setReadingCompletionNotice] = useState<{ planTitle: string; day: number; progress: string; nextReading: string } | null>(null);
+  const [featuredPlanId, setFeaturedPlanId] = useState("");
+  useEffect(() => {
+    if (!featuredPlanId || tab === "plans") return;
+    if (tab === "bible" && relatedPlanReturn?.sourceTab === "plans" && relatedPlanReturn.planId === featuredPlanId) return;
+    setFeaturedPlanId("");
+  }, [tab, featuredPlanId, relatedPlanReturn]);
   const [pendingBiblePlanStartId, setPendingBiblePlanStartId] = useState("");
   const [pendingBiblePlanReadAhead, setPendingBiblePlanReadAhead] = useState<PendingBiblePlanReadAhead | null>(null);
   const [pendingBiblePlanContinueCheck, setPendingBiblePlanContinueCheck] = useState<PendingBiblePlanContinueCheck | null>(null);
@@ -2516,6 +2522,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     todayDateKey
   ]);
   const allBibleReadingPlans = bibleReadingPlanView.allPlans;
+  const featuredPlan = featuredPlanId ? bibleReadingPlanCorpus?.plans.find(plan => plan.id === featuredPlanId) : undefined;
   const followedBibleReadingPlans = bibleReadingPlanView.followedPlans;
   const completedFollowedBibleReadingPlans = bibleReadingPlanView.completedFollowedPlans;
   const followedBibleReadingPlanIdSet = bibleReadingPlanView.followedPlanIdSet;
@@ -4588,6 +4595,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setSelectedReaderVerses([]);
     setReaderActionVerse(0);
     openBibleFromPublicSource("home_starter");
+  }
+
+  function viewSeasonalPlan(id: string) {
+    setFeaturedPlanId(id);
+    setBiblePlanStatus("");
+    setTab("plans");
   }
 
   function openHomeStarterPlan() {
@@ -7013,6 +7026,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setBiblePlanStatus(`You can follow up to ${MAX_FOLLOWED_BIBLE_READING_PLANS} reading plans at once. Stop one before adding another.`);
       return;
     }
+    setFeaturedPlanId("");
     const resumedPlan = resumeFromSavedProgress ? allBibleReadingPlans.find((plan) => plan.id === planId) : undefined;
     const nextUnreadDay = resumedPlan?.days.find((day) => !completedBibleReadingPlanDays.includes(bibleReadingPlanDayKey(planId, day.day)));
     const nextStartDates = nextUnreadDay
@@ -7216,6 +7230,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     if (relatedPlanReturn?.sourceTab === "home" && tab !== "bible") setRelatedPlanReturn(null);
   }, [tab, relatedPlanReturn]);
+
+  function previewPlanPassage(plan: BibleReadingPlan, day: BibleReadingPlanDay) {
+    if (plan.browseGroup === "seasonal") openLinkedPassage(day.reference, { planId: plan.id, day: day.day });
+    else openBibleReadingPlanDayInBible(day, "");
+  }
 
   function openLinkedPassage(reference: string, plan?: { planId: string; day: number }) {
     const firstChunk = expandPlanReadingReferences(reference)[0];
@@ -8981,6 +9000,41 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     );
   };
 
+  function renderSeasonalPlan(plan: BibleReadingPlan) {
+    if (completedFollowedBibleReadingPlans.includes(plan)) return renderCompletedBibleReadingPlanCard(plan);
+    if (followedBibleReadingPlanIdSet.has(plan.id)) return renderFollowedBibleReadingPlanPanel(plan);
+    const paused = bibleReadingPlanView.pausedPlans.includes(plan);
+    const ready = storedBibleReadingPlanProgressHydrated && (!isAuthenticated || remoteBibleReaderState !== undefined);
+    return (
+      <Card style={[styles.planPageCard, styles.expandedBrowsePlanCard, plansDarkMode && styles.accountDarkMainCard]}>
+        <Text accessibilityRole="header" style={[styles.cardTitle, plansDarkMode && styles.accountDarkTitle]}>{plan.title}</Text>
+        <Text style={[styles.body, plansDarkMode && styles.accountDarkText]}>{plan.description}</Text>
+        <Text style={[styles.muted, plansDarkMode && styles.accountDarkMutedText]}>{plan.rhythm}</Text>
+        <AppButton label={!ready ? "Loading progress…" : paused ? "Resume plan" : "Follow this 7-day plan"}
+          disabled={!ready}
+          onPress={() => paused ? selectBibleReadingPlan(plan.id, true) : setPendingBiblePlanStartId(plan.id)} />
+        {plan.days.map(day => {
+          const read = completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(plan.id, day.day));
+          return (
+            <Pressable key={day.day} accessibilityRole="button" disabled={!ready} accessibilityState={{ disabled: !ready }}
+              accessibilityLabel={`Day ${day.day}${read ? ", completed" : ""}. Read ${day.reference} in the Bible`}
+              style={[styles.planSampleReading, plansDarkMode && styles.plansDarkDayRow]}
+              onPress={() => previewPlanPassage(plan, day)}>
+              <Text style={[styles.planDayBadge, styles.compactPlanDayBadge, plansDarkMode && styles.plansDarkDayBadge]}>{day.day}</Text>
+              <View style={styles.planDayCopy}>
+                <Text style={[styles.planDayTitle, plansDarkMode && styles.accountDarkTitle]}>{day.title}</Text>
+                <Text style={[styles.planDayPassage, plansDarkMode && styles.accountDarkMutedText]}>{day.reference}{read ? " · Complete" : ""}</Text>
+              </View>
+              <Ionicons name="reader-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
+            </Pressable>
+          );
+        })}
+        <Text style={[styles.planDayTitle, plansDarkMode && styles.accountDarkTitle]}>Day 1 preview</Text>
+        {renderPlanDayDevotional(plan.days[0], plansDarkMode, plan.id)}
+      </Card>
+    );
+  }
+
   // Keep the tab mounted and resume only once the decrypted data has arrived.
   useEffect(() => {
     if (!unlockRequest || journalLocked || !journalKey || !profileMatchesActiveState) return;
@@ -9244,7 +9298,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 </View>
               </View>
 
-              <SeasonalFeature current={seasonalHome} onRead={openLinkedPassage}
+              <SeasonalFeature current={seasonalHome} onRead={openLinkedPassage} onPlan={viewSeasonalPlan}
                 loading={!storedBibleReadingPlanProgressHydrated || (isAuthenticated && remoteBibleReaderState === undefined)} />
 
               {showHomeStarterPaths && (
@@ -10731,6 +10785,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             fallback={<Card style={[styles.mainCard, plansDarkMode && styles.accountDarkMainCard]}><Text style={[styles.cardTitle, plansDarkMode && styles.accountDarkTitle]}>Reading plans could not load</Text><Text style={[styles.muted, plansDarkMode && styles.accountDarkMutedText]}>Try another tab, then return to Plans.</Text></Card>}
           >
             <View style={plansDarkMode && styles.accountDarkLayout}>
+            {featuredPlanId ? (
+              <>
+                <AppButton label="Show all plans" variant="secondary" onPress={() => setFeaturedPlanId("")} />
+                {!!biblePlanStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, plansDarkMode && styles.accountDarkMutedText]}>{biblePlanStatus}</Text>}
+                {featuredPlan ? renderSeasonalPlan(featuredPlan) : bibleReadingPlanCorpusStatus === "error" ? (
+                  <AppButton label="Retry loading reading plans" onPress={() => setBibleReadingPlanLoadAttempt(n => n + 1)} />
+                ) : <Text style={[styles.body, plansDarkMode && styles.accountDarkText]}>{bibleReadingPlanCorpus ? "This plan is unavailable." : "Loading reading plan…"}</Text>}
+              </>
+            ) : <>
             <Eyebrow>Reading paths</Eyebrow>
             <Text style={[styles.title, plansDarkMode && styles.accountDarkTitle]}>Bible reading plans</Text>
             <Text style={[styles.titleSupport, plansDarkMode && styles.accountDarkMutedText]}>Choose, continue, create, and manage reading plans. The Bible reader shows the active plan for today.</Text>
@@ -11211,7 +11274,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                                 <Text numberOfLines={1} style={[styles.planDayPassage, phoneLayout && styles.phonePlanDayPassage, plansDarkMode && styles.accountDarkMutedText, plansDarkMode && done && styles.completedPlanDayMutedTextDark]}>{planDay.reference}</Text>
                               </View>
                               <View style={styles.planDayActions}>
-                                <Pressable accessibilityRole="button" accessibilityLabel={`Open ${planDay.reference} in Bible without following ${plan.title}`} onPress={(event: any) => { event.stopPropagation?.(); openBibleReadingPlanDayInBible(planDay, ""); }} style={[styles.planDayIconAction, plansDarkMode && styles.homeDarkIconBubble]}>
+                                <Pressable accessibilityRole="button" accessibilityLabel={`Open ${planDay.reference} in Bible without following ${plan.title}`} onPress={(event: any) => { event.stopPropagation?.(); previewPlanPassage(plan, planDay); }} style={[styles.planDayIconAction, plansDarkMode && styles.homeDarkIconBubble]}>
                                   <Ionicons name="reader-outline" size={15} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
                                 </Pressable>
                                 <Pressable accessibilityRole="button" accessibilityLabel={`Study ${planDay.reference} without following ${plan.title}`} onPress={(event: any) => { event.stopPropagation?.(); studyBibleReadingPlanDay(planDay); }} style={[styles.planDayIconAction, plansDarkMode && styles.homeDarkIconBubble]}>
@@ -11254,6 +11317,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 );
               })}
             </View>
+            </>}
             </View>
           </TabErrorBoundary>
         )}

@@ -3,7 +3,7 @@ import advent from "../assets/seasons/advent.png";
 import christmas from "../assets/seasons/christmas.png";
 import holyWeek from "../assets/seasons/holyWeek.png";
 import easter from "../assets/seasons/easter.png";
-import { seasonForDay, type Season, type SeasonalPreferences } from "@/data/seasons";
+import { seasonalPlanIds, seasonForDay, type Season, type SeasonalPreferences } from "@/data/seasons";
 import { theme } from "./theme";
 
 export const features = {
@@ -40,12 +40,13 @@ export function homeSeason(day: string, preferences: SeasonalPreferences, dark: 
     ink: dark ? feature.accent : feature.ink,
     paper: dark ? feature.night : feature.paper
   } : null;
-  return { feature, label: season.label, palette, reading, dark };
+  return { feature, planId: seasonalPlanIds[season.id], label: season.label, palette, reading, dark };
 }
 
-export function SeasonalFeature({ current, onRead, loading }: {
+export function SeasonalFeature({ current, onRead, onPlan, loading }: {
   current: ReturnType<typeof homeSeason>;
   loading?: boolean;
+  onPlan?: (id: string) => void;
   onRead?: (reference: string) => void;
 }) {
   if (!current?.reading) return null;
@@ -61,11 +62,18 @@ export function SeasonalFeature({ current, onRead, loading }: {
         <Text style={[s.label, { color: ink }]}>{label}</Text>
         <Text accessibilityRole="header" style={[s.title, { color: text.ink }]}>{feature.title}</Text>
         <Text style={[s.question, { color: text.ink }]}>{feature.question}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={loading ? "Loading Bible reader" : action} disabled={!onRead || loading}
-          accessibilityState={{ disabled: !onRead || loading }} onPress={() => onRead?.(feature.reference)}
-          style={({ pressed }) => [s.button, { backgroundColor: ink, opacity: pressed ? 0.8 : 1 }]}>
-          <Text style={[s.action, { color: dark ? theme.dark.page : "#ffffff" }]}>{loading ? "Loading Bible reader…" : action + "  →"}</Text>
-        </Pressable>
+        <View style={s.actions}>
+          <Pressable accessibilityRole="button" accessibilityLabel={loading ? "Loading Bible reader" : action} disabled={!onRead || loading}
+            accessibilityState={{ disabled: !onRead || loading }} onPress={() => onRead?.(feature.reference)}
+            style={({ pressed }) => [s.button, { backgroundColor: ink, opacity: pressed ? 0.8 : 1 }]}>
+            <Text style={[s.action, { color: dark ? theme.dark.page : "#ffffff" }]}>{loading ? "Loading Bible reader…" : action + "  →"}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`View 7-day ${label} plan`}
+            disabled={!onPlan} accessibilityState={{ disabled: !onPlan }} onPress={() => onPlan?.(current.planId)}
+            style={({ pressed }) => [s.planLink, { opacity: pressed ? 0.7 : 1 }]}>
+            <Text style={[s.action, { color: ink }]}>View 7-day plan</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -78,6 +86,8 @@ const s = StyleSheet.create({
   label: { fontSize: 12, fontWeight: "700", letterSpacing: 1.4, textTransform: "uppercase" },
   title: { fontSize: 21, fontWeight: "700", letterSpacing: -0.4 },
   question: { fontSize: 15, lineHeight: 22 },
-  button: { marginTop: 5, paddingHorizontal: 17, paddingVertical: 10, borderRadius: 24, minHeight: 44, alignSelf: "flex-start", justifyContent: "center", maxWidth: "100%" },
+  actions: { marginTop: 5, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16, rowGap: 4 },
+  planLink: { minHeight: 44, justifyContent: "center", maxWidth: "100%" },
+  button: { paddingHorizontal: 17, paddingVertical: 10, borderRadius: 24, minHeight: 44, alignSelf: "flex-start", justifyContent: "center", maxWidth: "100%" },
   action: { fontSize: 15, fontWeight: "700" }
 });

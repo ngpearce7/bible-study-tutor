@@ -1,3 +1,4 @@
+import { seasonalPlanIds } from "./seasons";
 import { createHash } from "node:crypto";
 import { expect, test, vi } from "vitest";
 import { bibleReadingPlans } from "./bibleReadingPlans";
@@ -149,4 +150,33 @@ test("retired plans remain followable in saved history but are absent from disco
   expect(visible.length).toBe(bibleReadingPlans.filter(p => !p.retired).length);
   expect(view.groups.find(g => g.id === "start")?.plans).toHaveLength(3);
   expect(view.groups.find(g => g.id === "intensive")?.plans.some(p => p.id === "bible-90")).toBe(true);
+});
+
+test("the seasonal shelf remains available outside the season and respects saved progress", () => {
+  const view = (completedDayKeys: string[], followedPlanIds: string[]) => buildBibleReadingPlanView({
+    builtInPlans: bibleReadingPlans, customPlans: [], followedPlanIds, activePlanId: "", completedDayKeys,
+    startDates: {}, selectedPlanId: "", selectedDay: 0, todayDateKey: "2027-07-01", addDaysToDateKey: day => day
+  });
+  const seasonal = view([], []).groups.find(group => group.id === "seasonal")!.plans;
+  expect(seasonal.map(item => item.id)).toEqual(Object.values(seasonalPlanIds));
+  for (const item of seasonal) {
+    expect(item.days).toHaveLength(7);
+    const key = item.id + ":1";
+    expect(view([key], []).pausedPlans).toContain(item);
+    expect(view([key], [item.id]).activeToday?.day).toBe(2);
+    const complete = view(item.days.map(day => item.id + ":" + day.day), []);
+    expect(complete.completedFollowedPlans).toContain(item);
+    expect(complete.groups.flatMap(group => group.plans)).not.toContain(item);
+    for (const day of item.days) {
+      const reading = buildReaderPlanReading(day, item.id)!;
+      expect(reading).toMatchObject({ day: day.day, book: day.readerBook, chapter: day.readerChapter, reference: day.studyReference });
+      expect(reading.chunks).toHaveLength(1);
+      expect(reading.chunks[0].reference).toBe(day.reference);
+      for (const reference of [day.deeperContext!.contextReference, ...day.deeperContext!.connections.map(link => link.reference)]) {
+        const [chunk] = expandPlanReadingReferences(reference);
+        expect(chunk.reference).toBe(reference);
+        expect(chunk.chapter).toBeLessThanOrEqual(BIBLE_CHAPTER_COUNTS[chunk.book]);
+      }
+    }
+  }
 });

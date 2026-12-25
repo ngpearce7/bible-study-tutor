@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useState, type KeyboardEvent } from "react";
+import { Platform, Pressable, Text, View } from "react-native";
 import { AccountSection } from "./AccountSection";
 import { styles } from "./appStyles";
 import { seasonalKeys, seasonForDay, type SeasonalKey, type SeasonalPreferences } from "@/data/seasons";
@@ -39,9 +39,17 @@ export function SeasonalSettings({ today, preferences, dark, save }: {
       <Text style={muted}>Choose what you’d like during Advent, Christmas, Holy Week and Easter. Dates follow the Western calendar and your local time.</Text>
       <Text style={muted}>Automatic themes add colour and artwork to Home. Choose reading and memory suggestions independently. Seasonal collections stay available in Memory all year.</Text>
       {seasonalKeys.map(key => (
-        <Pressable key={key} accessibilityRole="switch" accessibilityLabel={labels[key]}
+        <Pressable key={key} accessibilityRole="switch" accessibilityLabel={labels[key]} aria-checked={preferences[key]} aria-disabled={!!pending}
           accessibilityState={{ checked: preferences[key], disabled: !!pending }}
           disabled={!!pending} onPress={() => toggle(key)}
+          {...(Platform.OS === "web" && {
+            // React Native Web handles Enter for switches, but reserves Space for buttons.
+            onKeyDown: (event: KeyboardEvent) => {
+              if (event.key !== " " && event.key !== "Spacebar") return;
+              event.preventDefault();
+              if (!event.repeat && !pending) void toggle(key);
+            }
+          })}
           style={[styles.aiOptionCard, styles.accountOptionCard, dark && styles.accountDarkOptionCard]}>
           <View style={styles.aiOptionCopy}>
             <Text style={[styles.aiOptionTitle, dark && styles.accountDarkTitle]}>{labels[key]}</Text>

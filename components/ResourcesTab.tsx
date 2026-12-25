@@ -1,5 +1,6 @@
+import { resourceLinkProps } from "./resourceLink";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { theme } from "./theme";
 
 const resources = [
@@ -13,14 +14,6 @@ const resources = [
   ["Small groups and churches", "Find discussion questions, youth activities and leader guides.", "people-outline", "/study-examples#small-groups-and-churches"],
   ["Journals and notes", "Explore sample entries and ways to reflect on Scripture.", "journal-outline", "/study-examples#journals-and-notes"]
 ] as const;
-
-function linkProps(path: string) {
-  if (Platform.OS === "web" && typeof window !== "undefined" && /^https?:$/.test(window.location.protocol)) {
-    return { href: path, hrefAttrs: { target: "_blank", rel: "noopener noreferrer" } };
-  }
-  const url = "https://biblestudytutor.org" + path;
-  return { onPress: () => Linking.openURL(url).catch(() => Alert.alert("Couldn’t open resource", url)) };
-}
 
 export default function ResourcesTab({ dark, phone }: { dark: boolean; phone: boolean }) {
   const palette = dark ? theme.dark : theme.light;
@@ -39,7 +32,7 @@ export default function ResourcesTab({ dark, phone }: { dark: boolean; phone: bo
             accessibilityRole="link"
             accessibilityLabel={title}
             accessibilityHint={description}
-            {...linkProps(path)}
+            {...resourceLinkProps(path)}
             style={({ pressed }) => [
               styles.row, !phone && styles.half,
               { backgroundColor: pressed ? palette.selected : palette.surface, borderColor: palette.line }
@@ -56,7 +49,7 @@ export default function ResourcesTab({ dark, phone }: { dark: boolean; phone: bo
           </Pressable>
         ))}
       </View>
-      <Pressable accessibilityRole="link" {...linkProps("/study-examples")} style={styles.all}>
+      <Pressable accessibilityRole="link" {...resourceLinkProps("/study-examples")} style={styles.all}>
         <Text style={[styles.allText, { color: accent }]}>Browse all study examples</Text>
         <Ionicons name="open-outline" size={16} color={accent} />
       </Pressable>

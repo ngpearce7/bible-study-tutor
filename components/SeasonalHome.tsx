@@ -1,33 +1,45 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { resourceLinkProps } from "./resourceLink";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import advent from "../assets/seasons/advent.png";
 import christmas from "../assets/seasons/christmas.png";
 import holyWeek from "../assets/seasons/holyWeek.png";
 import easter from "../assets/seasons/easter.png";
-import { seasonalPlanIds, seasonForDay, type Season, type SeasonalPreferences } from "@/data/seasons";
+import { seasonalDefaults, seasonalPlanIds, seasonForDay, type Season, type SeasonalPreferences } from "@/data/seasons";
 import { theme } from "./theme";
 
 export const features = {
   advent: {
-    image: advent, title: "A King whose reign will never end", reference: "Luke 1:26-38",
+    image: advent, guide: "/advent-bible-study", title: "A King whose reign will never end", reference: "Luke 1:26-38",
     question: "What does Gabriel tell Mary about Jesus and the throne of David? How does Mary respond to God’s promise?",
     overlay: "#1d1747", accent: "#e1ccff", ink: "#4d3781", paper: "#f3effb", night: "#272338"
   },
   christmas: {
-    image: christmas, title: "Good news for the shepherds", reference: "Luke 2:1-20",
+    image: christmas, guide: "/christmas-bible-study", title: "Good news for the shepherds", reference: "Luke 2:1-20",
     question: "How does the angel describe the child in verse 11? What do the shepherds do after they find Him in the manger?",
     overlay: "#072e27", accent: "#ffe0a0", ink: "#175741", paper: "#edf6ef", night: "#162d26"
   },
   holyWeek: {
-    image: holyWeek, title: "At the foot of the cross", reference: "Mark 15:21-41",
+    image: holyWeek, guide: "/holy-week-bible-study", title: "At the foot of the cross", reference: "Mark 15:21-41",
     question: "What would the mockers have Jesus do to prove His identity? What does the centurion say after seeing how He dies?",
     overlay: "#371926", accent: "#f7caa9", ink: "#74334a", paper: "#fbf0ee", night: "#322129"
   },
   easter: {
-    image: easter, title: "Mary sees the risen Lord", reference: "John 20:1-18",
+    image: easter, guide: "/easter-bible-study", title: "Mary sees the risen Lord", reference: "John 20:1-18",
     question: "What does Mary think has happened to Jesus’ body? When does she recognise Him, and what does she tell the disciples?",
     overlay: "#0b3145", accent: "#ffdf92", ink: "#165571", paper: "#eaf5fa", night: "#162b36"
   }
 } satisfies Record<Season, object>;
+
+// Metro exports the web artwork as a content-addressed URI. Start its
+// download while the profile loads. Native artwork is bundled locally.
+export function preloadSeasonalArt(day: string) {
+  if (Platform.OS !== "web") return;
+  const { season } = seasonForDay(day, seasonalDefaults);
+  if (!season) return;
+  const source = features[season.id].image;
+  const uri = typeof source === "object" && "uri" in source ? source.uri : undefined;
+  if (uri) Image.prefetch(uri).catch(() => undefined);
+}
 
 export function homeSeason(day: string, preferences: SeasonalPreferences, dark: boolean) {
   const { season, reading, memory } = seasonForDay(day, preferences);
@@ -43,7 +55,8 @@ export function homeSeason(day: string, preferences: SeasonalPreferences, dark: 
   return { feature, seasonId: season.id, memory, planId: seasonalPlanIds[season.id], label: season.label, palette, reading, dark };
 }
 
-export function SeasonalFeature({ current, onRead, onPlan, onMemory, loading }: {
+export function SeasonalFeature({ current, onRead, onPlan, onMemory, loading, preview = false }: {
+  preview?: boolean;
   current: ReturnType<typeof homeSeason>;
   loading?: boolean;
   onMemory?: (season: Season) => void;
@@ -83,6 +96,12 @@ export function SeasonalFeature({ current, onRead, onPlan, onMemory, loading }: 
               <Text style={[s.action, { color: ink }]}>Memory verses</Text>
             </Pressable>
           )}
+          <Pressable accessibilityRole="link" accessibilityLabel={`Open the ${label} Bible study guide`}
+            accessibilityHint="Opens in your browser" disabled={preview} aria-disabled={preview}
+            {...(preview ? {} : resourceLinkProps(feature.guide))}
+            style={({ pressed }) => [s.planLink, { opacity: pressed ? 0.7 : 1 }]}>
+            <Text style={[s.action, { color: ink }]}>{label} study guide ↗</Text>
+          </Pressable>
         </View>
       </View>
     </View>

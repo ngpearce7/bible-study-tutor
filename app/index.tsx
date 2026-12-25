@@ -45,7 +45,7 @@ import { buildStudyContextReference, getStudyCrossReferences, isVerseWithinRefer
 import { buildStudyHelpLinks } from "@/data/studyHelp";
 import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/ui";
 import { theme } from "@/components/theme";
-import { homeSeason, SeasonalFeature } from "@/components/SeasonalHome";
+import { homeSeason, preloadSeasonalArt, SeasonalFeature } from "@/components/SeasonalHome";
 import { SeasonalNotice } from "@/components/SeasonalNotice";
 import { SeasonalSettings } from "@/components/SeasonalSettings";
 import { seasonalKeys, seasonalPreferences, seasonForDay, type Season, type SeasonalKey } from "@/data/seasons";
@@ -900,6 +900,7 @@ const standardWriting = {
 };
 
 export default function Home() {
+  useEffect(() => { preloadSeasonalArt(localDateKey()); }, []);
   const auth = useConvexAuth();
   const userId = useRawQuery(api.accountability.currentUser, auth.isAuthenticated ? {} : "skip");
   const pilot = useRawQuery(api.journal.status, auth.isAuthenticated ? {} : "skip");

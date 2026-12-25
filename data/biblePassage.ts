@@ -35,8 +35,19 @@ export type BiblePlanReadingChunk = {
 
 // Keep recently read chapters in memory for back/forward navigation and plan readings.
 // Only successful responses are cached; an aborted or failed request can be retried.
-const PASSAGE_CACHE_LIMIT = 24;
+// The four seasonal collections span nine chapters in each of three translations.
+const PASSAGE_CACHE_LIMIT = 32;
 const passageCache = new Map<string, BiblePassage>();
+
+function apiCacheKey(reference: string, translation: BibleApiTranslationId) {
+  return `${translation}:${reference.trim().replace(/\s+/g, " ").toLowerCase()}`;
+}
+
+export function forgetChapter(reference: string, translation: "bsb" | BibleApiTranslationId) {
+  if (translation !== "bsb") return passageCache.delete(apiCacheKey(reference, translation));
+  const parsed = parseBsbPassageReference(reference);
+  if (parsed) passageCache.delete(`bsb:${parsed.bookId}:${parsed.chapter}`);
+}
 
 function cachedPassage(key: string, signal: AbortSignal) {
   throwIfRequestAborted(signal);
@@ -59,11 +70,11 @@ function rememberPassage(key: string, passage: BiblePassage, signal: AbortSignal
 }
 
 export async function fetchBibleApiPassage(reference: string, translation: BibleApiTranslationId, signal: AbortSignal): Promise<BiblePassage> {
-  const key = `${translation}:${reference.trim().replace(/\s+/g, " ").toLowerCase()}`;
+  const key = apiCacheKey(reference, translation);
   const cached = cachedPassage(key, signal);
   if (cached) return cached;
   const response = await fetchWithTimeout(`https://bible-api.com/${encodeURIComponent(reference)}?translation=${translation}`, { signal }, undefined, { provider: "bible-api", operation: "passage" });
-  if (!response.ok) throw new Error("Passage not found");
+  if (!response.ok) throw Object.assign(new Error("Passage not found"), { status: response.status });
   const data = (await response.json()) as BiblePassage;
   const verses = data.verses?.map((verse) => ({
     ...verse,
@@ -84,7 +95,7 @@ export async function fetchBsbPassage(reference: string, signal: AbortSignal): P
   let chapterPassage = cachedPassage(key, signal);
   if (!chapterPassage) {
     const response = await fetchWithTimeout(`https://bible.helloao.org/api/BSB/${parsed.bookId}/${parsed.chapter}.json`, { signal }, undefined, { provider: "helloao-bsb", operation: "passage" });
-    if (!response.ok) throw new Error("BSB passage not found");
+    if (!response.ok) throw Object.assign(new Error("BSB passage not found"), { status: response.status });
 
     const data = await response.json();
     const verses: BibleVerse[] = (data.chapter?.content || [])

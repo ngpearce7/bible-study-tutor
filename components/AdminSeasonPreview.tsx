@@ -39,7 +39,7 @@ export function AdminSeasonPreview({ today, preferences, darkMode }: {
           <Text style={[styles.homeHeroText, { textAlign: "center" }]}>Deepen your understanding of God’s Word</Text>
         </View>
       )}
-      <SeasonalFeature current={current} />
+      <SeasonalFeature current={current} preview />
       <AdminMessage darkMode={darkMode}>Reading suggestions · {reading ? "On" : "Off"}{"\n"}Memory suggestions · {memory ? "On" : "Off"}{"\n"}Seasonal notifications · {notifications ? "Opted in" : "Off"}</AdminMessage>
       {season && <SeasonalNoticeCard season={season} dark={darkMode} />}
       <AdminMessage darkMode={darkMode}>Preview only. This sample does not mark a notice as seen.</AdminMessage>

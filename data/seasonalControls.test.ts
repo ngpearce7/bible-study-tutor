@@ -36,6 +36,7 @@ test("only admins can simulate a season and leaving System clears the preview", 
     await click("System");
     expect(host.textContent).toContain("Theme · Advent");
     expect(host.querySelector('[aria-label="View 7-day Advent plan"]')?.getAttribute("aria-disabled")).toBe("true");
+    expect(host.querySelector('[aria-label="Open the Advent Bible study guide"]')?.hasAttribute("href")).toBe(false);
     await click("Holy Week");
     expect(host.textContent).toContain("Theme · Holy Week");
     await click("Outside a season");
@@ -52,10 +53,14 @@ test("only admins can simulate a season and leaving System clears the preview", 
     const save = vi.fn().mockRejectedValueOnce(Error("offline"));
     await act(async () => root.render(el(SeasonalSettings, { today, preferences: seasonalDefaults, dark: false, save })));
     await click("Seasonal preferences");
+    expect(Array.from(host.querySelectorAll('[role="switch"]'), item => item.getAttribute("aria-checked")))
+      .toEqual(["true", "true", "true", "false"]);
     await click("Seasonal notifications");
     expect(save).toHaveBeenCalledWith("seasonalNotifications", true);
     expect(host.textContent).toContain("Couldn’t save");
-    await click("Seasonal themes");
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    await act(async () => { host.querySelector('[aria-label="Seasonal themes"]')!.dispatchEvent(space); });
+    expect(space.defaultPrevented).toBe(true);
     expect(save).toHaveBeenLastCalledWith("seasonalThemes", false);
     expect(host.textContent).not.toContain("Couldn’t save");
   } finally {
@@ -85,6 +90,10 @@ test("Home applies reading and theme choices independently, including in dark mo
     ]) {
       const light = await render(date);
       const dark = await render(date, seasonalDefaults, true);
+      const slug = light!.label.toLowerCase().replace(" ", "-");
+      const guide = host.querySelector(`[aria-label="Open the ${light!.label} Bible study guide"]`);
+      expect(guide?.getAttribute("href")).toBe(`/${slug}-bible-study`);
+      expect(guide?.getAttribute("target")).toBe("_blank");
       expect(light?.palette?.paper).not.toEqual(dark?.palette?.paper);
       const button = host.querySelector<HTMLElement>('[role="button"]')!;
       expect(button.textContent).toContain(reference.replace("-", "–"));

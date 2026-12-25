@@ -1,6 +1,6 @@
 # Study page editorial standard
 
-Local review draft. The churches page establishes the standard; 54 additional study/resource pages now use the same structure. The five informational pages retain their product-information purpose.
+Local review draft. The churches page establishes the standard. Another 58 study/resource pages now use the same structure. The five informational pages retain their product-information purpose.
 
 Each study includes its passage with a named translation, surrounding context, observations supported by verse references, interpretation with reasoning, one possible practical response, a page-specific exercise, a reading to avoid, and a prayer/follow-up. Examples are illustrative, not claims that every Christian must choose the same application.
 
@@ -66,6 +66,19 @@ Review priorities: confirm the interpretation against the passage and context; d
 | /how-to-study-jonah | Jonah 4:5-11 | BSB | Compare the two prayers |
 | /how-to-study-titus | Titus 3:3-8 | BSB | Trace the reasons for doing good |
 | /how-to-study-1-john | 1 John 4:7-12 | BSB | Read the two references to seeing God |
+| /advent-bible-study | Luke 1:67-79 | BSB | Follow the change of address |
+| /christmas-bible-study | Luke 2:8-20 | BSB | Retell the news in two sentences |
+| /holy-week-bible-study | Mark 15:33-41 | BSB | Compare two verdicts at the cross |
+| /easter-bible-study | John 20:24-31 | BSB | Trace the testimony to the reader |
+
+## Seasonal guide review
+
+The four worked studies use BSB excerpts from the app’s provider. The seven-day readings and memory prompts come from `data/seasonalReadingPlans.ts` and `data/seasonalMemory.ts`. Review the public pages when revising those sources.
+
+- Advent compares Gabriel’s description of Jesus in Luke 1:31–33 with Zechariah’s address to John in verses 76–77. Keep the royal promise and the prophet’s calling distinct.
+- Christmas separates what the shepherds heard about Jesus from what they could see in Bethlehem. Leave the type of building unspecified.
+- Holy Week follows Mark’s sequence. The narrator reports the torn veil. Verse 39 ties the centurion’s words to Jesus’ death.
+- Easter distinguishes Jesus’ invitation from Thomas’s recorded response. John leaves open whether Thomas touched the wounds.
 
 ## Book guide review
 

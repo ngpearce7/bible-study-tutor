@@ -1,6 +1,7 @@
 import { guideSchema } from "./seo/structured-data.mjs";
 import { prepareGuideAssets } from "./seo/guide-assets.mjs";
 import { library, catalogue, siteHeader, bookCrumbs, contents, directory, neighbours, navigationScript } from "./seo/public-navigation.mjs";
+import { seasonalGuides, seasonalPage } from "./seo/seasonal-guides.mjs";
 import { bookGuides, bookPage } from "./seo/book-guides.mjs";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { desktopPreviewPaths, guideHeader } from "./seo/guide-previews.mjs";
@@ -3424,12 +3425,17 @@ seoPages.push({
   title: "Bible Study Examples by Book, Method and Topic",
   description: "Find a worked Bible study by passage, method or topic. Compare your observations with the notes and explore examples for groups, journals and worksheets.",
   heading: "Bible study examples by book and method",
-  intro: "Choose a worked study below. Each link opens the example inside its guide, with the passage, context, observations, meaning, and one possible response. Try the questions yourself before comparing your notes.",
+  intro: "Choose a worked study below. Each guide includes a worked example with the passage, context, observations, meaning, and one possible response. Try the questions yourself before comparing your notes.",
   sections: [],
   related: ["/bible-study-methods", "/how-to-study-the-bible", "/printable-bible-study-worksheets", "/bible-study-app-for-churches"],
   exampleDirectory: true,
   cta: "Start a guided study"
 });
+
+for (const [path, guide] of Object.entries(seasonalGuides)) {
+  seoPages.push(seasonalPage(path, guide, studyLessons[guide.lesson].reference));
+  seoPages.find(page => page.path === guide.book).related.push(path);
+}
 
 seoPages.push(library);
 const books = catalogue(seoPages);
@@ -3643,6 +3649,7 @@ function buildSeoPage(page, baseUrl) {
 function buildExampleDirectory() {
   const groups = [
     ["Getting started", (path) => ["/bible-study-for-beginners", "/how-to-study-the-bible", "/how-to-study-a-bible-passage", "/free-bible-study-app"].includes(path)],
+    ["Seasonal studies", path => Boolean(seasonalGuides[path])],
     ["Bible books", (path) => path.startsWith("/how-to-study-")],
     ["Study methods", (path) => path.startsWith("/bible-study-methods")],
     ["Small groups and churches", (path) => path.includes("group")],
@@ -3667,6 +3674,9 @@ function buildExampleDirectory() {
       const guide = studyPages[path];
       const lesson = studyLessons[guide.lesson];
       if (!page || !lesson) throw new Error(`Study example is missing its SEO page or lesson: ${path}`);
+      if (seasonalGuides[path]) {
+        return `<a href="${escapeHtml(path)}"><strong>${escapeHtml(page.heading)}</strong><span>${escapeHtml(lesson.reference)} · ${escapeHtml(guide.theme)} · Seven days of readings and four memory passages</span></a>`;
+      }
       return `<a href="${escapeHtml(path)}#study-example"><strong>${escapeHtml(page.heading)}</strong><span>${escapeHtml(lesson.reference)} · ${escapeHtml(lesson.translation)} · ${escapeHtml(guide.title)}</span></a>`;
     }).join("\n          ");
     return `<section class="example-directory" aria-labelledby="${slugifyForId(heading)}">
@@ -4002,6 +4012,7 @@ function getStandardCtaLabel(page) {
 
 function getBreadcrumbs(page) {
   const breadcrumbs = [{ label: "Home", href: "/" }];
+  if (seasonalGuides[page.path]) breadcrumbs.push({ label: "Seasonal studies", href: "/study-examples#seasonal-studies" });
   if (page.path.startsWith("/bible-study-methods/")) {
     breadcrumbs.push({ label: "Bible study methods", href: "/bible-study-methods" });
   } else if (page.path.startsWith("/how-to-study-")) {

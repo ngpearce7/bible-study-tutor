@@ -207,8 +207,23 @@ for (const [path, sources] of incoming) {
     assert(sources.has(examplesDirectory.path), `${path}: unreachable from the study directory`);
   }
 }
+const { seasonalGuides } = await import("./seo/seasonal-guides.mjs");
+for (const season of ["advent", "christmas", "holy-week", "easter"]) {
+  const path = `/${season}-bible-study`;
+  const guide = seasonalGuides[path];
+  const html = pageFor(path).html;
+  assert(guide && html.includes(escapeHtml(guide.answer)), `${path}: missing worked answer`);
+  assert(pageFor(guide.book).html.includes(`href="${path}"`), `${path}: missing Gospel guide link`);
+  for (const [id, expected] of [["seven-day-reading-plan", 7], ["memory-passages", 4]]) {
+    const section = html.split(`<h2 id="${id}">`)[1]?.split("</section>")[0] || "";
+    const cards = [...section.matchAll(/<article class="preview-card">(.*?)<\/article>/gs)];
+    assert(html.includes(`href="#${id}"`) && cards.length === expected, `${path}: missing ${id} content or shortcut`);
+    for (const [, card] of cards) assert(card.includes("?") && !card.includes("undefined"), `${path}: missing question in ${id}`);
+  }
+}
 for (const path of Object.keys(studyPages)) {
-  assert(examplesDirectory.html.includes(`href="${path}#study-example"`), `${path}: missing from the study examples directory`);
+  const target = seasonalGuides[path] ? path : path + "#study-example";
+  assert(examplesDirectory.html.includes(`href="${target}"`), `${path}: missing from the study examples directory`);
   assert(pageFor(path).html.includes('id="study-example"'), `${path}: worked study anchor is missing`);
 }
 const { bookGuides } = await import("./seo/book-guides.mjs");

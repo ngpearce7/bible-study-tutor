@@ -9,6 +9,7 @@ const resources = [
   ["Printable worksheets", "Download free fillable PDFs for personal or group study.", "print-outline", "/printable-bible-study-worksheets#printables"],
   ["Scripture memorisation", "Practise missing words, review verses or make memory cards.", "sparkles-outline", "/study-examples#scripture-memory"],
   ["Reading plans", "Try seven days of readings with a question for each day.", "calendar-outline", "/bible-reading-plan-app#practice"],
+  ["Seasonal studies", "Explore Advent, Christmas, Holy Week and Easter with readings and memory verses.", "sunny-outline", "/study-examples#seasonal-studies"],
   ["Small groups and churches", "Find discussion questions, youth activities and leader guides.", "people-outline", "/study-examples#small-groups-and-churches"],
   ["Journals and notes", "Explore sample entries and ways to reflect on Scripture.", "journal-outline", "/study-examples#journals-and-notes"]
 ] as const;

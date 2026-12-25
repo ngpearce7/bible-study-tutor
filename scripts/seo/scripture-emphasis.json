@@ -32,5 +32,9 @@
   "refuge": [[10, "even though I am a foreigner", "mark"], [12, "under whose wings you have taken refuge", "underline"]],
   "compassion": [[9, "angry about the plant", "mark"], [11, "should I not care", "underline"]],
   "renewal": [[5, "according to His mercy", "mark"], [8, "devote themselves to good deeds", "underline"]],
-  "love": [[9, "God sent His one and only Son", "mark"], [11, "we also ought to love one another", "underline"]]
+  "love": [[9, "God sent His one and only Son", "mark"], [11, "we also ought to love one another", "underline"]],
+  "advent": [[69, "in the house of His servant David", "mark"], [76, "prepare the way for Him", "underline"]],
+  "christmas": [[11, "Christ the Lord", "mark"], [16, "lying in the manger", "underline"]],
+  "holyWeek": [[34, "why have You forsaken Me?", "underline"], [39, "the Son of God", "mark"]],
+  "easter": [[28, "My Lord and my God!", "mark"], [31, "life in His name", "underline"]]
 }

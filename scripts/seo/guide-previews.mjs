@@ -1,3 +1,4 @@
+import { seasonalGuides } from "./seasonal-guides.mjs";
 import { bookGuides } from "./book-guides.mjs";
 import { scriptureExcerpts, studyPages } from "./study-content.mjs";
 
@@ -41,7 +42,7 @@ const journals = {
 function visual(path, escape) {
   const key = studyPages[path]?.lesson;
   const excerpt = scriptureExcerpts[key];
-  const book = bookGuides[path];
+  const book = bookGuides[path] || seasonalGuides[path];
   if (book) {
     return diagram("Explore the passage in context", [book.before, [excerpt.reference, book.question], book.after], escape);
   }
@@ -93,6 +94,9 @@ function visual(path, escape) {
 export function guideHeader(page, practice, hasExample, escape) {
   const art = visual(page.path, escape);
   const links = [];
+  if (seasonalGuides[page.path]) {
+    links.push(["#seven-day-reading-plan", "Seven-day reading plan"], ["#memory-passages", "Memory passages"]);
+  }
   if (bookGuides[page.path]) {
     links.push(["#read-the-whole-book", "Whole-book reading plan"], ["#book-worksheet", "Printable study sheet"]);
   }

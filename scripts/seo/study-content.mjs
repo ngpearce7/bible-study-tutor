@@ -1,3 +1,4 @@
+import { seasonalGuides } from "./seasonal-guides.mjs";
 import { bookGuides } from "./book-guides.mjs";
 import { readFileSync } from "node:fs";
 
@@ -5,6 +6,7 @@ export const resources = JSON.parse(readFileSync(new URL("./resources.json", imp
 export const studyLessons = JSON.parse(readFileSync(new URL("./study-lessons.json", import.meta.url), "utf8"));
 export const studyPages = {
   ...JSON.parse(readFileSync(new URL("./study-pages.json", import.meta.url), "utf8")),
+  ...seasonalGuides,
   ...bookGuides
 };
 export const scriptureExcerpts = JSON.parse(readFileSync(new URL("./scripture-excerpts.json", import.meta.url), "utf8"));

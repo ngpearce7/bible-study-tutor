@@ -63,6 +63,21 @@ export function planArtwork(plan: BibleReadingPlan, group: Group = "paused"): Il
   return plan.source === "custom" ? epistle : covers[plan.id] ?? categories[plan.browseGroup ?? group];
 }
 
+export function PlanBanner({ plan, dark, compact, label, subtitle }: {
+  plan: BibleReadingPlan; dark: boolean; compact: boolean; label?: string; subtitle: string;
+}) {
+  const art = planArtwork(plan);
+  const colors = dark ? theme.dark : theme.light;
+  return <View style={[s.banner, compact && s.tight, { backgroundColor: dark ? art.night : art.paper }]}>
+    <Image accessible={false} source={art.image} style={compact ? s.smallImage : s.bannerImage} />
+    <View style={[s.column, s.bannerCopy]}>
+      {!!label && <Text style={[s.label, { color: dark ? theme.dark.bronze : theme.light.bronzeText }]}>{label}</Text>}
+      <Text accessibilityRole="header" style={[compact ? s.name : s.phoneTitle, s.bold, { color: colors.ink }]}>{plan.title}</Text>
+      <Text style={[s.body, { color: colors.muted }]}>{subtitle}</Text>
+    </View>
+  </View>;
+}
+
 export function PlanGroupIcon({ group }: { group: Group }) {
   return <Image accessible={false} source={categories[group].image} style={s.icon} />;
 }
@@ -113,10 +128,18 @@ export function PlanCover({ plan, group, dark, grid, expanded, onDetails, time, 
   const tint = { backgroundColor: dark ? art.night : art.paper };
   const ink = { color: colors.ink };
   const muted = { color: colors.muted };
-  const side = grid.compact || expanded;
+
   const days = plan.days.length + (plan.days.length === 1 ? " day" : " days");
   const minutes = time.split(";")[0].replace(/^About /, "").replace(/ minutes( reading)?$/, " min");
-  if (group === "seasonal" && !expanded) {
+  if (expanded) {
+    return <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.line, width: "100%" }]}>
+      <PlanBanner plan={plan} dark={dark} compact={grid.compact}
+        label={[plan.category, days + " · " + minutes + " a day"].filter(Boolean).join(grid.compact ? "\n" : " · ")}
+        subtitle={plan.description || "Custom reading plan"} />
+      {children}
+    </View>;
+  }
+  if (group === "seasonal") {
     return <Pressable accessibilityRole="button" accessibilityLabel={`Show more details for ${plan.title}`}
       aria-expanded={false} onPress={onDetails}
       style={({ pressed }) => [s.tile, grid.compact && s.smallTile, tint, { width: grid.width, opacity: pressed ? 0.75 : 1 }]}>
@@ -127,21 +150,21 @@ export function PlanCover({ plan, group, dark, grid, expanded, onDetails, time, 
       </View>
     </Pressable>;
   }
-  const mobile = grid.compact && !expanded;
+  const mobile = grid.compact;
   const artwork = (
-    <View style={[s.art, side && s.rail, tint]}>
-      <Image accessible={false} source={art.image} style={side ? s.smallImage : s.image} />
+    <View style={[s.art, mobile && s.rail, tint]}>
+      <Image accessible={false} source={art.image} style={mobile ? s.smallImage : s.image} />
     </View>
   );
-  return <View style={[s.card, mobile && s.row, { backgroundColor: colors.surface, borderColor: colors.line, width: expanded ? "100%" : grid.width }]}>
+  return <View style={[s.card, mobile && s.row, { backgroundColor: colors.surface, borderColor: colors.line, width: grid.width }]}>
     {mobile && artwork}
     <View style={mobile ? s.column : s.grow}>
-      <View style={[s.grow, expanded && s.row]}>
+      <View style={s.grow}>
         {!mobile && artwork}
-        <View style={[s.copy, side && s.sideCopy, expanded && s.column]}>
+        <View style={[s.copy, mobile && s.sideCopy]}>
           <Text style={[s.name, grid.compact && s.smallName, ink]}>{plan.title}</Text>
-          <Text style={[s.body, muted]}>{(!expanded && introductions[plan.id]) || plan.description || "Custom reading plan"}</Text>
-          <Text style={[s.meta, muted]}>{expanded && plan.category ? plan.category + " · " : ""}{days} · {minutes} a day</Text>
+          <Text style={[s.body, muted]}>{introductions[plan.id] || plan.description || "Custom reading plan"}</Text>
+          <Text style={[s.meta, muted]}>{days} · {minutes} a day</Text>
         </View>
       </View>
       {children}
@@ -150,6 +173,11 @@ export function PlanCover({ plan, group, dark, grid, expanded, onDetails, time, 
 }
 
 const s = StyleSheet.create({
+  banner: { flexDirection: "row", alignItems: "center", padding: 18, gap: 16 },
+  tight: { padding: 12, gap: 10, alignItems: "flex-start" },
+  bannerImage: { width: 80, height: 80 },
+  bannerCopy: { gap: 5 },
+  bold: { fontWeight: "700" },
   header: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: 8, marginBottom: 12 },
   heading: { flexGrow: 1, flexBasis: 160, gap: 4 },
   label: { fontSize: 11, textTransform: "uppercase", fontWeight: "700", letterSpacing: 1, lineHeight: 15 },

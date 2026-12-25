@@ -3009,32 +3009,6 @@ export const styles = StyleSheet.create({
     gap: 8,
     padding: 14
   },
-  currentPlanText: {
-    color: colors.oliveDark,
-    fontSize: 13,
-    lineHeight: 18
-  },
-  currentPlanManagementButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 5,
-    minHeight: 32,
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  currentPlanManagementButtonDark: {
-    backgroundColor: theme.dark.raised,
-    borderColor: theme.dark.line
-  },
-  currentPlanManagementText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "600"
-  },
   phonePlanPrimaryButton: {
     flex: 1.35,
     minHeight: 42,
@@ -3079,10 +3053,6 @@ export const styles = StyleSheet.create({
   },
   phonePlanDayTitle: {
     fontSize: 12
-  },
-  phonePlanDayPassage: {
-    fontSize: 11,
-    lineHeight: 16
   },
   feedbackOptionsBox: {
     backgroundColor: colors.panel,
@@ -5232,51 +5202,6 @@ export const styles = StyleSheet.create({
     marginBottom: 0,
     marginTop: 0
   },
-  completedReadingPlanCard: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 10,
-    padding: 14
-  },
-  phoneCompletedReadingPlanCard: {
-    borderRadius: 12,
-    padding: 12
-  },
-  completedReadingPlanHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 10,
-    justifyContent: "space-between"
-  },
-  completedReadingPlanStatus: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 5,
-    paddingTop: 2
-  },
-  completedReadingPlanStatusText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  completedReadingPlanStatusTextDark: {
-    color: "#b8d39b"
-  },
-  completedReadingPlanActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    justifyContent: "flex-end"
-  },
-  phoneCompletedReadingPlanActions: {
-    justifyContent: "flex-start"
-  },
-  completedReadingPlanRemoveButton: {
-    backgroundColor: colors.panel
-  },
   planPageCard: {
     gap: 10,
     maxWidth: "100%",
@@ -5359,24 +5284,18 @@ export const styles = StyleSheet.create({
   planCardDangerTextDark: {
     color: "#f2a088"
   },
-  planDetailsPanel: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 12,
-    padding: 12
+  expandedPlanBody: {
+    paddingTop: 12,
+    gap: 14
   },
-  planDetailsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  planDetailsPanel: {
+    borderTopColor: colors.line,
+    borderTopWidth: 1,
+    paddingTop: 12,
     gap: 10
   },
-  planDetailItem: {
-    flexBasis: 220,
-    flexGrow: 1,
-    gap: 3,
-    minWidth: 0
+  planDetailsPanelDark: {
+    borderTopColor: theme.dark.line
   },
   planDetailLabel: {
     color: colors.coral,
@@ -5385,9 +5304,9 @@ export const styles = StyleSheet.create({
     textTransform: "uppercase"
   },
   planDetailText: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18
+    color: colors.ink,
+    fontSize: 15,
+    lineHeight: 23
   },
   planSampleList: {
     gap: 7
@@ -5405,7 +5324,8 @@ export const styles = StyleSheet.create({
   },
   planPreviewDayBox: {
     alignItems: "flex-start",
-    paddingVertical: 10
+    padding: 16,
+    gap: 14
   },
   phonePlanPreviewDayBox: {
     flexDirection: "column",
@@ -5414,6 +5334,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 10
   },
   phonePlanPreviewCopy: {
+    flex: 0,
     alignSelf: "stretch",
     width: "100%"
   },
@@ -5422,14 +5343,26 @@ export const styles = StyleSheet.create({
     lineHeight: 19
   },
   planPreviewSection: {
-    gap: 2,
-    marginTop: 8
+    gap: 4,
+    marginTop: 14
   },
   planPreviewSectionLabel: {
     marginTop: 8
   },
   planViewAllButton: {
-    alignSelf: "flex-start"
+    alignSelf: "stretch",
+    minHeight: 46,
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line
+  },
+  planDisclosureText: {
+    color: theme.brand.navy,
+    fontSize: 14,
+    fontWeight: "600",
+    flexShrink: 1
   },
   currentPlanWideBox: {
     backgroundColor: colors.panel,
@@ -5824,9 +5757,9 @@ export const styles = StyleSheet.create({
     borderColor: colors.line,
     borderRadius: 999,
     borderWidth: 1,
-    height: 30,
+    height: 44,
     justifyContent: "center",
-    width: 30
+    width: 44
   },
   methodGrid: {
     flexDirection: "row",

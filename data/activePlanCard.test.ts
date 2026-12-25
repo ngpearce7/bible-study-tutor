@@ -50,7 +50,7 @@ test("browsing completed and future readings keeps navigation separate from prog
     await click("Catch up John dates to today");
     await render(1);
     await click("Mark John 1 incomplete");
-    await click("Stop following John");
+    await click("Pause plan John");
     for (const [key, action] of Object.entries(handlers)) {
       if (key !== "onSelectDay") expect(action).toHaveBeenCalledOnce();
     }

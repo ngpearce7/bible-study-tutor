@@ -52,3 +52,21 @@ test("completed cards show history and keep review independent of restart", asyn
     vi.unstubAllGlobals();
   }
 });
+
+test("compact details keep the care note visible while the reading schedule is collapsed", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    const details = getBibleReadingPlanDetails({ ...plan, careNote: "Take a break if needed." });
+    await act(async () => root.render(el(PlanOverview, { details, description: plan.description, dark: false, compact: true })));
+    expect(host.textContent).toContain(details.careNote);
+    expect(host.textContent).not.toContain(details.rhythm);
+    await act(async () => host.querySelector<HTMLElement>('[aria-expanded="false"]')!.click());
+    expect(host.textContent).toContain(details.rhythm);
+    expect(host.textContent).toContain(details.estimatedTime);
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

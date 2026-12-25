@@ -1,3 +1,5 @@
+import { planDayPage } from "@/data/planDayPage";
+import { PlanBrowser } from "@/components/PlanBrowser";
 import { ActivePlanCard } from "@/components/ActivePlanCard";
 import { CompletedPlanCard, PlanOverview } from "@/components/PlanDetails";
 import { PlanBanner, PlanGalleryHeader, PlanGrid, PlanCover, PlanGroupIcon } from "@/components/PlanGallery";
@@ -1395,7 +1397,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [activeBiblePlanSelectedPlanId, setActiveBiblePlanSelectedPlanId] = useState("");
   const [expandedBiblePlanVisibleRows, setExpandedBiblePlanVisibleRows] = useState<Record<string, number>>({});
   const [visibleBiblePlanGroupRows, setVisibleBiblePlanGroupRows] = useState<Record<string, number>>({});
-  const [biblePlanDayWindowStarts, setBiblePlanDayWindowStarts] = useState<Record<string, number>>({});
+  const [planToReveal, setPlanToReveal] = useState("");
+  const activePlansY = useRef(0);
   const [expandedBiblePlanPreviews, setExpandedBiblePlanPreviews] = useState<Record<string, boolean>>({});
   const [expandedBiblePlanGuidance, setExpandedBiblePlanGuidance] = useState<Record<string, boolean>>({});
   const biblePlanPreviewToggleRefs = useRef<Record<string, { focus?: () => void } | null>>({});
@@ -2567,6 +2570,20 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const otherFollowedBibleReadingPlanSummaries = bibleReadingPlanView.otherSummaries;
   const activeBibleReadingPlanMissedFullDay = bibleReadingPlanView.activeMissedFullDay;
   const activeBibleReadingPlanSelectedDone = bibleReadingPlanView.activeSelectedDone;
+
+  useEffect(() => {
+    if (!planToReveal) return;
+    if (tab !== "plans") {
+      setPlanToReveal("");
+      return;
+    }
+    if (activeBibleReadingPlan?.id !== planToReveal) return;
+    const frame = requestAnimationFrame(() => {
+      appScrollRef.current?.scrollTo({ y: customBiblePlanFormOpen ? activePlansY.current : 0, animated: true });
+      setPlanToReveal("");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [planToReveal, tab, activeBibleReadingPlan?.id, customBiblePlanFormOpen]);
 
   useEffect(() => {
     if (tab !== "plans") return;
@@ -7041,10 +7058,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     });
     if (!nextState) return;
     if (nextState.blocked) {
-      setBiblePlanStatus(`You can follow up to ${MAX_FOLLOWED_BIBLE_READING_PLANS} reading plans at once. Stop one before adding another.`);
+      setBiblePlanStatus(`You can follow up to ${MAX_FOLLOWED_BIBLE_READING_PLANS} reading plans at once. Pause or unfollow one before adding another.`);
       return;
     }
     setFeaturedPlanId("");
+    setPlanToReveal(nextState.activePlanId);
     const resumedPlan = resumeFromSavedProgress ? allBibleReadingPlans.find((plan) => plan.id === planId) : undefined;
     const nextUnreadDay = resumedPlan?.days.find((day) => !completedBibleReadingPlanDays.includes(bibleReadingPlanDayKey(planId, day.day)));
     const nextStartDates = nextUnreadDay
@@ -7109,7 +7127,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setActiveBiblePlanSelectedPlanId("");
       persistUiPreference("plansSelectedPlanDay", "");
     }
-    setBiblePlanStatus(`${nextState.stoppedPlan.title} is no longer followed.`);
+    setBiblePlanStatus(stoppedPlanHasProgress
+      ? `${nextState.stoppedPlan.title} paused. Your progress is saved.`
+      : `${nextState.stoppedPlan.title} is no longer followed.`);
     persistBibleReadingPlanProgress(nextState.activePlanId, completedBibleReadingPlanDays, customBibleReadingPlans, nextStartDates, nextState.followedPlanIds);
     trackUsage("bible_reading_plan_stopped", { reference: nextState.stoppedPlan.id, tab: "plans" });
   }
@@ -7118,7 +7138,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     const plan = allBibleReadingPlans.find((item) => item.id === planId);
     if (!plan) return;
     if (!followedBibleReadingPlanIds.includes(plan.id) && bibleReadingPlanView.activeFollowedPlans.length >= MAX_FOLLOWED_BIBLE_READING_PLANS) {
-      setBiblePlanStatus(`You can follow up to ${MAX_FOLLOWED_BIBLE_READING_PLANS} reading plans at once. Stop one before restarting another.`);
+      setBiblePlanStatus(`You can follow up to ${MAX_FOLLOWED_BIBLE_READING_PLANS} reading plans at once. Pause or unfollow one before restarting another.`);
       return;
     }
     const nextStartDates = { ...bibleReadingPlanStartDates, [plan.id]: localDateKey() };
@@ -7133,6 +7153,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setActiveBibleReadingPlanId(plan.id);
     setRememberedExpandedBiblePlanId(plan.id);
     setRememberedPlanSelectedDay(plan.id, 1);
+    setPlanToReveal(plan.id);
     if (readerPlanReading?.planId === plan.id) setReaderPlanReading(null);
     setBiblePlanStatus(`${plan.title} restarted from Day 1.`);
     persistBibleReadingPlanProgress(plan.id, nextCompletedDays, customBibleReadingPlans, nextStartDates, nextFollowedPlanIds, nextCompletionDates);
@@ -7177,15 +7198,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       ? `${plan.title} is complete. Your progress will stay saved in Completed plans.`
       : `You have completed ${completedCount} ${completedCount === 1 ? "day" : "days"} in ${plan.title}. Your progress will stay saved in Paused plans, ready to resume.`;
     if (Platform.OS === "web" && typeof window !== "undefined") {
-      if (window.confirm(`${message}\n\n${planComplete ? "Remove this completed plan?" : "Stop following this plan?"}`)) {
+      if (window.confirm(`${message}\n\n${planComplete ? "Remove this completed plan?" : "Pause this plan?"}`)) {
         stopFollowingBibleReadingPlan(plan.id);
       }
       return;
     }
 
-    Alert.alert(planComplete ? "Remove completed plan?" : "Stop following plan?", message, [
+    Alert.alert(planComplete ? "Remove completed plan?" : "Pause plan?", message, [
       { text: "Cancel", style: "cancel" },
-      { text: planComplete ? "Remove" : "Stop following", style: "destructive", onPress: () => stopFollowingBibleReadingPlan(plan.id) }
+      { text: planComplete ? "Remove" : "Pause plan", style: planComplete ? "destructive" : "default", onPress: () => stopFollowingBibleReadingPlan(plan.id) }
     ]);
   }
 
@@ -7550,11 +7571,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setCustomBiblePlanDescription("");
     setCustomBiblePlanReferences([]);
     setCustomBiblePlanFormOpen(false);
-    setCustomBiblePlanStatus(nextState.canFollow ? `${plan.title} created.` : `${plan.title} created. Stop one plan before following it.`);
+    setCustomBiblePlanStatus(nextState.canFollow ? `${plan.title} created.` : `${plan.title} created. Pause or unfollow one plan before following it.`);
     setActiveBibleReadingPlanId(nextState.activePlanId);
     setFollowedBibleReadingPlanIds(nextState.followedPlanIds);
     setRememberedExpandedBiblePlanId(nextState.canFollow ? id : "");
     if (nextState.canFollow) {
+      setPlanToReveal(id);
       setRememberedPlanSelectedDay(id, 0);
     } else {
       setActiveBiblePlanSelectedDay(0);
@@ -8774,18 +8796,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   };
 
   function getBiblePlanDayWindow(plan: BibleReadingPlan, focusDay = 1) {
-    const size = phoneLayout ? 9 : 15;
-    const maximumStart = Math.max(0, plan.days.length - size);
-    const centeredStart = Math.max(0, Math.min(maximumStart, focusDay - 1 - Math.floor(size / 2)));
-    const start = Math.max(0, Math.min(maximumStart, biblePlanDayWindowStarts[plan.id] ?? centeredStart));
+    const { start, size, earlier, later } = planDayPage(plan.days.length, focusDay, phoneLayout);
     return {
       days: plan.days.slice(start, start + size),
       firstVisibleDay: plan.days[start]?.day || 1,
-      centeredStart,
-      canShowEarlier: start > 0,
-      canShowLater: start + size < plan.days.length,
-      showEarlier: () => setBiblePlanDayWindowStarts((current) => ({ ...current, [plan.id]: Math.max(0, start - size) })),
-      showLater: () => setBiblePlanDayWindowStarts((current) => ({ ...current, [plan.id]: Math.min(maximumStart, start + size) }))
+      canShowEarlier: earlier !== null,
+      canShowLater: later !== null,
+      showEarlier: () => earlier !== null && setRememberedPlanSelectedDay(plan.id, earlier),
+      showLater: () => later !== null && setRememberedPlanSelectedDay(plan.id, later)
     };
   }
 
@@ -8885,11 +8903,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         dark={plansDarkMode}
         picker={picker}
         guidance={renderPlanDayDevotional(selectedDay, plansDarkMode, plan.id)}
-        onSelectDay={day => {
-          const target = getBiblePlanDayWindow(plan, day);
-          setBiblePlanDayWindowStarts(current => ({ ...current, [plan.id]: target.centeredStart }));
-          setRememberedPlanSelectedDay(plan.id, day);
-        }}
+        onSelectDay={day => setRememberedPlanSelectedDay(plan.id, day)}
         onRead={() => openBibleReadingPlanDayInBible(selectedDay, plan.id)}
         onStudy={() => studyBibleReadingPlanDay(selectedDay)}
         onComplete={() => markBibleReadingPlanDayComplete(selectedDay, plan.id, { promptForNextDueReading: true })}
@@ -10742,7 +10756,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             {!!biblePlanStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, plansDarkMode && styles.accountDarkMutedText]}>{biblePlanStatus}</Text>}
             {activeBibleReadingPlan && activeBibleReadingPlanToday && (
               <>
-              <View style={styles.contextHelpHeadingRow}><Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Active plans</Text>{renderContextHelpButton("current")}</View>
+              <View onLayout={event => { activePlansY.current = event.nativeEvent.layout.y; }} style={styles.contextHelpHeadingRow}><Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Active plans</Text>{renderContextHelpButton("current")}</View>
               {renderFollowedBibleReadingPlanPanel(activeBibleReadingPlan)}
               </>
             )}
@@ -10793,8 +10807,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <AppButton label="Try again" variant="secondary" onPress={() => { setBibleReadingPlanCorpusStatus("idle"); setBibleReadingPlanLoadAttempt((attempt) => attempt + 1); }} style={plansDarkMode && styles.homeDarkResumeButton} labelStyle={plansDarkMode && styles.homeDarkResumeButtonText} />
                   ) : null}
                 </Card>
-              ) : unfollowedBibleReadingPlanGroups.map((group) => {
-                const sectionOpen = openBiblePlanSections[group.id] ?? (group.id === "paused" || group.id === "custom" || group.id === "start");
+              ) : (
+                <PlanBrowser key={String(activeProfileId)} groups={unfollowedBibleReadingPlanGroups} dark={plansDarkMode} getDetails={bibleReadingPlanCorpus!.getDetails}>
+                  {(groups, searchSections, toggleSearchSection) => groups.map((group) => {
+                const sectionOpen = searchSections ? (searchSections[group.id] ?? true) : (openBiblePlanSections[group.id] ?? (group.id === "paused" || group.id === "custom" || group.id === "start"));
                 const visibleGroupRowCount = visibleBiblePlanGroupRows[group.id] || (phoneLayout ? 6 : 9);
                 const visibleGroupPlans = group.plans.slice(0, visibleGroupRowCount);
                 return (
@@ -10804,7 +10820,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       accessibilityLabel={`${sectionOpen ? "Collapse" : "Expand"} ${group.title}`}
                       accessibilityState={{ expanded: sectionOpen }}
                       aria-expanded={sectionOpen}
-                      onPress={() => setRememberedOpenBiblePlanSections((current) => ({ ...current, [group.id]: !sectionOpen }))}
+                      onPress={() => searchSections ? toggleSearchSection(group.id) : setRememberedOpenBiblePlanSections((current) => ({ ...current, [group.id]: !sectionOpen }))}
                       style={styles.planBrowseSectionHeader}
                     >
                       {!sectionOpen && <PlanGroupIcon group={group.id} />}
@@ -10900,7 +10916,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     {expanded && (
                       <>
                         <View style={[styles.planDetailsPanel, plansDarkMode && styles.planDetailsPanelDark]}>
-                          <PlanOverview details={planDetails} description={plan.description} dark={plansDarkMode} />
+                          <PlanOverview compact={grid.compact} details={planDetails} description={plan.description} dark={plansDarkMode} />
                           {planDetails.previewDay ? (
                             <View style={styles.planSampleList}>
                               <Pressable
@@ -11036,7 +11052,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     )}
                   </View>
                 );
-              })}
+                  })}
+                </PlanBrowser>
+              )}
             </View>
             </>}
             </View>

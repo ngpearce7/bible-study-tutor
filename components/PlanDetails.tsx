@@ -1,12 +1,14 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { BibleReadingPlan } from "@/data/bibleReadingPlanTypes";
 import type { getBibleReadingPlanDetails } from "@/data/bibleReadingPlanDetails";
 import { PlanBanner } from "./PlanGallery";
 import { theme } from "./theme";
 
-export function PlanOverview({ details, description, dark }: {
+export function PlanOverview({ details, description, dark, compact = false }: {
   details: ReturnType<typeof getBibleReadingPlanDetails>;
   description: string;
+  compact?: boolean;
   dark: boolean;
 }) {
   const colors = dark ? theme.dark : theme.light;
@@ -14,23 +16,37 @@ export function PlanOverview({ details, description, dark }: {
   const muted = { color: colors.muted };
   const accent = { color: dark ? theme.dark.bronze : theme.light.bronzeText };
   const surface = { backgroundColor: dark ? theme.dark.raised : theme.light.soft };
+  const [showSchedule, setShowSchedule] = useState(false);
   const facts = [
     ["Purpose", details.purpose === description ? "" : details.purpose],
     ["Best for", details.bestFor],
-    ["Covers", details.coverage],
+    ["Covers", details.coverage]
+  ];
+  const schedule = [
     ["Pace", details.pace],
     ["Daily time (approx.)", details.estimatedTime],
     ["Rhythm", details.rhythm]
   ];
-  return <View style={s.overview}>
+  const renderFacts = (items: string[][]) => (
     <View style={s.facts}>
-      {facts.map(([label, value]) => value ? (
+      {items.map(([label, value]) => value ? (
         <View key={label} style={s.fact}>
           <Text style={[s.label, accent]}>{label}</Text>
           <Text style={[s.body, muted]}>{value}</Text>
         </View>
       ) : null)}
     </View>
+  );
+  return <View style={s.overview}>
+    {renderFacts(compact ? facts : [...facts, ...schedule])}
+    {compact && <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSchedule }}
+      aria-expanded={showSchedule} onPress={() => setShowSchedule(open => !open)}
+      style={s.schedule}>
+      <Text style={[s.action, { color: dark ? theme.dark.bronze : theme.brand.navy }]}>
+        {showSchedule ? "− Hide pace and daily rhythm" : "+ Pace and daily rhythm"}
+      </Text>
+    </Pressable>}
+    {compact && showSchedule && renderFacts(schedule)}
     {!!details.careNote && <View style={[s.note, surface]}>
       <Text style={[s.label, accent]}>Care note</Text>
       <Text style={[s.body, ink]}>{details.careNote}</Text>
@@ -80,6 +96,7 @@ export function CompletedPlanCard({ plan, dark, compact, lastCompleted, countLab
 
 const s = StyleSheet.create({
   overview: { gap: 12 },
+  schedule: { minHeight: 44, justifyContent: "center" },
   facts: { flexDirection: "row", flexWrap: "wrap", gap: 16, paddingVertical: 6 },
   fact: { flexBasis: "30%", minWidth: 220, maxWidth: "100%", flexGrow: 1, gap: 4 },
   label: { fontSize: 11, letterSpacing: 0.6, fontWeight: "700", textTransform: "uppercase" },

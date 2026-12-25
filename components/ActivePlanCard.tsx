@@ -35,6 +35,7 @@ export function ActivePlanCard({
   const muted = { color: colors.muted };
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
   const total = plan.days.length;
+  const stopLabel = completed > 0 ? "Pause plan" : "Unfollow";
   const complete = completed === total;
   const isNext = !complete && next.day === selected.day;
   const title = selected.title.trim();
@@ -105,8 +106,8 @@ export function ActivePlanCard({
             onPress={() => onSelectDay(following.day)} style={s.linkButton}>
             <Text style={[s.link, { color: accent }]}>Next ›</Text>
           </Pressable>}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Stop following ${plan.title}`} onPress={onStop} style={[s.linkButton, s.stop]}>
-            <Text style={[s.link, muted]}>Stop</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${stopLabel} ${plan.title}`} onPress={onStop} style={[s.linkButton, s.stop]}>
+            <Text style={[s.link, muted]}>{stopLabel}</Text>
           </Pressable>
         </View>
       </View>

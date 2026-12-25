@@ -5207,10 +5207,10 @@ export const styles = StyleSheet.create({
   planBrowseSection: {
     backgroundColor: colors.panel,
     borderColor: colors.line,
-    borderRadius: 14,
+    borderRadius: 18,
     borderWidth: 1,
     gap: 12,
-    padding: 12
+    padding: 14
   },
   planBrowseSectionDark: {
     backgroundColor: theme.dark.surface,
@@ -5235,25 +5235,26 @@ export const styles = StyleSheet.create({
   },
   planBrowseSectionTitle: {
     color: colors.ink,
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: "700"
   },
   planBrowseSectionDescription: {
     color: colors.muted,
-    fontSize: 12,
-    lineHeight: 17
+    fontSize: 14,
+    lineHeight: 20
   },
   planBrowseCountPill: {
     paddingHorizontal: 8,
     paddingVertical: 3
   },
-  planPageGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 14
-  },
-  phonePlanPageGrid: {
+  planCardBody: {
+    padding: 16,
+    paddingTop: 12,
     gap: 10
+  },
+  compactPlanCardBody: {
+    padding: 12,
+    paddingTop: 6
   },
   otherFollowedPlanGrid: {
     marginBottom: 14,
@@ -5327,11 +5328,6 @@ export const styles = StyleSheet.create({
   expandedBrowsePlanCard: {
     width: "100%"
   },
-  phonePlanPageCard: {
-    gap: 8,
-    padding: 12,
-    width: "100%"
-  },
   planPageTitleRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -5346,10 +5342,6 @@ export const styles = StyleSheet.create({
   planLastCompletedText: {
     color: colors.oliveDark
   },
-  planPageHeaderActions: {
-    alignItems: "flex-end",
-    gap: 8
-  },
   planCardActionRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -5363,16 +5355,16 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: "row",
     gap: 4,
-    minHeight: 32,
-    paddingHorizontal: 10,
+    minHeight: 44,
+    paddingHorizontal: 12,
     paddingVertical: 6
   },
   planCardPrimaryChip: {
-    backgroundColor: theme.light.soft,
-    borderColor: theme.light.line
+    backgroundColor: theme.brand.navy,
+    borderColor: theme.brand.navy
   },
   planCardPrimaryChipDark: {
-    backgroundColor: theme.dark.selected,
+    backgroundColor: theme.dark.bronze,
     borderColor: "rgba(212, 167, 104, 0.35)"
   },
   planCardSecondaryChip: {
@@ -5392,14 +5384,14 @@ export const styles = StyleSheet.create({
     borderColor: "rgba(242, 160, 136, 0.3)"
   },
   planCardActionText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "700"
   },
   planCardPrimaryText: {
-    color: colors.oliveDark
+    color: "#ffffff"
   },
   planCardPrimaryTextDark: {
-    color: "#dce7c8"
+    color: theme.dark.page
   },
   planCardSecondaryText: {
     color: colors.oliveDark

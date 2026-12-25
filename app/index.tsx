@@ -1,3 +1,4 @@
+import { PlanGalleryHeader, PlanGrid, PlanCover, PlanGroupIcon } from "@/components/PlanGallery";
 import { webMedia } from "@/data/webMedia";
 import { beginJournalSignIn } from "@/data/journalSignIn";
 import { browseVerses, lockedBrowseTab, needsJournalUnlock } from "@/data/journalAccess";
@@ -10817,12 +10818,31 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 ) : <Text style={[styles.body, plansDarkMode && styles.accountDarkText]}>{bibleReadingPlanCorpus ? "This plan is unavailable." : "Loading reading plan…"}</Text>}
               </>
             ) : <>
-            <Eyebrow>Reading paths</Eyebrow>
-            <Text style={[styles.title, plansDarkMode && styles.accountDarkTitle]}>Bible reading plans</Text>
-            <Text style={[styles.titleSupport, plansDarkMode && styles.accountDarkMutedText]}>Choose, continue, create, and manage reading plans. The Bible reader shows the active plan for today.</Text>
+            <PlanGalleryHeader dark={plansDarkMode} phone={phoneLayout} open={customBiblePlanFormOpen}
+              toggle={() => setCustomBiblePlanFormOpen(open => !open)} />
+            {customBiblePlanFormOpen && (
+              <View style={[styles.currentPlanWideBox, phoneLayout && styles.phoneCurrentPlanWideBox, plansDarkMode && styles.accountDarkSection]}>
+                <Suspense fallback={<Text>Loading plan builder…</Text>}>
+                  <CustomPlanBuilder
+                    title={customBiblePlanTitle}
+                    onTitleChange={setCustomBiblePlanTitle}
+                    description={customBiblePlanDescription}
+                    onDescriptionChange={setCustomBiblePlanDescription}
+                    references={customBiblePlanReferences}
+                    onReferencesChange={setCustomBiblePlanReferences}
+                    onCreate={createCustomBibleReadingPlan}
+                    onCancel={() => { setCustomBiblePlanFormOpen(false); setCustomBiblePlanStatus(""); dismissMobileInputFocus(); }}
+                    darkMode={plansDarkMode}
+                    phoneLayout={phoneLayout}
+                  />
+                </Suspense>
+              </View>
+            )}
+            {!!customBiblePlanStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, plansDarkMode && styles.accountDarkMutedText]}>{customBiblePlanStatus}</Text>}
             {!!biblePlanStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, plansDarkMode && styles.accountDarkMutedText]}>{biblePlanStatus}</Text>}
-            <View style={styles.contextHelpHeadingRow}><Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Active plans</Text>{renderContextHelpButton("current")}</View>
-            {activeBibleReadingPlan && activeBibleReadingPlanToday ? (
+            {activeBibleReadingPlan && activeBibleReadingPlanToday && (
+              <>
+              <View style={styles.contextHelpHeadingRow}><Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Active plans</Text>{renderContextHelpButton("current")}</View>
               <View style={[styles.currentPlanWideBox, styles.currentBibleReadingPlanBox, phoneLayout && styles.phoneCurrentPlanWideBox, plansDarkMode && styles.accountDarkSection]}>
                 <View style={[styles.journalHeader, phoneLayout && styles.phonePlanHeader]}>
                   <View style={styles.journalTitleBlock}>
@@ -10974,12 +10994,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   <AppButton label="Stop" variant="secondary" onPress={() => requestStopFollowingBibleReadingPlan()} style={[styles.currentPlanActionButton, phoneLayout && styles.phonePlanActionButton, plansDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phonePlanButtonLabel, plansDarkMode && styles.homeDarkResumeButtonText]} />
                 </View>
               </View>
-            ) : (
-              <View style={[styles.currentPlanWideBox, phoneLayout && styles.phoneCurrentPlanWideBox, plansDarkMode && styles.accountDarkSection]}>
-                <Text style={[styles.cardTitle, plansDarkMode && styles.accountDarkTitle]}>No active reading plan</Text>
-                <Text style={[styles.muted, plansDarkMode && styles.accountDarkMutedText]}>Choose a plan below when you want a guided reading path.</Text>
-                {!!biblePlanStatus && <Text style={styles.saveStatus}>{biblePlanStatus}</Text>}
-              </View>
+              </>
             )}
             {otherFollowedBibleReadingPlans.length > 0 && (
               <View style={styles.otherFollowedPlanGrid}>
@@ -11011,39 +11026,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               </>
             )}
 
-            <Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Custom plans</Text>
-            <View style={[styles.currentPlanWideBox, phoneLayout && styles.phoneCurrentPlanWideBox, plansDarkMode && styles.accountDarkSection]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={customBiblePlanFormOpen ? "Hide custom reading plan form" : "Create custom reading plan"}
-                onPress={() => setCustomBiblePlanFormOpen((open) => !open)}
-                style={styles.collapsiblePanelHeader}
-              >
-                <View style={styles.feedbackHeader}>
-                  <Ionicons name="add-circle-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.coral} />
-                  <Text style={[styles.feedbackTitle, plansDarkMode && styles.studyDarkAccentText]}>Create custom plan</Text>
-                </View>
-                <Ionicons name={customBiblePlanFormOpen ? "chevron-up-outline" : "chevron-down-outline"} size={17} color={plansDarkMode ? "#bbb8b4" : colors.muted} />
-              </Pressable>
-              {customBiblePlanFormOpen && (
-                <Suspense fallback={<Text>Loading plan builder…</Text>}>
-                  <CustomPlanBuilder
-                    title={customBiblePlanTitle}
-                    onTitleChange={setCustomBiblePlanTitle}
-                    description={customBiblePlanDescription}
-                    onDescriptionChange={setCustomBiblePlanDescription}
-                    references={customBiblePlanReferences}
-                    onReferencesChange={setCustomBiblePlanReferences}
-                    onCreate={createCustomBibleReadingPlan}
-                    onCancel={() => { setCustomBiblePlanFormOpen(false); setCustomBiblePlanStatus(""); dismissMobileInputFocus(); }}
-                    darkMode={plansDarkMode}
-                    phoneLayout={phoneLayout}
-                  />
-                </Suspense>
-              )}
-              {!!customBiblePlanStatus && <Text style={styles.saveStatus}>{customBiblePlanStatus}</Text>}
-            </View>
-
             <View style={styles.planBrowseIntro}>
               <View style={styles.contextHelpHeadingRow}><Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Browse plans</Text>{renderContextHelpButton("browse")}</View>
             </View>
@@ -11070,20 +11052,22 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       accessibilityRole="button"
                       accessibilityLabel={`${sectionOpen ? "Collapse" : "Expand"} ${group.title}`}
                       accessibilityState={{ expanded: sectionOpen }}
+                      aria-expanded={sectionOpen}
                       onPress={() => setRememberedOpenBiblePlanSections((current) => ({ ...current, [group.id]: !sectionOpen }))}
                       style={styles.planBrowseSectionHeader}
                     >
+                      {!sectionOpen && <PlanGroupIcon group={group.id} />}
                       <View style={styles.planBrowseSectionTitleBlock}>
                         <View style={styles.planBrowseSectionTitleRow}>
                           <Text style={[styles.planBrowseSectionTitle, plansDarkMode && styles.accountDarkTitle]}>{group.title}</Text>
                           <Text style={[styles.draftPill, styles.planBrowseCountPill, plansDarkMode && styles.plansDarkDraftPill]}>{group.plans.length}</Text>
                         </View>
-                        <Text style={[styles.planBrowseSectionDescription, plansDarkMode && styles.accountDarkMutedText]}>{group.description}</Text>
+                        <Text style={[styles.planBrowseSectionDescription, plansDarkMode && styles.accountDarkMutedText]}>{group.id === "start" ? "Choose a short plan to begin your daily reading." : group.id === "seasonal" ? "Choose a season to explore its seven-day plan. Start any time." : group.description}</Text>
                       </View>
                       <Ionicons name={sectionOpen ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
                     </Pressable>
                     {sectionOpen && (
-                      <View style={[styles.planPageGrid, phoneLayout && styles.phonePlanPageGrid]}>
+                      <PlanGrid seasonal={group.id === "seasonal"}>{grid => <>
                         {visibleGroupPlans.map((plan) => {
                 const completedCount = plan.days.filter((day) => completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(plan.id, day.day))).length;
                 const expanded = expandedBiblePlanId === plan.id;
@@ -11100,17 +11084,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 const lastCompletedDateLabel = lastCompletedDateKey ? formatPlanDayDate(lastCompletedDateKey) : "";
                 const completionCount = bibleReadingPlanCompletionCounts[plan.id] || (lastCompletedDateKey ? 1 : 0);
                 const completionCountLabel = completionCount ? formatBibleReadingPlanCompletionCount(completionCount) : "";
+                const toggleDetails = () => {
+                  setRememberedExpandedBiblePlanId(expanded ? "" : plan.id);
+                  if (!expanded) setExpandedBiblePlanVisibleRows(current => ({ ...current, [plan.id]: 0 }));
+                };
                 return (
-                  <Card key={plan.id} style={[styles.planPageCard, expanded && styles.expandedBrowsePlanCard, phoneLayout && styles.phonePlanPageCard, plansDarkMode && styles.accountDarkMainCard]}>
-                    <View style={[styles.journalHeader, phoneLayout && styles.phonePlanHeader]}>
-                      <View style={styles.journalTitleBlock}>
-                        <View style={styles.planPageTitleRow}>
-                          <Text style={[styles.cardTitle, plansDarkMode && styles.accountDarkTitle]}>{plan.title}</Text>
-                        </View>
-                        <Text style={[styles.muted, plansDarkMode && styles.accountDarkMutedText]}>{plan.description || "Custom reading plan"}</Text>
-                        <Text style={[styles.planPageMetaText, plansDarkMode && styles.accountDarkMutedText]}>
-                          {(plan.category || (plan.source === "custom" ? "Custom" : "Reading plan"))} · {plan.days.length} days · {planDetails.estimatedTime.split(";")[0]} daily
-                        </Text>
+                  <PlanCover key={plan.id} plan={plan} group={group.id} grid={grid} dark={plansDarkMode}
+                    time={planDetails.estimatedTime} expanded={expanded} onDetails={toggleDetails}>
+                    <View style={[styles.planCardBody, (expanded || grid.compact) && styles.compactPlanCardBody]}>
                         {planComplete ? (
                           <Text style={[styles.planPageMetaText, styles.planLastCompletedText, plansDarkMode && styles.accountDarkMutedText]}>
                             {[
@@ -11123,13 +11104,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             {planPaused ? "Paused" : "Progress saved"}: {completedCount} of {plan.days.length} completed
                           </Text>
                         ) : null}
-                      </View>
-                      {planStarted && (
-                        <View style={styles.planPageHeaderActions}>
-                          <Text style={[styles.draftPill, styles.readingPlanCountPill, plansDarkMode && styles.plansDarkDraftPill]}>{completedCount}/{plan.days.length}</Text>
-                        </View>
-                      )}
-                    </View>
                     {planStarted && (
                       <View style={[styles.planProgressTrack, plansDarkMode && styles.plansDarkProgressTrack]}>
                         <View style={[styles.planProgressFill, { width: `${Math.min(100, progressPercent)}%` }]} />
@@ -11142,7 +11116,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         onPress={() => planPaused ? selectBibleReadingPlan(plan.id, true) : setPendingBiblePlanStartId(plan.id)}
                         style={[styles.planCardActionChip, styles.planCardPrimaryChip, plansDarkMode && styles.planCardPrimaryChipDark]}
                       >
-                        <Ionicons name="calendar-outline" size={13} color={plansDarkMode ? "#dce7c8" : colors.oliveDark} />
                         <Text style={[styles.planCardActionText, styles.planCardPrimaryText, plansDarkMode && styles.planCardPrimaryTextDark]}>{planPaused ? "Resume" : "Follow"}</Text>
                       </Pressable>
                       {planPaused && (
@@ -11155,13 +11128,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         accessibilityRole="button"
                         accessibilityLabel={expanded ? `Hide details for ${plan.title}` : `Show more details for ${plan.title}`}
                         accessibilityState={{ expanded }}
-                        onPress={() => {
-                          setRememberedExpandedBiblePlanId(expanded ? "" : plan.id);
-                          if (!expanded) setExpandedBiblePlanVisibleRows((current) => ({ ...current, [plan.id]: 0 }));
-                        }}
+                        aria-expanded={expanded}
+                        onPress={toggleDetails}
                         style={[styles.planCardActionChip, styles.planCardSecondaryChip, plansDarkMode && styles.planCardSecondaryChipDark]}
                       >
-                        <Ionicons name={expanded ? "chevron-up-outline" : "information-circle-outline"} size={13} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
                         <Text style={[styles.planCardActionText, styles.planCardSecondaryText, plansDarkMode && styles.homeDarkResumeButtonText]}>{expanded ? "Hide" : "Details"}</Text>
                       </Pressable>
                       {plan.source === "custom" && (
@@ -11320,7 +11290,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         )}
                       </>
                     )}
-                  </Card>
+                    </View>
+                  </PlanCover>
                 );
                         })}
                         {group.plans.length > visibleGroupPlans.length ? (
@@ -11328,13 +11299,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             accessibilityRole="button"
                             accessibilityLabel={`Show more ${group.title.toLowerCase()}`}
                             onPress={() => setVisibleBiblePlanGroupRows((current) => ({ ...current, [group.id]: visibleGroupRowCount + (phoneLayout ? 6 : 9) }))}
-                            style={[styles.readerBookmarkExpandButton, plansDarkMode && styles.homeDarkResumeButton]}
+                            style={[styles.readerBookmarkExpandButton, { width: "100%" }, plansDarkMode && styles.homeDarkResumeButton]}
                           >
                             <Text style={[styles.readerBookmarkExpandText, plansDarkMode && styles.homeDarkResumeButtonText]}>Show more plans</Text>
                             <Ionicons name="chevron-down-outline" size={14} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
                           </Pressable>
                         ) : null}
-                      </View>
+                      </>}</PlanGrid>
                     )}
                   </View>
                 );

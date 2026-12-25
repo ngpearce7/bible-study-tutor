@@ -59,6 +59,10 @@ const introductions: Record<string, string> = {
   "beginner-bible": "Trace the Bible’s major themes through ten readings."
 };
 
+export function planArtwork(plan: BibleReadingPlan, group: Group = "paused"): Illustration {
+  return plan.source === "custom" ? epistle : covers[plan.id] ?? categories[plan.browseGroup ?? group];
+}
+
 export function PlanGroupIcon({ group }: { group: Group }) {
   return <Image accessible={false} source={categories[group].image} style={s.icon} />;
 }
@@ -104,7 +108,7 @@ export function PlanCover({ plan, group, dark, grid, expanded, onDetails, time, 
   plan: BibleReadingPlan; group: Group; dark: boolean; grid: Grid; expanded: boolean;
   onDetails: () => void; time: string; children: ReactNode;
 }) {
-  const art = plan.source === "custom" ? epistle : covers[plan.id] ?? categories[plan.browseGroup ?? group];
+  const art = planArtwork(plan, group);
   const colors = dark ? theme.dark : theme.light;
   const tint = { backgroundColor: dark ? art.night : art.paper };
   const ink = { color: colors.ink };

@@ -1,3 +1,4 @@
+import { ActivePlanCard } from "@/components/ActivePlanCard";
 import { PlanGalleryHeader, PlanGrid, PlanCover, PlanGroupIcon } from "@/components/PlanGallery";
 import { webMedia } from "@/data/webMedia";
 import { beginJournalSignIn } from "@/data/journalSignIn";
@@ -851,10 +852,10 @@ function addDaysToDateKey(dateKey: string, days: number) {
   return localDateKey(date);
 }
 
-function formatPlanDayDate(dateKey: string) {
+function formatPlanDayDate(dateKey: string, monthStyle: "long" | "short" = "long") {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return "";
   const [year, month, day] = dateKey.split("-").map(Number);
-  return new Intl.DateTimeFormat(undefined, { day: "2-digit", month: "long" }).format(new Date(year, month - 1, day));
+  return new Intl.DateTimeFormat(undefined, { day: "2-digit", month: monthStyle }).format(new Date(year, month - 1, day));
 }
 
 function formatPlanDayRelativeDate(dateKey: string) {
@@ -8771,13 +8772,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     );
   };
 
-  const formatPlanDayReferenceTitle = (planDay: BibleReadingPlanDay) => {
-    const reference = planDay.reference.trim();
-    const title = planDay.title.trim();
-    if (!title || title.toLowerCase() === reference.toLowerCase()) return reference;
-    return `${reference} · ${title}`;
-  };
-
   function getBiblePlanDayWindow(plan: BibleReadingPlan, focusDay = 1) {
     const size = phoneLayout ? 9 : 15;
     const maximumStart = Math.max(0, plan.days.length - size);
@@ -8786,6 +8780,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return {
       days: plan.days.slice(start, start + size),
       firstVisibleDay: plan.days[start]?.day || 1,
+      centeredStart,
       canShowEarlier: start > 0,
       canShowLater: start + size < plan.days.length,
       showEarlier: () => setBiblePlanDayWindowStarts((current) => ({ ...current, [plan.id]: Math.max(0, start - size) })),
@@ -8794,181 +8789,113 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   const renderFollowedBibleReadingPlanPanel = (plan: BibleReadingPlan) => {
-    const completedCount = plan.days.filter((day) => completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(plan.id, day.day))).length;
-    const today = plan.days.find((day) => !completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(plan.id, day.day))) || plan.days[0];
-    const complete = plan.days.length > 0 && completedCount >= plan.days.length;
-    const startDate = bibleReadingPlanStartDates[plan.id] || "";
-    const selectedDay =
-      activeBiblePlanSelectedPlanId === plan.id && activeBiblePlanSelectedDay
-        ? plan.days.find((day) => day.day === activeBiblePlanSelectedDay) || today || plan.days[0]
-        : today || plan.days[0] || null;
-    const selectedDateKey = startDate && selectedDay ? addDaysToDateKey(startDate, selectedDay.day - 1) : "";
-    const todayDateKey = startDate && today ? addDaysToDateKey(startDate, today.day - 1) : "";
-    const missedFullDay = !!todayDateKey && !complete && todayDateKey < localDateKey();
-    const nextReadingLabel = today
-      ? missedFullDay
-        ? `Overdue: Day ${today.day}${todayDateKey ? ` · ${formatPlanDayRelativeDate(todayDateKey)}` : ""}`
-        : `Next reading: Day ${today.day}${todayDateKey ? ` · ${formatPlanDayRelativeDate(todayDateKey)}` : ""}`
-      : "";
-    const selectedDone = !!selectedDay && completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(plan.id, selectedDay.day));
-    const progressPercent = plan.days.length ? (completedCount / plan.days.length) * 100 : 0;
-    const openPlanDay = selectedDay || today;
-    const dayWindow = getBiblePlanDayWindow(plan, selectedDay?.day || today?.day || 1);
-
+    const primary = plan.id === activeBibleReadingPlan?.id;
+    const isDone = (day: BibleReadingPlanDay) => completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(plan.id, day.day));
+    const completedCount = primary ? activeBibleReadingPlanCompletedCount : plan.days.filter(isDone).length;
+    const today = primary ? activeBibleReadingPlanToday : plan.days.find(day => !isDone(day)) || plan.days[0];
+    if (!today) return null;
+    const startDate = primary ? activeBibleReadingPlanStartDate : bibleReadingPlanStartDates[plan.id] || "";
+    const selectedDay = primary ? activeBibleReadingPlanSelectedDay || today
+      : activeBiblePlanSelectedPlanId === plan.id && activeBiblePlanSelectedDay
+        ? plan.days.find(day => day.day === activeBiblePlanSelectedDay) || today : today;
+    const dateFor = (day: BibleReadingPlanDay) => startDate ? addDaysToDateKey(startDate, day.day - 1) : "";
+    const selectedDateKey = primary ? activeBibleReadingPlanSelectedDateKey : dateFor(selectedDay);
+    const todayDateKey = dateFor(today);
+    const missedFullDay = primary ? activeBibleReadingPlanMissedFullDay
+      : !!todayDateKey && completedCount < plan.days.length && todayDateKey < localDateKey();
+    const nextReadingLabel = primary ? activeBibleReadingPlanTodayLabel
+      : `${missedFullDay ? "Overdue" : "Next reading"}: Day ${today.day}${todayDateKey ? ` · ${formatPlanDayRelativeDate(todayDateKey)}` : ""}`;
+    const dayWindow = getBiblePlanDayWindow(plan, selectedDay.day);
+    const picker = (
+      <ScrollView
+        ref={(scrollView) => {
+          biblePlanDayPickerRefs.current[plan.id] = scrollView;
+        }}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.planDayPickerScroll}
+        onLayout={(event) => {
+          biblePlanDayPickerWidthsRef.current[plan.id] = event.nativeEvent.layout.width;
+          scrollBiblePlanDayPickerIntoView(plan.id, selectedDay.day, false, 20, dayWindow.firstVisibleDay, dayWindow.days.at(-1)?.day || 1);
+        }}
+        onContentSizeChange={() => scrollBiblePlanDayPickerIntoView(plan.id, selectedDay.day, false, 20, dayWindow.firstVisibleDay, dayWindow.days.at(-1)?.day || 1)}
+      >
+        {dayWindow.canShowEarlier ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Show earlier days in ${plan.title}`} onPress={dayWindow.showEarlier} style={[styles.planDayTile, styles.planDayWindowButton, plansDarkMode && styles.planDayTileDark]}>
+            <Ionicons name="chevron-back-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
+            <Text style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText]}>Earlier</Text>
+          </Pressable>
+        ) : null}
+        {dayWindow.days.map((planDay) => {
+          const done = isDone(planDay);
+          const selected = selectedDay.day === planDay.day;
+          const dateKey = dateFor(planDay);
+          const dateLabel = dateKey ? formatPlanDayDate(dateKey) : "";
+          const currentDateKey = localDateKey();
+          const scheduledToday = dateKey === currentDateKey;
+          const nextIncomplete = today.day === planDay.day;
+          const selectedText = selected && (plansDarkMode ? styles.selectedPlanTextDark : styles.selectedPlanText);
+          const missed = !!dateKey && dateKey < currentDateKey && !done;
+          return (
+            <Pressable
+              key={planDay.day}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`Day ${planDay.day}${dateLabel ? `, ${dateLabel}` : ""}, ${planDay.reference}, ${done ? "completed" : scheduledToday ? "scheduled for today" : missed ? "missed" : nextIncomplete ? "next incomplete" : "not completed"}`}
+              onPress={() => setRememberedPlanSelectedDay(plan.id, planDay.day)}
+              style={[
+                styles.planDayTile,
+                phoneLayout && styles.phonePlanDayTile,
+                plansDarkMode && styles.planDayTileDark,
+                scheduledToday && !missed && styles.currentPlanDayTile,
+                missed && styles.missedPlanDayTile,
+                !plansDarkMode && done && styles.completedPlanDayTile,
+                plansDarkMode && done && styles.completedPlanDayTileDark,
+                selected && styles.selectedPlanDayTile,
+                plansDarkMode && selected && styles.selectedPlanDayTileDark
+              ]}
+            >
+              <Text style={[styles.planDayTileNumber, plansDarkMode && styles.accountDarkTitle, plansDarkMode && done && styles.completedPlanDayTileText, selectedText]}>{done ? "✓" : planDay.day}</Text>
+              <Text numberOfLines={1} style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText, plansDarkMode && done && styles.completedPlanDayTileText, selectedText]}>{dateLabel ? formatPlanDayDate(dateKey, "short") : `Day ${planDay.day}`}</Text>
+              {scheduledToday && <Text style={[styles.planDayTileFlag, plansDarkMode && styles.studyDarkAccentText, selectedText]}>Now</Text>}
+              {missed && <Text style={[styles.planDayTileFlag, plansDarkMode && styles.studyDarkAccentText, selectedText]}>Due</Text>}
+            </Pressable>
+          );
+        })}
+        {dayWindow.canShowLater ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Show later days in ${plan.title}`} onPress={dayWindow.showLater} style={[styles.planDayTile, styles.planDayWindowButton, plansDarkMode && styles.planDayTileDark]}>
+            <Ionicons name="chevron-forward-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
+            <Text style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText]}>Later</Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+    );
     return (
-      <View key={plan.id} style={[styles.currentPlanWideBox, styles.currentBibleReadingPlanBox, phoneLayout && styles.phoneCurrentPlanWideBox, plansDarkMode && styles.accountDarkSection]}>
-        <View style={[styles.journalHeader, phoneLayout && styles.phonePlanHeader]}>
-          <View style={styles.journalTitleBlock}>
-            <View style={styles.planPageTitleRow}>
-              <Text style={[styles.cardTitle, plansDarkMode && styles.accountDarkTitle]}>{plan.title}</Text>
-            </View>
-            <Text style={[styles.muted, styles.currentPlanHeaderSpacer, plansDarkMode && styles.accountDarkMutedText]}>{" "}</Text>
-          </View>
-          <Text style={[styles.draftPill, styles.readingPlanCountPill, plansDarkMode && styles.plansDarkDraftPill]}>{completedCount}/{plan.days.length}</Text>
-        </View>
-        <View style={[styles.planProgressTrack, plansDarkMode && styles.plansDarkProgressTrack]}>
-          <View style={[styles.planProgressFill, complete && styles.completedPlanProgressFill, { width: `${Math.min(100, progressPercent)}%` }]} />
-        </View>
-        {!!today && (
-          <View style={[styles.currentPlanNextBox, plansDarkMode && styles.accountDarkInsetBox]}>
-            <View style={styles.planDayCopy}>
-              <Text style={[styles.readerBookSectionTitle, plansDarkMode && styles.studyDarkAccentText]}>
-                {complete ? "Plan complete" : nextReadingLabel}
-              </Text>
-              <Text style={[styles.readerReadChapterBookTitle, plansDarkMode && styles.accountDarkTitle]}>{today.reference}</Text>
-            </View>
-          </View>
-        )}
-        <ScrollView
-          ref={(scrollView) => {
-            biblePlanDayPickerRefs.current[plan.id] = scrollView;
-          }}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.planDayPickerScroll}
-          onLayout={(event) => {
-            biblePlanDayPickerWidthsRef.current[plan.id] = event.nativeEvent.layout.width;
-            scrollBiblePlanDayPickerIntoView(plan.id, selectedDay?.day || today?.day || 1, false, 20, dayWindow.firstVisibleDay, dayWindow.days.at(-1)?.day || 1);
-          }}
-          onContentSizeChange={() => scrollBiblePlanDayPickerIntoView(plan.id, selectedDay?.day || today?.day || 1, false, 20, dayWindow.firstVisibleDay, dayWindow.days.at(-1)?.day || 1)}
-        >
-          {dayWindow.canShowEarlier ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Show earlier days in ${plan.title}`} onPress={dayWindow.showEarlier} style={[styles.planDayTile, styles.planDayWindowButton, plansDarkMode && styles.planDayTileDark]}>
-              <Ionicons name="chevron-back-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
-              <Text style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText]}>Earlier</Text>
-            </Pressable>
-          ) : null}
-          {dayWindow.days.map((planDay) => {
-            const done = completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(plan.id, planDay.day));
-            const selected = selectedDay?.day === planDay.day;
-            const dateKey = startDate ? addDaysToDateKey(startDate, planDay.day - 1) : "";
-            const dateLabel = dateKey ? formatPlanDayDate(dateKey) : "";
-            const currentDateKey = localDateKey();
-            const scheduledToday = dateKey === currentDateKey;
-            const nextIncomplete = today?.day === planDay.day;
-            const missed = !!dateKey && dateKey < currentDateKey && !done;
-            return (
-              <Pressable
-                key={planDay.day}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`Day ${planDay.day}${dateLabel ? `, ${dateLabel}` : ""}, ${planDay.reference}, ${done ? "completed" : scheduledToday ? "scheduled for today" : missed ? "missed" : nextIncomplete ? "next incomplete" : "not completed"}`}
-                onPress={() => setRememberedPlanSelectedDay(plan.id, planDay.day)}
-                style={[
-                  styles.planDayTile,
-                  phoneLayout && styles.phonePlanDayTile,
-                  plansDarkMode && styles.planDayTileDark,
-                  scheduledToday && !missed && styles.currentPlanDayTile,
-                  missed && styles.missedPlanDayTile,
-                  selected && styles.selectedPlanDayTile,
-                  selected && missed && styles.selectedMissedPlanDayTile,
-                  !plansDarkMode && done && styles.completedPlanDayTile,
-                  plansDarkMode && done && styles.completedPlanDayTileDark,
-                  plansDarkMode && selected && styles.selectedPlanDayTileDark,
-                  plansDarkMode && selected && missed && styles.selectedMissedPlanDayTileDark
-                ]}
-              >
-                <Text style={[styles.planDayTileNumber, plansDarkMode && styles.accountDarkTitle, plansDarkMode && done && styles.completedPlanDayTileText]}>{done ? "✓" : planDay.day}</Text>
-                <Text numberOfLines={1} style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText, plansDarkMode && done && styles.completedPlanDayTileText]}>{dateLabel || `Day ${planDay.day}`}</Text>
-                {scheduledToday && <Text style={styles.planDayTileFlag}>Now</Text>}
-                {missed && <Text style={styles.planDayTileFlag}>Due</Text>}
-              </Pressable>
-            );
-          })}
-          {dayWindow.canShowLater ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Show later days in ${plan.title}`} onPress={dayWindow.showLater} style={[styles.planDayTile, styles.planDayWindowButton, plansDarkMode && styles.planDayTileDark]}>
-              <Ionicons name="chevron-forward-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
-              <Text style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText]}>Later</Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
-        {selectedDay && (
-          <View
-            style={[styles.planPageDay, styles.selectedPlanDayDetail, (selectedDay.devotional || selectedDay.reflectionPrompt || selectedDay.prayerPrompt) && styles.selectedPlanDayWithDevotional, phoneLayout && styles.phonePlanPageDay, plansDarkMode && styles.plansDarkDayRow, selectedDone && styles.completedPlanDayRow, plansDarkMode && selectedDone && styles.plansDarkCompletedDayRow]}
-          >
-            <View style={styles.planDayDetailTopRow}>
-              <Text style={[styles.planDayBadge, styles.compactPlanDayBadge, selectedDone && styles.completedPlanDayBadge, plansDarkMode && !selectedDone && styles.plansDarkDayBadge]}>{selectedDone ? "✓" : selectedDay.day}</Text>
-              <View style={styles.planDayCopy}>
-                <Text style={[styles.planDayTitle, phoneLayout && styles.phonePlanDayTitle, plansDarkMode && styles.accountDarkTitle, plansDarkMode && selectedDone && styles.completedPlanDayTextDark]}>
-                  {`Day ${selectedDay.day}${selectedDateKey ? ` · ${formatPlanDayDate(selectedDateKey)}` : ""}`}
-                </Text>
-                <Text style={[styles.muted, plansDarkMode && styles.accountDarkMutedText, plansDarkMode && selectedDone && styles.completedPlanDayMutedTextDark]}>{formatPlanDayReferenceTitle(selectedDay)}</Text>
-              </View>
-              <View style={styles.planDayActionStack}>
-                <View style={styles.planDayActions}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Open ${selectedDay.reference} in Bible`} onPress={(event: any) => { event.stopPropagation?.(); openBibleReadingPlanDayInBible(selectedDay, plan.id); }} style={[styles.planDayIconAction, plansDarkMode && styles.homeDarkIconBubble]}>
-                    <Ionicons name="reader-outline" size={15} color={plansDarkMode ? "#d4a768" : theme.brand.navy} />
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Study ${selectedDay.reference}`} onPress={(event: any) => { event.stopPropagation?.(); studyBibleReadingPlanDay(selectedDay); }} style={[styles.planDayIconAction, plansDarkMode && styles.homeDarkIconBubble]}>
-                    <Ionicons name="book-outline" size={15} color={plansDarkMode ? "#d4a768" : theme.brand.navy} />
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={selectedDone ? `${selectedDay.reference} completed` : `Mark ${selectedDay.reference} complete`}
-                    onPress={(event: any) => {
-                      event.stopPropagation?.();
-                      if (!selectedDone) {
-                        markBibleReadingPlanDayComplete(selectedDay, plan.id, { promptForNextDueReading: true });
-                      }
-                    }}
-                    style={[styles.planDayIconAction, selectedDone && styles.activeReaderReadButton, !selectedDone && styles.readerPlanCompleteButton]}
-                  >
-                    <Ionicons name="checkmark-circle-outline" size={15} color="white" />
-                  </Pressable>
-                </View>
-                {selectedDone && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Mark ${selectedDay.reference} incomplete`}
-                    onPress={(event: any) => {
-                      event.stopPropagation?.();
-                      unmarkBibleReadingPlanDayComplete(selectedDay, plan.id);
-                    }}
-                    style={[styles.planDayTextAction, plansDarkMode && styles.planDayTextActionDark]}
-                  >
-                    <Text style={[styles.planDayTextActionLabel, plansDarkMode && styles.studyDarkAccentText]}>Mark incomplete</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-            {renderPlanDayDevotional(selectedDay, plansDarkMode, plan.id)}
-          </View>
-        )}
-        {missedFullDay && (
-          <View style={[styles.currentPlanManagementRow, phoneLayout && styles.phoneCurrentPlanManagementRow]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Catch up ${plan.title} dates to today`} onPress={() => catchUpActiveBibleReadingPlanDates(plan.id)} style={[styles.currentPlanManagementButton, plansDarkMode && styles.currentPlanManagementButtonDark]}>
-              <Ionicons name="calendar-outline" size={14} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
-              <Text style={[styles.currentPlanManagementText, plansDarkMode && styles.accountDarkMutedText]}>Catch me up</Text>
-            </Pressable>
-          </View>
-        )}
-        {!!biblePlanStatus && activeBibleReadingPlanId === plan.id && <Text style={styles.saveStatus}>{biblePlanStatus}</Text>}
-        <View style={[styles.planActionRow, styles.currentPlanBottomActions, phoneLayout && styles.phonePlanActionRow]}>
-          {!complete && !!openPlanDay && <AppButton label="Open in Bible" onPress={() => openBibleReadingPlanDayInBible(openPlanDay, plan.id)} style={[styles.currentPlanActionButton, phoneLayout && styles.phonePlanActionButton]} labelStyle={phoneLayout && styles.phonePlanButtonLabel} />}
-          {!complete && !!openPlanDay && <AppButton label="Study" variant="secondary" onPress={() => studyBibleReadingPlanDay(openPlanDay)} style={[styles.currentPlanActionButton, phoneLayout && styles.phonePlanActionButton, plansDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phonePlanButtonLabel, plansDarkMode && styles.homeDarkResumeButtonText]} />}
-          <AppButton label="Stop" variant="secondary" onPress={() => requestStopFollowingBibleReadingPlan(plan.id)} style={[styles.currentPlanActionButton, phoneLayout && styles.phonePlanActionButton, plansDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phonePlanButtonLabel, plansDarkMode && styles.homeDarkResumeButtonText]} />
-        </View>
-      </View>
+      <ActivePlanCard
+        key={plan.id}
+        plan={plan}
+        completed={completedCount}
+        next={today}
+        nextLabel={nextReadingLabel}
+        selected={selectedDay}
+        date={selectedDateKey ? formatPlanDayDate(selectedDateKey) : ""}
+        done={primary ? activeBibleReadingPlanSelectedDone : isDone(selectedDay)}
+        phone={phoneLayout}
+        dark={plansDarkMode}
+        picker={picker}
+        guidance={renderPlanDayDevotional(selectedDay, plansDarkMode, plan.id)}
+        onSelectDay={day => {
+          const target = getBiblePlanDayWindow(plan, day);
+          setBiblePlanDayWindowStarts(current => ({ ...current, [plan.id]: target.centeredStart }));
+          setRememberedPlanSelectedDay(plan.id, day);
+        }}
+        onRead={() => openBibleReadingPlanDayInBible(selectedDay, plan.id)}
+        onStudy={() => studyBibleReadingPlanDay(selectedDay)}
+        onComplete={() => markBibleReadingPlanDayComplete(selectedDay, plan.id, { promptForNextDueReading: true })}
+        onUndo={() => unmarkBibleReadingPlanDayComplete(selectedDay, plan.id)}
+        onCatchUp={missedFullDay ? () => catchUpActiveBibleReadingPlanDates(plan.id) : undefined}
+        onStop={() => requestStopFollowingBibleReadingPlan(plan.id)}
+      />
     );
   };
 
@@ -10843,157 +10770,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             {activeBibleReadingPlan && activeBibleReadingPlanToday && (
               <>
               <View style={styles.contextHelpHeadingRow}><Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Active plans</Text>{renderContextHelpButton("current")}</View>
-              <View style={[styles.currentPlanWideBox, styles.currentBibleReadingPlanBox, phoneLayout && styles.phoneCurrentPlanWideBox, plansDarkMode && styles.accountDarkSection]}>
-                <View style={[styles.journalHeader, phoneLayout && styles.phonePlanHeader]}>
-                  <View style={styles.journalTitleBlock}>
-                    <View style={styles.planPageTitleRow}>
-                      <Text style={[styles.cardTitle, plansDarkMode && styles.accountDarkTitle]}>{activeBibleReadingPlan.title}</Text>
-                    </View>
-                    <Text style={[styles.muted, styles.currentPlanHeaderSpacer, plansDarkMode && styles.accountDarkMutedText]}>{" "}</Text>
-                  </View>
-                  <Text style={[styles.draftPill, styles.readingPlanCountPill, plansDarkMode && styles.plansDarkDraftPill]}>{activeBibleReadingPlanCompletedCount}/{activeBibleReadingPlan.days.length}</Text>
-                </View>
-                <View style={[styles.planProgressTrack, plansDarkMode && styles.plansDarkProgressTrack]}>
-                  <View style={[styles.planProgressFill, activeBibleReadingPlanComplete && styles.completedPlanProgressFill, { width: `${(activeBibleReadingPlanCompletedCount / activeBibleReadingPlan.days.length) * 100}%` }]} />
-                </View>
-                <View style={[styles.currentPlanNextBox, plansDarkMode && styles.accountDarkInsetBox]}>
-                  <View style={styles.planDayCopy}>
-                    <Text style={[styles.readerBookSectionTitle, plansDarkMode && styles.studyDarkAccentText]}>
-                      {activeBibleReadingPlanTodayLabel || (activeBibleReadingPlanComplete ? "Plan complete" : `Next reading: Day ${activeBibleReadingPlanToday.day}`)}
-                    </Text>
-                    <Text style={[styles.readerReadChapterBookTitle, plansDarkMode && styles.accountDarkTitle]}>{activeBibleReadingPlanToday.reference}</Text>
-                  </View>
-                </View>
-                <ScrollView
-                  ref={(scrollView) => {
-                    biblePlanDayPickerRefs.current[activeBibleReadingPlan.id] = scrollView;
-                  }}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.planDayPickerScroll}
-                  onLayout={(event) => {
-                    biblePlanDayPickerWidthsRef.current[activeBibleReadingPlan.id] = event.nativeEvent.layout.width;
-                    scrollBiblePlanDayPickerIntoView(activeBibleReadingPlan.id, activeBibleReadingPlanSelectedDay?.day || activeBibleReadingPlanToday?.day || 1, false, 20, activeBibleReadingPlanDayWindow?.firstVisibleDay || 1, activeBibleReadingPlanDayWindow?.days.at(-1)?.day || 1);
-                  }}
-                  onContentSizeChange={() => scrollBiblePlanDayPickerIntoView(activeBibleReadingPlan.id, activeBibleReadingPlanSelectedDay?.day || activeBibleReadingPlanToday?.day || 1, false, 20, activeBibleReadingPlanDayWindow?.firstVisibleDay || 1, activeBibleReadingPlanDayWindow?.days.at(-1)?.day || 1)}
-                >
-                  {activeBibleReadingPlanDayWindow?.canShowEarlier ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Show earlier days in ${activeBibleReadingPlan.title}`} onPress={activeBibleReadingPlanDayWindow.showEarlier} style={[styles.planDayTile, styles.planDayWindowButton, plansDarkMode && styles.planDayTileDark]}>
-                      <Ionicons name="chevron-back-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
-                      <Text style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText]}>Earlier</Text>
-                    </Pressable>
-                  ) : null}
-                  {(activeBibleReadingPlanDayWindow?.days || []).map((planDay) => {
-                    const done = completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(activeBibleReadingPlan.id, planDay.day));
-                    const selected = activeBibleReadingPlanSelectedDay?.day === planDay.day;
-                    const dateKey = activeBibleReadingPlanStartDate ? addDaysToDateKey(activeBibleReadingPlanStartDate, planDay.day - 1) : "";
-                    const dateLabel = dateKey ? formatPlanDayDate(dateKey) : "";
-                    const currentDateKey = localDateKey();
-                    const scheduledToday = dateKey === currentDateKey;
-                    const nextIncomplete = activeBibleReadingPlanToday.day === planDay.day;
-                    const missed = !!dateKey && dateKey < currentDateKey && !done;
-                    return (
-                      <Pressable
-                        key={planDay.day}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        accessibilityLabel={`Day ${planDay.day}${dateLabel ? `, ${dateLabel}` : ""}, ${planDay.reference}, ${done ? "completed" : scheduledToday ? "scheduled for today" : missed ? "missed" : nextIncomplete ? "next incomplete" : "not completed"}`}
-                        onPress={() => setRememberedPlanSelectedDay(activeBibleReadingPlan.id, planDay.day)}
-                        style={[
-                          styles.planDayTile,
-                          phoneLayout && styles.phonePlanDayTile,
-                          plansDarkMode && styles.planDayTileDark,
-                          scheduledToday && !missed && styles.currentPlanDayTile,
-                          missed && styles.missedPlanDayTile,
-                          selected && styles.selectedPlanDayTile,
-                          selected && missed && styles.selectedMissedPlanDayTile,
-                          !plansDarkMode && done && styles.completedPlanDayTile,
-                          plansDarkMode && done && styles.completedPlanDayTileDark,
-                          plansDarkMode && selected && styles.selectedPlanDayTileDark,
-                          plansDarkMode && selected && missed && styles.selectedMissedPlanDayTileDark
-                        ]}
-                      >
-                        <Text style={[styles.planDayTileNumber, plansDarkMode && styles.accountDarkTitle, plansDarkMode && done && styles.completedPlanDayTileText]}>{done ? "✓" : planDay.day}</Text>
-                        <Text numberOfLines={1} style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText, plansDarkMode && done && styles.completedPlanDayTileText]}>{dateLabel || `Day ${planDay.day}`}</Text>
-                        {scheduledToday && <Text style={styles.planDayTileFlag}>Now</Text>}
-                        {missed && <Text style={styles.planDayTileFlag}>Due</Text>}
-                      </Pressable>
-                    );
-                  })}
-                  {activeBibleReadingPlanDayWindow?.canShowLater ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`Show later days in ${activeBibleReadingPlan.title}`} onPress={activeBibleReadingPlanDayWindow.showLater} style={[styles.planDayTile, styles.planDayWindowButton, plansDarkMode && styles.planDayTileDark]}>
-                      <Ionicons name="chevron-forward-outline" size={18} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
-                      <Text style={[styles.planDayTileDate, plansDarkMode && styles.accountDarkMutedText]}>Later</Text>
-                    </Pressable>
-                  ) : null}
-                </ScrollView>
-                {activeBibleReadingPlanSelectedDay && (
-                  <View
-                    style={[styles.planPageDay, styles.selectedPlanDayDetail, (activeBibleReadingPlanSelectedDay.context || activeBibleReadingPlanSelectedDay.devotional || activeBibleReadingPlanSelectedDay.observationQuestion || activeBibleReadingPlanSelectedDay.reflectionQuestion || activeBibleReadingPlanSelectedDay.reflectionPrompt || activeBibleReadingPlanSelectedDay.prayer || activeBibleReadingPlanSelectedDay.prayerPrompt || activeBibleReadingPlanSelectedDay.gentleAction || activeBibleReadingPlanSelectedDay.studyMethod || activeBibleReadingPlanSelectedDay.careNote) && styles.selectedPlanDayWithDevotional, phoneLayout && styles.phonePlanPageDay, plansDarkMode && styles.plansDarkDayRow, activeBibleReadingPlanSelectedDone && styles.completedPlanDayRow, plansDarkMode && activeBibleReadingPlanSelectedDone && styles.plansDarkCompletedDayRow]}
-                  >
-                    <View style={styles.planDayDetailTopRow}>
-                      <Text style={[styles.planDayBadge, styles.compactPlanDayBadge, activeBibleReadingPlanSelectedDone && styles.completedPlanDayBadge, plansDarkMode && !activeBibleReadingPlanSelectedDone && styles.plansDarkDayBadge]}>{activeBibleReadingPlanSelectedDone ? "✓" : activeBibleReadingPlanSelectedDay.day}</Text>
-                      <View style={styles.planDayCopy}>
-                        <Text style={[styles.planDayTitle, phoneLayout && styles.phonePlanDayTitle, plansDarkMode && styles.accountDarkTitle, plansDarkMode && activeBibleReadingPlanSelectedDone && styles.completedPlanDayTextDark]}>
-                          {`Day ${activeBibleReadingPlanSelectedDay.day}${activeBibleReadingPlanSelectedDateKey ? ` · ${formatPlanDayDate(activeBibleReadingPlanSelectedDateKey)}` : ""}`}
-                        </Text>
-                        <Text style={[styles.muted, plansDarkMode && styles.accountDarkMutedText, plansDarkMode && activeBibleReadingPlanSelectedDone && styles.completedPlanDayMutedTextDark]}>{formatPlanDayReferenceTitle(activeBibleReadingPlanSelectedDay)}</Text>
-                      </View>
-                      <View style={styles.planDayActionStack}>
-                        <View style={styles.planDayActions}>
-                          <Pressable accessibilityRole="button" accessibilityLabel={`Open ${activeBibleReadingPlanSelectedDay.reference} in Bible`} onPress={(event: any) => { event.stopPropagation?.(); openBibleReadingPlanDayInBible(activeBibleReadingPlanSelectedDay); }} style={[styles.planDayIconAction, plansDarkMode && styles.homeDarkIconBubble]}>
-                            <Ionicons name="reader-outline" size={15} color={plansDarkMode ? "#d4a768" : theme.brand.navy} />
-                          </Pressable>
-                          <Pressable accessibilityRole="button" accessibilityLabel={`Study ${activeBibleReadingPlanSelectedDay.reference}`} onPress={(event: any) => { event.stopPropagation?.(); studyBibleReadingPlanDay(activeBibleReadingPlanSelectedDay); }} style={[styles.planDayIconAction, plansDarkMode && styles.homeDarkIconBubble]}>
-                            <Ionicons name="book-outline" size={15} color={plansDarkMode ? "#d4a768" : theme.brand.navy} />
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={activeBibleReadingPlanSelectedDone ? `${activeBibleReadingPlanSelectedDay.reference} completed` : `Mark ${activeBibleReadingPlanSelectedDay.reference} complete`}
-                            onPress={(event: any) => {
-                              event.stopPropagation?.();
-                              if (!activeBibleReadingPlanSelectedDone) {
-                                markBibleReadingPlanDayComplete(activeBibleReadingPlanSelectedDay, activeBibleReadingPlan.id, { promptForNextDueReading: true });
-                              }
-                            }}
-                            style={[styles.planDayIconAction, activeBibleReadingPlanSelectedDone && styles.activeReaderReadButton, !activeBibleReadingPlanSelectedDone && styles.readerPlanCompleteButton]}
-                          >
-                            <Ionicons name={activeBibleReadingPlanSelectedDone ? "checkmark-circle-outline" : "checkmark-circle-outline"} size={15} color="white" />
-                          </Pressable>
-                        </View>
-                        {activeBibleReadingPlanSelectedDone && (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Mark ${activeBibleReadingPlanSelectedDay.reference} incomplete`}
-                            onPress={(event: any) => {
-                              event.stopPropagation?.();
-                              unmarkBibleReadingPlanDayComplete(activeBibleReadingPlanSelectedDay, activeBibleReadingPlan.id);
-                            }}
-                            style={[styles.planDayTextAction, plansDarkMode && styles.planDayTextActionDark]}
-                          >
-                            <Text style={[styles.planDayTextActionLabel, plansDarkMode && styles.studyDarkAccentText]}>Mark incomplete</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                    </View>
-                    {renderPlanDayDevotional(activeBibleReadingPlanSelectedDay, plansDarkMode, activeBibleReadingPlan.id)}
-                  </View>
-                )}
-                {activeBibleReadingPlanMissedFullDay && (
-                  <View style={[styles.currentPlanManagementRow, phoneLayout && styles.phoneCurrentPlanManagementRow]}>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Catch up reading plan dates to today" onPress={() => catchUpActiveBibleReadingPlanDates()} style={[styles.currentPlanManagementButton, plansDarkMode && styles.currentPlanManagementButtonDark]}>
-                      <Ionicons name="calendar-outline" size={14} color={plansDarkMode ? "#d4a768" : colors.oliveDark} />
-                      <Text style={[styles.currentPlanManagementText, plansDarkMode && styles.accountDarkMutedText]}>Catch me up</Text>
-                    </Pressable>
-                  </View>
-                )}
-                {!!biblePlanStatus && <Text style={styles.saveStatus}>{biblePlanStatus}</Text>}
-                <View style={[styles.planActionRow, styles.currentPlanBottomActions, phoneLayout && styles.phonePlanActionRow]}>
-                  {!activeBibleReadingPlanComplete && activeBibleReadingPlanSelectedDay && <AppButton label="Open in Bible" onPress={() => openBibleReadingPlanDayInBible(activeBibleReadingPlanSelectedDay)} style={[styles.currentPlanActionButton, phoneLayout && styles.phonePlanActionButton]} labelStyle={phoneLayout && styles.phonePlanButtonLabel} />}
-                  {!activeBibleReadingPlanComplete && activeBibleReadingPlanSelectedDay && <AppButton label="Study" variant="secondary" onPress={() => studyBibleReadingPlanDay(activeBibleReadingPlanSelectedDay)} style={[styles.currentPlanActionButton, phoneLayout && styles.phonePlanActionButton, plansDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phonePlanButtonLabel, plansDarkMode && styles.homeDarkResumeButtonText]} />}
-                  <AppButton label="Stop" variant="secondary" onPress={() => requestStopFollowingBibleReadingPlan()} style={[styles.currentPlanActionButton, phoneLayout && styles.phonePlanActionButton, plansDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phonePlanButtonLabel, plansDarkMode && styles.homeDarkResumeButtonText]} />
-                </View>
-              </View>
+              {renderFollowedBibleReadingPlanPanel(activeBibleReadingPlan)}
               </>
             )}
             {otherFollowedBibleReadingPlans.length > 0 && (

@@ -3009,38 +3009,10 @@ export const styles = StyleSheet.create({
     gap: 8,
     padding: 14
   },
-  currentPlanHeaderSpacer: {
-    minHeight: 18
-  },
   currentPlanText: {
     color: colors.oliveDark,
     fontSize: 13,
     lineHeight: 18
-  },
-  planActionRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  currentPlanBottomActions: {
-    alignSelf: "flex-end",
-    justifyContent: "flex-end",
-    marginTop: 2,
-    width: "50%"
-  },
-  currentPlanActionButton: {
-    flex: 1,
-    minWidth: 0
-  },
-  currentPlanManagementRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    justifyContent: "flex-end"
-  },
-  phoneCurrentPlanManagementRow: {
-    justifyContent: "flex-start"
   },
   currentPlanManagementButton: {
     alignItems: "center",
@@ -3063,11 +3035,6 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600"
   },
-  phonePlanActionRow: {
-    flexWrap: "nowrap",
-    gap: 6,
-    width: "100%"
-  },
   phonePlanPrimaryButton: {
     flex: 1.35,
     minHeight: 42,
@@ -3077,16 +3044,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     minHeight: 42,
     paddingHorizontal: 8
-  },
-  phonePlanActionButton: {
-    flex: 1,
-    minHeight: 42,
-    minWidth: 0,
-    paddingHorizontal: 8
-  },
-  phonePlanButtonLabel: {
-    fontSize: 12,
-    textAlign: "center"
   },
   completedPlanDayRow: {
     backgroundColor: "#fff",
@@ -5483,18 +5440,11 @@ export const styles = StyleSheet.create({
     marginBottom: 14,
     padding: 16
   },
-  currentBibleReadingPlanBox: {
-    borderColor: colors.line,
-    borderWidth: 1
-  },
   phoneCurrentPlanWideBox: {
     borderRadius: 12,
     gap: 8,
     marginBottom: 10,
     padding: 12
-  },
-  phonePlanHeader: {
-    gap: 8
   },
   planProgressTrack: {
     backgroundColor: colors.sage,
@@ -5579,31 +5529,19 @@ export const styles = StyleSheet.create({
     borderWidth: 2
   },
   selectedPlanDayTile: {
-    backgroundColor: "#fff",
-    borderColor: colors.coral,
-    borderWidth: 2
+    backgroundColor: theme.brand.navy,
+    borderColor: theme.brand.navy,
+    borderStyle: "solid"
   },
   selectedPlanDayTileDark: {
-    backgroundColor: theme.dark.selected,
+    backgroundColor: theme.dark.bronze,
     borderColor: theme.dark.bronze
   },
+  selectedPlanText: { color: "#ffffff" },
+  selectedPlanTextDark: { color: theme.dark.page },
   missedPlanDayTile: {
     borderColor: colors.coral,
     borderStyle: "dashed"
-  },
-  selectedMissedPlanDayTile: {
-    backgroundColor: "#fff",
-    borderStyle: "solid",
-    shadowColor: colors.coral,
-    shadowOpacity: 0.16,
-    shadowRadius: 6
-  },
-  selectedMissedPlanDayTileDark: {
-    backgroundColor: theme.dark.selected,
-    borderStyle: "solid",
-    shadowColor: theme.dark.bronze,
-    shadowOpacity: 0.18,
-    shadowRadius: 6
   },
   planDayTileNumber: {
     color: colors.ink,
@@ -5612,7 +5550,7 @@ export const styles = StyleSheet.create({
   },
   planDayTileDate: {
     color: colors.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "600",
     marginTop: 3,
     textAlign: "center"
@@ -5623,20 +5561,6 @@ export const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 2,
     textTransform: "uppercase"
-  },
-  selectedPlanDayDetail: {
-    alignItems: "center",
-    marginTop: 2
-  },
-  selectedPlanDayWithDevotional: {
-    alignItems: "stretch",
-    flexDirection: "column"
-  },
-  planDayDetailTopRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 9,
-    width: "100%"
   },
   planDayDevotionalBox: {
     backgroundColor: colors.panel,
@@ -5893,29 +5817,6 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     flexShrink: 0,
     gap: 5
-  },
-  planDayActionStack: {
-    alignItems: "flex-end",
-    flexShrink: 0,
-    gap: 6
-  },
-  planDayTextAction: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexShrink: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 7
-  },
-  planDayTextActionDark: {
-    backgroundColor: theme.dark.raised,
-    borderColor: theme.dark.line
-  },
-  planDayTextActionLabel: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "700"
   },
   planDayIconAction: {
     alignItems: "center",
@@ -10671,13 +10572,6 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 10
-  },
-  journalHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    justifyContent: "space-between"
   },
   journalCompactHeader: {
     alignItems: "center",

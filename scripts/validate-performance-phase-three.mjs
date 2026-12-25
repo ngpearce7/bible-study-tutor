@@ -15,7 +15,15 @@ assert(!progress.includes('from "@/data/bibleReadingPlans"'), "progress hydratio
 assert(!view.includes('from "@/data/bibleReadingPlans"'), "plan view selectors must stay independent of the plan corpus");
 assert(view.includes("builtInPlans: BibleReadingPlan[]") && view.includes("[...builtInPlans, ...customPlans]"), "plan view must accept the lazily loaded corpus");
 assert(app.includes("group.plans.slice(0, visibleGroupRowCount)"), "plan groups must render a bounded initial window");
-assert(app.includes("dayWindow.days.map((planDay)") && app.includes("(activeBibleReadingPlanDayWindow?.days || []).map((planDay)"), "active and followed plan timelines must render bounded day windows");
+const planPanel = app.slice(app.indexOf("const renderFollowedBibleReadingPlanPanel ="), app.indexOf("const renderCompletedBibleReadingPlanCard ="));
+assert(
+  app.includes("renderFollowedBibleReadingPlanPanel(activeBibleReadingPlan)") &&
+  app.includes("otherFollowedBibleReadingPlans.map(renderFollowedBibleReadingPlanPanel)") &&
+  app.includes("days: plan.days.slice(start, start + size)") &&
+  planPanel.includes("const dayWindow = getBiblePlanDayWindow(plan, selectedDay.day)") &&
+  planPanel.includes("dayWindow.days.map((planDay)") && !planPanel.includes("plan.days.map("),
+  "active and followed plan timelines must render bounded day windows through the shared panel"
+);
 assert(app.includes("const TodayRhythmCard = memo("), "the always-visible rhythm subscription must be isolated from the root surface");
 assert(app.includes('tab === "account" ? { profileId: activeProfileId } : "skip"'), "account identity must only subscribe on the Account tab");
 assert(app.includes('tab === "home" || tab === "account"'), "study stats must only subscribe where they are rendered");

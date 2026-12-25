@@ -8,6 +8,7 @@ import { COMMON_MEMORY_REVIEW_OPTIONS, MORE_MEMORY_REVIEW_OPTIONS, buildMemoryCo
 import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
 import { StableMemoryInput } from "./StableMemoryInput";
 import { MemoryBlank } from "@/components/MemoryBlank";
+import { SeasonalMemory } from "./SeasonalMemory";
 import { MemoryHistoryPanel } from "@/components/MemoryHistoryPanel";
 
 export function MemoryTab(props: any) {
@@ -489,6 +490,18 @@ export function MemoryTab(props: any) {
               </Pressable>
             )}
           </View>
+        )}
+        {!phoneMemoryFocusMode && !reorderMode && memoryCollectionsHome && (memoryView === "browse" || !memoryVerses?.length) && (
+          <SeasonalMemory key={activeProfileId} initial={props.memorySeason} suggested={props.suggestedMemorySeason}
+            translation={props.bibleTranslation} dark={memoryDarkMode} verses={memoryVerses}
+            collections={memoryCollectionOptions} onSave={props.saveSeasonalMemory}
+            onOpen={name => {
+              clearMemoryBrowseFilters();
+              setMemorySearch("");
+              setMemoryView("browse");
+              setMemoryCollectionFilter(name);
+              setMemoryCollectionsHome(false);
+            }} />
         )}
         {(memoryVerses || []).length === 0 && memoryCollectionOptions.length === 0 ? (
           <View style={[styles.emptyJournalBox, memoryDarkMode && styles.accountDarkSection]}>

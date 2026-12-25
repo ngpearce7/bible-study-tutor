@@ -47,7 +47,7 @@ import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/u
 import { theme } from "@/components/theme";
 import { homeSeason, SeasonalFeature } from "@/components/SeasonalHome";
 import { SeasonalSettings } from "@/components/SeasonalSettings";
-import { seasonalKeys, seasonalPreferences, type SeasonalKey } from "@/data/seasons";
+import { seasonalKeys, seasonalPreferences, seasonForDay, type Season, type SeasonalKey } from "@/data/seasons";
 import { AccountSection } from "@/components/AccountSection";
 import type { AdminStats } from "@/components/AdminDashboard";
 import { CustomStudyReviewControl, FormattedNoteText } from "@/components/StudyReviewHelpers";
@@ -1193,6 +1193,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [memoryBrowseStatusFilter, setMemoryBrowseStatusFilter] = useState<MemoryBrowseStatusFilter>("all");
   const [memoryCollectionFilter, setMemoryCollectionFilter] = useState("all");
   const [memoryCollectionsHome, setMemoryCollectionsHome] = useState(true);
+  const [requestedMemorySeason, setRequestedMemorySeason] = useState<Season>();
+  useEffect(() => {
+    if (requestedTab !== "memory" || !memoryCollectionsHome) setRequestedMemorySeason(undefined);
+  }, [requestedTab, memoryCollectionsHome]);
   const [memoryCollectionOrder, setMemoryCollectionOrder] = useState<string[]>([]);
   const [memoryCollectionNames, setMemoryCollectionNames] = useState<string[]>([]);
   const [memoryCollectionPickerOpen, setMemoryCollectionPickerOpen] = useState(false);
@@ -4595,6 +4599,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setSelectedReaderVerses([]);
     setReaderActionVerse(0);
     openBibleFromPublicSource("home_starter");
+  }
+
+  function viewSeasonalMemory(season: Season) {
+    setRequestedMemorySeason(season);
+    setRememberedMemoryView("browse");
+    setMemoryCollectionsHome(true);
+    setTab("memory");
   }
 
   function viewSeasonalPlan(id: string) {
@@ -9298,7 +9309,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 </View>
               </View>
 
-              <SeasonalFeature current={seasonalHome} onRead={openLinkedPassage} onPlan={viewSeasonalPlan}
+              <SeasonalFeature current={seasonalHome} onRead={openLinkedPassage} onPlan={viewSeasonalPlan} onMemory={viewSeasonalMemory}
                 loading={!storedBibleReadingPlanProgressHydrated || (isAuthenticated && remoteBibleReaderState === undefined)} />
 
               {showHomeStarterPaths && (
@@ -11523,6 +11534,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, memoryDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Loading memory...</Text></Card>}>
               <LazyMemoryTab
+              memorySeason={requestedMemorySeason}
+              suggestedMemorySeason={seasonPrefs.seasonalMemorySuggestions ? seasonForDay(todayDateKey, seasonPrefs).season?.id : undefined}
+              bibleTranslation={bibleTranslation}
+              saveSeasonalMemory={(name: string, season: Season, passages: { reference: string; text: string }[]) => {
+                if (!activeProfileId || !profileMatchesActiveState) throw new Error("Profile unavailable");
+                return createMemoryCollectionMutation({ profileId: activeProfileId, name,
+                  seasonal: { season, translation: bibleTranslation, passages, localDayKey: localDateKey() } });
+              }}
               onUnlockNotes={() => setUnlockRequest({ action: "unlock" })}
               contextHelpControl={renderContextHelpButton()}
               activeMemoryCollectionDueCount={activeMemoryCollectionDueCount}

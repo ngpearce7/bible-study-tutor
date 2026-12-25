@@ -72,9 +72,10 @@ test("Home applies reading and theme choices independently, including in dark mo
   const root = createRoot(host);
   const onRead = vi.fn();
   const onPlan = vi.fn();
+  const onMemory = vi.fn();
   const render = async (day: string, settings = seasonalDefaults, dark = false) => {
     const current = homeSeason(day, settings, dark);
-    await act(async () => root.render(el(SeasonalFeature, { current, onRead, onPlan })));
+    await act(async () => root.render(el(SeasonalFeature, { current, onRead, onPlan, onMemory })));
     return current;
   };
   try {
@@ -101,6 +102,14 @@ test("Home applies reading and theme choices independently, including in dark mo
     expect(host.textContent).toContain("Read Luke");
     const themed = await render("2026-12-25", { ...seasonalDefaults, seasonalReadingSuggestions: false });
     expect(themed?.palette).toBeTruthy();
+    expect(host.textContent).not.toContain("Read Luke");
+    const memory = host.querySelector<HTMLElement>('[aria-label="View Christmas memory verses"]')!;
+    await act(async () => memory.click());
+    expect(onMemory).toHaveBeenCalledWith("christmas");
+    await render("2026-12-25", { ...seasonalDefaults, seasonalMemorySuggestions: false });
+    expect(host.textContent).toContain("Read Luke");
+    expect(host.textContent).not.toContain("Memory verses");
+    await render("2026-12-25", { ...seasonalDefaults, seasonalReadingSuggestions: false, seasonalMemorySuggestions: false });
     expect(host.textContent).toBe("");
     expect(await render("2026-07-01")).toBeNull();
     expect(host.textContent).toBe("");

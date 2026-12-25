@@ -30,7 +30,7 @@ export const features = {
 } satisfies Record<Season, object>;
 
 export function homeSeason(day: string, preferences: SeasonalPreferences, dark: boolean) {
-  const { season, reading } = seasonForDay(day, preferences);
+  const { season, reading, memory } = seasonForDay(day, preferences);
   if (!season) return null;
   const feature = features[season.id];
   const palette = preferences.seasonalThemes ? {
@@ -40,16 +40,17 @@ export function homeSeason(day: string, preferences: SeasonalPreferences, dark: 
     ink: dark ? feature.accent : feature.ink,
     paper: dark ? feature.night : feature.paper
   } : null;
-  return { feature, planId: seasonalPlanIds[season.id], label: season.label, palette, reading, dark };
+  return { feature, seasonId: season.id, memory, planId: seasonalPlanIds[season.id], label: season.label, palette, reading, dark };
 }
 
-export function SeasonalFeature({ current, onRead, onPlan, loading }: {
+export function SeasonalFeature({ current, onRead, onPlan, onMemory, loading }: {
   current: ReturnType<typeof homeSeason>;
   loading?: boolean;
+  onMemory?: (season: Season) => void;
   onPlan?: (id: string) => void;
   onRead?: (reference: string) => void;
 }) {
-  if (!current?.reading) return null;
+  if (!current?.reading && !current?.memory) return null;
   const { feature, palette, label, dark } = current;
   const ink = palette?.ink ?? (dark ? theme.dark.bronze : theme.brand.navy);
   const backgroundColor = palette?.paper ?? (dark ? theme.dark.surface : theme.light.soft);
@@ -60,19 +61,28 @@ export function SeasonalFeature({ current, onRead, onPlan, loading }: {
       {palette && <Image accessible={false} source={feature.image} style={s.art} />}
       <View style={s.copy}>
         <Text style={[s.label, { color: ink }]}>{label}</Text>
-        <Text accessibilityRole="header" style={[s.title, { color: text.ink }]}>{feature.title}</Text>
-        <Text style={[s.question, { color: text.ink }]}>{feature.question}</Text>
+        <Text accessibilityRole="header" style={[s.title, { color: text.ink }]}>{current.reading ? feature.title : "Four passages to memorise"}</Text>
+        {current.reading && <Text style={[s.question, { color: text.ink }]}>{feature.question}</Text>}
         <View style={s.actions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={loading ? "Loading Bible reader" : action} disabled={!onRead || loading}
-            accessibilityState={{ disabled: !onRead || loading }} onPress={() => onRead?.(feature.reference)}
-            style={({ pressed }) => [s.button, { backgroundColor: ink, opacity: pressed ? 0.8 : 1 }]}>
-            <Text style={[s.action, { color: dark ? theme.dark.page : "#ffffff" }]}>{loading ? "Loading Bible reader…" : action + "  →"}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`View 7-day ${label} plan`}
-            disabled={!onPlan} accessibilityState={{ disabled: !onPlan }} onPress={() => onPlan?.(current.planId)}
-            style={({ pressed }) => [s.planLink, { opacity: pressed ? 0.7 : 1 }]}>
-            <Text style={[s.action, { color: ink }]}>View 7-day plan</Text>
-          </Pressable>
+          {current.reading && <>
+            <Pressable accessibilityRole="button" accessibilityLabel={loading ? "Loading Bible reader" : action} disabled={!onRead || loading}
+              accessibilityState={{ disabled: !onRead || loading }} onPress={() => onRead?.(feature.reference)}
+              style={({ pressed }) => [s.button, { backgroundColor: ink, opacity: pressed ? 0.8 : 1 }]}>
+              <Text style={[s.action, { color: dark ? theme.dark.page : "#ffffff" }]}>{loading ? "Loading Bible reader…" : action + "  →"}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`View 7-day ${label} plan`}
+              disabled={!onPlan} accessibilityState={{ disabled: !onPlan }} onPress={() => onPlan?.(current.planId)}
+              style={({ pressed }) => [s.planLink, { opacity: pressed ? 0.7 : 1 }]}>
+              <Text style={[s.action, { color: ink }]}>View 7-day plan</Text>
+            </Pressable>
+          </>}
+          {current.memory && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`View ${label} memory verses`}
+              disabled={!onMemory} accessibilityState={{ disabled: !onMemory }} onPress={() => onMemory?.(current.seasonId)}
+              style={({ pressed }) => [s.planLink, { opacity: pressed ? 0.7 : 1 }]}>
+              <Text style={[s.action, { color: ink }]}>Memory verses</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </View>

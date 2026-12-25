@@ -1,3 +1,4 @@
+import { memorySeasons } from "../data/seasonalMemory";
 import { requireWritingConsent, requireWriteVersion, privateNote } from "./privateFields";
 import { authorizeProfileAccess } from "./profileAccess";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -116,28 +117,25 @@ export const saveVerse = mutation({
       .take(40);
     await enforceRecentLimit(ctx, args.profileId, recentNewVerses, "updatedAt", { max: 40, windowMs: 60 * 60 * 1000, label: "New memory verse" });
 
-    const memoryVerseId = await ctx.db.insert("memoryVerses", {
-      ...cleaned,
-      ...(selectedCollections.length ? { collections: selectedCollections } : {}),
-      status: "new",
-      practiceLevel: 1,
-      reviewCount: 0,
-      createdAt: now,
-      updatedAt: now
-    });
-    await insertMemoryHistory(ctx, {
-      profileId: args.profileId,
-      memoryVerseId,
-      reference: cleaned.reference,
-      event: "added",
-      practiceLevel: 1,
-      reviewCount: 0,
-      createdAt: now,
-      localDayKey: args.localDayKey
-    });
-    return memoryVerseId;
+    return insertNewVerse(ctx, cleaned, selectedCollections, now, args.localDayKey);
   }
 });
+
+async function insertNewVerse(
+  ctx: MutationCtx,
+  verse: { profileId: Id<"profiles">; reference: string; verseText: string; translationName: string; privateVersion?: 1; note?: string },
+  collections: string[], now: number, localDayKey?: string
+) {
+  const memoryVerseId = await ctx.db.insert("memoryVerses", {
+    ...verse, ...(collections.length ? { collections } : {}),
+    status: "new", practiceLevel: 1, reviewCount: 0, createdAt: now, updatedAt: now
+  });
+  await insertMemoryHistory(ctx, {
+    profileId: verse.profileId, memoryVerseId, reference: verse.reference, event: "added",
+    practiceLevel: 1, reviewCount: 0, createdAt: now, localDayKey
+  });
+  return memoryVerseId;
+}
 
 export const list = query({
   args: {
@@ -388,7 +386,13 @@ export const createCollection = mutation({
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     name: v.string(),
-    memoryVerseIds: v.optional(v.array(v.id("memoryVerses")))
+    memoryVerseIds: v.optional(v.array(v.id("memoryVerses"))),
+    seasonal: v.optional(v.object({
+      season: v.union(v.literal("advent"), v.literal("christmas"), v.literal("holyWeek"), v.literal("easter")),
+      translation: v.union(v.literal("bsb"), v.literal("web"), v.literal("kjv")),
+      passages: v.array(v.object({ reference: v.string(), text: v.string() })),
+      localDayKey: v.string()
+    }))
   },
   returns: v.string(),
   handler: async (ctx, args) => {
@@ -412,6 +416,32 @@ export const createCollection = mutation({
     const selectedIds = Array.from(new Set(args.memoryVerseIds || []));
     if (selectedIds.length > 50) throw new Error("Choose up to 50 saved verses for one collection.");
     const selected = selectedIds.map((id) => verses.find((verse) => verse._id === id));
+    // Resolve references inside the transaction. A second device may have
+    // saved, annotated or archived a passage since the preview was loaded.
+    const seasonal = args.seasonal;
+    const additions: { reference: string; text: string }[] = [];
+    if (seasonal) {
+      if (args.memoryVerseIds) throw new Error("Choose one collection source.");
+      const readings = memorySeasons[seasonal.season].readings;
+      if (seasonal.passages.length !== readings.length) throw new Error("Incomplete seasonal collection.");
+      requireWriteVersion(profile, profile.journalVerifier ? 1 : undefined);
+      for (const [index, { reference }] of readings.entries()) {
+        const passage = seasonal.passages[index];
+        if (passage.reference !== reference || !passage.text.trim() || passage.text.length > 5000) {
+          throw new Error("Invalid seasonal reading.");
+        }
+        const match = verses.find(verse => verse.reference === reference);
+        if (!match) additions.push(passage);
+        else if (!match.archivedAt) selected.push(match);
+      }
+      if (!selected.length && !additions.length) throw new Error("All passages are archived.");
+      if (additions.length) {
+        assertCollectionLimit(verses.length + additions.length - 1, 500, "Saved memory verse");
+        await enforceRecentLimit(ctx, args.profileId, verses, "updatedAt", {
+          max: 41 - additions.length, windowMs: 60 * 60 * 1000, label: "New memory verse"
+        });
+      }
+    }
     if (selected.some((verse) => !verse || verse.archivedAt)) {
       throw new Error("One of the selected verses is no longer in All Verses. Refresh and try again.");
     }
@@ -420,6 +450,15 @@ export const createCollection = mutation({
     }
     const order = Array.isArray(preferences.memoryCollectionOrder) ? preferences.memoryCollectionOrder : [];
     const now = Date.now();
+    if (seasonal) {
+      const translationName = { bsb: "Berean Standard Bible", web: "World English Bible", kjv: "King James Version" }[seasonal.translation];
+      for (const { reference, text } of additions) {
+        await insertNewVerse(ctx, {
+          profileId: args.profileId, reference, verseText: text.trim(), translationName,
+          privateVersion: profile.journalVerifier ? 1 : undefined
+        }, [name], now, seasonal.localDayKey);
+      }
+    }
     for (const verse of selected) {
       if (!verse) continue;
       await ctx.db.patch(verse._id, {

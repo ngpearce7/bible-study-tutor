@@ -30,6 +30,7 @@ export const guestFunctions = new Set([
   "accountability:saveAccountSettings",
   "accountability:saveScriptureInsertSettings",
   "accountability:saveUiPreference",
+  "accountability:claimSeasonalNotice",
   "accountability:saveMemoryMilestoneGoals",
   "accountability:saveBibleReaderState",
   "accountability:bibleReaderState",

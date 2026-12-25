@@ -37,7 +37,7 @@ export function SeasonalSettings({ today, preferences, dark, save }: {
     <AccountSection title="Seasonal preferences" icon="calendar-outline" dark={dark}
       summary={`${season?.label ?? "Outside a season"} · ${mode} theme`}>
       <Text style={muted}>Choose what you’d like during Advent, Christmas, Holy Week and Easter. Dates follow the Western calendar and your local time.</Text>
-      <Text style={muted}>Automatic themes add colour and artwork to Home. Choose reading and memory suggestions independently. Seasonal collections stay available in Memory all year. Notifications are not sent yet.</Text>
+      <Text style={muted}>Automatic themes add colour and artwork to Home. Choose reading and memory suggestions independently. Seasonal collections stay available in Memory all year.</Text>
       {seasonalKeys.map(key => (
         <Pressable key={key} accessibilityRole="switch" accessibilityLabel={labels[key]}
           accessibilityState={{ checked: preferences[key], disabled: !!pending }}
@@ -45,6 +45,7 @@ export function SeasonalSettings({ today, preferences, dark, save }: {
           style={[styles.aiOptionCard, styles.accountOptionCard, dark && styles.accountDarkOptionCard]}>
           <View style={styles.aiOptionCopy}>
             <Text style={[styles.aiOptionTitle, dark && styles.accountDarkTitle]}>{labels[key]}</Text>
+            {key === "seasonalNotifications" && <Text style={muted}>Show one in-app notice per season when you open or return to the app. No emails or device alerts.</Text>}
           </View>
           <Text style={[styles.aiOptionTitle, dark && styles.accountDarkTitle]}>
             {pending === key ? "Saving…" : key === "seasonalThemes" ? mode : preferences[key] ? "On" : "Off"}

@@ -46,6 +46,7 @@ import { buildStudyHelpLinks } from "@/data/studyHelp";
 import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/ui";
 import { theme } from "@/components/theme";
 import { homeSeason, SeasonalFeature } from "@/components/SeasonalHome";
+import { SeasonalNotice } from "@/components/SeasonalNotice";
 import { SeasonalSettings } from "@/components/SeasonalSettings";
 import { seasonalKeys, seasonalPreferences, seasonForDay, type Season, type SeasonalKey } from "@/data/seasons";
 import { AccountSection } from "@/components/AccountSection";
@@ -962,6 +963,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const savePlan = useMutation(api.accountability.savePlan);
   const saveAccountSettings = useMutation(api.accountability.saveAccountSettings);
   const saveScriptureInsertSettings = useMutation(api.accountability.saveScriptureInsertSettings);
+  const claimSeasonalNotice = useMutation(api.accountability.claimSeasonalNotice);
   const saveUiPreference = useMutation(api.accountability.saveUiPreference);
   const saveMemoryMilestoneGoals = useMutation(api.accountability.saveMemoryMilestoneGoals);
   const saveBibleReaderState = useMutation(api.accountability.saveBibleReaderState, services?.writing.request);
@@ -1436,6 +1438,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const readerTooltipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const appScrollRef = useRef<any>(null);
   const appScrollYRef = useRef(0);
+  const [contentAtTop, setContentAtTop] = useState(true);
   const biblePlanDayPickerRefs = useRef<Record<string, any>>({});
   const biblePlanDayPickerWidthsRef = useRef<Record<string, number>>({});
   const memoryBlankFocusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -9215,7 +9218,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         {...(Platform.OS === "web" ? ({ "aria-hidden": phoneLayout && mobileMenuOpen } as any) : {})}
         style={styles.contentScroll}
         onScroll={(event) => {
-          appScrollYRef.current = event.nativeEvent.contentOffset?.y || 0;
+          const nextY = event.nativeEvent.contentOffset?.y || 0;
+          if ((appScrollYRef.current <= 4) !== (nextY <= 4)) setContentAtTop(nextY <= 4);
+          appScrollYRef.current = nextY;
           if (phoneLayout) autoNav.onScroll(appScrollYRef.current, event.nativeEvent.contentSize.height - event.nativeEvent.layoutMeasurement.height);
         }}
         scrollEventThrottle={16}
@@ -9235,6 +9240,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               Checking your account before opening {startup.destination === "accountability" ? "Community" : startup.destination.charAt(0).toUpperCase() + startup.destination.slice(1)}…
             </Text>
           ) : null}
+        {!startup && layoutReady && profileMatchesActiveState && activeProfileId && seasonPrefs.seasonalNotifications && (
+          <SeasonalNotice key={activeProfileId} dark={accountDarkMode} canPresent={contentAtTop && !mobileMenuOpen}
+            seen={profileSummary?.uiPreferences ?? {}}
+            claim={(start, utcOffsetMinutes) => claimSeasonalNotice({ profileId: activeProfileId, start, utcOffsetMinutes })}
+            onPlan={viewSeasonalPlan} />
+        )}
         {journalLocked && !!readerSyncError && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Open Journal to unlock and resolve pending reader changes before syncing reading progress.</Text>}
         {localStorageWarning && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>
           Some local drafts could not be opened or protected. Check cloud saves before editing. Keep this device’s data and contact support if anything is missing.

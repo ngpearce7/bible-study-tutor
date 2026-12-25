@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SeasonalNoticeCard } from "./SeasonalNotice";
 import { homeSeason, SeasonalFeature } from "./SeasonalHome";
 import hero from "../assets/home-hero.jpg";
 import { webMedia } from "@/data/webMedia";
@@ -40,7 +41,8 @@ export function AdminSeasonPreview({ today, preferences, darkMode }: {
       )}
       <SeasonalFeature current={current} />
       <AdminMessage darkMode={darkMode}>Reading suggestions · {reading ? "On" : "Off"}{"\n"}Memory suggestions · {memory ? "On" : "Off"}{"\n"}Seasonal notifications · {notifications ? "Opted in" : "Off"}</AdminMessage>
-      <AdminMessage darkMode={darkMode}>Preview only. No notifications are sent.</AdminMessage>
+      {season && <SeasonalNoticeCard season={season} dark={darkMode} />}
+      <AdminMessage darkMode={darkMode}>Preview only. This sample does not mark a notice as seen.</AdminMessage>
     </AdminPanel>
   );
 }

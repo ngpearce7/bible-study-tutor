@@ -1,3 +1,4 @@
+import { seasonalNoticeKey, seasonalPreferences, seasonForDay } from "../data/seasons";
 import { requireWritingConsent, requireWriteVersion, privateNote } from "./privateFields";
 import { authorizeProfileAccess } from "./profileAccess";
 import { getAuthUserId, modifyAccountCredentials, retrieveAccount } from "@convex-dev/auth/server";
@@ -186,6 +187,30 @@ export const saveScriptureInsertSettings = mutation({
       },
       updatedAt: Date.now()
     });
+  }
+});
+
+// One transaction makes concurrent app opens compete for a single notice.
+export const claimSeasonalNotice = mutation({
+  args: {
+    clientKey: v.optional(v.string()),
+    profileId: v.id("profiles"),
+    start: v.string(),
+    utcOffsetMinutes: v.number()
+  },
+  returns: v.boolean(),
+  handler: async (ctx, { clientKey, profileId, start, utcOffsetMinutes }) => {
+    const profile = await authorizeProfileAccess(ctx, profileId, clientKey);
+    assertProfileCanWrite(profile);
+    if (!Number.isInteger(utcOffsetMinutes) || utcOffsetMinutes < -720 || utcOffsetMinutes > 840) return false;
+    const preferences = profile.uiPreferences ?? {};
+    const today = new Date(Date.now() + utcOffsetMinutes * 60000).toISOString().slice(0, 10);
+    const { season, notifications } = seasonForDay(today, seasonalPreferences(preferences));
+    if (!notifications || season?.start !== start) return false;
+    const key = seasonalNoticeKey(season.id);
+    if (preferences[key] === start) return false;
+    await ctx.db.patch(profileId, { uiPreferences: { ...preferences, [key]: start } });
+    return true;
   }
 });
 

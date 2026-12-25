@@ -68,3 +68,8 @@ export const seasonalPlanIds = {
   holyWeek: "holy-week-mark",
   easter: "easter-witnesses-and-hope"
 } as const satisfies Record<Season, string>;
+
+// Keep one date per season so crossing a time zone boundary cannot reset a previous notice.
+export function seasonalNoticeKey(id: Season) {
+  return "seasonalNoticeSeen_" + id;
+}

@@ -8635,9 +8635,11 @@ export const styles = StyleSheet.create({
     gap: 14
   },
   helpScreenshotCard: {
-    flex: 1,
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: 420,
     gap: 10,
-    minWidth: 280
+    minWidth: 0
   },
   helpScreenshotHeader: {
     alignItems: "center",
@@ -8737,9 +8739,11 @@ export const styles = StyleSheet.create({
   helpDockPreview: {
     backgroundColor: colors.panel,
     borderColor: "#ead8bc",
-    borderRadius: 999,
+    borderRadius: 18,
     borderWidth: 1,
     flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
     gap: 6,
     marginTop: "auto",
     padding: 7
@@ -8749,6 +8753,7 @@ export const styles = StyleSheet.create({
     borderColor: "rgba(212, 167, 104, 0.18)"
   },
   helpDockButton: {
+    flexShrink: 0,
     backgroundColor: theme.brand.navy,
     borderRadius: 999,
     color: "white",
@@ -8771,6 +8776,7 @@ export const styles = StyleSheet.create({
     borderColor: "rgba(212, 167, 104, 0.16)"
   },
   helpToolbarPreview: {
+    flexWrap: "wrap",
     flexDirection: "row",
     gap: 6
   },

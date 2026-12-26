@@ -52,8 +52,8 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
   if (tab === "plans") {
     if (context.planView === "current" && context.planTitle) return {
       title: "Continue your reading plan", icon: "calendar-outline",
-      summary: `Your current plan is ${context.planTitle}. Choose its next reading or revisit a completed day.`,
-      tips: ["Select a day tile to see that day’s passage, then choose Read or Study.", "Mark the plan reading complete when you finish. This is separate from marking a Bible chapter read.", "Catch up dates moves the next incomplete reading to today while keeping completed progress.", "Stopping a plan keeps previous progress; restarting begins a new run."]
+      summary: `Find ${context.planTitle} under Active plans. Choose its next reading or revisit a completed day.`,
+      tips: ["Select a day tile to see that day’s passage, then choose Open in Bible or Study.", "Choose Mark complete when you finish. This is separate from marking a Bible chapter read.", "Catch me up moves the next incomplete reading to today while keeping completed progress.", "Pause plan keeps your progress. Starting over begins a new run."]
     };
     return {
       title: "Choose a reading plan", icon: "calendar-outline",
@@ -223,7 +223,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       tips: [
         "Choose a book and chapter from the reader panel; it collapses after selection so the passage has room.",
         "Use Mark Chapter Read for normal chapter tracking.",
-        "If the passage belongs to your active reading plan, use Mark Today’s Plan Reading Complete for plan progress.",
+        "If the passage belongs to your active reading plan, choose Mark complete for that day in Plans.",
         "Use Search Scripture to find exact words, phrases, themes, or questions.",
         "Select verses when you want to Study, Memory, Print, Note, or Bookmark them."
       ]
@@ -231,13 +231,13 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     plans: {
       title: "Plans help",
       icon: "calendar-outline",
-      summary: "Plans is the main place to choose and manage Bible reading plans. The Bible reader only shows the current plan status.",
+      summary: "You can follow several reading plans. Each has its own dates and progress.",
       tips: [
-        "Choose Follow on a plan to make it your current reading plan.",
+        "Choose Follow under Browse plans and confirm the start details.",
         "Use the horizontal day tiles to select a day and see its passage.",
         "Dates are counted from the day you started following the plan.",
-        "Use Catch up dates if you miss days and want the next incomplete reading to become today.",
-        "Stopping a plan removes it as current without deleting previous progress."
+        "Use Catch me up if you miss days and want the next incomplete reading to become today.",
+        "Choose Pause plan to keep your progress and Resume to continue later."
       ]
     },
     methods: {
@@ -284,7 +284,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Add your name so the app can speak more personally.",
         "Create a free account with an email address and confirm the code we send you. Existing username accounts can still sign in.",
         "Signing in helps your saved work follow you across devices.",
-        "Change Bible translation and appearance from Account.",
+        "Open App preferences to change your translation or appearance. Open Privacy & data to check writing sync and journal encryption.",
         "Read Privacy and Terms to understand what is saved and how deletion requests work."
       ]
     },
@@ -297,8 +297,8 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     help: {
       title: "Help screen",
       icon: "help-circle-outline",
-      summary: "This screen is the full user guide. It is designed for quick orientation before launch and for users who need a refresher.",
-      tips: ["Start with the three quick steps near the top.", "Use the visual walkthroughs for the main app areas.", "Check Common questions for the most frequent actions."]
+      summary: "Search all help topics or browse questions by category.",
+      tips: ["Choose a question to see the steps.", "Try Troubleshooting if something went wrong.", "Use Feedback to ask a question or report a problem."]
     }
   };
 

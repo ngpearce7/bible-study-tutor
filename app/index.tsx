@@ -13,7 +13,7 @@ import { useRefreshingValue } from "@/components/useRefreshingValue";
 import { useAppDarkMode } from "@/components/useAppDarkMode";
 import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
-import { scriptureDisplayColor } from "@/data/noteTheme";
+import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from "@/data/noteTheme";
 import { styles } from "@/components/appStyles";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
@@ -699,16 +699,10 @@ const DEFAULT_SCRIPTURE_INSERT_SETTINGS: ScriptureInsertSettings = {
   disabled: false,
   bold: false,
   italic: true,
-  color: colors.ink,
+  color: scripturePalette[0].value,
   highlightColor: "#f4dfb6",
   referencePosition: "front"
 };
-const SCRIPTURE_INSERT_COLOR_OPTIONS = [
-  { label: "Ink", value: colors.ink },
-  { label: "Warm", value: colors.coral },
-  { label: "Olive", value: colors.oliveDark },
-  { label: "Gold", value: "#9a6a1f" }
-];
 const NOTE_HIGHLIGHT_COLOR_OPTIONS = [
   { label: "Honey", value: "#f4dfb6" },
   { label: "Rose", value: "#f5cfc5" },
@@ -14326,13 +14320,18 @@ function ScriptureInsertSettingsDialog({
 
           <View style={[styles.printOptionGroup, draft.disabled && { opacity: 0.45 }]}>
             <Text style={[styles.printOptionLabel, darkMode && styles.studyDarkAccentText]}>Colour</Text>
-            <View style={styles.printOptionChipRow}>
-              {SCRIPTURE_INSERT_COLOR_OPTIONS.map((option) => {
+            <View accessibilityRole="radiogroup" accessibilityLabel="Scripture colour" style={styles.printOptionChipRow}>
+              {scripturePalette.map((option) => {
                 const active = draft.color === option.value;
+                const swatch = scriptureDisplayColor(option.value, darkMode);
                 return (
-                  <Pressable key={option.value} disabled={draft.disabled} accessibilityRole="button" accessibilityState={{ disabled: draft.disabled, selected: active }} onPress={() => update({ color: option.value })} style={[styles.scriptureColorOption, active && styles.activeScriptureColorOption, darkMode && styles.printDarkOptionChip]}>
-                    <View style={[styles.scriptureColorSwatch, { backgroundColor: scriptureDisplayColor(option.value, darkMode) }]} />
-                    <Text style={[styles.printOptionChipText, darkMode && styles.accountDarkText, active && styles.scriptureColorActiveText, active && darkMode && styles.studyDarkAccentText]}>{option.label}</Text>
+                  <Pressable key={option.label} disabled={draft.disabled} accessibilityRole="radio" accessibilityLabel={option.label} aria-checked={active}
+                    accessibilityState={{ disabled: draft.disabled, checked: active }} onPress={() => update({ color: option.value })}
+                    style={[styles.scriptureColorOption, darkMode && styles.printDarkOptionChip, active && { borderColor: swatch, borderWidth: 2, paddingHorizontal: 9, paddingVertical: 6 }]}>
+                    <View style={[styles.scriptureColorSwatch, { backgroundColor: swatch }]}>
+                      {active && <Ionicons name="checkmark" size={13} color={darkMode ? "#10233b" : "#ffffff"} />}
+                    </View>
+                    <Text style={[styles.printOptionChipText, darkMode && styles.accountDarkText, active && { color: swatch }]}>{option.label}</Text>
                   </Pressable>
                 );
               })}
@@ -14750,13 +14749,12 @@ function saveStoredScriptureInsertSettings(settings: ScriptureInsertSettings) {
 }
 
 function normalizeScriptureInsertSettings(value: Partial<ScriptureInsertSettings> | null | undefined): ScriptureInsertSettings {
-  const colorOptions = new Set(SCRIPTURE_INSERT_COLOR_OPTIONS.map((option) => option.value));
   const highlightColorOptions = new Set(NOTE_HIGHLIGHT_COLOR_OPTIONS.map((option) => option.value));
   return {
     disabled: Boolean(value?.disabled),
     bold: Boolean(value?.bold),
     italic: value?.italic === undefined ? DEFAULT_SCRIPTURE_INSERT_SETTINGS.italic : Boolean(value.italic),
-    color: value?.color && colorOptions.has(value.color) ? value.color : DEFAULT_SCRIPTURE_INSERT_SETTINGS.color,
+    color: normalizeScriptureColor(value?.color),
     highlightColor: value?.highlightColor && highlightColorOptions.has(value.highlightColor) ? value.highlightColor : DEFAULT_SCRIPTURE_INSERT_SETTINGS.highlightColor,
     referencePosition: value?.referencePosition === "end" ? "end" : "front"
   };

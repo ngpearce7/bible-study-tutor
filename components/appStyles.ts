@@ -5044,11 +5044,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7
   },
-  activeScriptureColorOption: {
-    borderColor: colors.coral,
-    borderWidth: 2
-  },
   scriptureColorSwatch: {
+    alignItems: "center",
+    justifyContent: "center",
     borderColor: "rgba(255, 255, 255, 0.8)",
     borderRadius: 999,
     borderWidth: 1,

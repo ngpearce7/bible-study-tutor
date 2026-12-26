@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test } from "vitest";
-import { noteThemeCss, scriptureDisplayColor } from "./noteTheme";
+import { noteThemeCss, scriptureDisplayColor, scripturePalette, normalizeScriptureColor } from "./noteTheme";
 
 afterEach(() => { document.head.innerHTML = ""; document.body.innerHTML = ""; });
 
@@ -43,4 +43,18 @@ test("palette choices preserve light colours and unknown colours", () => {
     expect(scriptureDisplayColor(color, true)).not.toBe(color);
   }
   expect(scriptureDisplayColor("#123456", true)).toBe("#123456");
+});
+
+test("each Scripture setting selects a single distinct colour in both themes", () => {
+  for (const dark of [false, true]) {
+    const swatches = scripturePalette.map(item => scriptureDisplayColor(item.value, dark));
+    expect(new Set(swatches).size).toBe(4);
+  }
+  for (const option of scripturePalette) {
+    for (const saved of [option.value, ...option.legacy]) {
+      expect(scripturePalette.filter(item => item.value === normalizeScriptureColor(saved))).toEqual([option]);
+    }
+  }
+  expect(normalizeScriptureColor("#10233b")).toBe(scripturePalette[0].value);
+  expect(normalizeScriptureColor("unknown")).toBe(scripturePalette[0].value);
 });

@@ -2650,8 +2650,12 @@ export const styles = StyleSheet.create({
     height: 36,
     width: 36
   },
-  noteSettingsButton: {
-    marginLeft: "auto"
+  editorTipsButton: {
+    flexDirection: "row",
+    gap: 4,
+    marginLeft: "auto",
+    paddingHorizontal: 9,
+    width: "auto"
   },
   activeNoteFormatButton: {
     backgroundColor: colors.coral,

@@ -113,6 +113,7 @@ const PasswordRecovery = lazy(() => import("@/components/PasswordRecovery").then
 const LazyAdminDashboard = lazy(() => import("@/components/AdminDashboard").then((module) => ({ default: module.AdminDashboard })));
 const LazyBibleTab = lazy(() => import("@/components/BibleTab").then((module) => ({ default: module.BibleTab })));
 const LazyCommunityTab = lazy(() => import("@/components/CommunityTab").then((module) => ({ default: module.CommunityTab })));
+const LazyEditorTipsDialog = lazy(() => import("@/components/EditorTipsDialog"));
 const LazyContextHelpDialog = lazy(() => import("@/components/ContextHelpDialog"));
 const LazyResourcesTab = lazy(() => import("@/components/ResourcesTab"));
 const LazyHelpTab = lazy(() => import("@/components/HelpTab").then((module) => ({ default: module.HelpTab })));
@@ -14196,20 +14197,36 @@ function NoteFormatToolbar({
           onPress: () => onFormat("highlight")
         };
 
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const tipsButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Editor tips"
+      onPress={() => setTipsOpen(true)}
+      style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, styles.editorTipsButton, darkMode && styles.studyDarkFormatButton]}
+    >
+      <Ionicons name="help-circle-outline" size={18} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
+      <Text style={[styles.mobileToolbarToggleText, { flex: 0 }, darkMode && styles.accountDarkText]}>Tips</Text>
+    </Pressable>
+  );
+
   return (
     <View style={[styles.noteFormatToolbar, compact && styles.compactNoteFormatToolbar, compact && mobileToolbarOpen && styles.expandedCompactNoteFormatToolbar, darkMode && styles.accountDarkSection]}>
       {compact && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={mobileToolbarOpen ? "Hide editing tools" : "Show editing tools"}
-          accessibilityState={{ expanded: mobileToolbarOpen }}
-          onPress={() => setMobileToolbarOpen((open) => !open)}
-          style={[styles.mobileToolbarToggle, darkMode && styles.studyDarkFormatButton]}
-        >
-          <Ionicons name="options-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
-          <Text style={[styles.mobileToolbarToggleText, darkMode && styles.accountDarkText]}>Editing tools</Text>
-          <Ionicons name={mobileToolbarOpen ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={darkMode ? "#bbb8b4" : colors.muted} />
-        </Pressable>
+        <View style={styles.noteFormatButtonRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={mobileToolbarOpen ? "Hide editing tools" : "Show editing tools"}
+            accessibilityState={{ expanded: mobileToolbarOpen }}
+            onPress={() => setMobileToolbarOpen((open) => !open)}
+            style={[styles.mobileToolbarToggle, { flex: 1 }, darkMode && styles.studyDarkFormatButton]}
+          >
+            <Ionicons name="options-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
+            <Text style={[styles.mobileToolbarToggleText, darkMode && styles.accountDarkText]}>Editing tools</Text>
+            <Ionicons name={mobileToolbarOpen ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={darkMode ? "#bbb8b4" : colors.muted} />
+          </Pressable>
+          {tipsButton}
+        </View>
       )}
       {(!compact || mobileToolbarOpen) && <View style={styles.noteFormatButtonRow}>
         <View style={styles.noteFormatMainButtons}>
@@ -14239,12 +14256,18 @@ function NoteFormatToolbar({
             <Ionicons name="list-outline" size={17} color={activeFormatSet.has("bullet") ? "white" : darkMode ? "#f6f2ed" : colors.oliveDark} />
           </Pressable>
         </View>
+        {!compact && tipsButton}
         {!!onOpenSettings && (
-          <Pressable accessibilityRole="button" onPress={(event) => onOpenSettings(event)} style={[styles.noteFormatButton, styles.noteSettingsButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]} accessibilityLabel="Editor settings">
+          <Pressable accessibilityRole="button" onPress={(event) => onOpenSettings(event)} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]} accessibilityLabel="Editor settings">
             <Ionicons name="settings-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
           </Pressable>
         )}
       </View>}
+      {tipsOpen && (
+        <Suspense fallback={<Text style={darkMode && styles.accountDarkText}>Loading tips…</Text>}>
+          <LazyEditorTipsDialog compact={compact} dark={darkMode} onClose={() => setTipsOpen(false)} />
+        </Suspense>
+      )}
       {Platform.OS === "web" && hoveredFormat && <Text style={styles.noteFormatTooltip}>{formatLabels[hoveredFormat]}</Text>}
     </View>
   );

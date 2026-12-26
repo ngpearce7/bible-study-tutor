@@ -81,3 +81,14 @@ test("recovery never transfers a different profile or login credentials", async 
     receiver.close();
   }
 });
+
+test("the main site returns only the connection country and never caches it", async () => {
+  for (const country of ["AU", "GB", "XX", "T1", undefined]) {
+    const request = new Request(main + "/api/visitor-country");
+    request.cf = { country, city: "Private", latitude: 40 };
+    const result = await onRequest({ request });
+    assert.equal(result.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(await result.json(), { country: ["AU", "GB"].includes(country) ? country : null });
+  }
+  assert.equal(await (await run("https://branch.bible-study-tutor.pages.dev/api/visitor-country")).text(), "static");
+});

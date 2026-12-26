@@ -1,3 +1,4 @@
+import { validCountry } from "../data/country";
 import { journalCounts, journalDaily } from "./journalMetrics";
 import { journalCounters, journalDay } from "./statisticsModel";
 import { WRITING_CONSENT_VERSION } from "../data/accountTerms";
@@ -69,7 +70,24 @@ const directoryFilters = {
 };
 const EMPTY_PAGE = { page: [], isDone: true, continueCursor: "" };
 const USERNAME_AUTH_DOMAIN = "username.biblestudytutor.local";
+// Client-relayed network estimate for the directory only. Never use it for
+// authorization, account verification, activity counts or guest retention.
+export const recordWebCountry = mutation({
+  args: { profileId: v.id("profiles"), clientKey: v.optional(v.string()), country: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    if (!validCountry(args.country) || profile.suspendedAt) return null;
+    const now = Date.now();
+    if (profile.lastWebCountry === args.country && now - (profile.webCountryRecordedAt ?? 0) < DAY_MS) return null;
+    await ctx.db.patch(profile._id, { lastWebCountry: args.country, webCountryRecordedAt: now });
+    return null;
+  }
+});
+
 const adminUserRowValidator = v.object({
+  lastWebCountry: v.optional(v.string()),
+  webCountryRecordedAt: v.optional(v.number()),
   profileId: v.id("profiles"),
   authUserId: v.optional(v.id("users")),
   displayName: v.string(),
@@ -695,6 +713,8 @@ async function buildAdminUserRow(
     email: visibleAuthEmail(user?.email),
     username: profile.username || usernameFromCredential(user?.email) || undefined,
     signedIn: !!profile.authUserId,
+    lastWebCountry: profile.lastWebCountry,
+    webCountryRecordedAt: profile.webCountryRecordedAt,
     emailVerified: !!passwordAccount?.emailVerified && !!visibleAuthEmail(user?.email) && passwordAccount.emailVerified.toLowerCase() === user?.email?.toLowerCase(),
     createdAt: profile.createdAt,
     updatedAt: profile.updatedAt,

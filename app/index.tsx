@@ -1017,6 +1017,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const recordMemoryHistoryEvent = useMutation(api.memory.recordHistoryEvent);
   const submitFeedback = useMutation(api.insights.submitFeedback);
   const recordUsage = useMutation(api.insights.recordUsage);
+  const recordWebCountry = useMutation(api.insights.recordWebCountry);
   const requestAccountDeletion = useMutation(api.insights.requestAccountDeletion);
   const cancelAccountDeletionRequest = useMutation(api.insights.cancelAccountDeletionRequest);
   const { signIn, signOut } = useAuthActions();
@@ -2112,6 +2113,22 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     profile !== undefined &&
     String((profile as any)?._id || "") === String(activeProfileId) &&
     (isAuthenticated ? !!(profile as any)?.authUserId : !(profile as any)?.authUserId);
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || window.location.origin !== "https://biblestudytutor.org" ||
+        process.env.EXPO_PUBLIC_ANALYTICS_ENABLED !== "true" || !activeProfileId || !profileMatchesActiveState) return;
+    const controller = new AbortController();
+    const cancelIdle = runWhenBrowserIdle(() => {
+      fetch("/api/visitor-country", {
+        signal: controller.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error"
+      }).then(response => response.ok ? response.json() : null).then(result => {
+        if (!controller.signal.aborted && typeof result?.country === "string") {
+          return recordWebCountry({ profileId: activeProfileId, country: result.country });
+        }
+      }).catch(() => undefined);
+    });
+    return () => { cancelIdle(); controller.abort(); };
+  }, [activeProfileId, profileMatchesActiveState, recordWebCountry]);
+
   const profileUiPreferences = useMemo(() => normalizeUiPreferences((profile as any)?.uiPreferences), [profile]);
   const seasonPrefs = useMemo(() => seasonalPreferences(profileUiPreferences), [profileUiPreferences]);
   const shouldLoadStudyLists = profileMatchesActiveState && (tab === "account" || tab === "journal");

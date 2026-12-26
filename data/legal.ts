@@ -3,7 +3,7 @@ export type LegalSectionContent = {
   body: string;
 };
 
-export const LEGAL_LAST_UPDATED = "December 19, 2026";
+export const LEGAL_LAST_UPDATED = "December 27, 2026";
 
 export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
   {
@@ -61,6 +61,10 @@ export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
   {
     title: "Local storage and device information",
     body: "The app may use local storage on your device to remember settings such as Bible translation, reading position, focus mode, device profile, and sign-in state. Hosting and backend providers may also process normal technical information such as browser type, request details, and security logs."
+  },
+  {
+    title: "Approximate country",
+    body: "When web analytics are enabled, Cloudflare estimates the country of your internet connection. For an existing guest profile or signed-in account, we keep the latest available country code and when it was recorded so administrators can see where the app is used. This feature does not store IP addresses or precise locations. A VPN or travel can affect the estimate."
   },
   {
     title: "Admin insights and feedback",

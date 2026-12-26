@@ -127,6 +127,8 @@ export default defineSchema({
   journalAdoptionDaily: defineTable(journalDaily.extend({ scanningSince: v.optional(v.number()) }))
     .index("by_day", ["day"]),
   profiles: defineTable({
+    lastWebCountry: v.optional(v.string()),
+    webCountryRecordedAt: v.optional(v.number()),
     journalSignupDay: v.optional(v.string()),
     recommendJournalSetup: v.optional(v.boolean()),
     writingConsent: v.optional(v.object({ allowed: v.boolean(), version: v.string(), changedAt: v.number() })),

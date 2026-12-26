@@ -1,3 +1,4 @@
+import { countryName } from "@/data/country";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -125,7 +126,10 @@ export function AdminUsers({ visible, selected, onSelect, onBack, backLabel, now
                   <View style={userStyles.identity}>
                     <Text style={[styles.helpFaqQuestion, darkMode && styles.accountDarkTitle]}>{user.displayName || "Bible student"}</Text>
                     <AdminMeta darkMode={darkMode}>
-                      {user.email || (user.username ? `@${user.username}` : user.signedIn ? "Account" : "Guest profile")} · Last active {formatAdminDate(user.lastActiveAt)}
+                      {user.email || (user.username ? `@${user.username}` : user.signedIn ? "Account" : "Guest profile")}
+                    </AdminMeta>
+                    <AdminMeta darkMode={darkMode}>
+                      Approx. country · {countryName(user.lastWebCountry)} · Last active {formatAdminDate(user.lastActiveAt)}
                     </AdminMeta>
                     <View style={styles.adminUserStatusRow}>
                       {!!user.emailVerified && <Text style={[styles.draftPill, styles.adminVerifiedPill, darkMode && styles.adminDarkVerifiedPill]}>Email verified</Text>}
@@ -212,6 +216,9 @@ function AdminUserDetail({ MetricComponent, detail, phoneLayout, darkMode }: {
   const fields: [string, string | number][] = [
     ["Created", formatAdminDate(detail.createdAt)],
     ["Last active", formatAdminDate(detail.lastActiveAt)],
+    ["Approx. country (web)", detail.webCountryRecordedAt
+      ? `${countryName(detail.lastWebCountry)} · Recorded ${formatAdminDate(detail.webCountryRecordedAt)}`
+      : "Unknown"],
     ["Active sessions", detail.activeSessions],
     ["Deletion", detail.deletionStatus ? prettyAdminEvent(detail.deletionStatus) : "None"],
     ["Status", detail.suspendedAt ? `Suspended · ${detail.suspensionReason || "Manual admin pause"}` : "Active"],

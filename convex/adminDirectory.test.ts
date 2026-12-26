@@ -118,3 +118,40 @@ test("guest breakdown separates content and activity from visits and excludes ac
     total: 3, saved: 1, activityOnly: 1, empty: 1, sampled: false
   });
 });
+
+test("only admins see country estimates and reporting does not change profile activity", async () => {
+  const t = convexTest(schema, modules);
+  const adminId = await t.run(ctx => ctx.db.insert("users", {}));
+  const ownerId = await t.run(ctx => ctx.db.insert("users", {}));
+  process.env.ADMIN_USER_IDS = adminId;
+  const admin = t.withIdentity({ subject: `${adminId}|session` });
+  const owner = t.withIdentity({ subject: `${ownerId}|session` });
+  const profileId = await owner.mutation(api.study.ensureProfile, { intent: "account" });
+  const before = await t.run(ctx => ctx.db.get(profileId));
+  expect((await admin.query(api.insights.adminUserDetail, { profileId }))?.lastWebCountry).toBeUndefined();
+  await expect(t.mutation(api.insights.recordWebCountry, { profileId, country: "AU" })).rejects.toThrow("Unauthorized");
+  await owner.mutation(api.insights.recordWebCountry, { profileId, country: "AU" });
+  const saved = await t.run(ctx => ctx.db.get(profileId));
+  expect(saved?.webCountryRecordedAt).toBeTypeOf("number");
+  expect(saved?.updatedAt).toBe(before?.updatedAt);
+  expect(await owner.query(api.insights.adminUserDetail, { profileId })).toBeNull();
+  expect(await owner.query(api.accountability.profile, { profileId })).not.toHaveProperty("lastWebCountry");
+  for (const country of ["AU", "XX", "T1", "ZZ", "Sydney", "192.0.2.1"]) {
+    await owner.mutation(api.insights.recordWebCountry, { profileId, country });
+  }
+  expect(await t.run(ctx => ctx.db.get(profileId))).toEqual(saved);
+  const args = { paginationOpts: { numItems: 10, cursor: null } };
+  expect((await admin.query(api.insights.adminUsersPage, args)).page[0].lastWebCountry).toBe("AU");
+  await owner.mutation(api.insights.recordWebCountry, { profileId, country: "NZ" });
+  expect((await admin.query(api.insights.adminUserDetail, { profileId }))?.lastWebCountry).toBe("NZ");
+});
+
+test("guest country updates require the matching device key and do not create profiles", async () => {
+  const t = convexTest(schema, modules);
+  const clientKey = "test-device";
+  const profileId = await t.mutation(api.study.ensureProfile, { clientKey, intent: "createGuest" });
+  await expect(t.mutation(api.insights.recordWebCountry, { profileId, clientKey: "other", country: "GB" })).rejects.toThrow("Unauthorized");
+  await t.mutation(api.insights.recordWebCountry, { profileId, clientKey, country: "GB" });
+  expect(await t.run(ctx => ctx.db.get(profileId))).toMatchObject({ lastWebCountry: "GB" });
+  expect(await t.run(ctx => ctx.db.query("profiles").take(2))).toHaveLength(1);
+});

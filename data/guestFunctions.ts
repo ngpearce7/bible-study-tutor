@@ -42,6 +42,7 @@ export const guestFunctions = new Set([
   "accountability:updateCheckin",
   "insights:submitFeedback",
   "insights:recordUsage",
+  "insights:recordWebCountry",
   "insights:requestAccountDeletion",
   "insights:cancelAccountDeletionRequest",
   "insights:deletionRequestForProfile",

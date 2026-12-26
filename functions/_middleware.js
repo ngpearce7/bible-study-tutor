@@ -4,6 +4,14 @@ const canonical = "https://biblestudytutor.org";
 
 export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);
+  if (url.origin === canonical && url.pathname === "/api/visitor-country") {
+    // Never forward IPs, coordinates, city names or other Cloudflare metadata.
+    const code = request.cf?.country;
+    const country = typeof code === "string" && /^[A-Z]{2}$/.test(code) && code !== "XX" ? code : null;
+    return Response.json({ country }, {
+      headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" }
+    });
+  }
   if (url.hostname !== legacy) return next();
 
   // The browser can only read the original guest's local storage on this origin.

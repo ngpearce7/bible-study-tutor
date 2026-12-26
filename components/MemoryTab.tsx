@@ -492,7 +492,7 @@ export function MemoryTab(props: any) {
           </View>
         )}
         {!phoneMemoryFocusMode && !reorderMode && memoryCollectionsHome && (memoryView === "browse" || !memoryVerses?.length) && (
-          <SeasonalMemory key={activeProfileId} initial={props.memorySeason} suggested={props.suggestedMemorySeason}
+          <SeasonalMemory initial={props.memorySeason} suggested={props.suggestedMemorySeason}
             translation={props.bibleTranslation} dark={memoryDarkMode} verses={memoryVerses}
             collections={memoryCollectionOptions} onSave={props.saveSeasonalMemory}
             onOpen={name => {

@@ -18,6 +18,7 @@ import type * as emailVerification from "../emailVerification.js";
 import type * as http from "../http.js";
 import type * as insights from "../insights.js";
 import type * as journal from "../journal.js";
+import type * as journalMetrics from "../journalMetrics.js";
 import type * as memory from "../memory.js";
 import type * as passwordCrypto from "../passwordCrypto.js";
 import type * as passwordReset from "../passwordReset.js";
@@ -53,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   insights: typeof insights;
   journal: typeof journal;
+  journalMetrics: typeof journalMetrics;
   memory: typeof memory;
   passwordCrypto: typeof passwordCrypto;
   passwordReset: typeof passwordReset;

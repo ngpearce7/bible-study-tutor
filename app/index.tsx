@@ -1,5 +1,4 @@
 import { planDayPage } from "@/data/planDayPage";
-import { PlanBrowser } from "@/components/PlanBrowser";
 import { ActivePlanCard } from "@/components/ActivePlanCard";
 import { CompletedPlanCard, PlanOverview } from "@/components/PlanDetails";
 import { PlanBanner, PlanGalleryHeader, PlanGrid, PlanCover, PlanGroupIcon } from "@/components/PlanGallery";
@@ -36,7 +35,7 @@ import { MAX_BIBLE_READING_PLAN_COMPLETION_COUNT, MAX_CUSTOM_BIBLE_READING_PLANS
 import { buildBibleReadingPlanView } from "@/data/bibleReadingPlanView";
 import { loadBibleReadingPlanIndex } from "@/data/bibleReadingPlanIndex";
 import { bibleSearchModeLabel, buildBibleSearchBookOptions, buildBibleSearchQueries, buildBibleSearchSections, dedupeBibleSearchResults, fetchBibleSearchResults, filterBibleSearchResultsForMode, formatSearchDuration, rankBibleSearchResults, type BibleSearchMode, type BibleSearchResult, type BibleSearchScope } from "@/data/bibleSearch";
-import { getDeviceKey } from "@/data/deviceKey";
+import { existingDeviceKey, getDeviceKey } from "@/data/deviceKey";
 import { CURRENT_TERMS_VERSION } from "@/data/accountTerms";
 import { getActiveCheckinPartnerId, getPinnedJournalEntries, getStoredAppearanceMode, getStoredBibleBookmarks, getStoredBibleReadChapters, getStoredBibleReaderHistory, getStoredBibleReaderPosition, getStoredBibleReadingPlanProgress, getStoredBibleTranslation, getStoredCheckinPartners, getStoredCollapsedStudyPanels, getStoredCustomWritingPrompts, getStoredDevotionalTextSize, getStoredMemoryReviewSorts, getStoredStudyFocusMode, getStoredTutorCoachingEnabled, saveActiveCheckinPartnerId, savePinnedJournalEntries, saveStoredAppearanceMode, saveStoredBibleBookmarks, saveStoredBibleReadChapters, saveStoredBibleReaderHistory, saveStoredBibleReaderPosition, saveStoredBibleReadingPlanProgress, saveStoredBibleTranslation, saveStoredCheckinPartners, saveStoredCollapsedStudyPanels, saveStoredCustomWritingPrompts, saveStoredDevotionalTextSize, saveStoredMemoryReviewSorts, saveStoredStudyFocusMode, saveStoredTutorCoachingEnabled, type StoredAppearanceMode, type StoredBibleBookmark, type StoredBibleReadChapters, type StoredBibleReaderHistoryItem, type StoredCheckinPartner, type StoredDevotionalTextSize, type StoredMemoryReviewSort } from "@/data/feedbackPreferences";
 import { DEVOTIONAL_TEXT_SIZE_OPTIONS, DEVOTIONAL_TEXT_SIZE_STYLES } from "@/data/devotionalTypography";
@@ -64,10 +63,11 @@ import { useContext, Component, Suspense, createElement, lazy, memo, useEffect, 
 import { Alert, Animated, AppState, Easing, Image, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 type Tab = "home" | "study" | "bible" | "plans" | "methods" | "memory" | "resources" | "accountability" | "journal" | "account" | "help" | "admin";
-type ProfileConnectionState = "idle" | "loading" | "ready" | "error";
+type ProfileConnectionState = "anonymous" | "idle" | "loading" | "ready" | "error";
 const tabs: Tab[] = ["home", "study", "bible", "plans", "methods", "memory", "resources", "accountability", "journal", "account", "help", "admin"];
 const publicUrlTabs = new Set<Tab>(["home", "study", "bible", "plans", "methods", "memory", "resources", "help"]);
 type BibleReadingPlanCorpus = {
+  Browser: typeof import("@/components/PlanBrowser")["PlanBrowser"];
   plans: BibleReadingPlan[];
   getDetails: (plan: BibleReadingPlan) => ReturnType<typeof import("@/data/bibleReadingPlans")["getBibleReadingPlanDetails"]>;
 };
@@ -93,8 +93,12 @@ const MAX_BIBLE_SEARCH_RESULTS = 240;
 let bibleReadingPlanCorpusPromise: Promise<BibleReadingPlanCorpus> | null = null;
 function loadBibleReadingPlanCorpus() {
   if (!bibleReadingPlanCorpusPromise) {
-    bibleReadingPlanCorpusPromise = import("@/data/bibleReadingPlans")
-      .then(async (module) => ({ plans: await module.loadPlans(), getDetails: module.getBibleReadingPlanDetails }))
+    bibleReadingPlanCorpusPromise = Promise.all([
+      import("@/data/bibleReadingPlans").then(async module => ({
+        plans: await module.loadPlans(), getDetails: module.getBibleReadingPlanDetails
+      })),
+      import("@/components/PlanBrowser")
+    ]).then(([corpus, { PlanBrowser }]) => ({ ...corpus, Browser: PlanBrowser }))
       .catch((error) => {
         bibleReadingPlanCorpusPromise = null;
         throw error;
@@ -959,6 +963,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => () => clearRecoveryCache(), []);
   const { width, height } = useWindowDimensions();
   const ensureProfile = useMutation(api.study.ensureProfile);
+  const restoreGuest = useMutation(api.study.restoreGuest);
   const saveSession = useMutation(api.study.saveSession, services?.writing.request);
   const scheduleStudyReviewMutation = useMutation(api.study.scheduleStudyReview);
   const removeStudyReviewMutation = useMutation(api.study.removeStudyReview);
@@ -1095,8 +1100,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     animation.start();
     return () => animation.stop();
   }, [autoNav.hidden, autoNav.reduceMotion, navSlide]);
-  const [appInitializationAllowed, setAppInitializationAllowed] = useState(!startup && (Platform.OS !== "web" || isAuthenticated));
+  const appInitializationAllowed = !startup;
+  const [guestRequested, setGuestRequested] = useState(false);
+  const guestBlocked = !isAuthenticated && authBusy;
+  const accountName = isAuthenticated ? authName.trim() : "";
+  useEffect(() => { if (guestBlocked) setGuestRequested(false); }, [guestBlocked]);
   const [profileConnectionState, setProfileConnectionState] = useState<ProfileConnectionState>("idle");
+  const anonymous = !isAuthenticated && profileConnectionState === "anonymous";
   const [profileInitializationAttempt, setProfileInitializationAttempt] = useState(0);
   const [contextHelpOpen, setContextHelpOpen] = useState(false);
   const [helpPlanView, setHelpPlanView] = useState<"browse" | "current">("browse");
@@ -1621,29 +1631,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [visibleTab]);
 
   useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined" || startup || appInitializationAllowed) return;
-    if (tab !== "home") {
-      setAppInitializationAllowed(true);
-      return;
-    }
-
-    const allowInitialization = () => setAppInitializationAllowed(true);
-    const interactionOptions = { once: true, passive: true } as AddEventListenerOptions;
-    const interactionEvents = ["pointerdown", "touchstart", "keydown", "wheel"];
-    interactionEvents.forEach((eventName) => {
-      window.addEventListener(eventName, allowInitialization, interactionOptions);
-    });
-    const cancelIdle = runWhenBrowserIdle(allowInitialization, 2600);
-
-    return () => {
-      interactionEvents.forEach((eventName) => {
-        window.removeEventListener(eventName, allowInitialization);
-      });
-      cancelIdle();
-    };
-  }, [appInitializationAllowed, tab]);
+    if (!isAuthenticated && appInitializationAllowed) setStorageProfile(null);
+  }, [isAuthenticated, appInitializationAllowed]);
 
   useEffect(() => {
+    if (guestBlocked) return;
     if (!appInitializationAllowed) {
       setProfileConnectionState("idle");
       return;
@@ -1661,17 +1653,23 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setProfileAuthState(null);
     setProfileConnectionState("loading");
 
-    getDeviceKey()
-      .then((clientKey) => {
-        setDeviceClientKey(clientKey);
-        const requestedDisplayName = authName.trim();
-        return ensureProfile({
-          clientKey,
-          ...(requestedDisplayName ? { displayName: requestedDisplayName } : {})
-        });
-      })
+    const intent = isAuthenticated ? "account" : guestRequested ? "createGuest" : "restoreGuest";
+    const connect = async () => {
+      if (intent === "restoreGuest" && !(await existingDeviceKey())) return null;
+      const clientKey = await getDeviceKey();
+      if (cancelled) return null;
+      setDeviceClientKey(clientKey);
+      if (intent === "restoreGuest") return restoreGuest({ clientKey });
+      return ensureProfile({ clientKey, intent, ...(accountName ? { displayName: accountName } : {}) });
+    };
+    connect()
       .then(async (nextProfileId) => {
         if (cancelled) return;
+        if (!nextProfileId) {
+          if (intent !== "restoreGuest") throw new Error("Profile changed during connection");
+          setProfileConnectionState("anonymous");
+          return;
+        }
         const pendingReader = journalLocked && await prepareLockedStorage(String(nextProfileId)).catch(() => true);
         const recovered = journalLocked || await hydratePrivateStorage(String(nextProfileId), pilot).catch(() => false);
         if (cancelled) return;
@@ -1692,7 +1690,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return () => {
       cancelled = true;
     };
-  }, [appInitializationAllowed, authLoading, authName, ensureProfile, isAuthenticated, profileInitializationAttempt, pilot, journalLocked]);
+  }, [appInitializationAllowed, authLoading, accountName, ensureProfile, restoreGuest, isAuthenticated, guestBlocked, guestRequested, profileInitializationAttempt, pilot, journalLocked]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || profileConnectionState !== "error") return;
@@ -1834,10 +1832,17 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [bibleReadingPlanCorpus, bibleReadingPlanLoadAttempt, needsBuiltInBibleReadingPlans]);
 
   useEffect(() => {
-    if (!appInitializationAllowed || profileConnectionState !== "ready") return;
+    if (!appInitializationAllowed || (profileConnectionState !== "ready" && !anonymous)) return;
 
     let active = true;
     const cancelIdle = runWhenBrowserIdle(() => {
+      getStoredBibleTranslation()
+        .then(value => { if (active) setBibleTranslation(value); })
+        .catch(() => undefined);
+      getStoredDevotionalTextSize()
+        .then(value => { if (active) setDevotionalTextSize(value); })
+        .catch(() => undefined);
+      if (anonymous) return;
       getPinnedJournalEntries()
         .then(value => { if (active) setPinnedJournalEntryIds(value); })
         .catch(() => undefined);
@@ -1846,9 +1851,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         .catch(() => undefined);
       getActiveCheckinPartnerId()
         .then(value => { if (active) setActiveCheckinPartnerId(value); })
-        .catch(() => undefined);
-      getStoredBibleTranslation()
-        .then(value => { if (active) setBibleTranslation(value); })
         .catch(() => undefined);
       Promise.all([getStoredBibleReadingPlanProgress(), journalLocked ? Promise.resolve([]) : getStoredBibleBookmarks(), getStoredBibleReaderHistory(), getStoredBibleReadChapters(), getStoredBibleReaderPosition()])
         .then(([progress, bookmarks, history, readChapters, position]) => {
@@ -1931,12 +1933,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         })
         .catch(() => undefined)
         .finally(() => setMemoryReviewSortsHydrated(true));
-      getStoredDevotionalTextSize()
-        .then(value => { if (active) setDevotionalTextSize(value); })
-        .catch(() => undefined);
     });
     return () => { active = false; cancelIdle(); };
-  }, [appInitializationAllowed, profileConnectionState, profileInitializationAttempt, journalLocked]);
+  }, [anonymous, appInitializationAllowed, profileConnectionState, profileInitializationAttempt, journalLocked]);
 
   useEffect(() => {
     if (!appInitializationAllowed || !memoryReviewSortsHydrated) return;
@@ -1992,10 +1991,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
 
   useEffect(() => {
-    if (!activeProfileId || isAuthenticated) return;
+    if (!activeProfileId || isAuthenticated || authBusy || authLoading) return;
     const refreshLastUse = () => {
       if (Platform.OS === "web" && typeof document !== "undefined" && document.visibilityState !== "visible") return;
-      getDeviceKey().then((clientKey) => ensureProfile({ clientKey })).catch(() => undefined);
+      getDeviceKey().then((clientKey) => restoreGuest({ clientKey })).catch(() => undefined);
     };
     const onAppStateChange = (state: string) => { if (state === "active") refreshLastUse(); };
     const appStateSubscription = Platform.OS === "web" ? null : AppState.addEventListener("change", onAppStateChange);
@@ -2006,7 +2005,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       appStateSubscription?.remove();
       clearInterval(interval);
     };
-  }, [activeProfileId, ensureProfile, isAuthenticated]);
+  }, [activeProfileId, restoreGuest, isAuthenticated, authBusy, authLoading]);
 
   useEffect(() => {
     const nextProfileKey = activeProfileId ? String(activeProfileId) : "";
@@ -2137,10 +2136,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const rhythmGrace = queriedStats?.migrationStatus === "ready" ? queriedStats.rhythmGrace : null;
   const currentRhythmCount = Number((stats as any)?.currentStreak || 0);
   const sessions = useQuery(api.study.recentSessions, shouldLoadStudyLists ? { profileId: activeProfileId, limit: 12 } : "skip");
-  const savedDraft = useQuery(
+  const queriedDraft = useQuery(
     api.study.draftForPassage,
     shouldLoadCurrentStudyDraft ? { profileId: activeProfileId, passage: passage.trim() || "Selected passage", methodId } : "skip"
   );
+  const savedDraft = anonymous && tab === "study" ? null : queriedDraft;
   const drafts = useQuery(api.study.recentDrafts, shouldLoadStudyLists ? { profileId: activeProfileId, limit: 12 } : "skip");
   const dueStudyReviews = useQuery(api.study.dueStudyReviews, shouldLoadDueStudyReviews ? { profileId: activeProfileId, now: studyReviewNow, limit: 10 } : "skip");
 
@@ -2193,9 +2193,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const privateVerses = useQuery(api.memory.list, shouldLoadMemoryVerses ? { profileId: activeProfileId, limit: 500 } : "skip");
   const allowPractice = journalLocked && choices?.memory && shouldLoadMemoryVerses && (tab === "memory" || tab === "bible");
   const practiceRows = useRawQuery(api.memory.list, allowPractice ? { profileId: activeProfileId, limit: 500 } : "skip");
-  const memoryVerses = useMemo(() => journalLocked
+  const memoryVerses = useMemo(() => anonymous ? [] : journalLocked
     ? allowPractice && practiceRows ? browseVerses(practiceRows, String(activeProfileId)) : undefined
-    : privateVerses, [journalLocked, allowPractice, practiceRows, activeProfileId, privateVerses]);
+    : privateVerses, [anonymous, journalLocked, allowPractice, practiceRows, activeProfileId, privateVerses]);
   const memoryDueThrough = new Date(studyReviewNow).setHours(24, 0, 0, 0);
   const homeMemorySummary = useQuery(api.memory.homeSummary, shouldLoadHomeMemorySummary ? { profileId: activeProfileId, dueThrough: memoryDueThrough } : "skip");
   useEffect(() => {
@@ -2391,12 +2391,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const parsedPassage = parsePassageQuery(passageQuery);
   const latestCheckin = checkins?.[0];
   const backendReady = profileMatchesActiveState;
-  const backendStatusLabel = backendReady
+  const backendStatusLabel = anonymous ? "Browsing as a guest" : backendReady
     ? "Saving is ready"
     : profileConnectionState === "loading"
       ? "Connecting to saved data"
       : "Saving unavailable";
-  const backendStatusDetail = backendReady
+  const backendStatusDetail = anonymous ? "A guest profile will be created when you first save something." : backendReady
     ? isAuthenticated
       ? "Your account is connected and ready to save changes."
       : "Drafts, journal, and account changes save to this device profile."
@@ -2899,7 +2899,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         }]
       : [])
   ];
-  const showHomeStarterPaths = profileMatchesActiveState && stats !== undefined &&
+  const showHomeStarterPaths = anonymous || profileMatchesActiveState && stats !== undefined &&
     stats.sessionCount === 0 && followedBibleReadingPlanIds.length === 0 &&
     homeMemorySummary?.dueCount === 0 && homeContinueItems.length === 0;
   const memoryHistoryItems = shouldRenderMemoryHistory ? (memoryHistory || []) : [];
@@ -2954,7 +2954,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const resolvedDarkMode = useAppDarkMode(appearanceMode);
   const accountDarkMode = DARK_MODE_ENABLED && resolvedDarkMode;
   const homeDarkMode = accountDarkMode;
-  const seasonalHome = visibleTab === "home" && layoutReady && profileMatchesActiveState
+  const seasonalHome = visibleTab === "home" && layoutReady && (profileMatchesActiveState || anonymous)
     ? homeSeason(todayDateKey, seasonPrefs, homeDarkMode) : null;
   const heroPalette = seasonalHome?.palette;
   const helpDarkMode = accountDarkMode;
@@ -3763,6 +3763,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
     if (!hasStudyContent) return;
+    if (anonymous && !guestBlocked) {
+      setGuestRequested(true);
+      return;
+    }
 
     const recoveryUpdatedAt = Date.now();
     if (activeProfileId) {
@@ -3794,7 +3798,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       clearTimeout(timeout);
       if (studyDraftSaveTimerRef.current === timeout) studyDraftSaveTimerRef.current = null;
     };
-  }, [answers, currentStudyKey, hasStudyContent, loadedDraftKey, method.id, passage, passageMarkupRecords, passageText, shareNote, skippedStepIds, skippedStepTitles, activeProfileId, stepIndex, studyMethodState]);
+  }, [anonymous, guestBlocked, answers, currentStudyKey, hasStudyContent, loadedDraftKey, method.id, passage, passageMarkupRecords, passageText, shareNote, skippedStepIds, skippedStepTitles, activeProfileId, stepIndex, studyMethodState]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
@@ -3895,6 +3899,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setSaveStatus("Complete at least one written response before saving this study.");
       return;
     }
+    if (deferGuestSave(actions => actions.completeSession())) return;
     if (!activeProfileId) {
       setSaveStatus("Profile is still loading. Try again in a moment.");
       return;
@@ -4284,6 +4289,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function persistPlan() {
+    if (deferGuestSave(actions => actions.persistPlan())) return;
     if (!activeProfileId) {
       setPlanStatus("Profile is still loading. Try again in a moment.");
       return;
@@ -4645,15 +4651,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function submitUserFeedback() {
-    if (!activeProfileId) {
-      setFeedbackStatus("The app is still connecting to your saved data. Try again in a moment.");
-      return;
-    }
     if (!feedbackMessage.trim()) {
       setFeedbackStatus("Write a short note before sending feedback.");
       return;
     }
 
+    if (deferGuestSave(actions => actions.submitUserFeedback())) return;
+    if (!activeProfileId) {
+      setFeedbackStatus("The app is still connecting to your saved data. Try again in a moment.");
+      return;
+    }
     setFeedbackStatus("Sending feedback...");
     try {
       await submitFeedback({
@@ -4673,10 +4680,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   async function persistCheckin(privateOnly = false) {
     if (isSavingCheckin) return;
-    if (!activeProfileId) {
-      setCommunityStatus("The app is still connecting to your saved data. Please wait a moment and try again.");
-      return;
-    }
     if (!checkinNote.trim()) {
       setCommunityStatus("Write one honest update before saving.");
       return;
@@ -4686,6 +4689,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
 
+    if (deferGuestSave(actions => actions.persistCheckin(privateOnly))) return;
+    if (!activeProfileId) {
+      setCommunityStatus("The app is still connecting to your saved data. Please wait a moment and try again.");
+      return;
+    }
     setIsSavingCheckin(true);
     setCommunityStatus(COMMUNITY_CIRCLES_ENABLED && !privateOnly ? "Posting encouragement..." : "Saving encouragement...");
     const noteToSave = checkinNote.trim();
@@ -5619,6 +5627,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return false;
     }
 
+    if (deferGuestSave(actions => actions.addCustomWritingPrompt(prompt))) return false;
     const nextPrompts = normalizeCustomWritingPrompts([trimmed, ...customWritingPrompts]);
     setCustomWritingPrompts(nextPrompts);
     saveStoredCustomWritingPrompts(nextPrompts).catch(() => undefined);
@@ -5922,7 +5931,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function createEmptyMemoryCollection() {
-    if (!activeProfileId || memoryBookCollectionSaving) return;
+    if (memoryBookCollectionSaving) return;
     const name = memoryFolderName.trim().replace(/\s+/g, " ");
     if (!name) {
       setMemoryFolderNameError("Enter a collection name before creating it.");
@@ -5937,6 +5946,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
     setMemoryFolderNameError("");
+    if (deferGuestSave(actions => actions.createEmptyMemoryCollection())) return;
+    if (!activeProfileId) return;
     setMemoryBookCollectionSaving(true);
     setMemoryBookCollectionStatus("");
     try {
@@ -5976,7 +5987,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function createMemoryCollectionFromBible() {
-    if (!activeProfileId || memoryBookCollectionSaving) return;
+    if (memoryBookCollectionSaving) return;
     const book = memoryBookCollectionDraft.book;
     const chapterCount = BIBLE_CHAPTER_COUNTS[book] || 1;
     const rawStart = memoryBookCollectionDraft.mode === "whole" ? 1 : Number(memoryBookCollectionDraft.startChapter);
@@ -5999,6 +6010,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
 
+    if (deferGuestSave(actions => actions.createMemoryCollectionFromBible())) return;
+    if (!activeProfileId) return;
     setMemoryBookCollectionSaving(true);
     setMemoryBookCollectionStatus(`Creating ${collectionName}...`);
 
@@ -6051,6 +6064,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function saveSelectedVersesToMemory() {
+    if (selectedVerses.length && deferGuestSave(actions => actions.saveSelectedVersesToMemory())) return;
     if (!activeProfileId || selectedVerses.length === 0 || !passageText) return;
     if (memoryVerses === undefined) {
       setMemoryStatus("Your Memory collections are still loading. Try again in a moment.");
@@ -6093,6 +6107,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function saveSelectedReaderVersesToMemory() {
+    if (selectedReaderVerses.length && deferGuestSave(actions => actions.saveSelectedReaderVersesToMemory())) return;
     if (journalLocked && !choices?.memory) return setUnlockRequest({ action: "memory", id: readerStudyReference });
     if (!activeProfileId) {
       setReaderMemoryStatus("Profile is still loading. Try again in a moment.");
@@ -6955,6 +6970,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function toggleReaderChapterRead() {
+    if (deferGuestSave(actions => actions.toggleReaderChapterRead())) return;
     const wasRead = currentChapterRead;
     setReadBibleChapters((current) => {
       const currentBookChapters = current[readerBook] || [];
@@ -7047,6 +7063,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function selectBibleReadingPlan(planId: string, resumeFromSavedProgress = false, startDateKey = localDateKey()) {
+    if (deferGuestSave(actions => actions.selectBibleReadingPlan(planId, resumeFromSavedProgress, startDateKey))) return;
     const nextState = followBibleReadingPlanState({
       planId,
       allPlans: allBibleReadingPlans,
@@ -7316,6 +7333,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function highlightSelectedReaderVerses(color: "gold" | "blue" | "green" | null) {
+    if (selectedReaderVerses.length && deferGuestSave(actions => actions.highlightSelectedReaderVerses(color))) return;
     if (!activeProfileId || !deviceClientKey || selectedReaderVerses.length === 0) return;
     try {
       await setBibleVerseHighlights({
@@ -7547,6 +7565,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
 
+    if (deferGuestSave(actions => actions.createCustomBibleReadingPlan(references))) return;
     const id = `custom-${Date.now()}`;
     const plan: BibleReadingPlan = {
       id,
@@ -7829,6 +7848,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function saveBibleBookmark(verses: number[] = []) {
+    if (deferGuestSave(actions => actions.saveBibleBookmark(verses))) return;
     const bookmark = buildBibleBookmark(verses);
     if (journalLocked) return void changeLockedBookmark(bookmark, false);
 
@@ -7847,6 +7867,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   function openSelectedReaderNote() {
     if (journalLocked) return setUnlockRequest({ action: "selection", id: readerStudyReference });
     if (!selectedReaderVerses.length) return;
+    if (deferGuestSave(actions => actions.openSelectedReaderNote())) return;
     const existingBookmark = bibleBookmarks.find((bookmark) => bookmark.reference === readerStudyReference);
     const bookmark = existingBookmark || { ...buildBibleBookmark(selectedReaderVerses), bookmarked: false };
 
@@ -8375,6 +8396,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function toggleMemoryMilestoneGoal(goalId: MemoryMilestoneGoalId) {
+    if (deferGuestSave(actions => actions.toggleMemoryMilestoneGoal(goalId))) return;
     setMemoryMilestoneGoalIds((current) => {
       const selected = current.includes(goalId);
       const next = selected
@@ -8934,7 +8956,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (completedFollowedBibleReadingPlans.includes(plan)) return renderCompletedBibleReadingPlanCard(plan);
     if (followedBibleReadingPlanIdSet.has(plan.id)) return renderFollowedBibleReadingPlanPanel(plan);
     const paused = bibleReadingPlanView.pausedPlans.includes(plan);
-    const ready = storedBibleReadingPlanProgressHydrated && (!isAuthenticated || remoteBibleReaderState !== undefined);
+    const ready = anonymous || storedBibleReadingPlanProgressHydrated && (!isAuthenticated || remoteBibleReaderState !== undefined);
     return (
       <Card style={[styles.planPageCard, styles.expandedBrowsePlanCard, plansDarkMode && styles.accountDarkMainCard]}>
         <PlanBanner plan={plan} dark={plansDarkMode} compact={phoneLayout}
@@ -8964,6 +8986,54 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       </Card>
     );
   }
+
+  // Run the first deliberate save with fresh closures, once the device profile
+  // and its existing data are ready. Never replay it into a signed-in screen.
+  const guestActions = {
+    activeProfileId, selectBibleReadingPlan, createCustomBibleReadingPlan, toggleReaderChapterRead,
+    saveBibleBookmark, openSelectedReaderNote, highlightSelectedReaderVerses,
+    saveSelectedReaderVersesToMemory, saveSelectedVersesToMemory, toggleMemoryMilestoneGoal,
+    createEmptyMemoryCollection, createMemoryCollectionFromBible, addCustomWritingPrompt,
+    completeSession, submitUserFeedback, persistCheckin, persistPlan
+  };
+  type GuestActions = typeof guestActions;
+  const [pendingGuestAction, setPendingGuestAction] = useState<{
+    run: (actions: GuestActions) => void;
+    cancel?: () => void;
+  } | null>(null);
+  function deferGuestSave(run: (actions: GuestActions) => void, cancel?: () => void) {
+    if (isAuthenticated || (profileMatchesActiveState && storedBibleReadingPlanProgressHydrated)) return false;
+    if (startup || authLoading || guestBlocked || pendingGuestAction || profileConnectionState === "error") {
+      cancel?.();
+      return true;
+    }
+    setPendingGuestAction({ run, cancel });
+    if (anonymous) setGuestRequested(true);
+    return true;
+  }
+  function cancelGuestSave() {
+    pendingGuestAction?.cancel?.();
+    setPendingGuestAction(null);
+  }
+  async function savingProfileId() {
+    if (isAuthenticated || profileMatchesActiveState) return activeProfileId;
+    return new Promise<NonNullable<typeof activeProfileId>>((resolve, reject) => {
+      deferGuestSave(actions => resolve(actions.activeProfileId), () => reject(new Error("Guest profile unavailable")));
+    });
+  }
+  useEffect(() => {
+    const pending = pendingGuestAction;
+    if (!pending) return;
+    if (isAuthenticated || guestBlocked || authLoading || profileConnectionState === "error") {
+      cancelGuestSave();
+    } else if (anonymous) {
+      setGuestRequested(true);
+    } else if (profileMatchesActiveState && storedBibleReadingPlanProgressHydrated &&
+        (!shouldLoadMemoryVerses || memoryVerses !== undefined)) {
+      setPendingGuestAction(null);
+      pending.run(guestActions);
+    }
+  });
 
   // Keep the tab mounted and resume only once the decrypted data has arrived.
   useEffect(() => {
@@ -9000,6 +9070,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     <UIThemeContext.Provider value={accountDarkMode}>
     <View nativeID={!layoutReady ? "startup-screen" : undefined} style={[styles.screen, accountDarkMode && styles.appDarkScreen, compactLayout && styles.compactScreen, practiceViewport]}>
       {writing.dialog}
+      {pendingGuestAction && (
+        <Modal transparent visible onRequestClose={cancelGuestSave}>
+          <View style={[styles.printOptionsScrim, { justifyContent: "center", alignItems: "center" }]}>
+            <Card style={accountDarkMode && styles.accountDarkMainCard}>
+              <Text accessibilityLiveRegion="polite" style={[styles.body, accountDarkMode && styles.accountDarkText]}>Connecting to save…</Text>
+              <AppButton variant="secondary" label="Cancel" onPress={cancelGuestSave} />
+            </Card>
+          </View>
+        </Modal>
+      )}
       {unlockRequest && services?.unlockScreen && (
         <Modal visible animationType="fade" onRequestClose={() => setUnlockRequest(null)}>
           {services.unlockScreen(() => setUnlockRequest(null), tab === "memory" ? "Back to Memory" : "Back to Bible")}
@@ -9238,7 +9318,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               </View>
 
               <SeasonalFeature current={seasonalHome} onRead={openLinkedPassage} onPlan={viewSeasonalPlan} onMemory={viewSeasonalMemory}
-                loading={!storedBibleReadingPlanProgressHydrated || (isAuthenticated && remoteBibleReaderState === undefined)} />
+                loading={!anonymous && !storedBibleReadingPlanProgressHydrated || (isAuthenticated && remoteBibleReaderState === undefined)} />
 
               {showHomeStarterPaths && (
                 <View style={[styles.homeStarterPanel, homeDarkMode && styles.accountDarkMainCard]}>
@@ -10203,8 +10283,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             onInsertScripture={insertDetectedScripture}
                             profileScriptureInsertSettings={(profile as any)?.scriptureInsertSettings}
                             onSaveScriptureInsertSettings={async (settings) => {
-                              if (!activeProfileId) return;
-                              await saveScriptureInsertSettings({ profileId: activeProfileId, settings });
+                              const profileId = await savingProfileId();
+                              if (profileId) await saveScriptureInsertSettings({ profileId, settings });
                             }}
                             darkMode={studyDarkMode}
                           />
@@ -10650,7 +10730,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               readerChapterCount={readerChapterCount}
               planReadingLabel={readerPlanReadingLabel}
               selectedReaderVerses={selectedReaderVerses}
-              highlightServiceAvailable={highlightServiceReadyProfileId === String(activeProfileId)}
+              highlightServiceAvailable={anonymous || highlightServiceReadyProfileId === String(activeProfileId)}
               verseHighlightColors={verseHighlightColors}
               currentChapterRead={currentChapterRead}
               currentChapterBookmarked={currentChapterBookmarked}
@@ -10796,7 +10876,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               <View style={styles.contextHelpHeadingRow}><Text style={[styles.planSectionHeading, plansDarkMode && styles.planSectionHeadingDark]}>Browse plans</Text>{renderContextHelpButton("browse")}</View>
             </View>
             <View style={styles.planBrowseSectionStack}>
-              {bibleReadingPlanCorpusStatus !== "ready" ? (
+              {bibleReadingPlanCorpusStatus !== "ready" || !bibleReadingPlanCorpus ? (
                 <Card style={[styles.planPageCard, plansDarkMode && styles.accountDarkMainCard]}>
                   <Text accessibilityLiveRegion="polite" aria-live="polite" style={[styles.cardTitle, plansDarkMode && styles.accountDarkTitle]}>
                     {bibleReadingPlanCorpusStatus === "error" ? "Reading plans could not be loaded" : "Loading reading plans…"}
@@ -10809,7 +10889,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   ) : null}
                 </Card>
               ) : (
-                <PlanBrowser key={String(activeProfileId)} groups={unfollowedBibleReadingPlanGroups} dark={plansDarkMode} getDetails={bibleReadingPlanCorpus!.getDetails}>
+                <bibleReadingPlanCorpus.Browser key={isAuthenticated ? String(activeProfileId) : "guest"} groups={unfollowedBibleReadingPlanGroups} dark={plansDarkMode} getDetails={bibleReadingPlanCorpus.getDetails}>
                   {(groups, searchSections, toggleSearchSection) => groups.map((group) => {
                 const sectionOpen = searchSections ? (searchSections[group.id] ?? true) : (openBiblePlanSections[group.id] ?? (group.id === "paused" || group.id === "custom" || group.id === "start"));
                 const visibleGroupRowCount = visibleBiblePlanGroupRows[group.id] || (phoneLayout ? 6 : 9);
@@ -11054,7 +11134,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   </View>
                 );
                   })}
-                </PlanBrowser>
+                </bibleReadingPlanCorpus.Browser>
               )}
             </View>
             </>}
@@ -11266,9 +11346,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               memorySeason={requestedMemorySeason}
               suggestedMemorySeason={seasonPrefs.seasonalMemorySuggestions ? seasonForDay(todayDateKey, seasonPrefs).season?.id : undefined}
               bibleTranslation={bibleTranslation}
-              saveSeasonalMemory={(name: string, season: Season, passages: { reference: string; text: string }[]) => {
-                if (!activeProfileId || !profileMatchesActiveState) throw new Error("Profile unavailable");
-                return createMemoryCollectionMutation({ profileId: activeProfileId, name,
+              saveSeasonalMemory={async (name: string, season: Season, passages: { reference: string; text: string }[]) => {
+                const profileId = await savingProfileId();
+                if (!profileId) throw new Error("Profile unavailable");
+                return createMemoryCollectionMutation({ profileId, name,
                   seasonal: { season, translation: bibleTranslation, passages, localDayKey: localDateKey() } });
               }}
               onUnlockNotes={() => setUnlockRequest({ action: "unlock" })}
@@ -11894,9 +11975,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     </View>
                   </View>
                 )}
-                {profileMatchesActiveState && activeProfileId && (
-                  <SeasonalSettings key={activeProfileId} dark={accountDarkMode} today={todayDateKey} preferences={seasonPrefs}
-                    save={(key, value) => saveUiPreference({ profileId: activeProfileId, key, value })} />
+                {(anonymous || guestRequested || profileMatchesActiveState) && (
+                  <SeasonalSettings dark={accountDarkMode} today={todayDateKey} preferences={seasonPrefs}
+                    save={async (key, value) => saveUiPreference({ profileId: await savingProfileId(), key, value })} />
                 )}
                 {isAuthenticated && (
                   <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>
@@ -11983,7 +12064,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>If you used an older version of this app, you can copy its saved device data into your current profile. On a shared device, only import data that belongs to you. Existing saved data will be kept.</Text>
                   <AppButton disabled={importBusy} label={importBusy ? "Importing…" : "Import older device data"} variant="secondary" style={accountDarkMode && styles.accountDarkInsetBox} labelStyle={accountDarkMode && styles.accountDarkText} onPress={async () => {
                     setImportBusy(true); setImportStatus("");
-                    try { await importLegacyDevicePreferences(); setProfileInitializationAttempt(value => value + 1); setImportStatus("Import finished. Existing saved data was kept. Any available older data filled missing entries."); }
+                    try { await savingProfileId(); await importLegacyDevicePreferences(); setProfileInitializationAttempt(value => value + 1); setImportStatus("Import finished. Existing saved data was kept. Any available older data filled missing entries."); }
                     catch { setImportStatus("Could not import device data. Please try again."); }
                     finally { setImportBusy(false); }
                   }} />
@@ -12340,7 +12421,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               </Text>
             </Pressable>
           </View>
-          {highlightServiceReadyProfileId === String(activeProfileId) && <View style={{ marginTop: 8 }}>
+          {(anonymous || highlightServiceReadyProfileId === String(activeProfileId)) && <View style={{ marginTop: 8 }}>
             <VerseHighlightActions darkMode={bibleDarkMode} onChoose={highlightSelectedReaderVerses} />
           </View>}
           {currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id && (

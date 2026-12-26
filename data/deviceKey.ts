@@ -17,19 +17,25 @@ export async function getDeviceKey() {
   return loadingDeviceKey;
 }
 
+// Browsing on a new device needs neither a credential nor a profile.
+export async function existingDeviceKey() {
+  if (cachedDeviceKey) return cachedDeviceKey;
+  if (loadingDeviceKey) return loadingDeviceKey;
+  if (Platform.OS === "web") {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  return SecureStore.getItemAsync(key);
+}
+
 async function loadDeviceKey() {
-  if (Platform.OS === "web" && typeof localStorage !== "undefined") {
-    try {
-      const existing = localStorage.getItem(key);
-      if (existing) return existing;
-    } catch { /* Storage may be unavailable; use a key for this session. */ }
+  const existing = await existingDeviceKey();
+  if (existing) return existing;
+  if (Platform.OS === "web") {
     const created = createKey();
     try { localStorage.setItem(key, created); } catch { /* Keep the in-memory key. */ }
     return created;
   }
 
-  const existing = await SecureStore.getItemAsync(key);
-  if (existing) return existing;
   const created = createKey();
   await SecureStore.setItemAsync(key, created);
   return created;

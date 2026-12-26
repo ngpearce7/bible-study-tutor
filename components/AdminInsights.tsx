@@ -24,6 +24,7 @@ export function AdminInsights({ stats, now, compactLayout, darkMode }: {
   darkMode: boolean;
 }) {
   const [period, setPeriod] = useState<typeof periods[number][0]>("7");
+  const guests = useQuery(api.insights.adminGuestActivity, {});
   const queriedTrends = useQuery(api.insights.adminTrends, { days: period === "7" ? 7 : 30, now });
   const data = useRefreshingValue(period, queriedTrends);
   const funnel = stats.publicFunnel;
@@ -73,6 +74,18 @@ export function AdminInsights({ stats, now, compactLayout, darkMode }: {
           { label: "Studies completed", count: funnel?.studies ?? 0 }
         ]} darkMode={darkMode} />
         <AdminMeta darkMode={darkMode}>View to CTA {funnel?.views ? `${funnel.viewToCtaPercent}%` : "—"} · CTA to completed study {funnel?.ctaActions ? `${funnel.ctaToStudyPercent}%` : "—"}</AdminMeta>
+      </AdminPanel>
+
+      <AdminPanel title="Guest activity" darkMode={darkMode}>
+        {guests ? <>
+          <AdminMeta darkMode={darkMode}>{guests.sampled ? "Newest " : "All "}{guests.total} guest profiles · By creation date</AdminMeta>
+          <CountList items={[
+            { label: "Saved content or plans", count: guests.saved },
+            { label: "Recorded activity only", count: guests.activityOnly },
+            { label: "No saved content or recorded activity", count: guests.empty }
+          ]} darkMode={darkMode} />
+          <AdminMeta darkMode={darkMode}>Visits alone don’t count. Device-only progress and expired activity may be missing. These counts don’t determine cleanup.</AdminMeta>
+        </> : <AdminMeta darkMode={darkMode}>{guests === undefined ? "Loading guest activity…" : "Guest activity unavailable."}</AdminMeta>}
       </AdminPanel>
 
       <AdminPanel title="Account & activity counts" darkMode={darkMode}>

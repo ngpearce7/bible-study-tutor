@@ -96,3 +96,25 @@ test("signed-in pagination skips local profiles and returns the next account pag
   expect(local.page.every((user) => !user.signedIn)).toBe(true);
   expect((await t.query(api.insights.adminUsersPage, { accountFilter: "signedIn", paginationOpts: { numItems: 15, cursor: null } })).page).toEqual([]);
 });
+
+test("guest breakdown separates content and activity from visits and excludes accounts", async () => {
+  const t = convexTest(schema, modules);
+  const adminId = await t.run(ctx => ctx.db.insert("users", {}));
+  process.env.ADMIN_USER_IDS = adminId;
+  const admin = t.withIdentity({ subject: `${adminId}|session` });
+  await admin.mutation(api.study.ensureProfile, { intent: "account" });
+  await t.mutation(api.study.ensureProfile, { clientKey: "empty" });
+  await t.mutation(api.study.restoreGuest, { clientKey: "empty" });
+  const activity = await t.mutation(api.study.ensureProfile, { clientKey: "activity" });
+  const content = await t.mutation(api.study.ensureProfile, { clientKey: "content" });
+  await t.mutation(api.study.saveSession, { profileId: content, clientKey: "content", passage: "John 1", methodId: "soap", methodName: "SOAP", minutes: 5, answers: [{ stepTitle: "Observe", answer: "The Word was with God." }] });
+  await t.run(async ctx => {
+    for (const profileId of [activity, content]) await ctx.db.insert("usageEvents", {
+      profileId, eventType: "chapter_read", createdAt: Date.now()
+    });
+  });
+  expect(await t.query(api.insights.adminGuestActivity, {})).toBeNull();
+  expect(await admin.query(api.insights.adminGuestActivity, {})).toEqual({
+    total: 3, saved: 1, activityOnly: 1, empty: 1, sampled: false
+  });
+});

@@ -355,7 +355,7 @@ export async function saveActiveCheckinPartnerId(id: string) {
 
 let storageProfileId: string | null = null;
 let protectPreferences = false;
-export function setStorageProfile(profileId: string, pilot = false) { storageProfileId = profileId; protectPreferences = pilot; }
+export function setStorageProfile(profileId: string | null, pilot = false) { storageProfileId = profileId; protectPreferences = pilot; }
 const privatePreferences = new Set([bibleBookmarksKey, checkinPartnersKey, customWritingPromptsKey]);
 const devicePreferences = new Set([appearanceModeKey, bibleTranslationKey, devotionalTextSizeKey]);
 function scopedKey(key: string) {

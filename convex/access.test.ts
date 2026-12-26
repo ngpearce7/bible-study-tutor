@@ -96,3 +96,32 @@ test("public funnel rates count only visitors who reached both stages", async ()
   const overview = await t.withIdentity({ subject: `${adminId}|session` }).query(api.insights.adminOverview, { now: Date.parse("2026-10-24T00:00:00Z") });
   expect(overview?.publicFunnel).toMatchObject({ views: 2, ctaActions: 1, studies: 1, viewToCtaPercent: 50, ctaToStudyPercent: 0 });
 });
+
+test("restoring guests never inserts, including during account transitions", async () => {
+  const t = convexTest(schema, modules);
+  const clientKey = "returning-browser";
+  const userId = await t.run(ctx => ctx.db.insert("users", {}));
+  const signed = t.withIdentity({ subject: `${userId}|session` });
+  expect(await t.mutation(api.study.restoreGuest, { clientKey })).toBeNull();
+  await expect(t.mutation(api.study.ensureProfile, { clientKey, intent: "account" })).rejects.toThrow("Sign in");
+  await expect(signed.mutation(api.study.ensureProfile, { clientKey, intent: "createGuest" })).rejects.toThrow("Session changed");
+  expect(await t.run(ctx => ctx.db.query("profiles").take(2))).toEqual([]);
+  const guest = await t.mutation(api.study.ensureProfile, { clientKey, intent: "createGuest" });
+  expect(await t.mutation(api.study.restoreGuest, { clientKey })).toBe(guest);
+  expect(await t.mutation(api.study.ensureProfile, { clientKey, intent: "createGuest" })).toBe(guest);
+  expect(await signed.mutation(api.study.restoreGuest, { clientKey })).toBeNull();
+  expect(await signed.mutation(api.study.ensureProfile, { clientKey, intent: "account" })).toBe(guest);
+  expect(await t.mutation(api.study.restoreGuest, { clientKey })).toBeNull();
+  expect(await signed.mutation(api.study.ensureProfile, { clientKey: "other", intent: "account" })).toBe(guest);
+  expect(await t.run(ctx => ctx.db.query("profiles").take(2))).toHaveLength(1);
+});
+
+test("legacy guest credentials reconnect to the original profile and preserve data", async () => {
+  const t = convexTest(schema, modules);
+  const clientKey = "legacy-browser";
+  const id = await t.run(ctx => ctx.db.insert("profiles", {
+    clientKey, displayName: "Reader", weeklyGoal: "Read Mark", createdAt: 10, updatedAt: 10
+  }));
+  expect(await t.mutation(api.study.restoreGuest, { clientKey })).toBe(id);
+  expect(await t.run(ctx => ctx.db.get(id))).toMatchObject({ weeklyGoal: "Read Mark", updatedAt: 10 });
+});

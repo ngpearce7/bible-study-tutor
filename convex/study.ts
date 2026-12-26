@@ -2,7 +2,7 @@ import { requireWritingConsent, requireWriteVersion, privateNote, validateStudy 
 import { authorizeProfileAccess } from "./profileAccess";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { assertProfileCanWrite, enforceRecentLimit } from "./security";
@@ -37,14 +37,43 @@ function isUsernameCredential(value?: string) {
   return !!usernameFromCredential(value);
 }
 
+async function deviceProfile(ctx: MutationCtx, key: string) {
+  const lookup = (value: string) => ctx.db.query("profiles")
+    .withIndex("by_client_key", q => q.eq("clientKey", value)).first();
+  // Older devices used the raw credential.
+  return (await lookup(`local:${key}`)) ?? await lookup(key);
+}
+
+async function touchGuest(ctx: MutationCtx, profile: Doc<"profiles">, now: number) {
+  if (!profile.lastSeenAt || now - profile.lastSeenAt >= LOCAL_LAST_SEEN_WRITE_INTERVAL_MS) {
+    await ctx.db.patch(profile._id, { lastSeenAt: now });
+  }
+  return profile._id;
+}
+
+export const restoreGuest = mutation({
+  args: { clientKey: v.string() },
+  returns: v.union(v.id("profiles"), v.null()),
+  handler: async (ctx, args) => {
+    const key = clampText(args.clientKey, 200);
+    if (!key || await getAuthUserId(ctx)) return null;
+    const profile = await deviceProfile(ctx, key);
+    return !profile || profile.authUserId ? null : touchGuest(ctx, profile, Date.now());
+  }
+});
+
 export const ensureProfile = mutation({
   args: {
+    // Older clients omit intent. New clients must explicitly request a first guest save.
+    intent: v.optional(v.union(v.literal("account"), v.literal("createGuest"))),
     clientKey: v.optional(v.string()),
     displayName: v.optional(v.string())
   },
-  returns: v.any(),
+  returns: v.id("profiles"),
   handler: async (ctx, args) => {
     const authUserId = await getAuthUserId(ctx);
+    if (args.intent === "account" && !authUserId) throw new Error("Sign in again to access this account.");
+    if (authUserId && args.intent === "createGuest") throw new Error("Session changed during guest save.");
     const now = Date.now();
 
     const authUser = authUserId ? await ctx.db.get(authUserId) : null;
@@ -101,26 +130,7 @@ export const ensureProfile = mutation({
     const clientKey = clampText(args.clientKey || "", 200);
     if (!authUserId && !clientKey) throw new Error("Device credential required");
     const localClientKey = clientKey ? `local:${clientKey}` : "";
-    const existingLocalProfile = localClientKey
-      ? await ctx.db
-          .query("profiles")
-          .withIndex("by_client_key", (q) => q.eq("clientKey", localClientKey))
-          .first()
-      : null;
-    if (existingLocalProfile && !authUserId) {
-      if (!existingLocalProfile.lastSeenAt || now - existingLocalProfile.lastSeenAt >= LOCAL_LAST_SEEN_WRITE_INTERVAL_MS) {
-        await ctx.db.patch(existingLocalProfile._id, { lastSeenAt: now });
-      }
-      return existingLocalProfile._id;
-    }
-
-    const existingDeviceProfile = existingLocalProfile || (clientKey
-      ? await ctx.db
-          .query("profiles")
-          .withIndex("by_client_key", (q) => q.eq("clientKey", clientKey))
-          .first()
-      : null);
-
+    const existingDeviceProfile = clientKey ? await deviceProfile(ctx, clientKey) : null;
     if (existingDeviceProfile) {
       if (authUserId) {
         if (!existingDeviceProfile.authUserId) {
@@ -161,13 +171,8 @@ export const ensureProfile = mutation({
         }
 
         if (existingDeviceProfile.authUserId === authUserId) return existingDeviceProfile._id;
-      } else {
-        if (!existingDeviceProfile.authUserId) {
-          if (!existingDeviceProfile.lastSeenAt || now - existingDeviceProfile.lastSeenAt >= LOCAL_LAST_SEEN_WRITE_INTERVAL_MS) {
-            await ctx.db.patch(existingDeviceProfile._id, { lastSeenAt: now });
-          }
-          return existingDeviceProfile._id;
-        }
+      } else if (!existingDeviceProfile.authUserId) {
+        return touchGuest(ctx, existingDeviceProfile, now);
       }
     }
 

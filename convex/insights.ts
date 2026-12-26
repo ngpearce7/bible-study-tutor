@@ -1040,6 +1040,34 @@ export const adminAuditPage = query({
   }
 });
 
+// Keep this bounded and separate from the overview loaded on the Account tab.
+// A visit or lastSeenAt refresh alone is not evidence of saved work.
+export const adminGuestActivity = query({
+  args: {},
+  returns: v.union(v.null(), v.object({
+    total: v.number(), saved: v.number(), activityOnly: v.number(), empty: v.number(), sampled: v.boolean()
+  })),
+  handler: async (ctx) => {
+    if (!(await isAdmin(ctx))) return null;
+    const limit = 40;
+    const guests = await ctx.db.query("profiles")
+      .withIndex("by_auth_user_id", q => q.eq("authUserId", undefined)).order("desc").take(limit + 1);
+    let saved = 0;
+    let activityOnly = 0;
+    const recent = guests.slice(0, limit);
+    for (const guest of recent) {
+      if (guest.weeklyGoal || guest.accountabilityPartner || (Array.isArray(guest.uiPreferences?.memoryCollectionNames) && guest.uiPreferences.memoryCollectionNames.length) ||
+          await localProfileHasSavedContent(ctx, guest._id)) {
+        saved++;
+      } else if (await ctx.db.query("usageEvents")
+        .withIndex("by_profile_created", q => q.eq("profileId", guest._id)).first()) {
+        activityOnly++;
+      }
+    }
+    return { total: recent.length, saved, activityOnly, empty: recent.length - saved - activityOnly, sampled: guests.length > limit };
+  }
+});
+
 export const adminTrends = query({
   args: { days: v.union(v.literal(7), v.literal(30)), now: v.number() },
   returns: v.union(v.null(), v.object({

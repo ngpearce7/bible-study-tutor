@@ -2,11 +2,23 @@
 import { act, createElement as el } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test, vi } from "vitest";
-import { PlanCover, planGrid } from "../components/PlanGallery";
+import prophet from "../assets/plans/prophet.png";
+import shepherd from "../assets/plans/shepherd.png";
+import { PlanCover, planArtwork, planGrid } from "../components/PlanGallery";
+import { builtInBibleReadingPlans } from "./bibleReadingPlans";
 import { DEFAULT_OPEN_BIBLE_PLAN_SECTIONS, restoreBiblePlanSections } from "./biblePlanSections";
 import { seasonalPlanIds } from "./seasons";
 
 vi.mock("react-native", () => vi.importActual("react-native-web"));
+
+test("each current reading plan has distinct artwork", () => {
+  const catalogue = builtInBibleReadingPlans.filter(plan => !plan.retired);
+  const covers = new Map(catalogue.map(plan => [plan.id, planArtwork(plan).image]));
+  expect(covers.size).toBe(51);
+  expect(new Set(covers.values()).size).toBe(catalogue.length);
+  expect(covers.get("life-of-david")).toBe(shepherd);
+  expect(covers.get("major-prophets-overview")).toBe(prophet);
+});
 
 test("cards fit the available space including gaps", () => {
   expect(planGrid(1052, false)).toEqual({ width: 342, compact: false });

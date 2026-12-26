@@ -18,6 +18,40 @@ import rome from "../assets/plans/rome.png";
 import letters from "../assets/plans/letters.png";
 import stack from "../assets/plans/stack.png";
 import vine from "../assets/plans/vine.png";
+import gate from "../assets/plans/gate.png";
+import wheat from "../assets/plans/wheat.png";
+import fish from "../assets/plans/fish.png";
+import loaves from "../assets/plans/loaves.png";
+import prophet from "../assets/plans/prophet.png";
+import pentecost from "../assets/plans/pentecost.png";
+import shepherd from "../assets/plans/shepherd.png";
+import burningBush from "../assets/plans/burningBush.png";
+import stillWaters from "../assets/plans/stillWaters.png";
+import tunic from "../assets/plans/tunic.png";
+import stream from "../assets/plans/stream.png";
+import tower from "../assets/plans/tower.png";
+import dove from "../assets/plans/dove.png";
+import promise from "../assets/plans/promise.png";
+import crown from "../assets/plans/crown.png";
+import eagle from "../assets/plans/eagle.png";
+import flock from "../assets/plans/flock.png";
+import palms from "../assets/plans/palms.png";
+import bethlehem from "../assets/plans/bethlehem.png";
+import garden from "../assets/plans/garden.png";
+import basin from "../assets/plans/basin.png";
+import cross from "../assets/plans/cross.png";
+import bread from "../assets/plans/bread.png";
+import lilies from "../assets/plans/lilies.png";
+import straightPath from "../assets/plans/straightPath.png";
+import tear from "../assets/plans/tear.png";
+import city from "../assets/plans/city.png";
+import creation from "../assets/plans/creation.png";
+import ark from "../assets/plans/ark.png";
+import stairway from "../assets/plans/stairway.png";
+import trumpet from "../assets/plans/trumpet.png";
+import alphaOmega from "../assets/plans/alphaOmega.png";
+import lyre from "../assets/plans/lyre.png";
+import testaments from "../assets/plans/testaments.png";
 
 type Group = BibleReadingPlanGroup["id"];
 type Illustration = { image: ImageSourcePropType; paper: string; night: string };
@@ -35,20 +69,53 @@ const categories: Record<Group, Illustration> = {
   intensive: { ...sea, image: stack }, custom: epistle, paused: bible
 };
 const covers: Record<string, Illustration> = {
-  "john-21": sea, "seven-days-new-believers": sunrise, "beginner-bible": bible,
-  "romans-16": { ...sunrise, image: rome }, "acts-early-church": sea, "pauls-letters-overview": epistle,
-  "psalms-30": psalms, "ten-days-psalms": psalms, "psalms-prayer-21-v2": psalms, "life-of-david": psalms,
-  "proverbs-31": wisdom, "fourteen-days-proverbs": wisdom, "fourteen-days-wisdom": wisdom,
-  "wisdom-decisions": wisdom, "psalms-proverbs-365-v2": wisdom, "abiding-in-christ": { ...olive, image: vine },
-  "bible-1-year-chronological": categories.story, "bible-old-new-365-v2": bible,
-  "new-testament-90": bible, "new-testament-365-v2": bible, "new-testament-30": bible,
-  "gospels-40": sea, "life-of-jesus": sea, "fourteen-days-life-of-jesus": sea,
-  "romans-road": { ...sunrise, image: rome }, "seven-days-peace": sea, "anxiety-peace": sea,
-  "fourteen-days-faith": sunrise, "fourteen-days-anxiety-trust": journey, "identity-in-christ": epistle,
-  "fourteen-days-grief-comfort": wisdom, "grief-comfort": wisdom, "chronological-overview": journey,
-  "bible-story-30": bible, "bible-story-60": categories.books, "major-prophets-overview": categories.books,
-  "advent-readings": features.advent, "holy-week-passion-week": features.holyWeek,
-  "easter-resurrection-readings": features.easter,
+  "john-21": sea,
+  "romans-16": { ...sunrise, image: rome },
+  "new-testament-90": { ...sunrise, image: gate },
+  "bible-365": journey,
+  "bible-1-year-chronological": categories.story,
+  "bible-6-months": { ...olive, image: wheat },
+  "bible-90": categories.intensive,
+  "new-testament-30": { ...sea, image: fish },
+  "psalms-30": psalms,
+  "proverbs-31": wisdom,
+  "gospels-40": { ...sea, image: loaves },
+  "torah-pentateuch-50": categories.books,
+  "major-prophets-overview": { ...bible, image: prophet },
+  "acts-early-church": { ...psalms, image: pentecost },
+  "pauls-letters-overview": epistle,
+  "life-of-david": { ...olive, image: shepherd },
+  "life-of-moses": { ...sunrise, image: burningBush },
+  "seven-days-prayer": olive,
+  "seven-days-peace": { ...sea, image: stillWaters },
+  "identity-in-christ": { ...bible, image: tunic },
+  "abiding-in-christ": { ...olive, image: vine },
+  "seven-days-new-believers": sunrise,
+  "ten-days-psalms": { ...olive, image: stream },
+  "fourteen-days-proverbs": { ...sunrise, image: tower },
+  "fourteen-days-life-of-jesus": { ...sea, image: dove },
+  "fourteen-days-faith": { ...bible, image: promise },
+  "fourteen-days-wisdom": { ...bible, image: crown },
+  "fourteen-days-grief-comfort": { ...sea, image: eagle },
+  "fourteen-days-anxiety-trust": { ...olive, image: flock },
+  "holy-week-passion-week": { ...sunrise, image: palms },
+  "advent-readings": { ...bible, image: bethlehem },
+  "easter-resurrection-readings": { ...psalms, image: garden },
+  "life-of-jesus": { ...sea, image: basin },
+  "romans-road": { ...sunrise, image: cross },
+  "prayer-dependence": { ...olive, image: bread },
+  "anxiety-peace": { ...olive, image: lilies },
+  "wisdom-decisions": { ...olive, image: straightPath },
+  "grief-comfort": { ...psalms, image: tear },
+  "beginner-bible": bible,
+  "chronological-overview": { ...bible, image: city },
+  "bible-story-30": { ...sea, image: creation },
+  "bible-story-60": { ...sea, image: ark },
+  "old-testament-story-60": { ...bible, image: stairway },
+  "psalms-prayer-21-v2": { ...bible, image: trumpet },
+  "new-testament-365-v2": { ...sea, image: alphaOmega },
+  "psalms-proverbs-365-v2": { ...psalms, image: lyre },
+  "bible-old-new-365-v2": { ...olive, image: testaments },
   [seasonalPlanIds.advent]: features.advent, [seasonalPlanIds.christmas]: features.christmas,
   [seasonalPlanIds.holyWeek]: features.holyWeek, [seasonalPlanIds.easter]: features.easter
 };

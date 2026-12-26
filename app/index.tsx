@@ -9054,6 +9054,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       )}
 
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: compactLayout ? 10 : 22 }}
         nativeID={!layoutReady ? "startup-sidebar" : undefined}
         accessibilityViewIsModal={phoneLayout && mobileMenuOpen}

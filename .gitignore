@@ -85,3 +85,6 @@ public/advent-bible-study.html
 public/christmas-bible-study.html
 public/holy-week-bible-study.html
 public/easter-bible-study.html
+
+# Cloudflare Pages local simulator state
+/.wrangler/

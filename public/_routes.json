@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/assets/*", "/_expo/*", "/guide-assets/*", "/web-export-assets/*",
+    "/cross-references/*", "/previews/*", "/bible-reading-plan-index.json",
+    "/guest-recovery.js", "/favicon.ico", "/favicon.png", "/apple-touch-icon.png",
+    "/icon.png", "/ionicons.ttf", "/material-community-icons.ttf"
+  ]
+}

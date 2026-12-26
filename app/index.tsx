@@ -11805,6 +11805,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       </Suspense>
                     </View>}
                     </>}
+                    {Platform.OS === "web" && typeof window !== "undefined" && window.location.origin === "https://biblestudytutor.org" && (
+                      <AppButton variant="secondary" label="Recover guest progress from pages.dev"
+                        onPress={() => window.location.assign("/guest-recovery")} />
+                    )}
                     <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>Empty local profiles may be removed after 60 days without a recorded online visit. Local profiles with saved work are kept. Returning after an empty profile is removed starts a new local profile.</Text>
                   </>
                 )}

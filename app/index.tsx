@@ -2115,7 +2115,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     (isAuthenticated ? !!(profile as any)?.authUserId : !(profile as any)?.authUserId);
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || window.location.origin !== "https://biblestudytutor.org" ||
-        process.env.EXPO_PUBLIC_ANALYTICS_ENABLED !== "true" || !activeProfileId || !profileMatchesActiveState) return;
+        !activeProfileId || !profileMatchesActiveState) return;
     const controller = new AbortController();
     const cancelIdle = runWhenBrowserIdle(() => {
       fetch("/api/visitor-country", {

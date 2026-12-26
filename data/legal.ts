@@ -64,7 +64,7 @@ export const PRIVACY_POLICY_SECTIONS: LegalSectionContent[] = [
   },
   {
     title: "Approximate country",
-    body: "When web analytics are enabled, Cloudflare estimates the country of your internet connection. For an existing guest profile or signed-in account, we keep the latest available country code and when it was recorded so administrators can see where the app is used. This feature does not store IP addresses or precise locations. A VPN or travel can affect the estimate."
+    body: "On biblestudytutor.org, Cloudflare estimates the country of your internet connection independently of public page analytics. For an existing guest profile or signed-in account, we keep the latest available country code and when it was recorded so administrators can see where the app is used. This feature does not store IP addresses or precise locations. A VPN or travel can affect the estimate."
   },
   {
     title: "Admin insights and feedback",

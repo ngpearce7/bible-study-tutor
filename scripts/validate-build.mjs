@@ -110,6 +110,10 @@ for (const directory of ["/study-examples", "/bible-books", "/bible-study-method
 // Count each startup script once, even if HTML also preloads it. Checking
 // the entry alone misses code moved into the initial route or layout.
 const startupBundles = bundleRows.filter(row => homepage.includes(row.file.split(sep).pop()));
+// A compile-time analytics flag once removed the lookup while leaving the
+// mutation reference and the admin UI intact. Verify the shipped app itself.
+assert(startupBundles.some(row => readFileSync(row.file, "utf8").includes("/api/visitor-country")),
+  "The web app is missing its country lookup. Check the export with public analytics disabled.");
 const startupGzip = startupBundles.reduce((sum, row) => sum + row.gzip, 0);
 assert(startupBundles.includes(mainBundle) && startupGzip <= 520_000,
   `unexpected homepage JavaScript: ${formatBytes(startupGzip)} gzip across ${startupBundles.length} files`);

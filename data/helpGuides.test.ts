@@ -83,3 +83,25 @@ test.each([
   expect(findHelpGuides("Troubleshooting", "").map(item => item.id)).toContain(id);
   expect(findHelpGuides("All", query)[0]?.id).toBe(id);
 });
+
+test.each([
+  ["How do I turn these tips off?", "feature-tips"],
+  ["how to add a verse", "practice"],
+  ["add seasonal verses", "seasonal-memory"],
+  ["missing draft", "saved-studies"],
+  ["missing draft on another device", "missing-writing"],
+  ["i dont want tips", "feature-tips"],
+  ["How do I get my notes back?", "saved-studies"],
+  ["why can't I see my entries", "saved-studies"],
+  ["I forgot my passkey", "repair-passkey"],
+  ["Can't find my memory verses", "find-verse"],
+  ["Why won't my study save?", "study-save-error"],
+  ["I can't save my study", "study-save-error"],
+  ["How do I change the colour of my highlights?", "highlight"],
+  ["Bible verse popup not showing", "insert-scripture"],
+  ["how do I share a study with my friends", "share-insight"],
+  ["how do i save a verse to memory", "practice"],
+  ["can't log in", "reset-password"]
+])("matches everyday Help wording: %s", (query, id) => {
+  expect(findHelpGuides("All", query)[0]?.id).toBe(id);
+});

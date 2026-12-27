@@ -4674,15 +4674,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setTab("plans");
   }
 
-  async function submitUserFeedback() {
-    const message = feedbackMessage.trim();
+  async function submitUserFeedback(draft: string, category: typeof feedbackCategory, context: string) {
+    const message = draft.trim() + context;
     if (sendingFeedback) return;
-    if (message.length < 8 || message.length > 2000) {
+    if (draft.trim().length < 8 || message.length > 2000) {
       setFeedbackStatus("Write between 8 and 2,000 characters.");
       return;
     }
 
-    if (deferGuestSave(actions => actions.submitUserFeedback())) return;
+    if (deferGuestSave(actions => actions.submitUserFeedback(draft, category, context), () => setFeedbackStatus("unavailable"))) return;
     if (!activeProfileId) {
       setFeedbackStatus("The app is still connecting to your saved data. Try again in a moment.");
       return;
@@ -4692,16 +4692,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       await submitFeedback({
         profileId: activeProfileId,
-        category: feedbackCategory,
+        category,
         message,
         tab,
         device: phoneLayout ? "phone" : compactLayout ? "tablet" : "desktop"
       });
-      setFeedbackMessage("");
-      setFeedbackStatus("Thank you. Your feedback has been sent.");
+      setFeedbackMessage(current => current === draft ? "" : current);
+      setFeedbackStatus("sent");
       trackUsage("feedback_sent", { tab: "help" });
     } catch {
-      setFeedbackStatus("Feedback wasn’t sent. Check your connection and wait at least 15 seconds before trying again.");
+      setFeedbackStatus("failed");
     } finally {
       setSendingFeedback(false);
     }
@@ -9265,14 +9265,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           const nextY = event.nativeEvent.contentOffset?.y || 0;
           if ((appScrollYRef.current <= 4) !== (nextY <= 4)) setContentAtTop(nextY <= 4);
           appScrollYRef.current = nextY;
-          if (phoneLayout) autoNav.onScroll(appScrollYRef.current, event.nativeEvent.contentSize.height - event.nativeEvent.layoutMeasurement.height);
+          if (phoneLayout && tab !== "help") autoNav.onScroll(appScrollYRef.current, event.nativeEvent.contentSize.height - event.nativeEvent.layoutMeasurement.height);
         }}
         scrollEventThrottle={16}
         contentContainerStyle={[
           styles.content,
           accountDarkMode && styles.appDarkContent,
           phoneLayout && styles.phoneContent,
-          showQuickNav && { paddingBottom: 100 },
+          showQuickNav && tab !== "help" && { paddingBottom: 100 },
           phoneLayout && phoneMemoryFocusMode && memoryPracticeLevel > 1 && styles.phoneMemoryPracticeScrollContent,
           showMobileReaderSelectionDock && styles.contentWithMobileReaderDock,
           showMobileReaderNoteEditor && styles.contentWithMobileReaderNoteDock
@@ -12419,7 +12419,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       {showQuickNav && (
         <Animated.View pointerEvents={autoNav.hidden ? "none" : "auto"} accessibilityElementsHidden={autoNav.hidden} importantForAccessibility={autoNav.hidden ? "no-hide-descendants" : "auto"}
           {...(Platform.OS === "web" ? { "aria-hidden": autoNav.hidden, inert: autoNav.hidden ? true : undefined } : {})}
-          style={{ position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 100, transform: [{ translateY: navSlide.interpolate({ inputRange: [0, 1], outputRange: [0, 100] }) }] }}>
+          style={{ position: tab === "help" ? "relative" : "absolute", bottom: 0, left: 0, right: 0, zIndex: 100, transform: [{ translateY: navSlide.interpolate({ inputRange: [0, 1], outputRange: [0, 100] }) }] }}>
         <View style={[styles.quickNav, accountDarkMode && styles.appDarkMobileMenuBar]}>
           {([['home', 'Home'], ['bible', 'Bible'], ['study', 'Study'], ['journal', 'Journal'], ['more', 'More']] as const).map(([key, label]) => (
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={key === 'more' ? 'More navigation options' : `Open ${label} tab`} accessibilityState={{ selected: key === 'more' ? mobileMenuOpen : visibleTab === key }}

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { walkthroughs, type Walkthrough, type WalkthroughFrame } from "@/data/helpWalkthroughs";
 import { theme } from "./theme";
 
@@ -19,7 +19,8 @@ function Example({ frame, dark }: { frame: WalkthroughFrame; dark: boolean }) {
   const controls = choices ?? [focus];
   return (
     <View style={[s.screen, { backgroundColor: palette.surface, borderColor: palette.line }]}
-      accessible accessibilityLabel={`Example · ${screen}. ${sample ?? ""} ${focus}`}>
+      accessible accessibilityLabel={`Example screen, illustration only · ${screen}. ${sample ?? ""} ${focus}`}>
+      <Text style={[s.caption, { color: palette.muted }]}>Example screen · illustration only</Text>
       <View style={[s.bar, { borderColor: palette.line }]}>
         <Text style={[s.screenTitle, { color: palette.ink }]}>{screen}</Text>
         <View style={s.dots}>{[0, 1, 2].map(n => <View key={n} style={[s.dot, { backgroundColor: palette.line }]} />)}</View>
@@ -58,6 +59,18 @@ export function HelpWalkthrough({ id, steps, dark, children }: {
   id: Walkthrough; steps: string[]; dark: boolean; children: ReactNode;
 }) {
   const [position, setPosition] = useState<number | null>(null);
+  const resume = useRef(0);
+  const panel = useRef<View>(null);
+  useEffect(() => {
+    if (position === null) return;
+    resume.current = position;
+    if (Platform.OS !== "web") return;
+    const frame = requestAnimationFrame(() => {
+      const element = panel.current as unknown as HTMLElement | null;
+      element?.scrollIntoView?.({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [position]);
   const frames = walkthroughs[id];
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
@@ -67,19 +80,19 @@ export function HelpWalkthrough({ id, steps, dark, children }: {
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={label} aria-expanded={position !== null}
         accessibilityState={{ expanded: position !== null }} style={s.toggle}
-        onPress={() => setPosition(position === null ? 0 : null)}>
+        onPress={() => setPosition(position === null ? resume.current : null)}>
         <Ionicons name={position === null ? "play-circle-outline" : "list-outline"} size={20} color={accent} />
         <Text style={[s.buttonText, { color: accent }]}>{label}</Text>
       </Pressable>
       {position === null ? children : (
-        <View style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>
+        <View ref={panel} style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>
           <View style={s.row}>
             <Text style={[s.caption, { color: palette.muted }]}>Walkthrough · {position + 1} of {frames.length}</Text>
             <View style={s.dots}>{frames.map((_, i) => <View key={i} style={[s.progress, { backgroundColor: i <= position ? accent : palette.line }]} />)}</View>
           </View>
           <Example frame={frames[position]} dark={dark} />
           <Text accessibilityLiveRegion="polite" style={[s.step, { color: palette.ink }]}>{steps[position]}</Text>
-          <View style={s.row}>
+          <View style={[s.row, { borderTopWidth: 1, borderColor: palette.line, paddingTop: 8 }]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Previous step" disabled={position === 0}
               accessibilityState={{ disabled: position === 0 }} onPress={() => setPosition(position - 1)}
               style={[s.nav, !position && s.disabled]}>
@@ -87,7 +100,10 @@ export function HelpWalkthrough({ id, steps, dark, children }: {
               <Text style={[s.buttonText, { color: accent }]}>Back</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={position === last ? "Finish walkthrough" : "Next example"}
-              onPress={() => setPosition(position === last ? null : position + 1)} style={[s.nav, s.next]}>
+              onPress={() => {
+                if (position === last) resume.current = 0;
+                setPosition(position === last ? null : position + 1);
+              }} style={[s.nav, s.next]}>
               <Text style={[s.buttonText, s.white]}>{position === last ? "Done" : "Next example"}</Text>
               <Ionicons name={position === last ? "checkmark" : "chevron-forward"} size={16} color="white" />
             </Pressable>
@@ -122,8 +138,8 @@ const s = StyleSheet.create({
   grow: { flex: 1 },
   step: { fontSize: 14, lineHeight: 21 },
   buttonText: { fontSize: 14, fontWeight: "700", flexShrink: 1 },
-  nav: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 42 },
-  next: { backgroundColor: theme.brand.navy, paddingHorizontal: 15, borderRadius: 22 },
+  nav: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
+  next: { backgroundColor: theme.brand.navy, paddingHorizontal: 11, borderRadius: 22 },
   disabled: { opacity: 0.45 },
   white: { color: "white" }
 });

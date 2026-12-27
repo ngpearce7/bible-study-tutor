@@ -5,7 +5,7 @@ import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 import { HelpCategories } from "./HelpCategories";
 import { HelpArticle } from "./HelpArticle";
 import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
-import { getHelpGuide, findHelpGuides, type HelpFilter } from "@/data/helpGuides";
+import { helpGuides, getHelpGuide, findHelpGuides, type HelpFilter } from "@/data/helpGuides";
 
 export { default as InlineArticle } from "./HelpArticle";
 
@@ -55,11 +55,22 @@ export function HelpTab({
   const [filter, setFilter] = useState<HelpFilter>(linked?.topic ?? "Popular");
   const [query, setQuery] = useState("");
   const [feedbackAt, setFeedbackAt] = useState<string | null>(null);
-  const feedbackLength = feedbackMessage.trim().length;
-  const validLength = feedbackLength >= 8 && feedbackLength <= 2000;
+  const [includeTitle, setIncludeTitle] = useState(false);
+  const article = helpGuides.find(guide => guide.id === feedbackAt);
+  const context = article && includeTitle ? "\n\nHelp article — " + article.title : "";
+  const messageLength = feedbackMessage.trim().length;
+  const feedbackLength = messageLength + context.length;
+  const validLength = messageLength >= 8 && feedbackLength <= 2000;
   const showFeedback = feedbackAt === "header";
   function toggleFeedback(place: string) {
-    if (!sendingFeedback) setFeedbackStatus("");
+    setIncludeTitle(false);
+    if (!sendingFeedback) {
+      setFeedbackStatus("");
+      const guide = helpGuides.find(item => item.id === place);
+      if (feedbackAt !== place && !feedbackMessage.trim()) {
+        setFeedbackCategory(guide?.fix || guide?.topic === "Troubleshooting" ? "bug" : "suggestion");
+      }
+    }
     setFeedbackAt(feedbackAt === place ? null : place);
   }
   const guides = useMemo(() => linked ? [linked] : findHelpGuides(filter, query), [linked, filter, query]);
@@ -97,6 +108,12 @@ export function HelpTab({
           </Pressable>
         ))}
       </View>
+      {article && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: includeTitle }}
+        aria-checked={includeTitle} disabled={sendingFeedback} onPress={() => setIncludeTitle(value => !value)}
+        style={layout.feedback}>
+        <Ionicons name={includeTitle ? "checkbox" : "square-outline"} size={22} color={accent} />
+        <Text style={[styles.helpCardText, ink, { flex: 1 }]}>Include article title “{article.title}”</Text>
+      </Pressable>}
       <TextInput
         accessibilityLabel="Feedback message"
         multiline
@@ -109,12 +126,17 @@ export function HelpTab({
       />
       <Text style={[styles.helpCardText, muted]}>
         {feedbackLength > 2000 ? `Remove ${feedbackLength - 2000} more ${feedbackLength === 2001 ? "character" : "characters"} to send.` :
-          feedbackLength < 8 ? "Write 8–2,000 characters, excluding spaces at the ends." : `${feedbackLength} / 2,000 characters`}
+          messageLength < 8 ? "Write 8–2,000 characters, excluding spaces at the ends." : `${feedbackLength} / 2,000 characters`}
       </Text>
       <View style={styles.helpActionRow}>
-        <AppButton label={sendingFeedback ? "Sending…" : "Send feedback"} disabled={!validLength || sendingFeedback} onPress={submitUserFeedback} style={phoneLayout && styles.phoneFullWidthButton} />
+        <AppButton label={sendingFeedback ? "Sending…" : "Send feedback"} disabled={!validLength || sendingFeedback} onPress={() => submitUserFeedback(feedbackMessage, feedbackCategory, context)} style={phoneLayout && styles.phoneFullWidthButton} />
       </View>
-      {!!feedbackStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, muted]}>{feedbackStatus}</Text>}
+      {!!feedbackStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, muted]}>
+        {feedbackStatus === "sent" ? "Thank you. Your feedback has been sent. You can close this form." :
+          feedbackStatus === "unavailable" ? "Your profile is still connecting. Your message is here. Try again in a moment." :
+          feedbackStatus === "failed" ? "Feedback wasn’t sent. Your message is still here. Check your connection and wait at least 15 seconds before trying again. You can send up to 20 messages in 24 hours." :
+          feedbackStatus}
+      </Text>}
     </View>
   );
 

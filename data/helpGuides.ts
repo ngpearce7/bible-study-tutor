@@ -27,7 +27,7 @@ export const helpGuides = defineGuides([
   {
     id: "insert-scripture",
     topic: "Editor", title: "How do I insert Scripture into my notes?", target: "study", popular: true, fix: true, preview: "insert",
-    keywords: "insert scripture bible verses popup pop up missing quote reference text",
+    keywords: "insert scripture bible verse popup not showing missing quote reference text",
     steps: [
       "In a Study answer, type Psalm 1:1. Leave the cursor just after the final 1 and pause. You can also type a range such as John 3:16-17.",
       "When “Add text for Psalm 1:1” appears, choose Insert to add the verse in your selected translation. Choose × to keep just the reference.",
@@ -37,7 +37,7 @@ export const helpGuides = defineGuides([
   {
     id: "saved-studies",
     topic: "Journal", title: "Where are my saved studies and notes?", target: "journal", popular: true, fix: true, preview: "journal",
-    keywords: "lost missing draft find older notes go entries reflections meditation encouragement pinned",
+    keywords: "recover restore see lost missing draft find older notes go entries reflections meditation encouragement pinned",
     steps: [
       "Open Journal and clear any filters. Search for a passage such as Mark 1 or a phrase you wrote. Use Filter to narrow the results to studies or drafts.",
       "To browse by passage, choose Scripture, then the book and chapter. If you remember the date instead, choose Calendar.",
@@ -217,7 +217,7 @@ export const helpGuides = defineGuides([
   {
     id: "feature-tips",
     topic: "Getting started", title: "How do I turn off first-time tips or see them again?", target: "account",
-    keywords: "disable hide stop hints annoying tips popup reset dismiss got it",
+    keywords: "disable hide stop hints tooltip annoying tips popup reset dismiss got it",
     steps: [
       "Tips appear beside relevant controls. For example, selecting one Bible verse shows how to select a range. Choose Got it to close a tip. Each tip appears once on this device.",
       "Choose Turn off tips on any tip, or open Account → App preferences and switch off First-time tips. Study coaching and Help stay available.",
@@ -256,7 +256,7 @@ export const helpGuides = defineGuides([
   {
     id: "practice",
     topic: "Memory", title: "How do I memorise a passage?", target: "memory", preview: "memory",
-    keywords: "review due practise practice meditation hints schedule",
+    keywords: "add verse save verse memory review due practise practice meditation hints schedule",
     steps: [
       "In Bible, select John 3:16 and choose Memory to save the verse.",
       "In Memory, open Verses, then All Verses. Open John 3:16 and choose Practice or Review now.",
@@ -287,7 +287,7 @@ export const helpGuides = defineGuides([
   {
     id: "find-verse",
     topic: "Memory", title: "Why can’t I find a saved verse?", target: "memory", fix: true,
-    keywords: "missing lost browse history archived restore",
+    keywords: "find memory verse missing lost browse history archived restore",
     steps: [
       "Choose Verses in Memory. Clear your search and filters, then narrow the list by collection, book, chapter or review status.",
       "Check Archive if the verse is missing. Choose Restore to include it in reviews again. History shows previous practice."
@@ -400,7 +400,7 @@ export const helpGuides = defineGuides([
   {
     id: "repair-passkey",
     topic: "Privacy", title: "Why didn’t passkey verification unlock my journal?", target: "account", fix: true,
-    keywords: "repair passkey failed quick unlock not working broken locked",
+    keywords: "forgot lost repair passkey failed quick unlock not working broken locked",
     steps: [
       "In the affected browser, open Account → Privacy & data. Choose Use password instead or Use recovery key instead, whichever appears, and unlock manually.",
       "Open Quick unlock on this device and choose Repair passkey unlock. Verify with the same passkey to refresh this browser’s saved key.",
@@ -644,7 +644,11 @@ export type HelpFilter = HelpTopic | "Popular" | "All";
 function normalise(text: string) {
   return text.toLowerCase().replace(/colour/g, "color").replace(/memorise/g, "memorize")
     .replace(/practise/g, "practice").replace(/set[ -]?up/g, "set up").replace(/(?:sign|log)[ -]?in/g, "login")
-    .replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    .replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/\bpop up\b/g, "popup")
+    .replace(/\b(verse|tip|friend|note|highlight|tooltip)s\b/g, "$1")
+    .replace(/\bstudies\b/g, "study").replace(/\bforgotten\b/g, "forgot")
+    .replace(/\bget (.+?) back\b/g, "recover $1");
 }
 
 const index = helpGuides.map(guide => ({
@@ -653,7 +657,7 @@ const index = helpGuides.map(guide => ({
   keywords: normalise(guide.keywords ?? "").split(" "),
   text: normalise([guide.title, guide.topic, guide.privacy ? "privacy" : "", guide.keywords, ...guide.steps].join(" "))
 }));
-const fillers = new Set("a an the how do i can my did to in on is for why where what are does me of im it cant wont".split(" "));
+const fillers = new Set("a an the how do i can my did to in on is for why where what are does me of im it cant wont these those this that with please want dont get".split(" "));
 
 export function findHelpGuides(filter: HelpFilter, query: string) {
   const words = normalise(query).split(" ").filter(Boolean);
@@ -666,13 +670,19 @@ export function findHelpGuides(filter: HelpFilter, query: string) {
 
   const terms = words.filter(word => !fillers.has(word) || (word === "on" && words.includes("turn")));
   const required = terms.length ? terms : words;
+  const phrase = " " + required.join(" ") + " ";
+  const problem = words.some(word => ["cant", "wont", "cannot", "missing", "lost", "failed", "not", "forgot"].includes(word));
   return index.filter(item => required.every(word => item.text.includes(word)))
     .map(({ guide, title, keywords }) => ({
       guide,
       // A direct match in the title or search terms beats a passing mention in the steps.
       score: required.reduce((score, word) =>
         score + (title.includes(word) ? 4 : keywords.includes(word) ? 2 : 0), 0)
+        // A phrase such as "missing draft" is more specific than two scattered matches.
+        + (required.length > 1 && [title, keywords].some(tokens => (" " + tokens.join(" ") + " ").includes(phrase)) ? 5 : 0)
+        + (required.every(word => title.includes(word) || keywords.includes(word)) ? 5 : 0)
         + (guide.popular ? 1 : 0)
+        + (problem && (guide.topic === "Troubleshooting" || guide.fix) ? 3 : 0)
     }))
     .sort((a, b) => b.score - a.score)
     .map(item => item.guide);

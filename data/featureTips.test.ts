@@ -15,6 +15,7 @@ vi.mock("react-native", () => vi.importActual("react-native-web"));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   saved.clear();
@@ -36,7 +37,16 @@ function mount() {
   return { host, render, click, close: () => act(async () => root.unmount()) };
 }
 
-test("leaving a tip or dismissing it both prevent repeats", async () => {
+test("only viewed or dismissed tips stop appearing", async () => {
+  vi.useFakeTimers();
+  let report!: (ratio: number) => void;
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (entries: { intersectionRatio: number }[]) => void) {
+      report = ratio => callback([{ intersectionRatio: ratio }]);
+    }
+    observe() {}
+    disconnect() {}
+  });
   const { host, render, click, close } = mount();
   try {
     saved.set("bst.tips.v1.guest.study", "yes");
@@ -46,6 +56,17 @@ test("leaving a tip or dismissing it both prevent repeats", async () => {
     expect(host.textContent).toBe("");
     await render("guest", "range");
     expect(host.textContent).toContain("Select the last verse");
+    report(0.1);
+    await vi.advanceTimersByTimeAsync(600);
+    await render("guest");
+    await render("guest", "range");
+    expect(host.textContent).toContain("Select the last verse");
+    report(1);
+    report(0);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(saved.has("bst.tips.v1.guest.range")).toBe(false);
+    report(1);
+    await vi.advanceTimersByTimeAsync(600);
     await render("guest", "insert");
     expect(host.textContent).toBe("");
     await render("guest", "range");
@@ -147,4 +168,16 @@ test("a new action replaces an earlier tip, and turning tips off updates an open
     expect(prefs.host.querySelector('[role="switch"]')?.getAttribute("aria-checked")).toBe("false");
     expect(latest.host.textContent).toBe("");
   } finally { await prefs.close(); await earlier.close(); await latest.close(); }
+});
+
+test("multiple overdue plans keep one catch-up tip in the first slot", async () => {
+  const first = mount(), second = mount();
+  try {
+    await first.render("plans", "catchUp");
+    await second.render("plans", "catchUp");
+    expect(first.host.textContent).toContain("Catch me up");
+    expect(second.host.textContent).toBe("");
+    await first.click("Got it");
+    expect(saved.get("bst.tips.v1.plans.catchUp")).toBe("yes");
+  } finally { await first.close(); await second.close(); }
 });

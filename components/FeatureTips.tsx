@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState, type KeyboardEvent } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { AppState, Dimensions, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import storage from "@/data/deviceStorage";
 import { theme } from "./theme";
 
@@ -18,7 +18,7 @@ export type Feature = keyof typeof tips;
 type Props = { scope: string; dark: boolean; feature?: Feature; phone?: boolean };
 
 // Several plans may be overdue at once. Reserve a single spot per profile.
-const active = new Map<string, () => void>();
+const active = new Map<string, { feature: Feature; hide: () => void }>();
 const listeners = new Set<(key: string, enabled: boolean) => void>();
 // Separate flags keep visits in different tabs from overwriting a global opt-out.
 // If device storage is unavailable, honour changes for this session.
@@ -36,8 +36,58 @@ async function write(key: string, value: string) {
   } catch { return false; }
 }
 
+// A mounted card may still be several screens below the reader.
+function watchCard(card: View, phone: boolean, onRead: () => void) {
+  const bottom = phone ? 65 : 0;
+  if (Platform.OS === "web" && typeof IntersectionObserver !== "undefined") {
+    let inView = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      clearTimeout(timer);
+      if (inView && !document.hidden) timer = setTimeout(() => {
+        stop();
+        onRead();
+      }, 400);
+    };
+    const observer = new IntersectionObserver(entries => {
+      inView = entries[entries.length - 1].intersectionRatio >= 0.5;
+      update();
+    }, { threshold: 0.5, rootMargin: `0px 0px -${bottom}px 0px` });
+    const stop = () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+    document.addEventListener("visibilitychange", update);
+    observer.observe(card as unknown as Element);
+    return stop;
+  }
+
+  // Native views and older browsers have no IntersectionObserver.
+  let stopped = false;
+  let previouslyVisible = false;
+  const stopPolling = () => { stopped = true; clearInterval(interval); };
+  const interval = setInterval(() => {
+    card.measureInWindow((x, y, width, height) => {
+      if (stopped) return;
+      const screen = Dimensions.get("window");
+      const foreground = Platform.OS === "web" ? !document.hidden : AppState.currentState === "active";
+      const visible = foreground && width > 0 && height > 0 && x < screen.width && x + width > 0 &&
+        y + height / 2 >= 0 && y + height / 2 <= screen.height - bottom;
+      if (visible && previouslyVisible) {
+        stopPolling();
+        onRead();
+      }
+      previouslyVisible = visible;
+    });
+  }, 400);
+  return stopPolling;
+}
+
 export default function FeatureTips({ scope, dark, feature, phone }: Props) {
   const key = "bst.tips.v1." + scope;
+  const card = useRef<View>(null);
+  const seen = key + "." + feature;
   const [visible, show] = useState(false);
   const [enabled, setEnabled] = useState<boolean>();
   const [status, setStatus] = useState("");
@@ -64,21 +114,28 @@ export default function FeatureTips({ scope, dark, feature, phone }: Props) {
     if (!feature) {
       void read(key).then(value => { if (current) setEnabled(value !== "off"); });
     } else {
-      const seen = key + "." + feature;
+
       void Promise.all([read(key), read(seen)]).then(([setting, viewed]) => {
         if (!current || setting === "off" || viewed === "yes" || temporary.get(seen) === "yes") return;
-        active.get(key)?.();
-        active.set(key, hide);
+        const previous = active.get(key);
+        if (previous?.feature === feature) return;
+        previous?.hide();
+        active.set(key, { feature, hide });
         show(true);
-        void write(seen, "yes");
       });
     }
     return () => {
       current = false;
       listeners.delete(onChange);
-      if (active.get(key) === hide) active.delete(key);
+      if (active.get(key)?.hide === hide) active.delete(key);
     };
-  }, [key, feature]);
+  }, [key, feature, seen]);
+
+  useEffect(() => {
+    if (feature && visible && card.current) {
+      return watchCard(card.current, !!phone, () => { void write(seen, "yes"); });
+    }
+  }, [feature, visible, phone, seen]);
 
   async function change(next: boolean) {
     setBusy(true);
@@ -121,13 +178,13 @@ export default function FeatureTips({ scope, dark, feature, phone }: Props) {
   const text = feature === "highlight" && phone
     ? "Select text and tap the colour swatch beside H on the floating toolbar to change the highlight colour."
     : tips[feature];
-  return <View style={[s.card, { backgroundColor: dark ? theme.dark.raised : theme.light.soft, borderColor: palette.line }]}>
+  return <View ref={card} collapsable={false} style={[s.card, { backgroundColor: dark ? theme.dark.raised : theme.light.soft, borderColor: palette.line }]}>
     <Ionicons name="bulb-outline" size={20} color={dark ? theme.dark.bronze : theme.light.bronzeText} />
     <View style={s.copy}>
       <Text style={[s.body, { color: palette.ink }]}>{text}</Text>
       <View style={s.actions}>
-        <Pressable accessibilityRole="button" onPress={() => { active.delete(key); show(false); }} style={s.action}><Text style={link}>Got it</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => change(false)} style={s.action}>
+        <Pressable accessibilityRole="button" onPress={() => { void write(seen, "yes"); active.delete(key); show(false); }} style={s.action}><Text style={link}>Got it</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { void write(seen, "yes"); void change(false); }} style={s.action}>
           <Text style={[s.body, { color: palette.muted }]}>Turn off tips</Text>
         </Pressable>
       </View>

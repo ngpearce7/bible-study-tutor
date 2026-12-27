@@ -129,6 +129,7 @@ export function BibleTab({
   readerPassage,
   readerStatus,
   readerMemoryStatus,
+  showCollectionTip,
   activeReaderActionVerse,
   readerMemoryVerseKeys,
   activeReadingPlanDay,
@@ -322,6 +323,7 @@ export function BibleTab({
           passage={readerPassage}
           status={readerStatus}
           memoryStatus={readerMemoryStatus}
+          showCollectionTip={showCollectionTip}
           selectedVerses={selectedReaderVerses}
           highlightServiceAvailable={highlightServiceAvailable}
           verseHighlightColors={verseHighlightColors}

@@ -1,3 +1,4 @@
+import { ContextTip, TipContext } from "@/components/ContextTip";
 import type { HelpGuideId } from "@/data/helpGuides";
 import { planDayPage } from "@/data/planDayPage";
 import { ActivePlanCard } from "@/components/ActivePlanCard";
@@ -1200,6 +1201,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [passageMarkups, setPassageMarkups] = useState<PassageMarkupMap>({});
   const [passageMarkupNotes, setPassageMarkupNotes] = useState<PassageMarkupNoteMap>({});
   const [selectedVerseKeys, setSelectedVerseKeys] = useState<string[]>([]);
+  const [memoryTip, setMemoryTip] = useState<{ source: string; message: string }>();
   const [memoryStatus, setMemoryStatus] = useState("");
   const [memoryView, setMemoryView] = useState<MemoryView>("browse");
   const [dueMemoryReviewSort, setDueMemoryReviewSort] = useState<MemoryReviewSort>("oldest");
@@ -2129,7 +2131,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return () => { cancelIdle(); controller.abort(); };
   }, [activeProfileId, profileMatchesActiveState, recordWebCountry]);
 
-  const tipScope = !startup && layoutReady && (profileMatchesActiveState || anonymous)
+  // The first edit can start guest profile creation. Keep the same tip mounted
+  // through that transition without starting or waiting on a profile write.
+  const tipScope = !startup && layoutReady && !authLoading && !guestBlocked &&
+    (profileMatchesActiveState || anonymous || (!isAuthenticated && guestRequested))
     ? isAuthenticated ? String(activeProfileId) : "guest" : undefined;
   const profileUiPreferences = useMemo(() => normalizeUiPreferences((profile as any)?.uiPreferences), [profile]);
   const seasonPrefs = useMemo(() => seasonalPreferences(profileUiPreferences), [profileUiPreferences]);
@@ -5857,6 +5862,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       });
       const message = `${request.reference} was added to Memory${request.selectedCollections.length ? ` in ${request.selectedCollections.join(", ")}` : ""}.`;
       statusSetter(message);
+      if (!request.selectedCollections.length) setMemoryTip({ source: request.source, message });
       setMemoryStatus(message);
       trackUsage("memory_saved", { reference: request.reference, translation: request.translationName, tab: request.source });
       if (request.source === "study") setSelectedVerseKeys([]);
@@ -5884,8 +5890,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         note: request.note || undefined,
         collections: request.selectedCollections
       });
-      statusSetter(`${request.reference} was recently added.`);
-      setMemoryStatus(`${request.reference} was recently added.`);
+      const message = `${request.reference} was recently added.`;
+      statusSetter(message);
+      if (!request.selectedCollections?.length) setMemoryTip({ source: request.source, message });
+      setMemoryStatus(message);
       trackUsage("memory_saved", {
         reference: request.reference,
         translation: request.translationName,
@@ -6122,7 +6130,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         translationName: passageText.translation_name,
         note: note || undefined
       });
-      setMemoryStatus(`${reference} was recently added.`);
+      const message = `${reference} was recently added.`;
+      setMemoryTip({ source: "study", message });
+      setMemoryStatus(message);
       trackUsage("memory_saved", { reference, translation: passageText.translation_name, tab: "study" });
       setSelectedVerseKeys([]);
     } catch (error) {
@@ -6169,8 +6179,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         verseText: verses.map((verse) => verse.text.trim()).join(" "),
         translationName: readerPassage.translation_name
       });
-      setReaderMemoryStatus(`${reference} was recently added.`);
-      setMemoryStatus(`${reference} was recently added.`);
+      const message = `${reference} was recently added.`;
+      setReaderMemoryStatus(message);
+      setMemoryTip({ source: "bible", message });
+      setMemoryStatus(message);
       trackUsage("memory_saved", {
         reference,
         translation: readerPassage.translation_name,
@@ -9094,6 +9106,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setTab("home");
   });
   return (
+    <TipContext.Provider value={feature => tipScope && (
+      <TabErrorBoundary resetKey={feature} fallback={null}>
+        <Suspense fallback={null}>
+          <FeatureTips key={tipScope + feature} scope={tipScope} feature={feature} phone={phoneLayout} dark={accountDarkMode} />
+        </Suspense>
+      </TabErrorBoundary>
+    )}>
     <UIThemeContext.Provider value={accountDarkMode}>
     <View nativeID={!layoutReady ? "startup-screen" : undefined} style={[styles.screen, accountDarkMode && styles.appDarkScreen, compactLayout && styles.compactScreen, practiceViewport]}>
       {writing.dialog}
@@ -9283,18 +9302,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             </View>
             <AppButton label="Retry saving" variant="secondary" onPress={() => setProfileInitializationAttempt((attempt) => attempt + 1)} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
           </View>
-        )}
-        {tipScope && !["home", "admin", "account"].includes(tab) && !browseTab &&
-          !(tab === "study" && (studyFocusMode || studyPhase !== "study")) &&
-          !(tab === "bible" && readerPlanReadingActive) &&
-          !(tab === "memory" && (activeMemoryVerseId || activeMemoryMeditationVerseId)) &&
-          !(tab === "help" && linkedHelpId) && (
-          <TabErrorBoundary resetKey={tab} fallback={null}>
-            <Suspense fallback={null}>
-              <FeatureTips key={tipScope + tab} scope={tipScope} tab={tab} dark={accountDarkMode}
-                ready={contentAtTop && !mobileMenuOpen && !pendingGuestAction} />
-            </Suspense>
-          </TabErrorBoundary>
         )}
         {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {(browseTab === "bible" || browseTab === "memory") && (
@@ -9848,6 +9855,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <Text style={[styles.translationNote, studyDarkMode && styles.accountDarkMutedText]}>
                       {passageText.translation_name} · {passageText.translation_note || "Public Domain"}
                     </Text>
+                    {memoryTip?.source === "study" && memoryTip.message === memoryStatus && <ContextTip feature="collection" />}
                     <View style={styles.studyPassageActions}>
                       <Pressable
                         accessibilityRole="button"
@@ -10051,6 +10059,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       </View>
                       <Ionicons name={reviewLaterPanelOpen ? "remove-circle-outline" : "add-circle-outline"} size={24} color={studyDarkMode ? "#d4a768" : colors.coral} />
                     </Pressable>
+                    {!reviewLaterPanelOpen && !savedStudySummary.reviewAt && <ContextTip feature="review" />}
                     {reviewLaterPanelOpen && (
                       <View style={styles.savedReviewLaterBody}>
                         <Text style={[styles.body, studyDarkMode && styles.accountDarkMutedText]}>
@@ -10789,6 +10798,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               readerPassage={readerPassage}
               readerStatus={readerStatus}
               readerMemoryStatus={readerMemoryStatus}
+              showCollectionTip={memoryTip?.source === "bible" && memoryTip.message === readerMemoryStatus}
               activeReaderActionVerse={activeReaderActionVerse}
               readerMemoryVerseKeys={readerMemoryVerseKeys}
               readerMatchesActiveBibleReadingPlanDay={readerMatchesActiveBibleReadingPlanDay}
@@ -13542,6 +13552,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       </Suspense>}
     </View>
     </UIThemeContext.Provider>
+    </TipContext.Provider>
   );
 }
 
@@ -13764,6 +13775,7 @@ function StudyNoteEditor({
   phoneLayout?: boolean;
   darkMode?: boolean;
 }) {
+  const [editorTip, setEditorTip] = useState<"insert" | "highlight">();
   const nativeInputRef = useRef<any>(null);
   const nativeSelectionRef = useRef({ start: value.length, end: value.length });
   const lastNativeTextSelectionRef = useRef<{ start: number; end: number } | null>(null);
@@ -13843,6 +13855,7 @@ function StudyNoteEditor({
       currentSelection.start !== currentSelection.end
         ? currentSelection
         : lastNativeTextSelectionRef.current || currentSelection;
+    if (phoneLayout && kind === "highlight" && usableSelection.start !== usableSelection.end) setEditorTip("highlight");
     const { nextValue, nextSelection } = formatPlainNoteValue(value, kind, usableSelection);
     onChange(nextValue);
     onFormat(kind);
@@ -13919,6 +13932,7 @@ function StudyNoteEditor({
       <NoteEditorSizeControl expanded={noteAreaExpanded} onToggle={() => setNoteAreaExpanded((expanded) => !expanded)} darkMode={darkMode} />
       <TextInput
         ref={nativeInputRef}
+        onFocus={() => { if (!value && !scriptureInsertSettings.disabled) setEditorTip("insert"); }}
         multiline
         value={value}
         onChangeText={updateNativeText}
@@ -13958,6 +13972,7 @@ function StudyNoteEditor({
         compact={phoneLayout}
         darkMode={darkMode}
       />
+      {!studyFocusMode && editorTip && (editorTip !== "insert" || !scriptureInsertSettings.disabled) && <ContextTip feature={editorTip} />}
       {highlightPickerOpen && (
         <NoteHighlightColorPicker
           color={scriptureInsertSettings.highlightColor}

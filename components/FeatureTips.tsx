@@ -5,20 +5,21 @@ import storage from "@/data/deviceStorage";
 import { theme } from "./theme";
 
 const tips = {
-  bible: ["Select a passage", "Select the first verse, then the last to include everything in between. Choose Memory to practise the passage later."],
-  study: ["Insert Scripture as you write", "Type Psalm 1:1 in an answer and pause. Choose Insert to add the verse. You can turn the prompt on or off in Editor settings."],
-  plans: ["Keep track of each day", "After reading, return to the day in Active plans and choose Mark complete. Mark incomplete undoes a tick."],
-  methods: ["Choosing a method", "Try OIA for a first study. Start with what the passage says, then consider what it means and how to respond."],
-  memory: ["Practise a saved verse", "Open Verses, then All Verses. Select a verse and choose Practice or Review now to start with the full text before filling in missing words."],
-  journal: ["Find a past study", "Choose Scripture to browse by book and chapter, or Calendar if you remember when you wrote it."],
-  resources: ["Try a worked example", "Choose Study by Bible book to see a passage worked through. Open Printable worksheets for a blank sheet to try yourself."],
-  accountability: ["Check who will see your message", "Before posting, check the selected friends or circle. Leave private journal details out of the message."],
-  help: ["Search across topics", "Try a few words like “missing draft” or “print cards”. Searching includes every topic, even when you have a category open."]
+  range: "Select the last verse you want. The verses in between will be selected too.",
+  insert: "Type Psalm 1:1 and pause after the last digit. Choose Insert to add the verse to your answer.",
+  highlight: "Press and hold H to choose a different highlight colour.",
+  review: "Open Review later and choose Tomorrow to revisit this study in Journal.",
+  collection: "In Memory, open the verse and choose Collections to group it with related verses.",
+  catchUp: "Catch me up moves your next unfinished reading to today and keeps the days you’ve completed.",
+  passkey: "On a personal device, open Quick unlock on this device and choose Set up passkey unlock to use your device’s screen lock next time."
 } as const;
 
-type Feature = keyof typeof tips;
-type Props = { scope: string; dark: boolean; tab?: string; ready?: boolean };
+export type Feature = keyof typeof tips;
+type Props = { scope: string; dark: boolean; feature?: Feature; phone?: boolean };
 
+// Several plans may be overdue at once. Reserve a single spot per profile.
+const active = new Map<string, () => void>();
+const listeners = new Set<(key: string, enabled: boolean) => void>();
 // Separate flags keep visits in different tabs from overwriting a global opt-out.
 // If device storage is unavailable, honour changes for this session.
 const temporary = new Map<string, string>();
@@ -35,9 +36,8 @@ async function write(key: string, value: string) {
   } catch { return false; }
 }
 
-export default function FeatureTips({ scope, dark, tab, ready }: Props) {
+export default function FeatureTips({ scope, dark, feature, phone }: Props) {
   const key = "bst.tips.v1." + scope;
-  const feature = tab && Object.hasOwn(tips, tab) ? tab as Feature : undefined;
   const [visible, show] = useState(false);
   const [enabled, setEnabled] = useState<boolean>();
   const [status, setStatus] = useState("");
@@ -50,22 +50,39 @@ export default function FeatureTips({ scope, dark, tab, ready }: Props) {
 
   useEffect(() => {
     let current = true;
-    if (!tab) {
+    const hide = () => show(false);
+    const onChange = (changed: string, next: boolean) => {
+      if (changed !== key) return;
+      setEnabled(next);
+      if (!next) {
+        current = false;
+        show(false);
+        active.delete(key);
+      }
+    };
+    listeners.add(onChange);
+    if (!feature) {
       void read(key).then(value => { if (current) setEnabled(value !== "off"); });
-    } else if (ready && feature) {
+    } else {
       const seen = key + "." + feature;
       void Promise.all([read(key), read(seen)]).then(([setting, viewed]) => {
-        if (!current || setting === "off" || viewed === "yes") return;
+        if (!current || setting === "off" || viewed === "yes" || temporary.get(seen) === "yes") return;
+        active.get(key)?.();
+        active.set(key, hide);
         show(true);
         void write(seen, "yes");
       });
     }
-    return () => { current = false; };
-  }, [key, tab, ready, feature]);
+    return () => {
+      current = false;
+      listeners.delete(onChange);
+      if (active.get(key) === hide) active.delete(key);
+    };
+  }, [key, feature]);
 
   async function change(next: boolean) {
     setBusy(true);
-    setEnabled(next);
+    listeners.forEach(listener => listener(key, next));
     const saved = await write(key, next ? "on" : "off");
     setStatus(saved ? "" : "This change only applies until you close the app.");
     setBusy(false);
@@ -73,11 +90,11 @@ export default function FeatureTips({ scope, dark, tab, ready }: Props) {
   async function reset() {
     setBusy(true);
     const saved = await Promise.all(Object.keys(tips).map(id => write(key + "." + id, "no")));
-    setStatus(saved.every(Boolean) ? "Tips will appear again when you visit each feature." : "Some tips were reset for this session only.");
+    setStatus(saved.every(Boolean) ? "Tips will appear again as you use these features." : "Some tips were reset for this session only.");
     setBusy(false);
   }
 
-  if (!tab) {
+  if (!feature) {
     if (enabled === undefined) return null;
     return <View>
       <Pressable accessibilityRole="switch" accessibilityLabel="First-time tips" aria-checked={enabled}
@@ -90,7 +107,7 @@ export default function FeatureTips({ scope, dark, tab, ready }: Props) {
         style={[s.switch, { borderColor: palette.line }]}>
         <View style={s.copy}>
           <Text style={title}>First-time tips</Text>
-          <Text style={body}>Show a short tip once per feature on this device. When tips are on, you can reset them to see them again.</Text>
+          <Text style={body}>Show a short suggestion the first time you use a feature on this device.</Text>
         </View>
         <Text style={link}>{enabled ? "On" : "Off"}</Text>
       </Pressable>
@@ -100,16 +117,17 @@ export default function FeatureTips({ scope, dark, tab, ready }: Props) {
       {!!status && <Text accessibilityLiveRegion="polite" style={body}>{status}</Text>}
     </View>;
   }
-  if (!visible || !feature) return null;
-  const [heading, text] = tips[feature];
+  if (!visible) return null;
+  const text = feature === "highlight" && phone
+    ? "Select text and tap the colour swatch beside H on the floating toolbar to change the highlight colour."
+    : tips[feature];
   return <View style={[s.card, { backgroundColor: dark ? theme.dark.raised : theme.light.soft, borderColor: palette.line }]}>
     <Ionicons name="bulb-outline" size={20} color={dark ? theme.dark.bronze : theme.light.bronzeText} />
     <View style={s.copy}>
-      <Text style={title}>{heading}</Text>
-      <Text style={body}>{text}</Text>
+      <Text style={[s.body, { color: palette.ink }]}>{text}</Text>
       <View style={s.actions}>
-        <Pressable accessibilityRole="button" onPress={() => show(false)} style={s.action}><Text style={link}>Got it</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => { show(false); void write(key, "off"); }} style={s.action}>
+        <Pressable accessibilityRole="button" onPress={() => { active.delete(key); show(false); }} style={s.action}><Text style={link}>Got it</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => change(false)} style={s.action}>
           <Text style={[s.body, { color: palette.muted }]}>Turn off tips</Text>
         </Pressable>
       </View>
@@ -118,7 +136,7 @@ export default function FeatureTips({ scope, dark, tab, ready }: Props) {
 }
 
 const s = StyleSheet.create({
-  card: { width: "100%", maxWidth: 760, alignSelf: "center", flexDirection: "row", gap: 10, padding: 14, paddingBottom: 2, borderRadius: 14, borderWidth: 1 },
+  card: { width: "100%", maxWidth: 760, alignSelf: "center", flexDirection: "row", gap: 10, padding: 10, paddingBottom: 0, borderRadius: 14, borderWidth: 1 },
   switch: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 12, padding: 14 },
   copy: { flex: 1, minWidth: 0, gap: 4 },
   title: { fontSize: 15, fontWeight: "700" },

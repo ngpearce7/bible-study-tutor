@@ -1,3 +1,4 @@
+import { ContextTip } from "./ContextTip";
 import type { ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { BibleReadingPlan, BibleReadingPlanDay } from "@/data/bibleReadingPlanTypes";
@@ -97,6 +98,7 @@ export function ActivePlanCard({
             <Text style={[s.link, { color: accent }]}>Catch me up</Text>
           </Pressable>}
         </View>}
+        {onCatchUp && !complete && <ContextTip feature="catchUp" />}
         <View style={[s.footer, { borderColor: colors.line }]}>
           {previous && <Pressable accessibilityRole="button" accessibilityLabel={`Previous reading in ${plan.title}`}
             onPress={() => onSelectDay(previous.day)} style={s.linkButton}>

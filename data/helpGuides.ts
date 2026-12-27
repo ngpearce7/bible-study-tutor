@@ -219,9 +219,9 @@ export const helpGuides = defineGuides([
     topic: "Getting started", title: "How do I turn off first-time tips or see them again?", target: "account",
     keywords: "disable hide stop hints annoying tips popup reset dismiss got it",
     steps: [
-      "Choose Got it to close one tip. Each feature shows its tip once on this device, even if you leave without closing it.",
+      "Tips appear beside relevant controls. For example, selecting one Bible verse shows how to select a range. Choose Got it to close a tip. Each tip appears once on this device.",
       "Choose Turn off tips on any tip, or open Account → App preferences and switch off First-time tips. Study coaching and Help stay available.",
-      "To see all the tips again, switch First-time tips on and choose Reset tips. Revisit a feature to see its tip. Repeat on other devices or browsers as needed."
+      "To see all the tips again, switch First-time tips on and choose Reset tips. Repeat the action, such as selecting a verse, to see its tip again. Repeat on other devices or browsers as needed."
     ]
   },
   {

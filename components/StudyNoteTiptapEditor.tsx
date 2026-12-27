@@ -1,3 +1,4 @@
+import { ContextTip } from "./ContextTip";
 import { Mark, mergeAttributes } from "@tiptap/core";
 import Highlight from "@tiptap/extension-highlight";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -154,6 +155,7 @@ export function StudyNoteTiptapEditor({
   const wrapRef = useRef<any>(null);
   const lastHtmlRef = useRef(value || "");
   const [scripturePopoverPosition, setScripturePopoverPosition] = useState({ left: 14, top: 70 });
+  const [editorTip, setEditorTip] = useState<"insert" | "highlight">();
   const [activeNoteFormats, setActiveNoteFormats] = useState<NoteFormatKind[]>([]);
   const [localScriptureMatch, setLocalScriptureMatch] = useState<ScriptureEditorMatch | null>(null);
   const [selectedTextActive, setSelectedTextActive] = useState(false);
@@ -253,6 +255,9 @@ export function StudyNoteTiptapEditor({
     },
     onCreate: ({ editor }) => {
       syncTiptapStateSoon(editor);
+    },
+    onFocus: ({ editor }) => {
+      if (editor.isEmpty && !scriptureInsertSettingsRef.current.disabled) setEditorTip("insert");
     },
     onUpdate: ({ editor }) => {
       const nextHtml = helpers.sanitizeEditorHtml(editor.getHTML());
@@ -373,7 +378,10 @@ export function StudyNoteTiptapEditor({
     if (kind === "bold") chain.toggleBold().run();
     if (kind === "italic") chain.toggleItalic().run();
     if (kind === "underline") chain.toggleUnderline().run();
-    if (kind === "highlight") chain.toggleHighlight({ color: scriptureInsertSettingsRef.current.highlightColor }).run();
+    if (kind === "highlight") {
+      chain.toggleHighlight({ color: scriptureInsertSettingsRef.current.highlightColor }).run();
+      if (selectedRange && editor.isActive("highlight")) setEditorTip("highlight");
+    }
     if (kind === "bullet") chain.toggleBulletList().run();
     setActiveNoteFormats(getTiptapActiveFormats(editor));
     syncTiptapState(editor);
@@ -457,6 +465,7 @@ export function StudyNoteTiptapEditor({
         compact={phoneLayout}
         darkMode={darkMode}
       />
+      {!studyFocusMode && editorTip && (editorTip !== "insert" || !scriptureInsertSettings.disabled) && <ContextTip feature={editorTip} />}
       {highlightPickerOpen && (
         <NoteHighlightColorPicker
           color={scriptureInsertSettings.highlightColor}

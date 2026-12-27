@@ -1,3 +1,4 @@
+import { ContextTip } from "./ContextTip";
 import { InlineHelpLink } from "./InlineHelpLink";
 import { deviceErrorMessage, JournalDeviceError } from "../data/journalDeviceError";
 import { BrowseSettings, LockedBrowse } from "./LockedBrowse";
@@ -669,6 +670,7 @@ export function PrivacySettings({ children, onboarding = false }: React.PropsWit
         </Pressable>
         {!control.idle && <Text style={s.body}>Anyone using this open session can read your writing until you lock it or sign out.</Text>}
       </>, control.idle ? "15 minutes" : "Off")}
+      {web && device.available && !device.saved && !pending && !section && <ContextTip feature="passkey" />}
       {row("device", "Quick unlock on this device", <>
         {device.saved ? <Text style={s.body}>Quick unlock is on. Each device still locks separately.</Text>
           : device.available ? <>

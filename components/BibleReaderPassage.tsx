@@ -1,3 +1,4 @@
+import { ContextTip } from "./ContextTip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -17,6 +18,7 @@ type BibleReaderPassageProps = {
   passage: BiblePassage | null;
   status: string;
   memoryStatus: string;
+  showCollectionTip?: boolean;
   selectedVerses: number[];
   highlightServiceAvailable: boolean;
   verseHighlightColors: Record<number, VerseHighlightColor>;
@@ -75,6 +77,7 @@ export function BibleReaderPassage({
   passage,
   status,
   memoryStatus,
+  showCollectionTip,
   selectedVerses,
   highlightServiceAvailable,
   verseHighlightColors,
@@ -121,6 +124,7 @@ export function BibleReaderPassage({
   isVerseBookmarked,
   isVerseNoted
 }: BibleReaderPassageProps) {
+  const [tappedVerse, setTappedVerse] = useState<BibleVerse>();
   const [devotionalTextSizeOptionsOpen, setDevotionalTextSizeOptionsOpen] = useState(false);
 
   useEffect(() => {
@@ -228,6 +232,7 @@ export function BibleReaderPassage({
             >
               <Pressable
                 onPress={() => {
+                  setTappedVerse(verse);
                   onToggleVerse(verse.verse);
                 }}
                 style={[
@@ -293,6 +298,9 @@ export function BibleReaderPassage({
                   </View>}
                 </View>
               )}
+              {selected && verse.verse === activeActionVerse && (showCollectionTip
+                ? <ContextTip feature="collection" />
+                : selectedVerses.length === 1 && tappedVerse === verse && <ContextTip feature="range" />)}
             </View>
           );
         })}

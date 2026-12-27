@@ -57,3 +57,16 @@ test("visual walkthroughs cover every topic and follow the written steps", async
     expect(walkthroughs[guide.preview!], guide.title).toHaveLength(guide.steps.length);
   }
 });
+
+test("walkthroughs explain the highlighted action without sending readers back to Help", async () => {
+  const { walkthroughs } = await import("./helpWalkthroughs");
+  for (const guide of helpGuides) {
+    if (!guide.preview) continue;
+    walkthroughs[guide.preview].forEach((frame, index) => {
+      const step = guide.steps[index];
+      expect(step, guide.title).not.toMatch(/\bHelp\b/);
+      expect(frame.focus, guide.title).not.toBe("Help");
+      expect(step.toLowerCase(), guide.title).toContain(frame.focus.toLowerCase());
+    });
+  }
+});

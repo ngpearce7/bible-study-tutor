@@ -74,7 +74,7 @@ export function HelpWalkthrough({ id, steps, dark, children }: {
       {position === null ? children : (
         <View style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>
           <View style={s.row}>
-            <Text style={[s.caption, { color: palette.muted }]}>Example · {position + 1} of {frames.length}</Text>
+            <Text style={[s.caption, { color: palette.muted }]}>Walkthrough · {position + 1} of {frames.length}</Text>
             <View style={s.dots}>{frames.map((_, i) => <View key={i} style={[s.progress, { backgroundColor: i <= position ? accent : palette.line }]} />)}</View>
           </View>
           <Example frame={frames[position]} dark={dark} />
@@ -86,9 +86,9 @@ export function HelpWalkthrough({ id, steps, dark, children }: {
               <Ionicons name="chevron-back" size={16} color={accent} />
               <Text style={[s.buttonText, { color: accent }]}>Back</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={position === last ? "Finish walkthrough" : "Next step"}
+            <Pressable accessibilityRole="button" accessibilityLabel={position === last ? "Finish walkthrough" : "Next example"}
               onPress={() => setPosition(position === last ? null : position + 1)} style={[s.nav, s.next]}>
-              <Text style={[s.buttonText, s.white]}>{position === last ? "Done" : "Next"}</Text>
+              <Text style={[s.buttonText, s.white]}>{position === last ? "Done" : "Next example"}</Text>
               <Ionicons name={position === last ? "checkmark" : "chevron-forward"} size={16} color="white" />
             </Pressable>
           </View>

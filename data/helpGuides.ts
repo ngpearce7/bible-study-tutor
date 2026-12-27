@@ -29,9 +29,9 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I insert Scripture into my notes?", target: "study", popular: true, fix: true, preview: "insert",
     keywords: "insert scripture bible verses popup pop up missing quote reference text",
     steps: [
-      "In a Study answer, type Psalm 1:1 or a range like John 3:16-17. Pause with the cursor just after the last digit.",
-      "Choose Insert to add the passage in your selected translation. Choose × to keep just the reference.",
-      "No prompt? Open the editor gear, untick “Disable scripture insert popup” and choose Save. On a phone, expand Editing tools to find the gear."
+      "In a Study answer, type Psalm 1:1. Leave the cursor just after the final 1 and pause. You can also type a range such as John 3:16-17.",
+      "When “Add text for Psalm 1:1” appears, choose Insert to add the verse in your selected translation. Choose × to keep just the reference.",
+      "If the prompt doesn’t appear, open the gear in the editor. On a phone, expand Editing tools first. Untick “Disable scripture insert popup”, choose Save and type the reference again."
     ]
   },
   {
@@ -39,9 +39,9 @@ export const helpGuides = defineGuides([
     topic: "Journal", title: "Where are my saved studies and notes?", target: "journal", popular: true, fix: true, preview: "journal",
     keywords: "lost missing draft find older notes go entries reflections meditation encouragement pinned",
     steps: [
-      "Open Journal and clear any filters. Search for the passage or a phrase you wrote. Use Filter to narrow the list to studies, drafts or another type of entry.",
-      "Know when you wrote it? Try Calendar. Remember the passage? Use Scripture to browse by book and chapter.",
-      "If you chose Note in Bible, return to the passage and look for the note icon. A verse note and a bookmark are saved separately."
+      "Open Journal and clear any filters. Search for a passage such as Mark 1 or a phrase you wrote. Use Filter to narrow the results to studies or drafts.",
+      "To browse by passage, choose Scripture, then the book and chapter. If you remember the date instead, choose Calendar.",
+      "Looking for a note you wrote in Bible? Find the note icon in Bible, select the verse and choose Note. A bookmark alone marks a verse without adding a note."
     ]
   },
   {
@@ -49,9 +49,9 @@ export const helpGuides = defineGuides([
     topic: "Plans", title: "How do I start a reading plan?", target: "plans", popular: true, preview: "plans",
     keywords: "choose follow multiple current daily schedule",
     steps: [
-      "In Plans, expand a category under Browse plans. Open a plan to compare the number of days, daily reading time and passages.",
-      "Choose Follow and confirm the start details. You can follow several plans. Each has its own progress under Active plans.",
-      "Choose a day, then Open in Bible to read or Study to explore the passage. Back in Plans, choose Mark complete for that day."
+      "Open Plans and scroll to Browse plans. Expand a category and select a plan to see its daily passages and reading time.",
+      "Choose Follow, then choose a start date. For example, choose Start today to begin with Day 1. Find the plan under Active plans.",
+      "Select a day and choose Open in Bible to read the passage. Return to that day in Plans and choose Mark complete. Use Study if you want to explore the passage further."
     ]
   },
   {
@@ -59,9 +59,9 @@ export const helpGuides = defineGuides([
     topic: "Account", title: "How do I unlock my journal?", privacy: true, target: "account", popular: true, fix: true, preview: "unlock",
     keywords: "encryption locked journal password private writing passkey recovery key",
     steps: [
-      "Open Account → Privacy & data and find Journal encryption. You can also open Journal to see the unlock prompt.",
-      "Confirm quick unlock on your device, or use your password or journal recovery key when offered. Choose Unlock journal after entering it.",
-      "Once unlocked, return to your writing. Keep your recovery key private. Never include it or your password in feedback."
+      "In Account, expand Privacy & data. If your journal is locked, look for the unlock options under journal encryption.",
+      "If you see Unlock with passkey, select it and confirm on your device. To unlock manually, choose the password or recovery key option shown, enter it and select Unlock journal.",
+      "When the prompt closes, “Journal encryption enabled” means your writing is still protected. Open Journal to see your entries. Keep your password and recovery key private."
     ]
   },
   {
@@ -69,8 +69,8 @@ export const helpGuides = defineGuides([
     topic: "Account", title: "How do I change my Bible translation?", target: "account", popular: true, preview: "translations",
     keywords: "version BSB WEB KJV language",
     steps: [
-      "In Account, expand App preferences and find Bible translations.",
-      "Choose BSB, WEB or KJV. Open Bible to read the passage in your chosen translation. You can also set your light or dark appearance in App preferences."
+      "Open Account, expand App preferences and find Bible translations.",
+      "Choose a translation, such as BSB for the Berean Standard Bible. Open Bible and check the translation shown with your passage."
     ]
   },
   {
@@ -78,10 +78,10 @@ export const helpGuides = defineGuides([
     topic: "Getting started", title: "What should I try first?", target: "bible", popular: true, preview: "first",
     keywords: "beginner new first study read home menu",
     steps: [
-      "Open Bible and choose Mark 1. Read verses 16–20 and notice whom Jesus calls and how they respond.",
-      "Select verse 16, then verse 20 to include the whole passage. Choose Study to work through it one step at a time.",
-      "For example, in your observations you might write that Simon and Andrew leave their nets, while James and John leave their father in the boat.",
-      "Choose Review study after the final step, then Save study. Look for the finished entry in Journal."
+      "In Bible, choose New Testament, then Mark, then chapter 1. Read verses 16–20. Who does Jesus call?",
+      "Select verse 16, then verse 20. Check that the selection says Mark 1:16–20. Choose Study selected, or Study on a phone.",
+      "Follow the reading prompt. When asked what you notice, describe how the fishermen respond. For example, “Simon and Andrew leave their nets and follow Jesus. James and John leave their father in the boat with the hired men.”",
+      "Finish the remaining steps and choose Review study. Check your answers and choose Save study. Open Journal to find your entry under Mark 1:16–20."
     ]
   },
   {
@@ -92,7 +92,7 @@ export const helpGuides = defineGuides([
       "Home shows where you can pick up again. Use the sidebar on a larger screen or More on a phone to find other tabs.",
       "Bible is for reading. Plans schedules readings. Methods explains ways to study. Study guides you through a passage, and Journal keeps your saved responses.",
       "Use Memory to practise verses, Resources for guides and worksheets, Community to share privately and Account for preferences.",
-      "Choose Help near a task for guidance on that screen. Full help opens this page. In the Study editor, choose Tips for writing shortcuts."
+      "In the Study editor, choose Tips for writing shortcuts such as inserting Scripture."
     ]
   },
   {
@@ -108,9 +108,9 @@ export const helpGuides = defineGuides([
     id: "read-chapter",
     topic: "Bible", title: "How do I read a chapter and track my place?", target: "bible", preview: "bible",
     steps: [
-      "Choose Old Testament or New Testament, then a book and chapter. For Psalm 23, choose Old Testament, Psalms, then 23.",
-      "Use Previous and Next to move between chapters. Choose Mark Chapter Read to record the chapter.",
-      "A plan highlight shows that a reading overlaps this chapter. To record a plan day too, use Mark complete on the day in Plans."
+      "Open Bible. To read Psalm 23, choose Old Testament, then Psalms, then chapter 23.",
+      "When you finish Psalm 23, choose Mark Chapter Read. Use Next to read Psalm 24 or Previous to go back to Psalm 22.",
+      "If this chapter is part of a reading plan, finish the rest of that day’s reading. In Plans, open the day under Active plans and choose Mark complete."
     ]
   },
   {
@@ -118,9 +118,9 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "How can I find a verse without its reference?", target: "bible", preview: "search",
     keywords: "search scripture word phrase theme question testament",
     steps: [
-      "Expand Search Scripture. Try a phrase you remember, such as good shepherd, or enter a theme or question.",
-      "Choose Search. To narrow your results, set a book, Testament or match type. On a phone, open Search criteria to see these options.",
-      "Choose Read to see the verse in its chapter, or Study to work through the passage."
+      "In Bible, expand Search Scripture. Type a few words you remember, such as “good shepherd”, without the quotation marks.",
+      "Choose Search. If there are too many matches, narrow the search to a book such as John and search again. On a phone, expand Search criteria to find the filters.",
+      "Find John 10:11 in the results. Choose Read to see what Jesus says before and after this verse, or Study to work through it with prompts."
     ]
   },
   {
@@ -148,9 +148,11 @@ export const helpGuides = defineGuides([
     topic: "Study", title: "How do I finish and save a guided study?", target: "study", preview: "study",
     keywords: "review steps next questions journal coaching",
     steps: [
-      "Choose a passage in Study or select verses in Bible and choose Study. Read the instruction above the answer box.",
-      "Answer the current question and choose Next. Use Help at a step if you need another prompt.",
-      "After the last step, choose Review study. Check your answers, choose Save study and wait for Saved to Journal before leaving."
+      "In Bible, open Mark 1. Select verse 16, then verse 20. Choose Study selected, or Study on a phone.",
+      "This example uses OIA (Observation, Interpretation, Application). Read Mark 1:16–20 twice, then choose “Next: Observe”. Other methods have different step names.",
+      "In Observe, write what you see in verse 18. What do Simon and Andrew leave behind? How quickly do they respond? Choose “Next: Interpret” to explore what their response means.",
+      "Work through Interpret and Apply. If you’re stuck on a blank answer, open Other actions and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",
+      "Check your answers. Choose Back to edit to make changes, or Save study to finish. Wait for “Saved to Journal” before leaving."
     ]
   },
   {
@@ -158,9 +160,9 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I change the colour and position of inserted verses?", target: "study", preview: "style",
     keywords: "scripture style formatting bold italic reference front end",
     steps: [
-      "Open the gear beside Tips. On a phone, open Editing tools first.",
-      "If the controls are greyed out, untick Disable scripture insert popup. Choose bold, italic and a colour for inserted Scripture. Choose At front or At end to place the reference before or after the passage.",
-      "Choose Save, then insert a new verse to see the result."
+      "In a Study answer, select the gear beside Tips to open Editor settings. On a phone, expand Editing tools first.",
+      "If the options are greyed out, untick “Disable scripture insert popup”. Choose a colour and any bold or italic styling. Under Reference position, choose At end to put the reference after the verse, or At front to put it first.",
+      "Choose Save. Type Psalm 1:1 in your answer and choose Insert to see the new style."
     ]
   },
   {
@@ -168,9 +170,9 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I format text or undo an edit?", target: "study", preview: "format",
     keywords: "highlight underline bold italic list bullets redo",
     steps: [
-      "Select your words. On a phone, expand Editing tools. Choose B for bold, I for italics, U for underline or H to highlight.",
-      "On desktop, hold H to choose a highlight colour. To make a list, select several lines and choose the bullet list icon.",
-      "In the web editor, the curved left arrow undoes an edit. The right arrow restores it."
+      "Select the words you want to change. On a phone, expand Editing tools. Choose B for bold, I for italics or U for underline.",
+      "Select a phrase and choose H to highlight it. On desktop, press and hold H to choose a colour. For a bulleted list, select the lines and choose the list icon.",
+      "In the web editor, choose the curved left arrow to undo your last edit. Choose the curved right arrow to redo it."
     ]
   },
   {
@@ -178,9 +180,9 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I use or customise Note starters?", target: "study", preview: "starters",
     keywords: "customize custom prompts add phrase remove sentence ideas writing",
     steps: [
-      "In a Study step, look above the answer box for Note starters. On a phone, expand the heading. Choose a phrase to insert it, then finish the thought in your own words.",
-      "To save a reusable phrase, choose Customize on desktop or Edit on a phone. Try “The contrast I notice is…” and choose Add.",
-      "Choose Close when finished. Use × beside a custom starter to remove it from the list. Keep private reflections in your answer."
+      "In a Study answer, open Note starters above the writing area. Choose a phrase to insert it, then complete the sentence in your own words.",
+      "To add your own phrase, choose Customize on desktop or Edit on a phone. Type “I notice that Jesus…” and choose Add, then Close.",
+      "Choose your new starter to use it in an answer. To remove it from the list, choose × beside the phrase. Save only reusable phrases here and keep personal reflections in your answer."
     ]
   },
   {
@@ -246,9 +248,10 @@ export const helpGuides = defineGuides([
     topic: "Memory", title: "How do I memorise a passage?", target: "memory", preview: "memory",
     keywords: "review due practise practice meditation hints schedule",
     steps: [
-      "Select verses in Bible or Study and choose Memory. For a long passage, use Split into collection when offered.",
-      "Open Memory → Verses → All Verses. Open a verse and choose Practice or Review now. Read the verse, choose Ready for Step 2, then supply alternate words and finally all the words.",
-      "Use Show hints if you get stuck. Choose Finish verse after the last step and set your next review. Choose Meditate to reflect on the passage separately."
+      "In Bible, select John 3:16 and choose Memory to save the verse.",
+      "In Memory, open Verses, then All Verses. Open John 3:16 and choose Practice or Review now.",
+      "Read the verse and choose Ready for Step 2. Fill in every second word. Use Show hints if you get stuck. When all the words are correct, choose Continue.",
+      "In Step 3, fill in the whole verse from memory. Once every word is correct, choose Finish verse to record your practice."
     ]
   },
   {
@@ -429,9 +432,9 @@ export const helpGuides = defineGuides([
     topic: "Privacy", title: "Which tabs can I browse while locked?", target: "account", preview: "privacy",
     keywords: "browse locked tabs community private writing",
     steps: [
-      "Unlock your journal in Account → Privacy & data and find Browse while locked. Select only the tabs you are comfortable leaving visible on this device.",
-      "Bible can save reading history, highlights, bookmarks and plan progress. Memory can show verses and collections and save practice progress. Community, where offered, can show friend and circle names.",
-      "Private writing still requires an unlock. Choose Sync these choices across devices if offered and you want the same settings elsewhere."
+      "Open Account, expand Privacy & data and unlock your journal. Scroll to Browse while locked.",
+      "Tick the tabs you want available while locked. For example, ticking Memory lets anyone using this signed-in device see your verses and practise them. Private notes still require an unlock.",
+      "Leave the choices on this device, or choose Sync these choices across devices to apply them elsewhere. If the settings already sync, changes apply to your other signed-in devices too."
     ]
   },
   {
@@ -449,9 +452,9 @@ export const helpGuides = defineGuides([
     topic: "Community", title: "How do I share a study insight privately?", target: "accountability", preview: "share",
     keywords: "encouragement post friends invite circle history edit delete",
     steps: [
-      "Sign in and add a friend by code or email, or join an invite-only circle. Choose an accepted friend or circle before posting.",
-      "On the Study review screen, open the shareable insight, check the text and recipient, then choose Post insight. You can also write an encouragement in Community.",
-      "Use Community history to find, copy, edit or remove an encouragement you posted."
+      "In Community, open Encourage. If you have no connections yet, add a friend by code or email and wait for them to accept, or join a private circle.",
+      "On the Study review screen, expand Shareable insight. Write a separate message, leaving out private notes. Choose friends or a circle. Check the names and your message before choosing Post insight.",
+      "Open Community and choose History to find the post."
     ]
   },
   {
@@ -459,8 +462,8 @@ export const helpGuides = defineGuides([
     topic: "Resources & printing", title: "Where are the worked examples and blank sheets?", target: "resources", preview: "resources",
     keywords: "printable worksheets PDF church groups free guides",
     steps: [
-      "Open Resources and choose Study by Bible book for a worked passage or Study methods to compare approaches.",
-      "Choose Printable worksheets for downloadable sheets. For group discussion, try Small groups and churches."
+      "Open Resources and choose Study by Bible book. Select a book to see how a study question is answered from a specific passage.",
+      "For a blank sheet, return to Resources and choose Printable worksheets. Choose a worksheet, download the PDF and fill it in or print it."
     ]
   },
   {
@@ -535,8 +538,8 @@ export const helpGuides = defineGuides([
     topic: "Seasons", title: "How do I turn off seasonal artwork or notices?", target: "account", preview: "seasons",
     keywords: "decorations theme notifications suggestions seasonal preferences",
     steps: [
-      "Open Account → App preferences → Seasonal preferences.",
-      "Turn off Seasonal themes for the standard Home appearance. Reading suggestions, memory suggestions and Seasonal notifications each have their own switch."
+      "In Account, expand App preferences and open Seasonal preferences.",
+      "Turn off Seasonal themes to restore the usual Home artwork. Turn off Seasonal notifications to stop the in-app notices. You can keep reading and memory suggestions on."
     ]
   },
   {
@@ -544,8 +547,8 @@ export const helpGuides = defineGuides([
     topic: "Troubleshooting", title: "How do I make more room for reading or writing?", target: "study", preview: "space",
     keywords: "crowded screen focus mode panels hide mobile",
     steps: [
-      "In Study, use Focus mode to give your passage and notes more space. Close panels you are not using.",
-      "In Bible, collapse the reader controls after choosing a chapter. On a phone, close Search criteria after setting your filters."
+      "In Study, choose Focus on to give the passage and your writing more room. Choose Focus off to bring the other controls back.",
+      "On a phone, open Search Scripture in Bible. After setting your filters, tap Search criteria again to hide the options and make room for the results."
     ]
   }
 ]);

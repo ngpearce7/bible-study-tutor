@@ -15,9 +15,9 @@ export const walkthroughs = {
     { screen: "Editor settings", kind: "options", choices: ["Disable scripture insert popup"], focus: "Save" }
   ],
   journal: [
-    { screen: "Journal", sample: "Mark 1", choices: ["Filter", "List", "Calendar"], focus: "Filter" },
+    { screen: "Journal", sample: "Mark 1", choices: ["Filter"], focus: "Filter" },
     { screen: "Journal", choices: ["List", "Calendar", "Scripture"], focus: "Scripture" },
-    { screen: "Bible · Mark 1:16", choices: ["Study", "Note", "Bookmark"], focus: "Note" }
+    { screen: "Bible · Mark 1:16", choices: ["Study", "Note", "Memory"], focus: "Note" }
   ],
   plans: [
     { screen: "Plans", kind: "menu", choices: ["Active plans", "Browse plans"], focus: "Browse plans" },
@@ -26,7 +26,7 @@ export const walkthroughs = {
   ],
   unlock: [
     { screen: "Account", kind: "menu", choices: ["App preferences", "Privacy & data"], focus: "Privacy & data" },
-    { screen: "Unlock your journal", sample: "••••••••", focus: "Unlock journal" },
+    { screen: "Unlock your journal", choices: ["Unlock with passkey", "Use password instead"], focus: "Unlock with passkey" },
     { screen: "Journal privacy", kind: "status", sample: "Keep your recovery key private", focus: "Journal encryption enabled" }
   ],
   translations: [
@@ -36,7 +36,7 @@ export const walkthroughs = {
   first: [
     { screen: "Bible · Mark", choices: ["1", "2", "3", "4", "5"], focus: "1" },
     { screen: "Mark 1:16–20", choices: ["Study", "Note", "Memory"], focus: "Study" },
-    { screen: "Study · Observe", kind: "field", focus: "Simon and Andrew leave their nets." },
+    { screen: "Study · Observe", kind: "field", focus: "Simon and Andrew leave their nets and follow Jesus." },
     { screen: "Review study", focus: "Save study" }
   ],
   bible: [
@@ -50,9 +50,11 @@ export const walkthroughs = {
     { screen: "John 10:11", choices: ["Read", "Study"], focus: "Read" }
   ],
   study: [
-    { screen: "Bible · Mark 1:16–20", choices: ["Study", "Note", "Print"], focus: "Study" },
-    { screen: "Study", sample: "Mark 1:16–20", choices: ["Help", "Next: Observe"], focus: "Next: Observe" },
-    { screen: "Review study", focus: "Save study" }
+    { screen: "Bible · Mark 1:16–20", choices: ["Study selected", "Note", "Print"], focus: "Study selected" },
+    { screen: "OIA · Read Slowly", sample: "Mark 1:16–20", focus: "Next: Observe" },
+    { screen: "OIA · Observe · Mark 1:16–20", sample: "Simon and Andrew leave their nets at once and follow Jesus (v. 18).", choices: ["Back", "Next: Interpret"], focus: "Next: Interpret" },
+    { screen: "OIA · Apply", choices: ["Back", "Review study"], focus: "Review study" },
+    { screen: "Review study", choices: ["Back to edit", "Save study"], focus: "Save study" }
   ],
   style: [
     { screen: "Editing tools", kind: "toolbar", choices: ["B", "I", "U", "H", "Tips", "Settings"], focus: "Settings" },
@@ -66,13 +68,14 @@ export const walkthroughs = {
   ],
   starters: [
     { screen: "Study", kind: "menu", focus: "Note starters" },
-    { screen: "Note starters", sample: "The contrast I notice is…", focus: "Add" },
-    { screen: "Note starters", choices: ["The contrast I notice is…", "×"], focus: "×" }
+    { screen: "Note starters", sample: "I notice that Jesus…", focus: "Add" },
+    { screen: "Note starters", choices: ["I notice that Jesus…", "×"], focus: "×" }
   ],
   memory: [
-    { screen: "Bible · John 3:16", choices: ["Note", "Print", "Memory"], focus: "Memory" },
-    { screen: "Memory · Step 2", sample: "For  ____  so  ____  the  ____", focus: "Continue" },
-    { screen: "Memory · Step 3", choices: ["Show hints", "Finish verse"], focus: "Finish verse" }
+    { screen: "Bible · John 3:16", choices: ["Study", "Note", "Memory"], focus: "Memory" },
+    { screen: "Memory · All Verses", sample: "John 3:16", focus: "Practice" },
+    { screen: "Memory · Step 2", sample: "John 3:16 · Every second word correct", focus: "Continue" },
+    { screen: "Memory · Step 3", sample: "Whole verse correct", choices: ["Repeat", "Finish verse"], focus: "Finish verse" }
   ],
   privacy: [
     { screen: "Privacy & data", kind: "menu", focus: "Browse while locked" },
@@ -80,8 +83,8 @@ export const walkthroughs = {
     { screen: "Browse while locked", focus: "Sync these choices across devices" }
   ],
   share: [
-    { screen: "Community", sample: "Choose a recipient", choices: ["Friend", "Circle"], focus: "Friend" },
-    { screen: "Study · Shareable insight", sample: "Check your text and recipient", focus: "Post insight" },
+    { screen: "Community", choices: ["Encourage", "History"], focus: "Encourage" },
+    { screen: "Study · Shareable insight", sample: "I noticed how quickly Simon and Andrew responded to Jesus in Mark 1:18.", focus: "Post insight" },
     { screen: "Community", kind: "menu", focus: "History" }
   ],
   resources: [
@@ -90,10 +93,10 @@ export const walkthroughs = {
   ],
   seasons: [
     { screen: "App preferences", kind: "menu", focus: "Seasonal preferences" },
-    { screen: "Seasonal preferences", kind: "options", choices: ["Seasonal themes", "Seasonal notifications"], focus: "Seasonal themes" }
+    { screen: "Seasonal preferences", kind: "options", choices: ["Seasonal themes", "Seasonal notifications"], focus: "Seasonal notifications" }
   ],
   space: [
-    { screen: "Study", focus: "Focus mode" },
+    { screen: "Study", focus: "Focus on" },
     { screen: "Bible · Search Scripture", kind: "menu", focus: "Search criteria" }
   ]
 } satisfies Record<string, WalkthroughFrame[]>;

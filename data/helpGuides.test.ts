@@ -70,3 +70,16 @@ test("walkthroughs explain the highlighted action without sending readers back t
     });
   }
 });
+
+test.each([
+  ["blank page after passkey unlock", "blank-screen"],
+  ["study not saving", "study-save-error"],
+  ["bible search no results", "bible-search-empty"],
+  ["memory stuck step 2", "memory-continue"],
+  ["missing reading plan", "missing-plan"],
+  ["print download missing", "print-trouble"],
+  ["feedback won’t send", "feedback-trouble"]
+])("troubleshooting covers %s and ranks it first", (query, id) => {
+  expect(findHelpGuides("Troubleshooting", "").map(item => item.id)).toContain(id);
+  expect(findHelpGuides("All", query)[0]?.id).toBe(id);
+});

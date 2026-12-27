@@ -47,12 +47,21 @@ export function HelpTab({
   feedbackMessage,
   setFeedbackMessage,
   submitUserFeedback,
-  feedbackStatus
+  feedbackStatus,
+  setFeedbackStatus,
+  sendingFeedback
 }: any) {
   const linked = getHelpGuide(linkedHelpId);
   const [filter, setFilter] = useState<HelpFilter>(linked?.topic ?? "Popular");
   const [query, setQuery] = useState("");
-  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackAt, setFeedbackAt] = useState<string | null>(null);
+  const feedbackLength = feedbackMessage.trim().length;
+  const validLength = feedbackLength >= 8 && feedbackLength <= 2000;
+  const showFeedback = feedbackAt === "header";
+  function toggleFeedback(place: string) {
+    if (!sendingFeedback) setFeedbackStatus("");
+    setFeedbackAt(feedbackAt === place ? null : place);
+  }
   const guides = useMemo(() => linked ? [linked] : findHelpGuides(filter, query), [linked, filter, query]);
   const searching = !!query.trim();
   const accent = helpDarkMode ? "#d4a768" : colors.coral;
@@ -60,11 +69,66 @@ export function HelpTab({
   const muted = helpDarkMode && styles.accountDarkMutedText;
   const card = helpDarkMode && styles.accountDarkMainCard;
   const chooseFilter = (next: HelpFilter) => {
+    setFeedbackAt(null);
     clearLinkedHelp();
     setFilter(next);
     setQuery("");
     setExpandedHelpGuideTitle("");
   };
+
+  const feedbackForm = feedbackAt && (
+    <View style={layout.form}>
+      <Text style={[styles.sectionTitle, helpDarkMode && styles.accountDarkTitle]}>Send feedback</Text>
+      <Text style={[styles.helpCardText, helpDarkMode && styles.accountDarkMutedText]}>
+        Tell us which screen you were on, what you tried and what happened. The app team receives your message linked to your profile, tab and device type. Leave out private notes, passwords and recovery keys.
+      </Text>
+      <View style={styles.feedbackCategoryRow}>
+        {feedbackCategories.map(([key, label]) => (
+          <Pressable
+            key={key}
+            accessibilityRole="button"
+            accessibilityLabel={`Set feedback category to ${label}`}
+            accessibilityState={{ selected: feedbackCategory === key }}
+            disabled={sendingFeedback}
+            onPress={() => { setFeedbackStatus(""); setFeedbackCategory(key); }}
+            style={[styles.feedbackCategoryChip, helpDarkMode && styles.helpDarkCategoryChip, feedbackCategory === key && styles.activeFeedbackCategoryChip, helpDarkMode && feedbackCategory === key && styles.accountDarkActiveOptionCard]}
+          >
+            <Text style={[styles.feedbackCategoryText, helpDarkMode && styles.accountDarkTitle, feedbackCategory === key && styles.activeFeedbackCategoryText]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <TextInput
+        accessibilityLabel="Feedback message"
+        multiline
+        value={feedbackMessage}
+        editable={!sendingFeedback}
+        onChangeText={text => { setFeedbackStatus(""); setFeedbackMessage(text); }}
+        placeholder="For example, Study went blank after I unlocked my journal."
+        placeholderTextColor={helpDarkMode ? "#9d927f" : undefined}
+        style={[styles.input, styles.feedbackInput, helpDarkMode && styles.accountDarkInput]}
+      />
+      <Text style={[styles.helpCardText, muted]}>
+        {feedbackLength > 2000 ? `Remove ${feedbackLength - 2000} more ${feedbackLength === 2001 ? "character" : "characters"} to send.` :
+          feedbackLength < 8 ? "Write 8–2,000 characters, excluding spaces at the ends." : `${feedbackLength} / 2,000 characters`}
+      </Text>
+      <View style={styles.helpActionRow}>
+        <AppButton label={sendingFeedback ? "Sending…" : "Send feedback"} disabled={!validLength || sendingFeedback} onPress={submitUserFeedback} style={phoneLayout && styles.phoneFullWidthButton} />
+      </View>
+      {!!feedbackStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, muted]}>{feedbackStatus}</Text>}
+    </View>
+  );
+
+  function feedbackLink(place: string, label: string) {
+    const open = feedbackAt === place;
+    return <>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+        onPress={() => toggleFeedback(place)} style={layout.feedback}>
+        <Ionicons name="chatbubble-outline" size={16} color={accent} />
+        <Text style={[styles.helpCategoryText, layout.heading, ink]}>{open ? "Close feedback" : label}</Text>
+      </Pressable>
+      {open && feedbackForm}
+    </>;
+  }
 
   return (
     <View style={styles.helpPage}>
@@ -77,11 +141,12 @@ export function HelpTab({
             </Pressable>
           ) : <Eyebrow>Help</Eyebrow>}
           <Pressable accessibilityRole="button" accessibilityLabel={showFeedback ? "Close feedback" : "Feedback"} aria-expanded={showFeedback} accessibilityState={{ expanded: showFeedback }}
-            onPress={() => setShowFeedback(!showFeedback)} style={layout.feedback}>
+            onPress={() => toggleFeedback("header")} style={layout.feedback}>
             <Ionicons name="chatbubble-outline" size={16} color={accent} />
             <Text style={[styles.helpCategoryText, ink]}>{showFeedback ? "Close feedback" : "Feedback"}</Text>
           </Pressable>
         </View>
+        {showFeedback && feedbackForm}
         <Text accessibilityRole="header" style={[styles.title, ink]}>
           {linked ? `${linked.topic} help` : firstName ? `How can we help, ${firstName}?` : "How can we help?"}
         </Text>
@@ -94,7 +159,7 @@ export function HelpTab({
             value={query}
             autoCapitalize="none"
             returnKeyType="search"
-            onChangeText={value => { clearLinkedHelp(); setQuery(value); setExpandedHelpGuideTitle(""); }}
+            onChangeText={value => { setFeedbackAt(null); clearLinkedHelp(); setQuery(value); setExpandedHelpGuideTitle(""); }}
             style={[layout.input, ink]}
           />
           {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear help search" hitSlop={8} onPress={() => chooseFilter(filter)}>
@@ -104,42 +169,6 @@ export function HelpTab({
         {!linked && !searching && <HelpCategories filter={filter} choose={chooseFilter} dark={helpDarkMode} phone={phoneLayout} />}
       </Card>
 
-      {showFeedback && (
-        <Card style={[styles.helpSectionCard, helpDarkMode && styles.accountDarkMainCard]}>
-          <Text style={[styles.sectionTitle, helpDarkMode && styles.accountDarkTitle]}>Send feedback</Text>
-          <Text style={[styles.helpCardText, helpDarkMode && styles.accountDarkMutedText]}>
-            Use this for bugs, confusing areas, suggestions, or encouragement. Feedback is saved with basic context so it can be reviewed without needing private study notes.
-          </Text>
-          <View style={styles.feedbackCategoryRow}>
-            {feedbackCategories.map(([key, label]) => (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityLabel={`Set feedback category to ${label}`}
-                accessibilityState={{ selected: feedbackCategory === key }}
-                onPress={() => setFeedbackCategory(key)}
-                style={[styles.feedbackCategoryChip, helpDarkMode && styles.helpDarkCategoryChip, feedbackCategory === key && styles.activeFeedbackCategoryChip, helpDarkMode && feedbackCategory === key && styles.accountDarkActiveOptionCard]}
-              >
-                <Text style={[styles.feedbackCategoryText, helpDarkMode && styles.accountDarkTitle, feedbackCategory === key && styles.activeFeedbackCategoryText]}>{label}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <TextInput
-            accessibilityLabel="Feedback message"
-            multiline
-            value={feedbackMessage}
-            onChangeText={setFeedbackMessage}
-            placeholder="What should be improved, fixed, or made clearer?"
-            placeholderTextColor={helpDarkMode ? "#9d927f" : undefined}
-            style={[styles.input, styles.feedbackInput, helpDarkMode && styles.accountDarkInput]}
-          />
-          <View style={styles.helpActionRow}>
-            <AppButton label="Send feedback" onPress={submitUserFeedback} style={phoneLayout && styles.phoneFullWidthButton} />
-          </View>
-          {!!feedbackStatus && <Text style={styles.saveStatus}>{feedbackStatus}</Text>}
-        </Card>
-      )}
-
       <Card style={[styles.helpSectionCard, card]}>
         {!linked && <View style={layout.row}>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.sectionTitle, layout.heading, ink]}>
@@ -148,7 +177,9 @@ export function HelpTab({
           </Text>
         </View>}
         {!guides.length && <>
-          <Text style={[styles.helpCardText, muted]}>Try a shorter search like “insert verse” or “writing sync”, or send us your question using Feedback above.</Text>
+          <Text style={[styles.helpCardText, muted]}>Try fewer words, such as “insert verse” or “writing sync”.</Text>
+          {feedbackLink("empty", "Can’t find an answer? Send feedback")}
+          <AppButton label="Troubleshooting" variant="secondary" onPress={() => chooseFilter("Troubleshooting")} />
           <AppButton label="Browse all questions" variant="secondary" onPress={() => chooseFilter("All")} />
         </>}
         {guides.map(guide => {
@@ -157,17 +188,18 @@ export function HelpTab({
           return (
             <View key={guide.id} style={[layout.item, helpDarkMode && styles.helpDarkGuideItem]}>
               <Pressable accessibilityRole="button" accessibilityLabel={guide.title} aria-expanded={open} accessibilityState={{ expanded: open }}
-                style={layout.question} onPress={() => linked ? chooseFilter(linked.topic) : setExpandedHelpGuideTitle(open ? "" : guide.title)}>
+                style={layout.question} onPress={() => { setFeedbackAt(null); linked ? chooseFilter(linked.topic) : setExpandedHelpGuideTitle(open ? "" : guide.title); }}>
                 <Ionicons name={icon} size={19} color={accent} />
                 <Text style={[styles.helpGuideTitle, ink]}>{guide.title}</Text>
                 <Ionicons name={open ? "chevron-up-outline" : "chevron-down-outline"} size={17} color={helpDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
               {open && <View style={layout.answer}>
                 <HelpArticle guide={guide} dark={helpDarkMode} />
-                <ResumeButtonComponent label={`Open ${name}`} icon={icon} onPress={() => setTab(guide.target)}
+                {guide.id !== "feedback-trouble" && <ResumeButtonComponent label={`Open ${name}`} icon={icon} onPress={() => setTab(guide.target)}
                   style={[phoneLayout && styles.phoneHelpGuideAction, helpDarkMode && styles.homeDarkResumeButton]}
                   labelStyle={[phoneLayout && styles.phoneHelpGuideActionText, helpDarkMode && styles.homeDarkResumeButtonText]}
-                  iconColor={helpDarkMode ? "#d4a768" : undefined} />
+                  iconColor={helpDarkMode ? "#d4a768" : undefined} />}
+                {feedbackLink(guide.id, "Still stuck? Send feedback")}
               </View>}
             </View>
           );
@@ -229,8 +261,9 @@ export function HelpTab({
 }
 
 const layout = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  feedback: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
+  form: { gap: 10, paddingVertical: 8 },
+  feedback: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
   search: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12 },
   input: { flex: 1, minWidth: 0, minHeight: 46, color: colors.ink, fontSize: 16 },
   heading: { flex: 1 },

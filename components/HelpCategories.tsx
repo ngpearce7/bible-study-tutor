@@ -43,8 +43,8 @@ export function HelpCategories({ filter, choose, dark, phone }: {
   const cardWidth = Math.floor((width + 8) / columns) - 8;
   const narrow = cardWidth < 144;
   const collapsible = columns < 5;
-  const shortList: HelpFilter[] = ["Popular", "Getting started", "Editor", "Privacy"];
-  if (columns === 3) shortList.push("Bible", "Plans");
+  const shortList: HelpFilter[] = ["Popular", "Getting started", "Editor", "Troubleshooting"];
+  if (columns === 3) shortList.push("Bible", "Privacy");
   if (!shortList.includes(filter)) shortList[1] = filter;
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;

@@ -1063,6 +1063,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [importStatus, setImportStatus] = useState("");
   const [feedbackCategory, setFeedbackCategory] = useState<"bug" | "confusing" | "suggestion" | "encouragement" | "other">("suggestion");
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [sendingFeedback, setSendingFeedback] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState("");
   const [linkedHelpId, setLinkedHelpId] = useState<HelpGuideId>();
   const [expandedHelpGuideTitle, setExpandedHelpGuideTitle] = useState("");
@@ -4666,8 +4667,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   async function submitUserFeedback() {
-    if (!feedbackMessage.trim()) {
-      setFeedbackStatus("Write a short note before sending feedback.");
+    const message = feedbackMessage.trim();
+    if (sendingFeedback) return;
+    if (message.length < 8 || message.length > 2000) {
+      setFeedbackStatus("Write between 8 and 2,000 characters.");
       return;
     }
 
@@ -4676,12 +4679,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setFeedbackStatus("The app is still connecting to your saved data. Try again in a moment.");
       return;
     }
+    setSendingFeedback(true);
     setFeedbackStatus("Sending feedback...");
     try {
       await submitFeedback({
         profileId: activeProfileId,
         category: feedbackCategory,
-        message: feedbackMessage,
+        message,
         tab,
         device: phoneLayout ? "phone" : compactLayout ? "tablet" : "desktop"
       });
@@ -4689,7 +4693,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setFeedbackStatus("Thank you. Your feedback has been sent.");
       trackUsage("feedback_sent", { tab: "help" });
     } catch {
-      setFeedbackStatus("Could not send feedback. Please wait a moment and try again.");
+      setFeedbackStatus("Feedback wasn’t sent. Check your connection and wait at least 15 seconds before trying again.");
+    } finally {
+      setSendingFeedback(false);
     }
   }
 
@@ -9228,6 +9234,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       <ScrollView
         nativeID={!layoutReady ? "startup-content" : undefined}
         ref={appScrollRef}
+        keyboardShouldPersistTaps={tab === "help" ? "handled" : undefined}
         accessibilityElementsHidden={phoneLayout && mobileMenuOpen}
         importantForAccessibility={phoneLayout && mobileMenuOpen ? "no-hide-descendants" : "auto"}
         {...(Platform.OS === "web" ? ({ "aria-hidden": phoneLayout && mobileMenuOpen } as any) : {})}
@@ -12366,6 +12373,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               setFeedbackMessage={setFeedbackMessage}
               submitUserFeedback={submitUserFeedback}
               feedbackStatus={feedbackStatus}
+              setFeedbackStatus={setFeedbackStatus}
+              sendingFeedback={sendingFeedback}
               />
             </Suspense>
           </TabErrorBoundary>

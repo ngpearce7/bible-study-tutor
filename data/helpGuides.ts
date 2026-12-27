@@ -543,6 +543,76 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "blank-screen",
+    topic: "Troubleshooting", title: "What if the screen goes blank or the app won’t load?", target: "home",
+    keywords: "white blank page screen frozen stuck loading crash after passkey unlock journal study browser refresh not working",
+    steps: [
+      "If you still see an unsaved answer, keep that screen open and copy the answer somewhere private first. If the app offers Try again, choose it once.",
+      "On the web, open biblestudytutor.org in a new tab in the same browser. Check your connection and open the affected tab again. Leave the original tab open until you’ve checked your work.",
+      "Keep your browser data and saved passkey. If the problem returns, send feedback with the screen name, browser and last action, such as “Study went blank after passkey verification”. Leave out passwords, recovery keys and private writing."
+    ]
+  },
+  {
+    id: "study-save-error",
+    topic: "Troubleshooting", title: "Why won’t my study save to Journal?", target: "study",
+    keywords: "cannot not saving save failed stuck draft submit pending offline error lost answers",
+    steps: [
+      "Keep Study open. If you see Saving draft, wait for the status to change. If saving stalls, copy any unsaved answers somewhere private before refreshing or signing out.",
+      "A draft lets you resume later. To finish, write at least one response, choose Review study after the last step, then Save study.",
+      "If writing sync is off, you can enable it in Account → Privacy & data if you want to sync your writing. If the connection failed, reconnect and try saving again. Look for Saved to Journal before leaving."
+    ]
+  },
+  {
+    id: "bible-search-empty",
+    topic: "Troubleshooting", title: "Why did my Bible search return no results?", target: "bible",
+    keywords: "find verse bible search scripture missing no matches nothing not working filters words",
+    steps: [
+      "Open Search Scripture in Bible. On a phone, expand Search criteria. Check whether a book or Testament filter is excluding the passage.",
+      "Try two distinctive words, such as good shepherd. Choose All words to find both words even if the order differs, or Any words to broaden the search.",
+      "Translations may use different wording. Check Bible translations in Account → App preferences and search again in the translation you remember."
+    ]
+  },
+  {
+    id: "memory-continue",
+    topic: "Troubleshooting", title: "Why can’t I continue or finish a memory verse?", target: "memory",
+    keywords: "stuck practice practise missing button continue finish verse step 2 3 incorrect answers blanks hints",
+    steps: [
+      "In Step 2, fill in every second word. In Step 3, fill in the whole verse. Check each blank against the saved wording of the verse.",
+      "Choose Show hints to check a word you can’t recall. Correct any remaining blanks. Continue appears when Step 2 is correct, and Finish verse appears when Step 3 is correct.",
+      "Choose Finish verse to record the practice. Repeat starts the current step again."
+    ]
+  },
+  {
+    id: "missing-plan",
+    topic: "Troubleshooting", title: "Why is my reading plan missing from Active plans?", target: "plans",
+    keywords: "plan disappeared not showing lost progress paused finished completed restore",
+    steps: [
+      "Check Completed plans first. If you finished the last day, look for your plan there.",
+      "If you paused the plan, find it under Browse plans and choose Resume to keep your progress. Starting over begins a new run.",
+      "If you switched devices, check that you’re signed in to the same account. If you used a guest profile, return to the original browser on that device."
+    ]
+  },
+  {
+    id: "print-trouble",
+    topic: "Troubleshooting", title: "Why didn’t my worksheet or memory cards print?", target: "resources",
+    keywords: "print printing pdf download file missing blocked popup word document phone mobile",
+    steps: [
+      "Check your browser’s Downloads list and any new tabs. A worksheet may open as a preview. Choose Print in the preview or use the browser’s print command.",
+      "Memory cards download as a Word document. Open the file in Word, Pages or Google Docs, check the page layout and print from there.",
+      "On a phone, open the downloaded file and look for Print in the Share menu. For a blank study sheet, open Resources and choose Printable worksheets."
+    ]
+  },
+  {
+    id: "feedback-trouble",
+    topic: "Troubleshooting", title: "How do I report a problem if feedback won’t send?", target: "home",
+    keywords: "contact support bug report feedback cannot send disabled button error message",
+    steps: [
+      "Choose Bug for a broken feature or Confusing for unclear instructions. Describe the screen, what you tried and what happened. Leave out private writing, passwords and recovery keys.",
+      "Send feedback becomes available when your message contains 8–2,000 characters. Spaces at the beginning and end don’t count.",
+      "Check your connection and wait for your profile to load. Allow 15 seconds between messages. Each profile can send up to 20 messages in 24 hours. If you reach that limit, keep a copy and try later."
+    ]
+  },
+  {
     id: "focus",
     topic: "Troubleshooting", title: "How do I make more room for reading or writing?", target: "study", preview: "space",
     keywords: "crowded screen focus mode panels hide mobile",

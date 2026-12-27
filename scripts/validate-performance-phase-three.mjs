@@ -24,7 +24,7 @@ assert(
   planPanel.includes("dayWindow.days.map((planDay)") && !planPanel.includes("plan.days.map("),
   "active and followed plan timelines must render bounded day windows through the shared panel"
 );
-assert(app.includes("const TodayRhythmCard = memo("), "the always-visible rhythm subscription must be isolated from the root surface");
+assert(app.split("api.study.stats").length === 2 && app.includes("useQuery(api.study.stats, shouldLoadStudyStats ?"), "only the shared Home and Account study stats subscription should remain");
 assert(app.includes('tab === "account" ? { profileId: activeProfileId } : "skip"'), "account identity must only subscribe on the Account tab");
 assert(app.includes('tab === "home" || tab === "account"'), "study stats must only subscribe where they are rendered");
 assert(accountability.includes("export const accountIdentity = query"), "account credential projection is missing");

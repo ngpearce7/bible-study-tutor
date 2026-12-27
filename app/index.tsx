@@ -60,7 +60,7 @@ import { CustomStudyReviewControl, FormattedNoteText } from "@/components/StudyR
 import { useAction, useConvex, useQuery as useRawQuery } from "convex/react";
 import { useMutation, useQuery } from "@/data/profileClient";
 import { JournalContext, JournalPilotContext, PilotServicesContext, WritingSyncOff } from "@/data/journalContext";
-import { useContext, Component, Suspense, createElement, lazy, memo, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
+import { useContext, Component, Suspense, createElement, lazy, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
 import { Alert, Animated, AppState, Easing, Image, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 type Tab = "home" | "study" | "bible" | "plans" | "methods" | "memory" | "resources" | "accountability" | "journal" | "account" | "help" | "admin";
@@ -2400,12 +2400,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     || studyMethodState.evidenceVerseKeys.length > 0
     || studyMethodState.reviewReadActionTomorrow;
   const hasStudyContent = hasStudySubstance || !!shareNote.trim() || hasStudyMethodState;
-  const completedStudyStepCount = method.steps.filter((item, index) =>
-    item.responseType === "none"
-      ? index < stepIndex || studyPhase !== "study"
-      : !!answers[studyStepKey(method.id, item.id)]?.trim()
-  ).length;
-  const progress = Math.min(100, (completedStudyStepCount / method.steps.length) * 100);
   const studyPassageReference = passageText?.reference || passage;
   const studyContextReference = useMemo(() => buildStudyContextReference(studyPassageReference), [studyPassageReference]);
   const studyHelps = useMemo(() => buildStudyHelpLinks(passageText?.reference || passage, bibleTranslation), [bibleTranslation, passage, passageText?.reference]);
@@ -9236,21 +9230,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             </Pressable>
           ))}
         </View>
-
-        {!compactLayout && (
-          <>
-            <TodayRhythmCard
-              profileId={profileMatchesActiveState ? activeProfileId : null}
-              providedStats={shouldLoadStudyStats ? stats : undefined}
-              queryOwnStats={!shouldLoadStudyStats}
-              progress={progress}
-              darkMode={accountDarkMode}
-              effectivePartner={effectivePartner}
-              friendlyName={friendlyName}
-            />
-
-          </>
-        )}
       </ScrollView>
 
       <ScrollView
@@ -13560,49 +13539,6 @@ function formatAdminDate(value?: number) {
   if (!value) return "";
   return new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
-
-const TodayRhythmCard = memo(function TodayRhythmCard({
-  profileId,
-  providedStats,
-  queryOwnStats,
-  progress,
-  darkMode,
-  effectivePartner,
-  friendlyName
-}: {
-  profileId: any;
-  providedStats: any;
-  queryOwnStats: boolean;
-  progress: number;
-  darkMode: boolean;
-  effectivePartner: string;
-  friendlyName: string;
-}) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(timer); }, []);
-  const statsDayNow = new Date(now).setHours(12, 0, 0, 0);
-  const isolatedStats = useQuery(
-    api.study.stats,
-    queryOwnStats && profileId ? { profileId, timezoneOffsetMinutes: new Date(now).getTimezoneOffset(), now: statsDayNow } : "skip"
-  );
-  const currentStats = useRefreshingValue(profileId ? String(profileId) : null, providedStats ?? isolatedStats);
-
-  return (
-    <Card style={[styles.todayCard, darkMode && styles.accountDarkMainCard]}>
-      <Eyebrow>Today</Eyebrow>
-      <Text style={[styles.streakNumber, darkMode && styles.accountDarkTitle]}>{currentStats?.currentStreak ?? 0}</Text>
-      <Text style={[styles.muted, darkMode && styles.accountDarkMutedText]}>day rhythm</Text>
-      <View style={[styles.progressTrack, darkMode && styles.appDarkProgressTrack]}>
-        <View style={[styles.progressFill, { width: `${progress}%` }]} />
-      </View>
-      <Text style={[styles.muted, darkMode && styles.accountDarkMutedText]}>
-        {effectivePartner
-          ? `${friendlyName === "friend" ? "Share" : `${friendlyName}, share`} an encouragement with ${effectivePartner} after your study.`
-          : `${friendlyName === "friend" ? "Invite" : `${friendlyName}, invite`} someone to connect with you.`}
-      </Text>
-    </Card>
-  );
-});
 
 function Metric({
   value,

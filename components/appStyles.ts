@@ -231,28 +231,6 @@ export const styles = StyleSheet.create({
   appDarkActiveTabLabel: {
     color: theme.dark.bronze
   },
-  todayCard: {
-    marginTop: 0
-  },
-  streakNumber: {
-    color: colors.ink,
-    fontSize: 36,
-    fontWeight: "600"
-  },
-  progressTrack: {
-    backgroundColor: colors.soft,
-    borderRadius: 999,
-    height: 10,
-    marginVertical: 14,
-    overflow: "hidden"
-  },
-  appDarkProgressTrack: {
-    backgroundColor: theme.dark.surface
-  },
-  progressFill: {
-    backgroundColor: colors.coral,
-    height: "100%"
-  },
   content: {
     flexGrow: 1,
     maxWidth: "100%",

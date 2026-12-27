@@ -215,6 +215,16 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "feature-tips",
+    topic: "Getting started", title: "How do I turn off first-time tips or see them again?", target: "account",
+    keywords: "disable hide stop hints annoying tips popup reset dismiss got it",
+    steps: [
+      "Choose Got it to close one tip. Each feature shows its tip once on this device, even if you leave without closing it.",
+      "Choose Turn off tips on any tip, or open Account → App preferences and switch off First-time tips. Study coaching and Help stay available.",
+      "To see all the tips again, switch First-time tips on and choose Reset tips. Revisit a feature to see its tip. Repeat on other devices or browsers as needed."
+    ]
+  },
+  {
     id: "coaching",
     topic: "Study", title: "How do I turn study coaching on or off?", target: "account",
     keywords: "tutor prompts suggestions feedback AI",

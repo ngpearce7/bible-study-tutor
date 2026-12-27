@@ -52,7 +52,6 @@ import { AppButton, Card, Eyebrow, colors, UIThemeContext } from "@/components/u
 import { theme } from "@/components/theme";
 import { homeSeason, preloadSeasonalArt, SeasonalFeature } from "@/components/SeasonalHome";
 import { SeasonalNotice } from "@/components/SeasonalNotice";
-import { SeasonalSettings } from "@/components/SeasonalSettings";
 import { seasonalKeys, seasonalPreferences, seasonForDay, type Season, type SeasonalKey } from "@/data/seasons";
 import { AccountSection } from "@/components/AccountSection";
 import type { AdminStats } from "@/components/AdminDashboard";
@@ -107,6 +106,8 @@ function loadBibleReadingPlanCorpus() {
   }
   return bibleReadingPlanCorpusPromise;
 }
+const SeasonalSettings = lazy(() => import("@/components/SeasonalSettings").then(module => ({ default: module.SeasonalSettings })));
+const FeatureTips = lazy(() => import("@/components/FeatureTips"));
 const CustomPlanBuilder = lazy(() => import("@/components/CustomPlanBuilder").then(module => ({ default: module.CustomPlanBuilder })));
 const LegalDocument = lazy(() => import("@/components/LegalDocument").then(module => ({ default: module.LegalDocument })));
 const RecoveryCode = lazy(() => import("@/components/RecoveryCode").then(module => ({ default: module.RecoveryCode })));
@@ -2128,6 +2129,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return () => { cancelIdle(); controller.abort(); };
   }, [activeProfileId, profileMatchesActiveState, recordWebCountry]);
 
+  const tipScope = !startup && layoutReady && (profileMatchesActiveState || anonymous)
+    ? isAuthenticated ? String(activeProfileId) : "guest" : undefined;
   const profileUiPreferences = useMemo(() => normalizeUiPreferences((profile as any)?.uiPreferences), [profile]);
   const seasonPrefs = useMemo(() => seasonalPreferences(profileUiPreferences), [profileUiPreferences]);
   const shouldLoadStudyLists = profileMatchesActiveState && (tab === "account" || tab === "journal");
@@ -9281,6 +9284,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <AppButton label="Retry saving" variant="secondary" onPress={() => setProfileInitializationAttempt((attempt) => attempt + 1)} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
           </View>
         )}
+        {tipScope && !["home", "admin", "account"].includes(tab) && !browseTab &&
+          !(tab === "study" && (studyFocusMode || studyPhase !== "study")) &&
+          !(tab === "bible" && readerPlanReadingActive) &&
+          !(tab === "memory" && (activeMemoryVerseId || activeMemoryMeditationVerseId)) &&
+          !(tab === "help" && linkedHelpId) && (
+          <TabErrorBoundary resetKey={tab} fallback={null}>
+            <Suspense fallback={null}>
+              <FeatureTips key={tipScope + tab} scope={tipScope} tab={tab} dark={accountDarkMode}
+                ready={contentAtTop && !mobileMenuOpen && !pendingGuestAction} />
+            </Suspense>
+          </TabErrorBoundary>
+        )}
         {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {(browseTab === "bible" || browseTab === "memory") && (
           <Pressable accessibilityRole="button" onPress={() => setUnlockRequest({ action: "unlock" })}
@@ -12005,8 +12020,19 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   </View>
                 )}
                 {(anonymous || guestRequested || profileMatchesActiveState) && (
-                  <SeasonalSettings dark={accountDarkMode} today={todayDateKey} preferences={seasonPrefs}
-                    save={async (key, value) => saveUiPreference({ profileId: await savingProfileId(), key, value })} />
+                  <>
+                    {tipScope && <TabErrorBoundary resetKey={tipScope} fallback={<Text style={styles.muted}>Couldn’t load first-time tips.</Text>}>
+                      <Suspense fallback={null}>
+                        <FeatureTips key={tipScope} scope={tipScope} dark={accountDarkMode} />
+                      </Suspense>
+                    </TabErrorBoundary>}
+                    <TabErrorBoundary resetKey="seasons" fallback={<Text style={styles.muted}>Couldn’t load seasonal preferences.</Text>}>
+                      <Suspense fallback={null}>
+                        <SeasonalSettings dark={accountDarkMode} today={todayDateKey} preferences={seasonPrefs}
+                          save={async (key, value) => saveUiPreference({ profileId: await savingProfileId(), key, value })} />
+                      </Suspense>
+                    </TabErrorBoundary>
+                  </>
                 )}
                 {isAuthenticated && (
                   <View style={[styles.accountSubsection, accountDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, accountDarkMode && styles.darkSectionDivider]}>

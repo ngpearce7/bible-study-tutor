@@ -27,7 +27,8 @@ vi.mock("../components/appStyles", () => ({ styles: {} }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("../components/LockedBrowse", () => ({ BrowseSettings: () => el("div", null, "Browse settings") }));
 vi.mock("./deviceStorage", () => ({ default: { getItem: async () => null } }));
-vi.mock("./journalDevice", () => ({ hasDevice: () => false, deviceAvailable: async () => false }));
+const passkey = vi.hoisted(() => ({ hasDevice: vi.fn(() => false), loadDevice: vi.fn() }));
+vi.mock("./journalDevice", () => ({ ...passkey, deviceAvailable: async () => false }));
 vi.mock("./journalPassword", () => ({ hasPasswordUnlock: () => true }));
 vi.mock("react-native", () => ({
   Platform: { OS: "web" }, StyleSheet: { create: (styles: unknown) => styles },
@@ -233,5 +234,44 @@ test("signup recommends encryption, requires key confirmation and lets the owner
     delete state.recommendSetup;
     Object.assign(state, previous);
     vi.unstubAllEnvs();
+  }
+});
+
+test.each(["retry", "lock"])("Study can recover after a render failure following passkey unlock (%s)", async action => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  const root = createRoot(host, { onCaughtError: () => {} });
+  passkey.hasDevice.mockReturnValue(true);
+  passkey.loadDevice.mockReset().mockResolvedValue(code);
+  let fail = true;
+  function Study() {
+    const services = React.useContext(PilotServicesContext)!;
+    if (services.unlockScreen) return services.unlockScreen(() => {});
+    if (fail) throw Error("private error detail");
+    return el("div", null, "Study loaded");
+  }
+  const click = (label: string) => act(async () => {
+    Array.from(host.querySelectorAll("button")).find(button => button.textContent === label)!.click();
+  });
+  try {
+    await act(async () => root.render(el(JournalPrivacy, { state }, el(Study))));
+    await click("Unlock with passkey");
+    expect(host.textContent).toContain("Your journal is unlocked");
+    expect(host.textContent).not.toContain("private error detail");
+    fail = false;
+    if (action === "lock") {
+      await click("Lock journal");
+      expect(host.textContent).toContain("Unlock with passkey");
+      expect(host.textContent).not.toContain("Study loaded");
+      await click("Unlock with passkey");
+    } else {
+      await click("Try again");
+    }
+    expect(host.textContent).toContain("Study loaded");
+    expect(passkey.loadDevice).toHaveBeenCalledTimes(action === "lock" ? 2 : 1);
+  } finally {
+    await act(async () => root.unmount());
+    passkey.hasDevice.mockReturnValue(false);
+    passkey.loadDevice.mockReset();
   }
 });

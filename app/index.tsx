@@ -13961,6 +13961,15 @@ function NoteEditorSizeControl({ expanded, onToggle, darkMode = false }: { expan
   );
 }
 
+function EditorUnavailable({ value, darkMode }: { value: string; darkMode?: boolean }) {
+  return <View style={styles.studyNoteEditorWrap}>
+    <Text accessibilityRole="alert" style={[styles.muted, darkMode && styles.accountDarkText]}>
+      The editor couldn’t load. {value ? "Copy your response below before opening Study in a new tab." : "Open Study in a new tab to try again."}
+    </Text>
+    {!!value && <Text selectable style={darkMode && styles.accountDarkText}>{richHtmlToMarkupText(value)}</Text>}
+  </View>;
+}
+
 function StudyNoteTiptapEditor(props: {
   value: string;
   onChange: (value: string, plainText?: string) => void;
@@ -13988,6 +13997,7 @@ function StudyNoteTiptapEditor(props: {
   darkMode?: boolean;
 }) {
   return (
+    <TabErrorBoundary resetKey="study-editor" fallback={<EditorUnavailable value={props.value} darkMode={props.darkMode} />}>
     <Suspense fallback={<View style={styles.studyNoteEditorWrap}><Text style={styles.saveStatus}>Loading editor...</Text></View>}>
       <LazyStudyNoteTiptapEditor
         {...props}
@@ -14009,6 +14019,7 @@ function StudyNoteTiptapEditor(props: {
         }}
       />
     </Suspense>
+    </TabErrorBoundary>
   );
 }
 

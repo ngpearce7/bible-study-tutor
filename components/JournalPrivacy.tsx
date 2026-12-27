@@ -190,6 +190,26 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
     } }}>{children}</PilotServicesContext.Provider>;
 }
 
+// Private queries run in the screen itself, above its individual tab boundaries.
+// Keep verification and the idle lock mounted if the screen fails to render.
+class JournalScreenBoundary extends React.Component<React.PropsWithChildren<{
+  unlocked: boolean; lock: () => void;
+}>> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <ScrollView contentContainerStyle={s.screen}>
+      <View style={[s.card, s.unlockCard]}>
+        <Text accessibilityRole="alert" style={s.heading}>This screen couldn’t load</Text>
+        <Text style={s.body}>{this.props.unlocked ? "Your journal is unlocked. " : ""}Try again or reopen the app{web ? " in a new tab without clearing your browser data" : ""}.</Text>
+        <Button label="Try again" onPress={() => this.setState({ failed: false })} />
+        {this.props.unlocked && <Button label="Lock journal" onPress={this.props.lock} />}
+      </View>
+    </ScrollView>;
+  }
+}
+
 export default function JournalPrivacy({ state, children }: React.PropsWithChildren<{
   state: { profile: Id<"profiles">; verifier: string; ready: boolean; recommendSetup?: boolean; privateSignIn?: boolean; primaryPassword?: boolean }
 }>) {
@@ -452,7 +472,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.screen}>
         <PrivacySettings onboarding />
       </ScrollView>
-    ) : content}
+    ) : <JournalScreenBoundary unlocked={!!key} lock={lock}>{content}</JournalScreenBoundary>}
   </PilotServices></JournalContext.Provider></Control.Provider></JournalPilotContext.Provider>;
 }
 

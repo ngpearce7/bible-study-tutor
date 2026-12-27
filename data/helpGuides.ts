@@ -1,3 +1,5 @@
+import type { Walkthrough } from "./helpWalkthroughs";
+
 export const helpTopics = [
   "Getting started", "Bible", "Study", "Editor", "Plans", "Memory", "Journal",
   "Account", "Privacy", "Community", "Resources & printing", "Seasons", "Troubleshooting"
@@ -13,12 +15,12 @@ export type HelpGuide = {
   popular?: boolean;
   fix?: boolean;
   privacy?: boolean;
-  preview?: "bible" | "study" | "memory" | "journal";
+  preview?: Walkthrough;
 };
 
 export const helpGuides: HelpGuide[] = [
   {
-    topic: "Editor", title: "How do I insert Scripture into my notes?", target: "study", popular: true, fix: true,
+    topic: "Editor", title: "How do I insert Scripture into my notes?", target: "study", popular: true, fix: true, preview: "insert",
     keywords: "insert scripture bible verses popup pop up missing quote reference text",
     steps: [
       "In a Study answer, type Psalm 1:1 or a range like John 3:16-17. Pause with the cursor just after the last digit.",
@@ -36,7 +38,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Plans", title: "How do I start a reading plan?", target: "plans", popular: true,
+    topic: "Plans", title: "How do I start a reading plan?", target: "plans", popular: true, preview: "plans",
     keywords: "choose follow multiple current daily schedule",
     steps: [
       "In Plans, expand a category under Browse plans. Open a plan to compare the number of days, daily reading time and passages.",
@@ -45,7 +47,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Account", title: "How do I unlock my journal?", privacy: true, target: "account", popular: true, fix: true,
+    topic: "Account", title: "How do I unlock my journal?", privacy: true, target: "account", popular: true, fix: true, preview: "unlock",
     keywords: "encryption locked journal password private writing passkey recovery key",
     steps: [
       "Open Account → Privacy & data and find Journal encryption. You can also open Journal to see the unlock prompt.",
@@ -54,7 +56,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Account", title: "How do I change my Bible translation?", target: "account", popular: true,
+    topic: "Account", title: "How do I change my Bible translation?", target: "account", popular: true, preview: "translations",
     keywords: "version BSB WEB KJV language",
     steps: [
       "In Account, expand App preferences and find Bible translations.",
@@ -62,7 +64,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Getting started", title: "What should I try first?", target: "bible", popular: true,
+    topic: "Getting started", title: "What should I try first?", target: "bible", popular: true, preview: "first",
     keywords: "beginner new first study read home menu",
     steps: [
       "Open Bible and choose Mark 1. Read verses 16–20 and notice whom Jesus calls and how they respond.",
@@ -98,7 +100,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Bible", title: "How can I find a verse without its reference?", target: "bible",
+    topic: "Bible", title: "How can I find a verse without its reference?", target: "bible", preview: "search",
     keywords: "search scripture word phrase theme question testament",
     steps: [
       "Expand Search Scripture. Try a phrase you remember, such as good shepherd, or enter a theme or question.",
@@ -134,7 +136,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Editor", title: "How do I change the colour and position of inserted verses?", target: "study",
+    topic: "Editor", title: "How do I change the colour and position of inserted verses?", target: "study", preview: "style",
     keywords: "scripture style formatting bold italic reference front end",
     steps: [
       "Open the gear beside Tips. On a phone, open Editing tools first.",
@@ -143,7 +145,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Editor", title: "How do I format text or undo an edit?", target: "study",
+    topic: "Editor", title: "How do I format text or undo an edit?", target: "study", preview: "format",
     keywords: "highlight underline bold italic list bullets redo",
     steps: [
       "Select your words. On a phone, expand Editing tools. Choose B for bold, I for italics, U for underline or H to highlight.",
@@ -152,7 +154,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Editor", title: "How do I use or customise Note starters?", target: "study",
+    topic: "Editor", title: "How do I use or customise Note starters?", target: "study", preview: "starters",
     keywords: "customize custom prompts add phrase remove sentence ideas writing",
     steps: [
       "In a Study step, look above the answer box for Note starters. On a phone, expand the heading. Choose a phrase to insert it, then finish the thought in your own words.",
@@ -369,7 +371,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Privacy", title: "Which tabs can I browse while locked?", target: "account",
+    topic: "Privacy", title: "Which tabs can I browse while locked?", target: "account", preview: "privacy",
     keywords: "browse locked tabs community private writing",
     steps: [
       "Unlock your journal in Account → Privacy & data and find Browse while locked. Select only the tabs you are comfortable leaving visible on this device.",
@@ -387,7 +389,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Community", title: "How do I share a study insight privately?", target: "accountability",
+    topic: "Community", title: "How do I share a study insight privately?", target: "accountability", preview: "share",
     keywords: "encouragement post friends invite circle history edit delete",
     steps: [
       "Sign in and add a friend by code or email, or join an invite-only circle. Choose an accepted friend or circle before posting.",
@@ -396,7 +398,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Resources & printing", title: "Where are the worked examples and blank sheets?", target: "resources",
+    topic: "Resources & printing", title: "Where are the worked examples and blank sheets?", target: "resources", preview: "resources",
     keywords: "printable worksheets PDF church groups free guides",
     steps: [
       "Open Resources and choose Study by Bible book for a worked passage or Study methods to compare approaches.",
@@ -464,7 +466,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Seasons", title: "How do I turn off seasonal artwork or notices?", target: "account",
+    topic: "Seasons", title: "How do I turn off seasonal artwork or notices?", target: "account", preview: "seasons",
     keywords: "decorations theme notifications suggestions seasonal preferences",
     steps: [
       "Open Account → App preferences → Seasonal preferences.",
@@ -472,7 +474,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Troubleshooting", title: "How do I make more room for reading or writing?", target: "study",
+    topic: "Troubleshooting", title: "How do I make more room for reading or writing?", target: "study", preview: "space",
     keywords: "crowded screen focus mode panels hide mobile",
     steps: [
       "In Study, use Focus mode to give your passage and notes more space. Close panels you are not using.",

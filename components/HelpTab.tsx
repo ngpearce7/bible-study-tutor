@@ -2,11 +2,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { HelpScreenshot } from "@/components/HelpScreenshot";
+import { HelpCategories } from "./HelpCategories";
+import { HelpWalkthrough } from "./HelpWalkthrough";
 import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
-import { findHelpGuides, helpTopics, type HelpFilter } from "@/data/helpGuides";
+import { findHelpGuides, type HelpFilter } from "@/data/helpGuides";
 
-const filters: HelpFilter[] = ["Popular", ...helpTopics, "All"];
 const destinations = {
   home: ["Home", "home-outline"], bible: ["Bible", "reader-outline"],
   study: ["Study", "create-outline"], methods: ["Methods", "layers-outline"],
@@ -14,13 +14,6 @@ const destinations = {
   journal: ["Journal", "journal-outline"], account: ["Account", "person-circle-outline"],
   accountability: ["Community", "people-outline"], resources: ["Resources", "library-outline"]
 } as const;
-const captions = {
-  bible: "Select a verse to see actions for that passage.",
-  study: "Write your answer below the prompt for each step.",
-  memory: "In the second step, fill in the missing words.",
-  journal: "Use the date or passage to find a saved entry."
-};
-
 const feedbackCategories = [
   ["bug", "Bug"],
   ["confusing", "Confusing"],
@@ -97,18 +90,7 @@ export function HelpTab({
             <Ionicons name="close-circle" size={21} color={accent} />
           </Pressable>}
         </View>
-        {!searching && <View style={styles.helpCategoryRow}>
-          {filters.map(label => {
-            const active = filter === label;
-            return (
-              <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Show ${label} help topics`}
-                aria-pressed={active} accessibilityState={{ selected: active }} onPress={() => chooseFilter(label)}
-                style={[styles.helpCategoryChip, layout.chip, helpDarkMode && styles.helpDarkCategoryChip, active && styles.activeHelpCategoryChip]}>
-                <Text style={[styles.helpCategoryText, ink, active && styles.activeHelpCategoryText]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>}
+        {!searching && <HelpCategories filter={filter} choose={chooseFilter} dark={helpDarkMode} phone={phoneLayout} />}
       </Card>
 
       {showFeedback && (
@@ -161,6 +143,12 @@ export function HelpTab({
         {guides.map(guide => {
           const open = expandedHelpGuideTitle === guide.title;
           const [name, icon] = destinations[guide.target];
+          const instructions = open && guide.steps.map((step, index) => (
+            <View key={step} style={styles.helpGuideStep}>
+              <Text style={[styles.helpGuideStepNumber, helpDarkMode && styles.helpDarkGuideStepNumber]}>{index + 1}</Text>
+              <Text style={[styles.helpGuideStepText, layout.step, helpDarkMode && styles.accountDarkText]}>{step}</Text>
+            </View>
+          ));
           return (
             <View key={guide.title} style={[layout.item, helpDarkMode && styles.helpDarkGuideItem]}>
               <Pressable accessibilityRole="button" accessibilityLabel={guide.title} aria-expanded={open} accessibilityState={{ expanded: open }}
@@ -170,13 +158,9 @@ export function HelpTab({
                 <Ionicons name={open ? "chevron-up-outline" : "chevron-down-outline"} size={17} color={helpDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
               {open && <View style={layout.answer}>
-                {guide.steps.map((step, index) => (
-                  <View key={step} style={styles.helpGuideStep}>
-                    <Text style={[styles.helpGuideStepNumber, helpDarkMode && styles.helpDarkGuideStepNumber]}>{index + 1}</Text>
-                    <Text style={[styles.helpGuideStepText, layout.step, helpDarkMode && styles.accountDarkText]}>{step}</Text>
-                  </View>
-                ))}
-                {guide.preview && <HelpScreenshot title={name} caption={captions[guide.preview]} variant={guide.preview} darkMode={helpDarkMode} styles={styles} />}
+                {guide.preview ? (
+                  <HelpWalkthrough id={guide.preview} steps={guide.steps} dark={helpDarkMode}>{instructions}</HelpWalkthrough>
+                ) : instructions}
                 <ResumeButtonComponent label={`Open ${name}`} icon={icon} onPress={() => setTab(guide.target)}
                   style={[phoneLayout && styles.phoneHelpGuideAction, helpDarkMode && styles.homeDarkResumeButton]}
                   labelStyle={[phoneLayout && styles.phoneHelpGuideActionText, helpDarkMode && styles.homeDarkResumeButtonText]}
@@ -243,7 +227,6 @@ const layout = StyleSheet.create({
   feedback: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34 },
   search: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 12 },
   input: { flex: 1, minWidth: 0, minHeight: 46, color: colors.ink, fontSize: 16 },
-  chip: { minHeight: 36, justifyContent: "center" },
   heading: { flex: 1 },
   item: { borderRadius: 12, borderColor: colors.line, borderWidth: 1, backgroundColor: colors.panel },
   question: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, minHeight: 50 },

@@ -47,3 +47,13 @@ test("clearing search restores the filter and unknown queries return no answers"
   expect(findHelpGuides("Popular", "xyzzy")).toEqual([]);
   expect(findHelpGuides("Popular", "  ")).toEqual(helpGuides.filter(item => item.popular));
 });
+
+test("visual walkthroughs cover every topic and follow the written steps", async () => {
+  const { walkthroughs } = await import("./helpWalkthroughs");
+  const illustrated = helpGuides.filter(guide => guide.preview);
+  expect(new Set(illustrated.map(guide => guide.topic))).toEqual(new Set(helpTopics));
+  expect(illustrated.map(guide => guide.preview).sort()).toEqual(Object.keys(walkthroughs).sort());
+  for (const guide of illustrated) {
+    expect(walkthroughs[guide.preview!], guide.title).toHaveLength(guide.steps.length);
+  }
+});

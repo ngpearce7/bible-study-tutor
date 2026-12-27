@@ -12,6 +12,25 @@ const labels = {
 } as const;
 const target = Platform.OS === "web" ? "a new tab" : "your browser";
 
+function ResourcePreview({ item }: { item: Resource }) {
+  const [attempt, setAttempt] = useState(0);
+  const source = item.image;
+  // Expo exports a local URI on web. Paint it directly instead of waiting for
+  // React Native Web to preload it and apply a separate background image.
+  if (Platform.OS === "web" && typeof source === "object" && "uri" in source && source.uri) {
+    if (attempt > 1) {
+      return <View style={s.unavailable}>
+        <Ionicons name="image-outline" size={24} color={theme.light.muted} />
+        <Text style={s.unavailableText}>Preview unavailable</Text>
+      </View>;
+    }
+    return <img alt="" draggable={false} src={attempt ? source.uri + (source.uri.includes("?") ? "&" : "?") + "retry=1" : source.uri}
+      onError={() => setAttempt(attempt + 1)}
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />;
+  }
+  return <Image accessible={false} source={source} resizeMode="cover" style={s.image} />;
+}
+
 function FeaturedAtlas({ item, narrow }: { item: Resource; narrow: boolean }) {
   return (
     <Pressable accessibilityRole="link" accessibilityLabel="Open the atlas — Anselm Project"
@@ -30,7 +49,7 @@ function FeaturedAtlas({ item, narrow }: { item: Resource; narrow: boolean }) {
         </View>
       </View>
       <View style={narrow ? s.phoneMap : s.map}>
-        <Image accessible={false} source={item.image} style={s.image} resizeMode="cover" />
+        <ResourcePreview item={item} />
       </View>
     </Pressable>
   );
@@ -55,7 +74,7 @@ function ResourceCard({ item, dark, width }: { item: Resource; dark: boolean; wi
           <Text style={[s.domain, { color: palette.muted }]}>{resourceDomain(item.path)}</Text>
         </View>
         <View style={s.preview}>
-          <Image accessible={false} source={item.image} resizeMode="cover" style={s.image} />
+          <ResourcePreview item={item} />
         </View>
       </View>
       <View style={s.copy}>
@@ -177,6 +196,8 @@ const s = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#aabccc" },
   domain: { fontSize: 10 },
   preview: { width: "100%", aspectRatio: 2.04 },
+  unavailable: { ...StyleSheet.absoluteFillObject, backgroundColor: theme.light.soft, justifyContent: "center", alignItems: "center", gap: 6 },
+  unavailableText: { color: theme.light.muted, fontSize: 14 },
   image: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   copy: { paddingHorizontal: 6, paddingTop: 17, paddingBottom: 9, gap: 6 },
   tag: { flexDirection: "row", gap: 6, alignItems: "center" },

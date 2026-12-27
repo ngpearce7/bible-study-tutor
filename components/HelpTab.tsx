@@ -72,7 +72,7 @@ export function HelpTab({
       <Card style={[styles.helpHeroCard, card]}>
         <View style={layout.row}>
           <Eyebrow>Help</Eyebrow>
-          <Pressable accessibilityRole="button" accessibilityLabel={showFeedback ? "Close feedback" : "Feedback"} accessibilityState={{ expanded: showFeedback }}
+          <Pressable accessibilityRole="button" accessibilityLabel={showFeedback ? "Close feedback" : "Feedback"} aria-expanded={showFeedback} accessibilityState={{ expanded: showFeedback }}
             onPress={() => setShowFeedback(!showFeedback)} style={layout.feedback}>
             <Ionicons name="chatbubble-outline" size={16} color={accent} />
             <Text style={[styles.helpCategoryText, ink]}>{showFeedback ? "Close feedback" : "Feedback"}</Text>
@@ -102,7 +102,7 @@ export function HelpTab({
             const active = filter === label;
             return (
               <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Show ${label} help topics`}
-                accessibilityState={{ selected: active }} onPress={() => chooseFilter(label)}
+                aria-pressed={active} accessibilityState={{ selected: active }} onPress={() => chooseFilter(label)}
                 style={[styles.helpCategoryChip, layout.chip, helpDarkMode && styles.helpDarkCategoryChip, active && styles.activeHelpCategoryChip]}>
                 <Text style={[styles.helpCategoryText, ink, active && styles.activeHelpCategoryText]}>{label}</Text>
               </Pressable>
@@ -163,7 +163,7 @@ export function HelpTab({
           const [name, icon] = destinations[guide.target];
           return (
             <View key={guide.title} style={[layout.item, helpDarkMode && styles.helpDarkGuideItem]}>
-              <Pressable accessibilityRole="button" accessibilityLabel={guide.title} accessibilityState={{ expanded: open }}
+              <Pressable accessibilityRole="button" accessibilityLabel={guide.title} aria-expanded={open} accessibilityState={{ expanded: open }}
                 style={layout.question} onPress={() => setExpandedHelpGuideTitle(open ? "" : guide.title)}>
                 <Ionicons name={icon} size={19} color={accent} />
                 <Text style={[styles.helpGuideTitle, ink]}>{guide.title}</Text>

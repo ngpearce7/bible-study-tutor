@@ -6,7 +6,9 @@ test("each guide has a unique accordion title and a browsable category", () => {
   for (const topic of helpTopics) {
     const guides = findHelpGuides(topic, "");
     expect(guides.length).toBeGreaterThan(0);
-    expect(guides.every(item => item.topic === topic || (topic === "Troubleshooting" && item.fix))).toBe(true);
+    expect(guides.every(item => item.topic === topic ||
+      (topic === "Privacy" && item.privacy) ||
+      (topic === "Troubleshooting" && item.fix))).toBe(true);
   }
   expect(findHelpGuides("Troubleshooting", "").some(item => item.title.includes("saved verse"))).toBe(true);
   expect(findHelpGuides("All", "")).toEqual(helpGuides);
@@ -19,6 +21,23 @@ test.each([
   ["memorize", "memorise"],
   ["locked journal", "unlock"],
   ["Catch me up", "catch up"],
+  ["privacy", "encryption protect"],
+  ["how do I set up encryption", "set up journal encryption"],
+  ["passkey", "set up or remove"],
+  ["recovery key", "find my journal recovery key"],
+  ["forgot password", "forgot my account password"],
+  ["writing sync", "turn writing sync"],
+  ["lock journal", "lock my journal or change"],
+  ["encryption", "encryption protect"],
+  ["turn off encryption", "turn off journal encryption"],
+  ["turn on encryption", "set up journal encryption"],
+  ["enable encryption", "set up journal encryption"],
+  ["lost recovery key", "find my journal recovery key"],
+  ["passkey not working", "passkey verification"],
+  ["hide popup", "without inserting"],
+  ["customize note starters", "Note starters"],
+  ["change highlight color", "highlighter colour"],
+  ["turn off sync", "turn writing sync"],
   ["  PRINT   cards ", "print memory cards"]
 ])("searches all topics from any category for %s", (query, title) => {
   expect(findHelpGuides("Seasons", query)[0]?.title).toContain(title);

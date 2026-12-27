@@ -1,6 +1,6 @@
 export const helpTopics = [
   "Getting started", "Bible", "Study", "Editor", "Plans", "Memory", "Journal",
-  "Account", "Community", "Resources & printing", "Seasons", "Troubleshooting"
+  "Account", "Privacy", "Community", "Resources & printing", "Seasons", "Troubleshooting"
 ] as const;
 
 export type HelpTopic = typeof helpTopics[number];
@@ -12,6 +12,7 @@ export type HelpGuide = {
   keywords?: string;
   popular?: boolean;
   fix?: boolean;
+  privacy?: boolean;
   preview?: "bible" | "study" | "memory" | "journal";
 };
 
@@ -44,11 +45,11 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Account", title: "How do I unlock my journal?", target: "account", popular: true, fix: true,
-    keywords: "encryption locked password private writing passkey recovery key",
+    topic: "Account", title: "How do I unlock my journal?", privacy: true, target: "account", popular: true, fix: true,
+    keywords: "encryption locked journal password private writing passkey recovery key",
     steps: [
       "Open Account → Privacy & data and find Journal encryption. You can also open Journal to see the unlock prompt.",
-      "Use the unlock method offered for your account. If you set up quick unlock on this device, you can use your passkey.",
+      "Confirm quick unlock on your device, or use your password or journal recovery key when offered. Choose Unlock journal after entering it.",
       "Once unlocked, return to your writing. Keep your recovery key private. Never include it or your password in feedback."
     ]
   },
@@ -137,7 +138,7 @@ export const helpGuides: HelpGuide[] = [
     keywords: "scripture style formatting bold italic reference front end",
     steps: [
       "Open the gear beside Tips. On a phone, open Editing tools first.",
-      "Choose bold, italic and a colour for inserted Scripture. Choose At front or At end to place the reference before or after the passage.",
+      "If the controls are greyed out, untick Disable scripture insert popup. Choose bold, italic and a colour for inserted Scripture. Choose At front or At end to place the reference before or after the passage.",
       "Choose Save, then insert a new verse to see the result."
     ]
   },
@@ -148,6 +149,49 @@ export const helpGuides: HelpGuide[] = [
       "Select your words. On a phone, expand Editing tools. Choose B for bold, I for italics, U for underline or H to highlight.",
       "On desktop, hold H to choose a highlight colour. To make a list, select several lines and choose the bullet list icon.",
       "In the web editor, the curved left arrow undoes an edit. The right arrow restores it."
+    ]
+  },
+  {
+    topic: "Editor", title: "How do I use or customise Note starters?", target: "study",
+    keywords: "customize custom prompts add phrase remove sentence ideas writing",
+    steps: [
+      "In a Study step, look above the answer box for Note starters. On a phone, expand the heading. Choose a phrase to insert it, then finish the thought in your own words.",
+      "To save a reusable phrase, choose Customize on desktop or Edit on a phone. Try “The contrast I notice is…” and choose Add.",
+      "Choose Close when finished. Use × beside a custom starter to remove it from the list. Keep private reflections in your answer."
+    ]
+  },
+  {
+    topic: "Editor", title: "How do I change the highlighter colour or remove a highlight?", target: "study",
+    keywords: "text highlight colour picker background erase clear mobile toolbar",
+    steps: [
+      "Select words in your Study answer. On a phone, tap the coloured square beside H in the floating toolbar. On desktop, hold H or right-click it.",
+      "Choose a colour and select Save. Use H to apply that colour to selected words. In the web editor, select text highlighted in the same colour and choose H again to remove the highlight.",
+      "To change the lettering of inserted verses instead, open the gear and change Colour under Inserted Scripture style."
+    ]
+  },
+  {
+    topic: "Editor", title: "Can I keep Scripture references without inserting the verse?", target: "study",
+    keywords: "disable turn off cancel hide stop insert popup pop up scripture prompt",
+    steps: [
+      "For one reference, type Psalm 1:1 and choose × on the prompt. The reference stays in your answer.",
+      "To stop future prompts, open the gear beside Tips. On a phone, expand Editing tools first. Tick Disable scripture insert popup and choose Save.",
+      "To bring the prompt back, untick the same box, save and type a new reference. Pause after the last number."
+    ]
+  },
+  {
+    topic: "Editor", title: "How do I make the writing area bigger?", target: "study",
+    keywords: "expand editor resize compact size note box space keyboard tips",
+    steps: [
+      "Above your Study answer, choose Expand writing area for a taller editor. Choose Use compact size to return to the smaller box.",
+      "On a phone, collapse Editing tools when you need more room. Tips remains available beside it. If the floating toolbar covers a line, use × on the toolbar to dismiss it."
+    ]
+  },
+  {
+    topic: "Study", title: "How do I turn study coaching on or off?", target: "account",
+    keywords: "tutor prompts suggestions feedback AI",
+    steps: [
+      "Sign in and open Account → App preferences → Coaching preference. Select the switch and check whether it says Coaching is on or Coaching is off.",
+      "With coaching on, start writing in a Study step to see prompts. These are local suggestions. Check your observations against the passage and its context."
     ]
   },
   {
@@ -195,8 +239,8 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Journal", title: "Why is my writing missing on another device?", target: "account", fix: true,
-    keywords: "sync cloud offline lost draft privacy account",
+    topic: "Journal", title: "Why is my writing missing on another device?", privacy: true, target: "account", fix: true,
+    keywords: "sync cloud offline lost draft account",
     steps: [
       "Keep the original screen open if a save is pending. Check the save message before refreshing or signing out.",
       "Check that both devices use the same account. A local guest profile on one device does not sign you in on another.",
@@ -213,7 +257,128 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
-    topic: "Account", title: "What is saved and who can see it?", target: "account",
+    topic: "Privacy", title: "What does journal encryption protect?", target: "account",
+    keywords: "privacy security encrypted data private notes shared copies backups",
+    steps: [
+      "In Account → Privacy & data, check the Journal privacy panel. Encryption covers study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes.",
+      "Passage references, dates and account details remain visible to the service. For example, the reference Mark 1:16–20 can remain visible while your written reflection is encrypted.",
+      "Posting an insight sends a separate readable copy to the people you choose. Edit shared copies in Community. Older backups and previously shared copies may remain readable after setup."
+    ]
+  },
+  {
+    topic: "Privacy", title: "How do I set up journal encryption?", target: "account",
+    keywords: "turn on enable encrypt set up protect signup skip later existing writing",
+    steps: [
+      "Save open drafts and close other sessions. Sign in and open Account → Privacy & data → Set up journal encryption. At signup, you can choose Skip for now and return here later.",
+      "Save the new journal recovery key in a password manager you can access separately from this device. Enter the saved key again to confirm it. Never send it to support.",
+      "If offered, enter your current account password for automatic unlock at web sign-in, or choose Use recovery key only. With key-only setup, keep the saved key available for new devices.",
+      "Choose Encrypt existing and future writing. Keep the screen open while your device processes saved entries. If interrupted, unlock again to resume."
+    ]
+  },
+  {
+    topic: "Privacy", title: "Where can I find my journal recovery key?", target: "account", fix: true,
+    keywords: "lost forgot missing show view retrieve backup copy password",
+    steps: [
+      "Check the password manager or other safe place where you saved the key during setup. A password reset code or account recovery code cannot unlock your journal.",
+      "If you linked your journal to your account password, open Account → Privacy & data on the web. When Show recovery key is available, open it, enter your account password and choose Confirm and show key.",
+      "Save the key privately and choose Hide recovery key. It also hides automatically after one minute. Key-only journals do not offer this password-based option.",
+      "If you have lost the key, keep any working session open while you check your options. Resetting your account password alone cannot restore access to encrypted writing."
+    ]
+  },
+  {
+    topic: "Privacy", title: "How do I turn off journal encryption without resetting my password?", target: "account",
+    keywords: "disable remove decrypt encryption current recovery key",
+    steps: [
+      "Turning off encryption sends existing writing to the service in readable form. People with database access may be able to read synced writing and backups. If you only want to stop uploads, change Writing sync instead.",
+      "Save drafts and close other sessions. Open Account → Privacy & data, unlock the journal and check that Writing sync is on. For a password-linked journal, use the web app.",
+      "Expand How to turn off journal encryption and choose Turn off journal encryption. Enter your current account password if requested and the journal recovery key. Your account password stays the same.",
+      "Choose Decrypt writing and turn off encryption. Check that encryption is off and keep your old key for encrypted backups. Large journals may exceed the size limit."
+    ]
+  },
+  {
+    topic: "Privacy", title: "How do I turn writing sync on or off?", target: "account",
+    keywords: "change enable disable cloud uploads consent local only stop syncing",
+    steps: [
+      "Writing sync controls whether personal writing can be uploaded. Encryption controls how eligible writing is protected. Open Account → Privacy & data and select Writing sync to check your choice.",
+      "To allow uploads, read the information and choose I consent to saving and syncing my writing. To stop future uploads, choose Turn off writing sync. Existing records stay in place.",
+      "You can keep reading the Bible with sync off. A local recovery copy may remain on this device. Check the save message before leaving a draft, especially if you plan to switch devices."
+    ]
+  },
+  {
+    topic: "Privacy", title: "How do I lock my journal or change auto-lock?", target: "account",
+    keywords: "automatic timeout inactivity fifteen minutes idle sign out",
+    steps: [
+      "Save unfinished writing. In Account → Privacy & data, choose Lock now to lock this session immediately.",
+      "To change the timer, unlock your journal and expand Auto-lock. Select Lock after 15 minutes to switch the inactivity timer on or off.",
+      "Signing out or restarting locks the journal. With the timer off, anyone using your open session could read your writing until you lock it or leave the session."
+    ]
+  },
+  {
+    topic: "Privacy", title: "Can signing in unlock my journal automatically?", target: "account",
+    keywords: "link account password sign in automatic login browser",
+    steps: [
+      "On a trusted browser, unlock your journal in Account → Privacy & data. If your password already opens the journal at sign-in, no further setup is needed.",
+      "If Account password is offered, open it, enter your current password and choose Enable sign-in unlock. Keep your recovery key for password resets.",
+      "If you see Unlock with sign-in instead, choose Enable on this browser. Enter your current sign-in password twice and choose Save on this browser. This option is local to the browser. Use Update saved unlock if you change your password."
+    ]
+  },
+  {
+    topic: "Privacy", title: "How do I set up or remove a passkey for quick unlock?", target: "account",
+    keywords: "passkey face id touch id biometric fingerprint device passcode remember forget",
+    steps: [
+      "On a trusted device, unlock your journal and open Account → Privacy & data → Quick unlock on this device.",
+      "Choose Set up passkey unlock on the web or Set up device unlock where offered. Follow the device prompt. You may be offered Face ID, Touch ID or a passcode.",
+      "Set up each trusted browser separately. Keep your journal recovery key even if your password manager syncs the passkey.",
+      "To stop using quick unlock here, choose Remove passkey unlock or Forget this device. Journal encryption stays on."
+    ]
+  },
+  {
+    topic: "Privacy", title: "Why didn’t passkey verification unlock my journal?", target: "account", fix: true,
+    keywords: "repair passkey failed quick unlock not working broken locked",
+    steps: [
+      "In the affected browser, open Account → Privacy & data. Choose Use password instead or Use recovery key instead, whichever appears, and unlock manually.",
+      "Open Quick unlock on this device and choose Repair passkey unlock. Verify with the same passkey to refresh this browser’s saved key.",
+      "After repair succeeds, save your work and choose Lock now to test quick unlock. If repair is unavailable, keep using your usual manual unlock method."
+    ]
+  },
+  {
+    topic: "Privacy", title: "What if encryption setup stops or fails?", target: "account", fix: true,
+    keywords: "retry interrupted too large incomplete encrypting entries error frozen",
+    steps: [
+      "Keep your saved recovery key. Check your connection, then reopen Account → Privacy & data to see the current status before trying again.",
+      "If conversion was interrupted, unlock the journal again. Choose Retry encryption if offered and keep the screen open.",
+      "If setup reports a study or draft is too large, use Feedback to report the error. Leave out your writing, passwords, codes and recovery key."
+    ]
+  },
+  {
+    topic: "Privacy", title: "How do I check my saved data or request account deletion?", target: "account",
+    keywords: "delete remove data cancel request privacy policy terms",
+    steps: [
+      "Sign in and open Account → Privacy & data → Your saved data. Unlock if prompted. The summary shows what is saved without displaying your private notes.",
+      "To request deletion, read Before requesting deletion under Account deletion. Choose Request account deletion. Choose Go back to stop, or Confirm deletion request to submit it for administrator review.",
+      "While the request is pending, choose Cancel request if you change your mind. Turning off writing sync alone does not request deletion."
+    ]
+  },
+  {
+    topic: "Account", title: "What if I forgot my account password?", target: "account", fix: true,
+    keywords: "reset password email sign in login recovery code",
+    steps: [
+      "If you use journal encryption, locate your journal recovery key before resetting your password. A reset code is for your account and cannot decrypt your writing.",
+      "At sign-in, choose Reset password by email if available. Enter the email used to create the account and choose Send reset code.",
+      "Enter the emailed code and your new password, then choose Reset password. Username-only accounts cannot receive email resets. Use a saved account recovery code if that option is available to you."
+    ]
+  },
+  {
+    topic: "Privacy", title: "Which tabs can I browse while locked?", target: "account",
+    keywords: "browse locked tabs community private writing",
+    steps: [
+      "Unlock your journal in Account → Privacy & data and find Browse while locked. Select only the tabs you are comfortable leaving visible on this device.",
+      "Bible can save reading history, highlights, bookmarks and plan progress. Memory can show verses and collections and save practice progress. Community, where offered, can show friend and circle names.",
+      "Private writing still requires an unlock. Choose Sync these choices across devices if offered and you want the same settings elsewhere."
+    ]
+  },
+  {
+    topic: "Account", title: "What is saved and who can see it?", privacy: true, target: "account",
     keywords: "privacy encryption data delete terms recovery key",
     steps: [
       "Your saved work can include studies, notes, memory verses, bookmarks, reading progress and preferences. Review Writing sync and Journal encryption under Account → Privacy & data.",
@@ -257,6 +422,40 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    topic: "Journal", title: "How do I pin an entry so I can find it again?", target: "journal",
+    keywords: "favourite favorite star unpin saved studies",
+    steps: [
+      "In Journal, find the entry in List and select its outlined star. A filled star marks a pinned entry.",
+      "Use Filter to find pinned entries. Select the filled star to unpin an entry without deleting it."
+    ]
+  },
+  {
+    topic: "Memory", title: "How do I save a meditation to Journal?", target: "memory",
+    keywords: "meditate reflection prayer verse",
+    steps: [
+      "Open Memory → Verses, choose All Verses or a collection, open a verse and select Meditate.",
+      "Read the surrounding passage before you write. For example, read Psalm 23 before reflecting on how the shepherd cares for the speaker in verse 4.",
+      "Answer the prompts, then choose Save meditation. Open Journal and filter for meditations to revisit it."
+    ]
+  },
+  {
+    topic: "Seasons", title: "How do I add seasonal verses to Memory?", target: "memory",
+    keywords: "Advent Christmas Holy Week Easter seasonal memory collections",
+    steps: [
+      "In Memory, find Seasonal memory collections and choose Explore. Select Advent, Christmas, Holy Week or Easter.",
+      "Choose Read beside a passage to see its context and a question. Choose Add to My collections to save the set or Open saved collection to revisit it.",
+      "If all the passages are archived, restore a passage in Memory → Archive before adding the collection."
+    ]
+  },
+  {
+    topic: "Seasons", title: "Can I start a seasonal reading plan at another time of year?", target: "plans",
+    keywords: "Advent Christmas Holy Week Easter seven days",
+    steps: [
+      "Open Plans → Browse plans and find the seasonal group. The plans are available year-round, even when seasonal suggestions are off.",
+      "Preview the readings, then choose Follow and confirm the start details. Use Resume to continue a paused plan from your saved progress."
+    ]
+  },
+  {
     topic: "Seasons", title: "Where can I find seasonal studies?", target: "resources",
     keywords: "Christmas Advent Easter Holy Week reading plans memory verses",
     steps: [
@@ -286,27 +485,37 @@ export type HelpFilter = HelpTopic | "Popular" | "All";
 
 function normalise(text: string) {
   return text.toLowerCase().replace(/colour/g, "color").replace(/memorise/g, "memorize")
-    .replace(/practise/g, "practice").replace(/(?:sign|log)[ -]?in/g, "login")
+    .replace(/practise/g, "practice").replace(/set[ -]?up/g, "set up").replace(/(?:sign|log)[ -]?in/g, "login")
     .replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 const index = helpGuides.map(guide => ({
   guide,
-  title: normalise(guide.title),
-  text: normalise([guide.title, guide.topic, guide.keywords, ...guide.steps].join(" "))
+  title: normalise(guide.title).split(" "),
+  keywords: normalise(guide.keywords ?? "").split(" "),
+  text: normalise([guide.title, guide.topic, guide.privacy ? "privacy" : "", guide.keywords, ...guide.steps].join(" "))
 }));
-const fillers = new Set("a an the how do i can my did to in on is for why where what are me of im it cant wont".split(" "));
+const fillers = new Set("a an the how do i can my did to in on is for why where what are does me of im it cant wont".split(" "));
 
 export function findHelpGuides(filter: HelpFilter, query: string) {
   const words = normalise(query).split(" ").filter(Boolean);
   if (!words.length) return helpGuides.filter(guide =>
-    filter === "All" || (filter === "Popular" ? guide.popular : guide.topic === filter || (filter === "Troubleshooting" && guide.fix))
+    filter === "All" || guide.topic === filter ||
+    (filter === "Popular" && guide.popular) ||
+    (filter === "Troubleshooting" && guide.fix) ||
+    (filter === "Privacy" && guide.privacy)
   );
 
-  const terms = words.filter(word => !fillers.has(word));
+  const terms = words.filter(word => !fillers.has(word) || (word === "on" && words.includes("turn")));
   const required = terms.length ? terms : words;
   return index.filter(item => required.every(word => item.text.includes(word)))
-    .map(item => ({ guide: item.guide, score: required.filter(word => item.title.includes(word)).length }))
+    .map(({ guide, title, keywords }) => ({
+      guide,
+      // A direct match in the title or search terms beats a passing mention in the steps.
+      score: required.reduce((score, word) =>
+        score + (title.includes(word) ? 4 : keywords.includes(word) ? 2 : 0), 0)
+        + (guide.popular ? 1 : 0)
+    }))
     .sort((a, b) => b.score - a.score)
     .map(item => item.guide);
 }

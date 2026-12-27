@@ -18,8 +18,14 @@ export type HelpGuide = {
   preview?: Walkthrough;
 };
 
-export const helpGuides: HelpGuide[] = [
+// Infer a closed set of link targets without coupling navigation to display titles.
+function defineGuides<Id extends string>(guides: (HelpGuide & { id: Id })[]) {
+  return guides;
+}
+
+export const helpGuides = defineGuides([
   {
+    id: "insert-scripture",
     topic: "Editor", title: "How do I insert Scripture into my notes?", target: "study", popular: true, fix: true, preview: "insert",
     keywords: "insert scripture bible verses popup pop up missing quote reference text",
     steps: [
@@ -29,6 +35,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "saved-studies",
     topic: "Journal", title: "Where are my saved studies and notes?", target: "journal", popular: true, fix: true, preview: "journal",
     keywords: "lost missing draft find older notes go entries reflections meditation encouragement pinned",
     steps: [
@@ -38,6 +45,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "start-plan",
     topic: "Plans", title: "How do I start a reading plan?", target: "plans", popular: true, preview: "plans",
     keywords: "choose follow multiple current daily schedule",
     steps: [
@@ -47,6 +55,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "unlock-journal",
     topic: "Account", title: "How do I unlock my journal?", privacy: true, target: "account", popular: true, fix: true, preview: "unlock",
     keywords: "encryption locked journal password private writing passkey recovery key",
     steps: [
@@ -56,6 +65,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "translation",
     topic: "Account", title: "How do I change my Bible translation?", target: "account", popular: true, preview: "translations",
     keywords: "version BSB WEB KJV language",
     steps: [
@@ -64,6 +74,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "first-study",
     topic: "Getting started", title: "What should I try first?", target: "bible", popular: true, preview: "first",
     keywords: "beginner new first study read home menu",
     steps: [
@@ -74,6 +85,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "navigation",
     topic: "Getting started", title: "How do I find my way around the app?", target: "home",
     keywords: "tabs navigation sidebar menu full help screen tools",
     steps: [
@@ -84,6 +96,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "rhythm",
     topic: "Getting started", title: "How does my daily rhythm work?", target: "home",
     keywords: "streak missed day grace",
     steps: [
@@ -92,6 +105,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "read-chapter",
     topic: "Bible", title: "How do I read a chapter and track my place?", target: "bible", preview: "bible",
     steps: [
       "Choose Old Testament or New Testament, then a book and chapter. For Psalm 23, choose Old Testament, Psalms, then 23.",
@@ -100,6 +114,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "scripture-search",
     topic: "Bible", title: "How can I find a verse without its reference?", target: "bible", preview: "search",
     keywords: "search scripture word phrase theme question testament",
     steps: [
@@ -109,6 +124,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "verse-actions",
     topic: "Bible", title: "Should I highlight, bookmark or add a note?", target: "bible", fix: true,
     keywords: "select range save passage verse icon",
     steps: [
@@ -118,6 +134,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "methods",
     topic: "Study", title: "How do I choose a study method?", target: "methods",
     keywords: "SOAP OIA inductive lectio divina READ verse mapping word study",
     steps: [
@@ -127,6 +144,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "guided-study",
     topic: "Study", title: "How do I finish and save a guided study?", target: "study", preview: "study",
     keywords: "review steps next questions journal coaching",
     steps: [
@@ -136,6 +154,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "scripture-style",
     topic: "Editor", title: "How do I change the colour and position of inserted verses?", target: "study", preview: "style",
     keywords: "scripture style formatting bold italic reference front end",
     steps: [
@@ -145,6 +164,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "formatting",
     topic: "Editor", title: "How do I format text or undo an edit?", target: "study", preview: "format",
     keywords: "highlight underline bold italic list bullets redo",
     steps: [
@@ -154,6 +174,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "note-starters",
     topic: "Editor", title: "How do I use or customise Note starters?", target: "study", preview: "starters",
     keywords: "customize custom prompts add phrase remove sentence ideas writing",
     steps: [
@@ -163,6 +184,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "highlight",
     topic: "Editor", title: "How do I change the highlighter colour or remove a highlight?", target: "study",
     keywords: "text highlight colour picker background erase clear mobile toolbar",
     steps: [
@@ -172,6 +194,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "reference-only",
     topic: "Editor", title: "Can I keep Scripture references without inserting the verse?", target: "study",
     keywords: "disable turn off cancel hide stop insert popup pop up scripture prompt",
     steps: [
@@ -181,6 +204,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "writing-area",
     topic: "Editor", title: "How do I make the writing area bigger?", target: "study",
     keywords: "expand editor resize compact size note box space keyboard tips",
     steps: [
@@ -189,6 +213,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "coaching",
     topic: "Study", title: "How do I turn study coaching on or off?", target: "account",
     keywords: "tutor prompts suggestions feedback AI",
     steps: [
@@ -197,6 +222,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "plan-progress",
     topic: "Plans", title: "How do I catch up or correct a completed day?", target: "plans", fix: true,
     keywords: "missed overdue dates wrong day progress reading",
     steps: [
@@ -206,6 +232,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "pause-plan",
     topic: "Plans", title: "Can I pause a plan and keep my progress?", target: "plans",
     keywords: "restart resume stop unfollow completed plans",
     steps: [
@@ -215,6 +242,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "practice",
     topic: "Memory", title: "How do I memorise a passage?", target: "memory", preview: "memory",
     keywords: "review due practise practice meditation hints schedule",
     steps: [
@@ -224,6 +252,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "collections",
     topic: "Memory", title: "How do I group verses into collections?", target: "memory",
     keywords: "book chapter range bulk review dates",
     steps: [
@@ -233,6 +262,17 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "memory-history",
+    topic: "Memory", title: "How do I check my memory review history?", target: "memory",
+    keywords: "practice progress milestones activity",
+    steps: [
+      "Open Memory → History to see recent activity. Use the milestones section to choose which goals to track.",
+      "For the history of one verse, open Verses, find the verse in All Verses or its collection and choose History.",
+      "To practise a verse again, choose Practice or Review now. If it is archived, restore it from Archive first."
+    ]
+  },
+  {
+    id: "find-verse",
     topic: "Memory", title: "Why can’t I find a saved verse?", target: "memory", fix: true,
     keywords: "missing lost browse history archived restore",
     steps: [
@@ -241,6 +281,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "missing-writing",
     topic: "Journal", title: "Why is my writing missing on another device?", privacy: true, target: "account", fix: true,
     keywords: "sync cloud offline lost draft account",
     steps: [
@@ -250,6 +291,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "guest-account",
     topic: "Account", title: "Can I use the app without signing in?", target: "account",
     keywords: "guest local profile email confirmation code username create register signup free name",
     steps: [
@@ -259,6 +301,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "encryption",
     topic: "Privacy", title: "What does journal encryption protect?", target: "account",
     keywords: "privacy security encrypted data private notes shared copies backups",
     steps: [
@@ -268,6 +311,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "setup-encryption",
     topic: "Privacy", title: "How do I set up journal encryption?", target: "account",
     keywords: "turn on enable encrypt set up protect signup skip later existing writing",
     steps: [
@@ -278,6 +322,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "recovery-key",
     topic: "Privacy", title: "Where can I find my journal recovery key?", target: "account", fix: true,
     keywords: "lost forgot missing show view retrieve backup copy password",
     steps: [
@@ -288,6 +333,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "disable-encryption",
     topic: "Privacy", title: "How do I turn off journal encryption without resetting my password?", target: "account",
     keywords: "disable remove decrypt encryption current recovery key",
     steps: [
@@ -298,6 +344,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "writing-sync",
     topic: "Privacy", title: "How do I turn writing sync on or off?", target: "account",
     keywords: "change enable disable cloud uploads consent local only stop syncing",
     steps: [
@@ -307,6 +354,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "auto-lock",
     topic: "Privacy", title: "How do I lock my journal or change auto-lock?", target: "account",
     keywords: "automatic timeout inactivity fifteen minutes idle sign out",
     steps: [
@@ -316,6 +364,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "sign-in-unlock",
     topic: "Privacy", title: "Can signing in unlock my journal automatically?", target: "account",
     keywords: "link account password sign in automatic login browser",
     steps: [
@@ -325,6 +374,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "quick-unlock",
     topic: "Privacy", title: "How do I set up or remove a passkey for quick unlock?", target: "account",
     keywords: "passkey face id touch id biometric fingerprint device passcode remember forget",
     steps: [
@@ -335,6 +385,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "repair-passkey",
     topic: "Privacy", title: "Why didn’t passkey verification unlock my journal?", target: "account", fix: true,
     keywords: "repair passkey failed quick unlock not working broken locked",
     steps: [
@@ -344,6 +395,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "encryption-error",
     topic: "Privacy", title: "What if encryption setup stops or fails?", target: "account", fix: true,
     keywords: "retry interrupted too large incomplete encrypting entries error frozen",
     steps: [
@@ -353,6 +405,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "delete-account",
     topic: "Privacy", title: "How do I check my saved data or request account deletion?", target: "account",
     keywords: "delete remove data cancel request privacy policy terms",
     steps: [
@@ -362,6 +415,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "reset-password",
     topic: "Account", title: "What if I forgot my account password?", target: "account", fix: true,
     keywords: "reset password email sign in login recovery code",
     steps: [
@@ -371,6 +425,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "browse-locked",
     topic: "Privacy", title: "Which tabs can I browse while locked?", target: "account", preview: "privacy",
     keywords: "browse locked tabs community private writing",
     steps: [
@@ -380,6 +435,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "saved-data",
     topic: "Account", title: "What is saved and who can see it?", privacy: true, target: "account",
     keywords: "privacy encryption data delete terms recovery key",
     steps: [
@@ -389,6 +445,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "share-insight",
     topic: "Community", title: "How do I share a study insight privately?", target: "accountability", preview: "share",
     keywords: "encouragement post friends invite circle history edit delete",
     steps: [
@@ -398,6 +455,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "resources",
     topic: "Resources & printing", title: "Where are the worked examples and blank sheets?", target: "resources", preview: "resources",
     keywords: "printable worksheets PDF church groups free guides",
     steps: [
@@ -406,6 +464,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "worksheet",
     topic: "Resources & printing", title: "How do I print a worksheet for my passage?", target: "bible",
     keywords: "study phone mobile save files",
     steps: [
@@ -415,6 +474,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "memory-cards",
     topic: "Resources & printing", title: "How do I print memory cards?", target: "memory",
     keywords: "Word download collection pocket large",
     steps: [
@@ -424,6 +484,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "pin-entry",
     topic: "Journal", title: "How do I pin an entry so I can find it again?", target: "journal",
     keywords: "favourite favorite star unpin saved studies",
     steps: [
@@ -432,6 +493,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "meditation",
     topic: "Memory", title: "How do I save a meditation to Journal?", target: "memory",
     keywords: "meditate reflection prayer verse",
     steps: [
@@ -441,6 +503,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "seasonal-memory",
     topic: "Seasons", title: "How do I add seasonal verses to Memory?", target: "memory",
     keywords: "Advent Christmas Holy Week Easter seasonal memory collections",
     steps: [
@@ -450,6 +513,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "seasonal-plan",
     topic: "Seasons", title: "Can I start a seasonal reading plan at another time of year?", target: "plans",
     keywords: "Advent Christmas Holy Week Easter seven days",
     steps: [
@@ -458,6 +522,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "seasonal-studies",
     topic: "Seasons", title: "Where can I find seasonal studies?", target: "resources",
     keywords: "Christmas Advent Easter Holy Week reading plans memory verses",
     steps: [
@@ -466,6 +531,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "seasonal-settings",
     topic: "Seasons", title: "How do I turn off seasonal artwork or notices?", target: "account", preview: "seasons",
     keywords: "decorations theme notifications suggestions seasonal preferences",
     steps: [
@@ -474,6 +540,7 @@ export const helpGuides: HelpGuide[] = [
     ]
   },
   {
+    id: "focus",
     topic: "Troubleshooting", title: "How do I make more room for reading or writing?", target: "study", preview: "space",
     keywords: "crowded screen focus mode panels hide mobile",
     steps: [
@@ -481,7 +548,13 @@ export const helpGuides: HelpGuide[] = [
       "In Bible, collapse the reader controls after choosing a chapter. On a phone, close Search criteria after setting your filters."
     ]
   }
-];
+]);
+
+export type HelpGuideId = typeof helpGuides[number]["id"];
+
+export function getHelpGuide(id?: HelpGuideId) {
+  return id ? helpGuides.find(guide => guide.id === id) : undefined;
+}
 
 export type HelpFilter = HelpTopic | "Popular" | "All";
 

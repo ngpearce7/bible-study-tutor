@@ -1,3 +1,4 @@
+import { InlineHelpLink } from "./InlineHelpLink";
 import { deviceErrorMessage, JournalDeviceError } from "../data/journalDeviceError";
 import { BrowseSettings, LockedBrowse } from "./LockedBrowse";
 import { accountBrowseChoices, browseChoices, browsePreference, browseTabs, type BrowseChoices, type BrowseTab } from "../data/journalAccess";
@@ -413,6 +414,7 @@ export default function JournalPrivacy({ state, children }: React.PropsWithChild
       <View style={[s.card, s.unlockCard]}>
         <Text accessibilityRole="header" style={s.heading}>{!state ? "Checking journal privacy…" : key ? "Encrypting existing entries…" : "Unlock your journal"}</Text>
         {unlockFields}
+        {unlockFields && <InlineHelpLink id="unlock-journal" label="Help unlocking your journal" />}
         {unlockFields && cancel && idle && <Text style={s.hint}>Locks after 15 minutes of inactivity.</Text>}
         {key && <Text style={s.body}>Keep this screen open while your device encrypts saved writing. If interrupted, unlock again to resume.</Text>}
         {key && !!message && <>

@@ -1,3 +1,4 @@
+import { InlineHelpLink } from "./InlineHelpLink";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { styles } from "./appStyles";
@@ -32,6 +33,7 @@ export default function EditorTipsDialog({ compact, dark, onClose }: {
               <Text style={body}>
                 Choose <Text style={bold}>Insert</Text> to add the words from your selected Bible translation. Choose <Text style={bold}>×</Text> to keep just the reference.
               </Text>
+              <InlineHelpLink id="insert-scripture" label="Scripture insertion guide" dark={dark} />
             </View>
             <Text style={body}>
               <Text style={bold}>No prompt? </Text>
@@ -57,6 +59,7 @@ export default function EditorTipsDialog({ compact, dark, onClose }: {
                 Use the curved left arrow to undo an edit and the right arrow to bring it back.
               </Text>
             )}
+            <InlineHelpLink id="formatting" label="Formatting guide" dark={dark} />
           </ScrollView>
         </View>
       </View>

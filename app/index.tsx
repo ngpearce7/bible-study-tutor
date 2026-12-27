@@ -1,3 +1,4 @@
+import type { HelpGuideId } from "@/data/helpGuides";
 import { planDayPage } from "@/data/planDayPage";
 import { ActivePlanCard } from "@/components/ActivePlanCard";
 import { CompletedPlanCard, PlanOverview } from "@/components/PlanDetails";
@@ -1063,6 +1064,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [feedbackCategory, setFeedbackCategory] = useState<"bug" | "confusing" | "suggestion" | "encouragement" | "other">("suggestion");
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackStatus, setFeedbackStatus] = useState("");
+  const [linkedHelpId, setLinkedHelpId] = useState<HelpGuideId>();
   const [expandedHelpGuideTitle, setExpandedHelpGuideTitle] = useState("");
   const [appShareStatus, setAppShareStatus] = useState("");
   const [incomingShareSource, setIncomingShareSource] = useState("");
@@ -1505,7 +1507,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [tab]);
 
   useEffect(() => {
-    if (browseTab || tab === "resources") appScrollRef.current?.scrollTo({ y: 0, animated: false });
+    if (tab !== "help") setLinkedHelpId(undefined);
+    if (browseTab || tab === "resources" || tab === "help") appScrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [browseTab, tab]);
 
   useEffect(() => {
@@ -8488,6 +8491,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     memoryPracticeLevel,
     memoryPracticeAllCorrect,
     planView: helpPlanView,
+    memoryCollectionsHome,
+    accountPrivacyOpen,
+    journalLocked,
     planTitle: activeBibleReadingPlan?.title,
     studyPhase,
     studyStep: stepIndex + 1,
@@ -9268,7 +9274,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <AppButton label="Retry saving" variant="secondary" onPress={() => setProfileInitializationAttempt((attempt) => attempt + 1)} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
           </View>
         )}
-        {!["home", "study", "memory", "plans", "help", "bible", "resources"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
+        {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {(browseTab === "bible" || browseTab === "memory") && (
           <Pressable accessibilityRole="button" onPress={() => setUnlockRequest({ action: "unlock" })}
             style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 6, minHeight: 44, paddingHorizontal: 10 }}>
@@ -9455,7 +9461,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <Text style={[styles.title, phoneLayout && styles.phoneStudyGuidedTitle, studyDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, your ${method.short} study` : `${method.short} Study`}</Text>
                   </View>
                   <View style={[styles.studyHeaderControls, phoneLayout && styles.phoneStudyHeaderControls]}>
-                    {studyPhase === "review" && renderContextHelpButton()}
+                    {renderContextHelpButton()}
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={studyMethodPickerOpen ? "Hide study method picker" : "Show study method picker"}
@@ -12350,6 +12356,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               appShareQrDarkUri={APP_SHARE_QR_DARK_URI}
               appShareQrUri={APP_SHARE_QR_URI}
               ResumeButtonComponent={ResumeButton}
+              linkedHelpId={linkedHelpId}
+              clearLinkedHelp={() => setLinkedHelpId(undefined)}
               expandedHelpGuideTitle={expandedHelpGuideTitle}
               setExpandedHelpGuideTitle={setExpandedHelpGuideTitle}
               feedbackCategory={feedbackCategory}
@@ -13490,7 +13498,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       {contextHelpOpen && <Suspense fallback={null}>
         <LazyContextHelpDialog tab={tab} context={contextHelp} dark={accountDarkMode}
           onClose={() => setContextHelpOpen(false)}
-          onFullHelp={() => { setContextHelpOpen(false); setTab("help"); }} />
+          onFullHelp={id => {
+            setContextHelpOpen(false);
+            setExpandedHelpGuideTitle("");
+            setLinkedHelpId(id);
+            setTab("help");
+          }} />
       </Suspense>}
     </View>
     </UIThemeContext.Provider>

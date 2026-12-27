@@ -1,10 +1,11 @@
+import type { HelpGuideId } from "@/data/helpGuides";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { getContextHelp, type ContextHelpContext } from "@/data/help";
 import { styles } from "./appStyles";
 import { AppButton } from "./ui";
 
 export default function ContextHelpDialog({ tab, context, dark, onClose, onFullHelp }: {
-  tab: string; context: ContextHelpContext; dark: boolean; onClose: () => void; onFullHelp: () => void;
+  tab: string; context: ContextHelpContext; dark: boolean; onClose: () => void; onFullHelp: (id?: HelpGuideId) => void;
 }) {
   const help = getContextHelp(tab, context);
   return <Modal transparent visible animationType="fade" onRequestClose={onClose}>
@@ -21,7 +22,7 @@ export default function ContextHelpDialog({ tab, context, dark, onClose, onFullH
           <Text style={[styles.helpIntro, dark && styles.accountDarkMutedText]}>{help.summary}</Text>
           {help.tips.map(tip => <Text key={tip} style={[styles.contextHelpTipText, { marginTop: 14 }, dark && styles.accountDarkText]}>{tip}</Text>)}
         </ScrollView>
-        <AppButton label="Full help" variant="secondary" onPress={onFullHelp} />
+        <AppButton label="Full help" variant="secondary" onPress={() => onFullHelp(help.guideId)} />
       </View>
     </View>
   </Modal>;

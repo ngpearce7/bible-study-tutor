@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { getContextHelp } from "./help";
+import { getContextHelp, type ContextHelpContext } from "./help";
+import { getHelpGuide, helpGuides, type HelpGuideId } from "./helpGuides";
 import { methods } from "./methods";
 
 test("study help follows every method's actual step rather than its number", () => {
@@ -26,4 +27,41 @@ test("plan help follows the clicked section, not just whether a plan exists", ()
 test("review and saved study help override the active step", () => {
   expect(getContextHelp("study", { studyPhase: "review", studyStepDetails: methods[0].steps[0] }).title).toBe("Study review help");
   expect(getContextHelp("study", { studyPhase: "saved" }).title).toBe("Your saved study");
+});
+
+const links: [string, ContextHelpContext, HelpGuideId][] = [
+  ["bible", {}, "read-chapter"],
+  ["bible", { bibleSearchOpen: true }, "scripture-search"],
+  ["bible", { bibleSearchOpen: true, selectedBibleVerseCount: 2 }, "verse-actions"],
+  ["study", { studyPhase: "study", studyStepDetails: methods[0].steps[0] }, "guided-study"],
+  ["study", { studyPhase: "review" }, "guided-study"],
+  ["study", { studyPhase: "saved" }, "saved-studies"],
+  ["plans", { planView: "browse", planTitle: "John" }, "start-plan"],
+  ["plans", { planView: "current", planTitle: "John" }, "plan-progress"],
+  ["plans", { planView: "current" }, "start-plan"],
+  ["methods", {}, "methods"],
+  ["memory", { memoryView: "browse", memoryCollectionsHome: false }, "collections"],
+  ["memory", { memoryView: "history" }, "memory-history"],
+  ["memory", { memoryView: "archive" }, "find-verse"],
+  ["memory", { memoryView: "history", memoryPracticing: true }, "practice"],
+  ["memory", { memoryMeditating: true, memoryPracticing: true }, "meditation"],
+  ["journal", { journalFilter: "pinned" }, "pin-entry"],
+  ["journal", { journalView: "calendar" }, "saved-studies"],
+  ["journal", { journalView: "scripture" }, "saved-studies"],
+  ["accountability", { communityView: "history" }, "share-insight"],
+  ["resources", {}, "resources"],
+  ["account", { signedIn: false }, "guest-account"],
+  ["account", { signedIn: true }, "saved-data"],
+  ["account", { signedIn: true, accountPrivacyOpen: true }, "encryption"],
+  ["account", { signedIn: true, accountPrivacyOpen: true, journalLocked: true }, "unlock-journal"]
+];
+
+test.each(links)("Full help from %s with %j opens %s", (tab, context, expected) => {
+  expect(getHelpGuide(getContextHelp(tab, context).guideId)?.id).toBe(expected);
+});
+
+test("article links are unique and unmapped screens fall back to the full guide", () => {
+  expect(new Set(helpGuides.map(guide => guide.id)).size).toBe(helpGuides.length);
+  expect(getHelpGuide(getContextHelp("admin").guideId)).toBeUndefined();
+  expect(getHelpGuide(getContextHelp("unknown").guideId)).toBeUndefined();
 });

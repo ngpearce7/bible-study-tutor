@@ -3,9 +3,11 @@ import { useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { HelpCategories } from "./HelpCategories";
-import { HelpWalkthrough } from "./HelpWalkthrough";
+import { HelpArticle } from "./HelpArticle";
 import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
-import { findHelpGuides, type HelpFilter } from "@/data/helpGuides";
+import { getHelpGuide, findHelpGuides, type HelpFilter } from "@/data/helpGuides";
+
+export { default as InlineArticle } from "./HelpArticle";
 
 const destinations = {
   home: ["Home", "home-outline"], bible: ["Bible", "reader-outline"],
@@ -36,6 +38,8 @@ export function HelpTab({
   appShareQrDarkUri,
   appShareQrUri,
   ResumeButtonComponent,
+  linkedHelpId,
+  clearLinkedHelp,
   expandedHelpGuideTitle,
   setExpandedHelpGuideTitle,
   feedbackCategory,
@@ -45,16 +49,18 @@ export function HelpTab({
   submitUserFeedback,
   feedbackStatus
 }: any) {
-  const [filter, setFilter] = useState<HelpFilter>("Popular");
+  const linked = getHelpGuide(linkedHelpId);
+  const [filter, setFilter] = useState<HelpFilter>(linked?.topic ?? "Popular");
   const [query, setQuery] = useState("");
   const [showFeedback, setShowFeedback] = useState(false);
-  const guides = useMemo(() => findHelpGuides(filter, query), [filter, query]);
+  const guides = useMemo(() => linked ? [linked] : findHelpGuides(filter, query), [linked, filter, query]);
   const searching = !!query.trim();
   const accent = helpDarkMode ? "#d4a768" : colors.coral;
   const ink = helpDarkMode && styles.accountDarkTitle;
   const muted = helpDarkMode && styles.accountDarkMutedText;
   const card = helpDarkMode && styles.accountDarkMainCard;
   const chooseFilter = (next: HelpFilter) => {
+    clearLinkedHelp();
     setFilter(next);
     setQuery("");
     setExpandedHelpGuideTitle("");
@@ -64,7 +70,12 @@ export function HelpTab({
     <View style={styles.helpPage}>
       <Card style={[styles.helpHeroCard, card]}>
         <View style={layout.row}>
-          <Eyebrow>Help</Eyebrow>
+          {linked ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Browse all help" style={layout.feedback} onPress={() => chooseFilter("Popular")}>
+              <Ionicons name="chevron-back-outline" size={16} color={accent} />
+              <Text style={[styles.helpCategoryText, ink]}>Browse all help</Text>
+            </Pressable>
+          ) : <Eyebrow>Help</Eyebrow>}
           <Pressable accessibilityRole="button" accessibilityLabel={showFeedback ? "Close feedback" : "Feedback"} aria-expanded={showFeedback} accessibilityState={{ expanded: showFeedback }}
             onPress={() => setShowFeedback(!showFeedback)} style={layout.feedback}>
             <Ionicons name="chatbubble-outline" size={16} color={accent} />
@@ -72,7 +83,7 @@ export function HelpTab({
           </Pressable>
         </View>
         <Text accessibilityRole="header" style={[styles.title, ink]}>
-          {firstName ? `How can we help, ${firstName}?` : "How can we help?"}
+          {linked ? `${linked.topic} help` : firstName ? `How can we help, ${firstName}?` : "How can we help?"}
         </Text>
         <View style={[layout.search, helpDarkMode && styles.accountDarkInput]}>
           <Ionicons name="search-outline" size={20} color={accent} />
@@ -83,14 +94,14 @@ export function HelpTab({
             value={query}
             autoCapitalize="none"
             returnKeyType="search"
-            onChangeText={value => { setQuery(value); setExpandedHelpGuideTitle(""); }}
+            onChangeText={value => { clearLinkedHelp(); setQuery(value); setExpandedHelpGuideTitle(""); }}
             style={[layout.input, ink]}
           />
           {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Clear help search" hitSlop={8} onPress={() => chooseFilter(filter)}>
             <Ionicons name="close-circle" size={21} color={accent} />
           </Pressable>}
         </View>
-        {!searching && <HelpCategories filter={filter} choose={chooseFilter} dark={helpDarkMode} phone={phoneLayout} />}
+        {!linked && !searching && <HelpCategories filter={filter} choose={chooseFilter} dark={helpDarkMode} phone={phoneLayout} />}
       </Card>
 
       {showFeedback && (
@@ -130,37 +141,29 @@ export function HelpTab({
       )}
 
       <Card style={[styles.helpSectionCard, card]}>
-        <View style={layout.row}>
+        {!linked && <View style={layout.row}>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.sectionTitle, layout.heading, ink]}>
             {searching ? `${guides.length} ${guides.length === 1 ? "answer" : "answers"} across all topics`
               : filter === "Popular" ? "Popular questions" : filter === "All" ? "All questions" : filter}
           </Text>
-        </View>
+        </View>}
         {!guides.length && <>
           <Text style={[styles.helpCardText, muted]}>Try a shorter search like “insert verse” or “writing sync”, or send us your question using Feedback above.</Text>
           <AppButton label="Browse all questions" variant="secondary" onPress={() => chooseFilter("All")} />
         </>}
         {guides.map(guide => {
-          const open = expandedHelpGuideTitle === guide.title;
+          const open = !!linked || expandedHelpGuideTitle === guide.title;
           const [name, icon] = destinations[guide.target];
-          const instructions = open && guide.steps.map((step, index) => (
-            <View key={step} style={styles.helpGuideStep}>
-              <Text style={[styles.helpGuideStepNumber, helpDarkMode && styles.helpDarkGuideStepNumber]}>{index + 1}</Text>
-              <Text style={[styles.helpGuideStepText, layout.step, helpDarkMode && styles.accountDarkText]}>{step}</Text>
-            </View>
-          ));
           return (
-            <View key={guide.title} style={[layout.item, helpDarkMode && styles.helpDarkGuideItem]}>
+            <View key={guide.id} style={[layout.item, helpDarkMode && styles.helpDarkGuideItem]}>
               <Pressable accessibilityRole="button" accessibilityLabel={guide.title} aria-expanded={open} accessibilityState={{ expanded: open }}
-                style={layout.question} onPress={() => setExpandedHelpGuideTitle(open ? "" : guide.title)}>
+                style={layout.question} onPress={() => linked ? chooseFilter(linked.topic) : setExpandedHelpGuideTitle(open ? "" : guide.title)}>
                 <Ionicons name={icon} size={19} color={accent} />
                 <Text style={[styles.helpGuideTitle, ink]}>{guide.title}</Text>
                 <Ionicons name={open ? "chevron-up-outline" : "chevron-down-outline"} size={17} color={helpDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
               {open && <View style={layout.answer}>
-                {guide.preview ? (
-                  <HelpWalkthrough id={guide.preview} steps={guide.steps} dark={helpDarkMode}>{instructions}</HelpWalkthrough>
-                ) : instructions}
+                <HelpArticle guide={guide} dark={helpDarkMode} />
                 <ResumeButtonComponent label={`Open ${name}`} icon={icon} onPress={() => setTab(guide.target)}
                   style={[phoneLayout && styles.phoneHelpGuideAction, helpDarkMode && styles.homeDarkResumeButton]}
                   labelStyle={[phoneLayout && styles.phoneHelpGuideActionText, helpDarkMode && styles.homeDarkResumeButtonText]}
@@ -169,6 +172,9 @@ export function HelpTab({
             </View>
           );
         })}
+        {linked && <AppButton label={`More ${linked.topic} guides`} variant="secondary"
+          onPress={() => chooseFilter(linked.topic)} style={helpDarkMode && styles.homeDarkResumeButton}
+          labelStyle={helpDarkMode && styles.homeDarkResumeButtonText} />}
       </Card>
 
       <Card style={[styles.helpHeroCard, card]}>
@@ -230,6 +236,5 @@ const layout = StyleSheet.create({
   heading: { flex: 1 },
   item: { borderRadius: 12, borderColor: colors.line, borderWidth: 1, backgroundColor: colors.panel },
   question: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, minHeight: 50 },
-  answer: { paddingHorizontal: 12, paddingBottom: 14, gap: 12 },
-  step: { fontSize: 14, lineHeight: 21 }
+  answer: { paddingHorizontal: 12, paddingBottom: 14, gap: 12 }
 });

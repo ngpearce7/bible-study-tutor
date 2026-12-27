@@ -20,6 +20,11 @@ vi.mock("../components/PrivateLogin", () => ({
 vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({}) }));
 vi.mock("../components/WritingConsent", () => ({ useWritingConsent: vi.fn() }));
 vi.mock("../components/EncryptionBadge", () => ({ EncryptionBadge: () => null }));
+vi.mock("../components/HelpTab", async () => ({
+  InlineArticle: (await import("../components/HelpArticle")).default
+}));
+vi.mock("../components/appStyles", () => ({ styles: {} }));
+vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("../components/LockedBrowse", () => ({ BrowseSettings: () => el("div", null, "Browse settings") }));
 vi.mock("./deviceStorage", () => ({ default: { getItem: async () => null } }));
 vi.mock("./journalDevice", () => ({ hasDevice: () => false, deviceAvailable: async () => false }));
@@ -180,6 +185,12 @@ test.each(["Bible", "Memory"])("%s keeps its selection across cancel and journal
     await click("Select");
     await click("Note");
     await enter("unfinished");
+    await click("Help unlocking your journal");
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(host.textContent).toContain("How do I unlock my journal?");
+    expect(host.textContent).toContain("Visual walkthrough");
+    await click("Hide guide");
+    expect(host.querySelector("input")?.value).toBe("unfinished");
     await click("Back to " + tab);
     expect(host.textContent).toContain("John 3:16");
     await click("Note");

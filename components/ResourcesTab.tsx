@@ -15,44 +15,69 @@ const resources = [
   ["Journals and notes", "Explore sample entries and ways to reflect on Scripture.", "journal-outline", "/study-examples#journals-and-notes"]
 ] as const;
 
-export default function ResourcesTab({ dark, phone }: { dark: boolean; phone: boolean }) {
+const externalResources = [
+  ["Anselm Project interactive atlas", "Find biblical locations, trace journeys and measure distances on a relief map.", "map-outline", "https://www.anselm-project.com/atlas/"],
+  ["The Anselm Project", "Explore the Bible, listen to Scripture or look up a word in the lexicon.", "globe-outline", "https://www.anselm-project.com/"],
+  ["Bible Hub passage", "Look up a passage and compare translations side by side.", "reader-outline", "https://biblehub.com/"],
+  ["Bible Hub commentaries", "Compare how different commentators explain a verse.", "albums-outline", "https://biblehub.com/commentaries/"],
+  ["Enduring Word commentary", "Choose a book and chapter for David Guzik’s commentary and practical applications.", "book-outline", "https://enduringword.com/commentary/"],
+  ["BibleProject book guides", "Explore the structure, themes and context of a book of the Bible.", "library-outline", "https://bibleproject.com/guides/"],
+  ["STEP Bible", "Study Hebrew and Greek words and find where else they appear in Scripture.", "search-outline", "https://www.stepbible.org/"]
+] as const;
+
+type Layout = { dark: boolean; phone: boolean };
+
+function ResourceGrid({ items, dark, phone }: Layout & { items: typeof resources | typeof externalResources }) {
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
   const tile = dark ? theme.dark.raised : theme.light.soft;
+  return (
+    <View style={[styles.grid, phone && styles.column]}>
+      {items.map(([title, description, icon, path]) => (
+        <Pressable
+          key={path}
+          accessibilityRole="link"
+          accessibilityLabel={title}
+          accessibilityHint={description}
+          {...resourceLinkProps(path)}
+          style={({ pressed }) => [
+            styles.row, !phone && styles.half,
+            { backgroundColor: pressed ? palette.selected : palette.surface, borderColor: palette.line }
+          ]}
+        >
+          <View style={[styles.icon, { backgroundColor: tile }]}>
+            <Ionicons name={icon} size={22} color={accent} />
+          </View>
+          <View style={styles.copy}>
+            <Text style={[styles.title, { color: palette.ink }]}>{title}</Text>
+            <Text style={[styles.description, { color: palette.muted }]}>{description}</Text>
+          </View>
+          <Ionicons name="open-outline" size={17} color={accent} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export default function ResourcesTab({ dark, phone }: Layout) {
+  const palette = dark ? theme.dark : theme.light;
+  const accent = dark ? theme.dark.bronze : theme.brand.navy;
   const target = Platform.OS === "web" ? "a new tab" : "your browser";
 
   return (
     <View style={styles.page}>
       <Text accessibilityRole="header" style={[styles.heading, { color: palette.ink }]}>Resources</Text>
       <Text style={[styles.intro, { color: palette.muted }]}>Free guides and activities open in {target}.</Text>
-      <View style={[styles.grid, phone && styles.column]}>
-        {resources.map(([title, description, icon, path]) => (
-          <Pressable
-            key={path}
-            accessibilityRole="link"
-            accessibilityLabel={title}
-            accessibilityHint={description}
-            {...resourceLinkProps(path)}
-            style={({ pressed }) => [
-              styles.row, !phone && styles.half,
-              { backgroundColor: pressed ? palette.selected : palette.surface, borderColor: palette.line }
-            ]}
-          >
-            <View style={[styles.icon, { backgroundColor: tile }]}>
-              <Ionicons name={icon} size={22} color={accent} />
-            </View>
-            <View style={styles.copy}>
-              <Text style={[styles.title, { color: palette.ink }]}>{title}</Text>
-              <Text style={[styles.description, { color: palette.muted }]}>{description}</Text>
-            </View>
-            <Ionicons name="open-outline" size={17} color={accent} />
-          </Pressable>
-        ))}
-      </View>
+      <ResourceGrid items={resources} dark={dark} phone={phone} />
       <Pressable accessibilityRole="link" {...resourceLinkProps("/study-examples")} style={styles.all}>
         <Text style={[styles.allText, { color: accent }]}>Browse all study examples</Text>
         <Ionicons name="open-outline" size={16} color={accent} />
       </Pressable>
+      <Text accessibilityRole="header" style={[styles.sectionHeading, { color: palette.ink }]}>External resources</Text>
+      <Text style={[styles.intro, { color: palette.muted }]}>
+        These sites open in {target}. For links to your current passage, open Study helps in the Study tab.
+      </Text>
+      <ResourceGrid items={externalResources} dark={dark} phone={phone} />
     </View>
   );
 }
@@ -60,6 +85,7 @@ export default function ResourcesTab({ dark, phone }: { dark: boolean; phone: bo
 const styles = StyleSheet.create({
   page: { width: "100%", maxWidth: 1020, alignSelf: "center", gap: 10 },
   heading: { fontSize: 28, fontWeight: "800", letterSpacing: -0.6 },
+  sectionHeading: { marginTop: 16, fontSize: 23, fontWeight: "800", letterSpacing: -0.4 },
   intro: { fontSize: 16, lineHeight: 23, marginBottom: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   column: { flexDirection: "column", flexWrap: "nowrap" },

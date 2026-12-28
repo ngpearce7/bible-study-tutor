@@ -202,7 +202,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         { id: "community-circles", label: "Private circles and discussions" },
         { id: "community-replies", label: "Shared posts and replies" },
         { id: "community-prayers", label: "Prayer requests and lists" },
-        { id: "community-notifications", label: "Unread alerts and settings" },
+        { id: "community-notifications", label: "Community preferences and alerts" },
         { id: "community-scripture", label: "Open Scripture references" },
         { id: "share-insight", label: "Share a study insight" }
       ]

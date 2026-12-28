@@ -1,3 +1,4 @@
+import { PreferenceSwitch, type CommunityDevice } from "./CommunityPreferences";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { useState } from "react";
@@ -28,8 +29,8 @@ const groups = [
   ["prayers", "Prayer requests and updates"]
 ] as const;
 
-export function CommunityNotifications({ profileId, data, dark, openScripture, connections, close }: {
-  profileId: Id<"profiles">; data?: Inbox; dark: boolean;
+export function CommunityNotifications({ device, profileId, data, dark, openScripture, connections, close }: {
+  device: CommunityDevice; profileId: Id<"profiles">; data?: Inbox; dark: boolean;
   openScripture: (ref: CommunityReference) => void; connections: () => void; close: () => void;
 }) {
   const palette = dark ? theme.dark : theme.light;
@@ -69,37 +70,45 @@ export function CommunityNotifications({ profileId, data, dark, openScripture, c
   return <View style={[s.panel, { borderColor: palette.line, backgroundColor: palette.surface }]}>
     <View style={s.row}>
       <Text accessibilityRole="header" style={[s.title, s.grow, { color: palette.ink }]}>
-        {settings ? "Notification settings" : focus ? labels[focus.kind] : "Notifications"}
+        {settings ? "Community preferences" : focus ? labels[focus.kind] : "Notifications"}
       </Text>
-      {!focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Notification settings"
-        style={s.icon} onPress={() => { setSettings(true); setClear(undefined); }}>
-        <Ionicons name="options-outline" size={21} color={accent} />
-      </Pressable>}
       <Pressable accessibilityRole="button" accessibilityLabel="Close notifications" style={s.icon} onPress={close}>
         <Ionicons name="close" size={22} color={accent} />
       </Pressable>
     </View>
+    {!focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Community preferences"
+      style={[s.row, s.action]} onPress={() => { setSettings(true); setClear(undefined); }}>
+      <Ionicons name="options-outline" size={20} color={accent} />
+      <Text style={link}>Community preferences</Text>
+    </Pressable>}
     {error && <Text accessibilityRole="alert" style={muted}>Couldn’t save that change. Check your connection and try again.</Text>}
     {(settings || focus) && action("Back to notifications", () => { setFocus(undefined); setSettings(false); })}
     {!data ? <Text style={muted}>Loading notifications…</Text> : settings ? <>
+      <PreferenceSwitch label="Start encouragements privately" dark={dark} on={!!data.privateFirst}
+        disabled={busy} toggle={() => change({ kind: "privateFirst", enabled: !data.privateFirst })} />
+      <Text style={muted}>When on, new encouragements start with Save privately on all devices. You can still choose to share each one.</Text>
+      <PreferenceSwitch label="Daily prayer reminder" dark={dark} on={!!device.reminder} disabled={!device.ready}
+        toggle={() => void device.markPrayer(!device.reminder)} />
+      <Text style={muted}>A prompt in Community on this device. No push notifications.</Text>
+      <PreferenceSwitch label="Remember my layout" dark={dark} on={device.remember} disabled={!device.ready}
+        toggle={() => void device.toggleLayout()} />
+      <Text style={muted}>Reopen your last tab, filters and expanded prayer and sharing panels on this device. No drafts or recipients are stored here.</Text>
+      <Text accessibilityRole="header" style={[s.title, { color: palette.ink }]}>Notification settings</Text>
       <Text style={muted}>These alerts appear only in the app. Turning a category off clears its alerts on all your devices. Posts, prayers and connections stay in place.</Text>
       {groups.map(([group, title]) => {
         const on = !data.muted.includes(group);
-        return <Pressable key={group} accessibilityRole="switch" accessibilityLabel={title} aria-checked={on} accessibilityState={{ checked: on }}
-          disabled={busy} style={[s.row, s.item, { borderColor: palette.line }]} onPress={() => change({ kind: "mute", group, muted: on })}>
-          <Text style={[s.grow, s.link, { color: palette.ink }]}>{title}</Text>
-          <Text style={on ? link : muted}>{on ? "On" : "Off"}</Text>
-          <Ionicons name={on ? "checkmark-circle" : "ellipse-outline"} size={21} color={on ? accent : palette.muted} />
-        </Pressable>;
+        return <PreferenceSwitch key={group} label={title} dark={dark} on={on} disabled={busy}
+          toggle={() => change({ kind: "mute", group, muted: on })} />;
       })}
-      {action(allOff ? "Turn all on" : "Turn all off", () => change({ kind: "mute", muted: !allOff }))}
+      <Text style={muted}>To mute one friend, select their name in Connections. For a circle, open its Settings. Changing categories keeps individual mutes in place.</Text>
+      {action(allOff ? "Turn all categories on" : "Turn all categories off", () => change({ kind: "mute", muted: !allOff }))}
     </> : focus ? <>
       {focus.postId && <CommunityReplies focused profileId={profileId} postId={focus.postId}
         dark={dark} hasReplies openScripture={openScripture} />}
       {focus.requestId && <CommunityPrayers focusId={focus.requestId} profileId={profileId} dark={dark}
         openScripture={openScripture} connections={connections} friends={[]} circles={[]} />}
     </> : <>
-      {!recent.length && <Text style={muted}>{allOff ? "Notifications are off. Open notification settings to turn them on." : "No notifications yet. New Community activity will appear here."}</Text>}
+      {!recent.length && <Text style={muted}>{allOff ? "Notifications are off. Open Community preferences to turn them on." : "No notifications yet. New Community activity will appear here."}</Text>}
       {recent.some(n => !n.read) && action("Mark all as read", () => change({ kind: "readAll", through }))}
       {recent.slice(0, limit).map(item => {
         const date = new Date(item.createdAt).toLocaleString();

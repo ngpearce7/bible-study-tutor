@@ -26,12 +26,12 @@ function tones(dark: boolean) {
   };
 }
 
-export function SharedWithMe({ unread = 0, profileId, dark, circles, renderPost }: Base & {
+export function SharedWithMe({ open, setOpen, unread = 0, profileId, dark, circles, renderPost }: Base & {
+  open: boolean; setOpen: (value: boolean) => void;
   unread?: number;
   circles: Circle[];
   renderPost: (item: object) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const [circleId, select] = useState<Circle["_id"]>();
   const circle = circles.find(c => circleId === c._id);
   const { palette, accent, muted, link, inset } = tones(dark);

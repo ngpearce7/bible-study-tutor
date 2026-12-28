@@ -484,11 +484,14 @@ export const helpGuides = defineGuides([
   {
     id: "community-notifications",
     topic: "Community", title: "How do I read or turn off Community notifications?", target: "accountability",
-    keywords: "alerts badge bell mute unread notifications settings dot",
+    keywords: "alerts badge bell mute unread notifications settings dot preferences privacy layout private encouragement prayer reminder",
     steps: [
       "A dot beside Community or More means you have unread activity. Sign in, unlock your journal if needed and choose the bell in Community.",
       "Open an alert to view a post, prayer or your Friends list. Choose Mark all as read to remove the unread indicator. Repeated activity is grouped in a list of up to 25 alerts.",
-      "Choose Notification settings beside the heading to turn individual categories or all alerts off. Turning a category off clears its alerts across your devices.",
+      "Choose Community preferences under the bell. Turning off an alert category clears its alerts on all your devices.",
+      "To mute one person, open Connections → Friends and select their name. This includes their activity in circles. To mute a circle, choose Private circles → the circle → Settings. Muting clears matching alerts and keeps your connections intact.",
+      "Turn on Start encouragements privately to hide posting options until you choose who to share with. Save privately keeps the entry for you.",
+      "Daily prayer reminder and Remember my layout apply to this device. The layout remembers your tab, activity filters and open prayer and sharing panels. It never chooses a recipient for you.",
       "Notifications appear only in the app. Clearing them leaves your posts, prayers and connections unchanged."
     ]
   },

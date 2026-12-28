@@ -157,7 +157,7 @@ test("notification preferences, read state and clearing belong only to the signe
   expect((await inbox()).recent).toHaveLength(1);
   await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", group: "posts", muted: true } });
   await share();
-  expect(await inbox()).toEqual({ muted: ["posts"], recent: [] });
+  expect(await inbox()).toEqual({ privateFirst: false, muted: ["posts"], recent: [] });
   expect(await b.received()).toHaveLength(3);
   await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", muted: false } });
   expect(await unread()).toBe(false);
@@ -325,4 +325,74 @@ test("circle discussions include own posts only on request and removal revokes t
   expect(await discussion(b)).toEqual([]);
   await a.session.mutation(api.community.shareInsight, { ...scope, note: "New" });
   expect(await discussion(b)).toMatchObject([{ note: "New" }]);
+});
+
+test("friend mutes are directional, clear relevant alerts and preserve conversations and category preferences", async () => {
+  const { a, b, c, connect } = await fixture();
+  const friendId = await connect(b);
+  const profileId = b.profileId;
+  const inbox = () => b.session.query(api.community.notifications, { profileId });
+  const target = { friendId };
+  const mute = (muted: boolean) => b.session.mutation(api.community.setConnectionMute, { profileId, target, muted });
+  await b.consent();
+  const share = () => a.session.mutation(api.community.shareInsight, { profileId: a.profileId, friendIds: [friendId], note: "From Ari" });
+  const { postIds: [postId] } = await share();
+  await expect(c.session.mutation(api.community.setConnectionMute, { profileId, target, muted: true })).rejects.toThrow();
+  await expect(c.session.mutation(api.community.setConnectionMute, { profileId: c.profileId, target, muted: true })).rejects.toThrow();
+  await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "privateFirst", enabled: true } });
+  expect(await inbox()).toMatchObject({ privateFirst: true, recent: [{ postId }] });
+  await mute(true);
+  expect(await b.session.query(api.community.myFriends, { profileId })).toMatchObject([{ alertsMuted: true }]);
+  expect(await a.session.query(api.community.myFriends, { profileId: a.profileId })).toMatchObject([{ alertsMuted: false }]);
+  await share();
+  const requestId = await a.session.mutation(api.community.sharePrayer, { profileId: a.profileId, audience: { friendIds: [friendId] }, note: "Request" });
+  await a.session.mutation(api.community.changePrayer, { profileId: a.profileId, requestId, action: "answer", note: "Answered" });
+  expect((await inbox()).recent).toEqual([]);
+  expect(await b.session.query(api.community.hasUnread, { profileId })).toBe(false);
+  expect(await b.received()).toHaveLength(2);
+  await b.session.mutation(api.community.saveReply, { profileId, postId, note: "Still here" });
+  expect((await a.session.query(api.community.notifications, { profileId: a.profileId })).recent[0].kind).toBe("reply");
+  await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", group: "posts", muted: true } });
+  await mute(false);
+  await share();
+  expect(await inbox()).toEqual({ privateFirst: true, muted: ["posts"], recent: [] });
+  await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", muted: false } });
+  await share();
+  expect((await inbox()).recent).toHaveLength(1);
+});
+
+test("circle and friend mutes overlap without affecting other members or direct alerts", async () => {
+  vi.useFakeTimers();
+  try {
+    const { t, a, b, c, connect } = await fixture();
+    const profileId = a.profileId;
+    const friendId = await connect(b);
+    await b.consent();
+    await c.consent();
+    const { circleId, inviteCode } = await a.session.mutation(api.community.createCircle, { profileId, name: "Group" });
+    const toggle = (muted: boolean) => a.session.mutation(api.community.setConnectionMute, { profileId, muted, target: { circleId } });
+    await expect(c.session.mutation(api.community.setConnectionMute, { profileId: c.profileId, muted: true, target: { circleId } })).rejects.toThrow();
+    for (const member of [b,c]) await member.session.mutation(api.community.joinCircle, { profileId: member.profileId, inviteCode });
+    const { postIds: [postId] } = await a.session.mutation(api.community.shareCheckin, { profileId, circleId, note: "Group post" });
+    const kinds = async () => (await a.session.query(api.community.notifications, { profileId })).recent.map(n => n.kind);
+    await a.session.mutation(api.community.setConnectionMute, { profileId, target: { friendId }, muted: true });
+    await b.session.mutation(api.community.saveReply, { profileId: b.profileId, postId, note: "Reply" });
+    await b.session.mutation(api.community.reactToPost, { profileId: b.profileId, postId, reaction: "amen" });
+    expect(await kinds()).toEqual(["accepted"]);
+    await c.session.mutation(api.community.saveReply, { profileId: c.profileId, postId, note: "Another" });
+    expect(await kinds()).toContain("reply");
+    await toggle(true);
+    await a.session.mutation(api.community.setConnectionMute, { profileId, target: { friendId }, muted: false });
+    await c.session.mutation(api.community.sharePrayer, { profileId: c.profileId, audience: { circleId }, note: "Prayer" });
+    await b.session.mutation(api.community.shareInsight, { profileId: b.profileId, circleId, note: "Group" });
+    await b.session.mutation(api.community.shareInsight, { profileId: b.profileId, friendIds: [friendId], note: "Direct" });
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+    expect(await kinds()).toEqual(["post", "accepted"]);
+    expect(await a.received(circleId)).toHaveLength(1);
+    expect((await c.session.query(api.community.notifications, { profileId: c.profileId })).recent.map(n => n.kind)).toContain("post");
+    await toggle(false);
+    expect(await kinds()).toEqual(["post", "accepted"]);
+    await c.session.mutation(api.community.reactToPost, { profileId: c.profileId, postId, reaction: "praying" });
+    expect(await kinds()).toContain("reaction");
+  } finally { vi.useRealTimers(); }
 });

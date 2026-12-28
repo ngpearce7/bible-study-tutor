@@ -1,11 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePaginatedQuery } from "convex/react";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { CommunityReference } from "@/data/communityScripture";
-import storage from "@/data/deviceStorage";
+import type { CommunityDevice } from "./CommunityPreferences";
 import { PilotServicesContext } from "@/data/journalContext";
 import { useMutation } from "@/data/profileClient";
 import { linkedScripture } from "./CommunityScripture";
@@ -16,6 +16,7 @@ const views = ["Requests", "My list", "Answered"] as const;
 type FriendId = Id<"communityFriends">;
 type RequestId = Id<"prayerRequests">;
 type Props = {
+  device?: CommunityDevice; expanded?: boolean; expand?: (value: boolean) => void;
   unread?: number;
   focusId?: Id<"prayerRequests">;
   profileId: Id<"profiles">;
@@ -26,13 +27,13 @@ type Props = {
   connections: () => void;
 };
 
-export function CommunityPrayers({ unread = 0, profileId, focusId, friends, circles, dark, openScripture, connections }: Props) {
+export function CommunityPrayers({ device, expanded, expand, unread = 0, profileId, focusId, friends, circles, dark, openScripture, connections }: Props) {
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
   const title = [s.title, { color: palette.ink }];
   const muted = [s.muted, { color: palette.muted }];
   const border = { borderColor: palette.line, backgroundColor: palette.surface };
-  const [open, setOpen] = useState(!!focusId);
+  const open = !!focusId || !!expanded;
   const [view, setView] = useState<typeof views[number]>("Requests");
   const [draft, setDraft] = useState<{ id: RequestId; action: "answer" | "update" | "delete" } | "new" | null>(null);
   const [note, setNote] = useState("");
@@ -40,22 +41,7 @@ export function CommunityPrayers({ unread = 0, profileId, focusId, friends, circ
   const [circleId, setCircle] = useState<Id<"communityCircles">>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [reminder, setReminder] = useState<string | null>(null);
-  const key = "bst-prayer-reminder-" + profileId;
-  const today = new Date().toDateString();
-  useEffect(() => {
-    let active = true;
-    storage.getItem(key).then(value => { if (active) setReminder(value); }).catch(() => {});
-    return () => { active = false; };
-  }, [key]);
-  async function remember(value: string | null) {
-    try {
-      if (value) await storage.setItem(key, value);
-      else await storage.removeItem(key);
-      setReminder(value);
-    } catch { setMessage("This device couldn’t save your reminder preference."); }
-  }
-  const due = !!reminder && reminder !== today;
+  const due = device?.due;
   const { results, status, loadMore } = usePaginatedQuery(api.community.prayerPage,
     open ? { profileId, view, focusId } : "skip", { initialNumItems: 6 });
   const consent = useContext(PilotServicesContext)?.writing.request;
@@ -102,8 +88,8 @@ export function CommunityPrayers({ unread = 0, profileId, focusId, friends, circ
   const verseText = (value: string) => <Text style={[s.body, { color: palette.ink }]}>{linkedScripture(value, accent, openScripture)}</Text>;
   return <View style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>
     {!focusId && <Pressable accessibilityRole="button" aria-expanded={open} style={s.header} onPress={() => {
-      if (!open && due && !draft) { setView("My list"); void remember(today); }
-      setOpen(!open);
+      if (!open && due && !draft) { setView("My list"); void device?.markPrayer(true); }
+      expand?.(!open);
     }}>
       <Ionicons name="heart-outline" color={accent} size={21} />
       <View style={{ flex: 1 }}>
@@ -114,6 +100,7 @@ export function CommunityPrayers({ unread = 0, profileId, focusId, friends, circ
       <Ionicons name={open ? "chevron-up" : "chevron-down"} color={accent} size={18} />
     </Pressable>}
     {open && <>
+      {due && !draft && button("Open today’s prayer list", () => { setView("My list"); void device?.markPrayer(true); })}
       {!focusId && !draft && <View style={s.row}>{views.map(item => button(item, () => { reset(); setView(item); }, item === view))}</View>}
       {!focusId && view === "Requests" && !draft && <AppButton label="New prayer request" variant="secondary" onPress={() => { reset(); setDraft("new"); }} />}
       {draft === "new" && <View style={[s.card, border]}>
@@ -148,8 +135,8 @@ export function CommunityPrayers({ unread = 0, profileId, focusId, friends, circ
       </View>}
       {view === "My list" && !draft && <>
         <Text style={muted}>Your list is private. Choosing “I’m praying” adds a request and increases the count the author sees.</Text>
-        {button(reminder ? "Turn off daily reminder" : "Remind me when I open Community each day", () => void remember(reminder ? null : today), !!reminder)}
-        {!!reminder && <Text style={muted}>On this device only. No push notifications.</Text>}
+        {device?.ready && button(device.reminder ? "Turn off daily reminder" : "Remind me when I open Community each day", () => void device.markPrayer(!device.reminder), !!device.reminder)}
+        {!!device?.reminder && <Text style={muted}>On this device only. No push notifications.</Text>}
       </>}
       {!!message && <Text accessibilityLiveRegion="polite" style={muted}>{message}</Text>}
       {!draft && !results.length && <Text style={muted}>{status === "LoadingFirstPage" ? "Loading prayers…" :

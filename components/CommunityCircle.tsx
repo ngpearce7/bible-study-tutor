@@ -1,3 +1,4 @@
+import { ConnectionMute } from "./CommunityPreferences";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePaginatedQuery } from "convex/react";
 import type { FunctionArgs } from "convex/server";
@@ -12,7 +13,7 @@ import { AppButton } from "./ui";
 type Action = FunctionArgs<typeof api.community.manageCircle>["action"];
 type Props = {
   profileId: Id<"profiles">;
-  circle: { _id: Id<"communityCircles">; name: string; canDelete: boolean; inviteCode: string };
+  circle: { _id: Id<"communityCircles">; name: string; canDelete: boolean; alertsMuted?: boolean; inviteCode: string };
   dark: boolean;
   hasDraft: boolean;
   write: () => void;
@@ -119,6 +120,7 @@ export function CommunityCircle({ profileId, circle, dark, hasDraft, write, copy
         <AppButton variant="secondary" label="Rename circle" disabled={busy || !name.trim() || name.trim() === circle.name}
           onPress={() => void apply({ kind: "rename", name: name.trim() })} />
       </>}
+      <ConnectionMute profileId={profileId} target={{ circleId: circle._id }} muted={!!circle.alertsMuted} dark={dark} />
       <Text style={[s.link, ink]}>Private invite</Text>
       <Text style={muted}>Anyone with the code can join after signing in. Share it privately.</Text>
       {revealed && <Text selectable style={ink}>{circle.inviteCode}</Text>}

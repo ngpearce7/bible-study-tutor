@@ -281,6 +281,7 @@ export default defineSchema({
     .index("by_invite_code", ["inviteCode"])
     .index("by_owner_profile", ["ownerProfileId"]),
   communityMembers: defineTable({
+    alertsMuted: v.optional(v.boolean()),
     circleId: v.id("communityCircles"),
     profileId: v.id("profiles"),
     authUserId: v.id("users"),
@@ -291,6 +292,8 @@ export default defineSchema({
     .index("by_circle", ["circleId"])
     .index("by_circle_and_profile", ["circleId", "profileId"]),
   communityFriends: defineTable({
+    requesterMuted: v.optional(v.boolean()),
+    recipientMuted: v.optional(v.boolean()),
     requesterProfileId: v.id("profiles"),
     recipientProfileId: v.id("profiles"),
     requesterAuthUserId: v.id("users"),
@@ -345,6 +348,7 @@ export default defineSchema({
     .index("by_profile_and_recipient_profile_and_created", ["profileId", "recipientProfileId", "createdAt"])
     .index("by_recipient_profile_and_profile_and_created", ["recipientProfileId", "profileId", "createdAt"]),
   communityNotifications: defineTable({
+    privateFirst: v.optional(v.boolean()),
     profileId: v.id("profiles"),
     muted: v.array(noticeGroup),
     sequence: v.number(),

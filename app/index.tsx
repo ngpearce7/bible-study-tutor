@@ -11489,6 +11489,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, communityDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, communityDarkMode && styles.accountDarkMutedText]}>Loading community...</Text></Card>}>
               <LazyCommunityTab
+              fromStudy={shareInsightPostedReady}
               communityProfileId={profileMatchesActiveState && !journalLocked ? activeProfileId : null}
               setScripture={setCommunityReference}
               scripture={communityReference && {

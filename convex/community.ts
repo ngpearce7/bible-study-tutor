@@ -41,6 +41,7 @@ export const myFriends = query({
         name: clampText(otherProfile.displayName, 80) || "Bible student",
         email: row.status === "accepted" ? otherUser?.email || "" : "",
         status: row.status,
+        alertsMuted: !!(isRequester ? row.requesterMuted : row.recipientMuted),
         direction: isRequester ? "sent" : "received",
         createdAt: row.createdAt,
         updatedAt: row.updatedAt
@@ -251,6 +252,7 @@ export const myCircles = query({
         .take(200);
       circles.push({
         ...circle,
+        alertsMuted: !!membership.alertsMuted,
         role: membership.role,
         memberCount: members.length,
         canDelete: membership.role === "owner" || circle.ownerProfileId === args.profileId || circle.ownerAuthUserId === authUserId
@@ -1232,11 +1234,77 @@ function noticeKey(source: NoticeSource) {
   return source.kind + ":" + source.postId;
 }
 
+// Resolve the actor of an event, not just the author of the original post.
+// A friend's reply in a shared circle can be muted by either preference.
+async function noticeOrigin(ctx: QueryCtx, source: NoticeSource) {
+  if ("friendId" in source) return null;
+  if ("requestId" in source) {
+    const request = await ctx.db.get(source.requestId);
+    return request && { actor: request.profileId, circleId: request.circleId };
+  }
+  const post = await ctx.db.get(source.postId);
+  if (!post) return null;
+  const actor = source.kind === "post" ? post.profileId
+    : source.kind === "reaction" ? (await ctx.db.get(source.reactionId))?.profileId
+    : (await ctx.db.get(source.replyId))?.profileId;
+  return actor && { actor, circleId: post.circleId };
+}
+
+async function mutedOrigin(ctx: QueryCtx, viewer: Id<"profiles">, source: NoticeSource) {
+  const origin = await noticeOrigin(ctx, source);
+  if (!origin) return false;
+  const { actor, circleId } = origin;
+  if (circleId) {
+    const membership = await ctx.db.query("communityMembers")
+      .withIndex("by_circle_and_profile", q => q.eq("circleId", circleId).eq("profileId", viewer)).unique();
+    if (!membership || membership.alertsMuted) return true;
+  }
+  const connection = (from: Id<"profiles">, to: Id<"profiles">) => ctx.db.query("communityFriends")
+    .withIndex("by_requester_and_recipient", q => q.eq("requesterProfileId", from).eq("recipientProfileId", to)).unique();
+  const friend = await connection(viewer, actor) ?? await connection(actor, viewer);
+  return friend?.status === "accepted" && (friend.requesterProfileId === viewer ? friend.requesterMuted : friend.recipientMuted);
+}
+
+export const setConnectionMute = mutation({
+  args: {
+    profileId: v.id("profiles"), muted: v.boolean(),
+    target: v.union(v.object({ circleId: v.id("communityCircles") }), v.object({ friendId: v.id("communityFriends") }))
+  },
+  returns: v.null(),
+  handler: async (ctx, { profileId, muted, target }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    let actor: Id<"profiles"> | undefined;
+    if ("circleId" in target) {
+      const membership = await authorizeCircleMember(ctx, target.circleId, profileId);
+      await ctx.db.patch(membership._id, { alertsMuted: muted });
+    } else {
+      actor = await authorizeAcceptedFriend(ctx, profileId, target.friendId);
+      const friend = await ctx.db.get(target.friendId);
+      // updatedAt marks when this friendship began for conversation access.
+      await ctx.db.patch(target.friendId, friend?.requesterProfileId === profileId
+        ? { requesterMuted: muted } : { recipientMuted: muted });
+    }
+    if (muted) {
+      const state = await notificationState(ctx, profileId);
+      if (state) {
+        const recent = [];
+        for (const item of state.recent) {
+          const origin = await noticeOrigin(ctx, item.source);
+          if (origin && ("circleId" in target ? origin.circleId === target.circleId : origin.actor === actor)) continue;
+          recent.push(item);
+        }
+        await ctx.db.patch(state._id, { recent });
+      }
+    }
+    return null;
+  }
+});
+
 // One bounded inbox per account. Group repeated activity on the same source,
 // and never retain muted events for later delivery.
 async function notify(ctx: MutationCtx, profileId: Id<"profiles">, source: NoticeSource) {
   const state = await notificationState(ctx, profileId);
-  if (state?.muted.includes(categories[source.kind])) return;
+  if (state?.muted.includes(categories[source.kind]) || await mutedOrigin(ctx, profileId, source)) return;
   const id = (state?.sequence ?? 0) + 1;
   const previous = state?.recent.filter(item => noticeKey(item.source) !== noticeKey(source)) ?? [];
   const recent = [{ id, createdAt: Date.now(), read: false, source }, ...previous.slice(0, 24)];
@@ -1305,6 +1373,7 @@ export const hasUnread = query({
 export const notifications = query({
   args: noticeArgs,
   returns: v.object({
+    privateFirst: v.boolean(),
     muted: v.array(noticeGroup),
     recent: v.array(v.object({
       id: v.number(), createdAt: v.number(), read: v.boolean(),
@@ -1324,7 +1393,7 @@ export const notifications = query({
         postId: "postId" in source ? source.postId : undefined,
         requestId: "requestId" in source ? source.requestId : undefined });
     }
-    return { muted: state?.muted ?? [], recent };
+    return { privateFirst: !!state?.privateFirst, muted: state?.muted ?? [], recent };
   }
 });
 
@@ -1332,6 +1401,7 @@ export const manageNotifications = mutation({
   args: {
     ...noticeArgs,
     action: v.union(
+      v.object({ kind: v.literal("privateFirst"), enabled: v.boolean() }),
       v.object({ kind: v.literal("read"), id: v.number() }),
       v.object({ kind: v.union(v.literal("readAll"), v.literal("clear")), through: v.number() }),
       v.object({ kind: v.literal("mute"), group: v.optional(noticeGroup), muted: v.boolean() })
@@ -1341,6 +1411,11 @@ export const manageNotifications = mutation({
   handler: async (ctx, { profileId, action }) => {
     assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
     const state = await notificationState(ctx, profileId);
+    if (action.kind === "privateFirst") {
+      if (state) await ctx.db.patch(state._id, { privateFirst: action.enabled });
+      else await ctx.db.insert("communityNotifications", { profileId, sequence: 0, privateFirst: action.enabled, muted: [], recent: [] });
+      return null;
+    }
     let recent = state?.recent ?? [];
     let muted = state?.muted ?? [];
     if (action.kind === "mute") {

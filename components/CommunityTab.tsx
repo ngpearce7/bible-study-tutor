@@ -1,3 +1,4 @@
+import { ConnectionMute, useCommunityDevice } from "./CommunityPreferences";
 import { CommunityCircle } from "./CommunityCircle";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useMutation, useQuery } from "@/data/profileClient";
@@ -7,7 +8,7 @@ import { CommunityReplies, SharedWithMe } from "./CommunityReplies";
 import { CommunityPrayers } from "./CommunityPrayers";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { AppButton, Card, colors } from "@/components/ui";
@@ -60,6 +61,10 @@ function PostReactions({ profileId, postId, destination, styles, dark, reactions
 }
 
 export function CommunityTab(props: any) {
+  return <CommunityContent key={props.communityProfileId || "guest"} {...props} />;
+}
+
+function CommunityContent(props: any) {
   const {
     styles,
     compactLayout,
@@ -174,6 +179,24 @@ export function CommunityTab(props: any) {
   const [noticeOwner, setNoticeOwner] = useState<string>();
   const noticeProfile = canShare && props.communityProfileId;
   const notices = useQuery(api.community.notifications, noticeProfile ? { profileId: noticeProfile } : "skip");
+  const [prayers, expandPrayers] = useState(false);
+  const [shared, expandShared] = useState(false);
+  const [shareOnce, setShareOnce] = useState(false);
+  const privateFirst = !!notices?.privateFirst;
+  const sharing = !!noticeProfile && !!notices && (!privateFirst || shareOnce);
+  useEffect(() => { setShareOnce(false); }, [privateFirst, writing, communitySubView]);
+  const device = useCommunityDevice(noticeProfile || null, {
+    view: communitySubView, connections: connectionView, recent: filter,
+    history: communityHistoryFilter, prayers, shared
+  }, layout => {
+    if (!checkinNote.trim() && !props.fromStudy) setCommunitySubView(layout.view);
+    setConnectionView(layout.connections);
+    setFilter(layout.recent);
+    setCommunityHistoryFilter(layout.history);
+    setCommunityHistoryCircleId("all");
+    expandPrayers(layout.prayers);
+    expandShared(layout.shared);
+  });
   const alerts = noticeProfile ? notices?.recent.filter(n => !n.read) ?? [] : [];
   const unread = alerts.length;
   const showNotices = !!noticeProfile && noticeOwner === noticeProfile;
@@ -395,6 +418,8 @@ export function CommunityTab(props: any) {
                           </View>
                           <Ionicons name={friendIsSelected ? "chevron-up" : "ellipsis-horizontal"} size={18} color={accent} />
                         </Pressable>
+                        {friendIsSelected && !!noticeProfile && <ConnectionMute profileId={noticeProfile}
+                          target={{ friendId: friend._id }} muted={!!friend.alertsMuted} dark={communityDarkMode} />}
                         {friendIsSelected && !!managedCommunityFriend && (
                           <Pressable
                             onPress={() => removeFriend(managedCommunityFriend)}
@@ -582,13 +607,19 @@ export function CommunityTab(props: any) {
           onPress={() => setWriting(!writing)} style={ui.row}>
           <Ionicons name="create-outline" size={23} color={accent} />
           <View style={ui.grow}>
-            <Text style={title}>{canShare ? "Share an encouragement" : "Save an encouragement"}</Text>
+            <Text style={title}>{sharing ? "Share an encouragement" : "Save an encouragement"}</Text>
             {!writing && <Text style={muted}>{checkinNote.trim() ? "Continue your draft" : "What has God been teaching you?"}</Text>}
           </View>
           <Ionicons name={writing ? "chevron-up" : "chevron-down"} size={19} color={accent} />
         </Pressable>
         {writing && <>
-          {canShare && hasAvailableCommunityTarget ? (
+          {canShare && privateFirst && hasAvailableCommunityTarget && (
+            <Pressable accessibilityRole="button" aria-expanded={sharing} style={ui.action}
+              onPress={() => { setShareOnce(!shareOnce); setCommunityTargetPickerOpen(!shareOnce); }}>
+              <Text style={link}>{sharing ? "Keep this private" : "Choose who to share with"}</Text>
+            </Pressable>
+          )}
+          {sharing && hasAvailableCommunityTarget ? (
             <>
               <Pressable accessibilityRole="button" aria-expanded={communityTargetPickerOpen} onPress={() => setCommunityTargetPickerOpen((open: boolean) => !open)} style={[styles.communityTargetSelect, communityDarkMode && styles.accountDarkInsetBox]}>
                 <View style={styles.communityTargetSelectTextBlock}>
@@ -655,7 +686,7 @@ export function CommunityTab(props: any) {
                 </View>
               )}
             </>
-          ) : (
+          ) : canShare && hasAvailableCommunityTarget ? null : (
             <Text style={muted}>Save privately here. {COMMUNITY_CIRCLES_ENABLED ? "Open Connections to add friends or join a circle." : ""}</Text>
           )}
           {!checkinNote && (
@@ -673,19 +704,19 @@ export function CommunityTab(props: any) {
             placeholder="Write an encouragement or a thought from your study…"
             placeholderTextColor={palette.muted}
             style={[styles.input, styles.textarea, communityDarkMode && styles.accountDarkInput, phoneLayout && styles.phoneCheckinTextarea]} />
-          {canShare && !!activeCommunityTargetName && (
+          {sharing && !!activeCommunityTargetName && (
             <View style={{ gap: 4 }}>
               <Text style={link}>Post to {activeCommunityTargetName}</Text>
               <Text style={muted}>Posting shares a readable copy{passageReference ? " with " + passageReference : ""}. Choose Save privately to keep it just for you.</Text>
             </View>
           )}
           <View style={phoneLayout ? ui.stack : ui.row}>
-            {canShare && hasAvailableCommunityTarget && (
+            {sharing && hasAvailableCommunityTarget && (
               <AppButton label={isSavingCheckin ? "Saving…" : "Post"} disabled={submitDisabled || !activeCommunityTargetName}
                 onPress={async () => { if (await persistCheckin()) setWriting(false); }} />
             )}
             <AppButton label={isSavingCheckin ? "Saving…" : "Save privately"} disabled={submitDisabled}
-              variant={canShare && activeCommunityTargetName ? "secondary" : "primary"}
+              variant={sharing && activeCommunityTargetName ? "secondary" : "primary"}
               onPress={async () => { if (await persistCheckin(true)) setWriting(false); }} />
           </View>
         </>}
@@ -741,7 +772,8 @@ export function CommunityTab(props: any) {
           <Ionicons name="add-circle-outline" size={24} color={communityDarkMode ? accent : colors.coral} />
         </Pressable>
       </View>
-      {showNotices && <CommunityNotifications key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
+      {!!device.error && <Text accessibilityRole="alert" style={muted}>{device.error}</Text>}
+      {showNotices && <CommunityNotifications device={device} key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
         data={notices} openScripture={setScripture} close={() => setNoticeOwner(undefined)}
         connections={() => { setNoticeOwner(undefined); connections("friends"); }} />}
       <View accessibilityRole="tablist" style={[ui.segments, inset]}>
@@ -749,6 +781,14 @@ export function CommunityTab(props: any) {
         {COMMUNITY_CIRCLES_ENABLED && segment("connections", "Connections", communitySubView === "connections", () => setCommunitySubView("connections"))}
         {segment("history", "History", communitySubView === "history", () => setCommunitySubView("history"))}
       </View>
+      {device.due && !showNotices && communitySubView !== "encourage" && (
+        <Pressable accessibilityRole="button" style={[ui.row, ui.panel, inset]}
+          onPress={() => setCommunitySubView("encourage")}>
+          <Ionicons name="heart-outline" color={accent} size={19} />
+          <Text style={[link, ui.grow]}>Today’s prayer reminder · View requests</Text>
+          <Ionicons name="chevron-forward" color={accent} size={18} />
+        </Pressable>
+      )}
       {communitySubView === "connections" && COMMUNITY_CIRCLES_ENABLED ? renderConnections() : communitySubView === "history" ? (
         <View style={[styles.communityHistoryPanel, communityDarkMode && styles.accountDarkSection]}>
           <View style={styles.feedbackHeader}>
@@ -829,12 +869,12 @@ export function CommunityTab(props: any) {
             {status}
             {compactLayout && invitation}
             {canShare && props.communityProfileId && (
-              <CommunityPrayers unread={alerts.filter(n => n.requestId).length} key={props.communityProfileId} profileId={props.communityProfileId}
+              <CommunityPrayers device={device} expanded={prayers} expand={expandPrayers} unread={alerts.filter(n => n.requestId).length} key={props.communityProfileId} profileId={props.communityProfileId}
                 friends={acceptedCommunityFriends} circles={circles} dark={communityDarkMode}
                 openScripture={setScripture} connections={() => connections("friends")} />
             )}
             {canShare && props.communityProfileId && (
-              <SharedWithMe unread={alerts.filter(n => n.received).length} key={"received-" + props.communityProfileId} profileId={props.communityProfileId}
+              <SharedWithMe open={shared} setOpen={expandShared} unread={alerts.filter(n => n.received).length} key={"received-" + props.communityProfileId} profileId={props.communityProfileId}
                 dark={communityDarkMode} circles={circles} renderPost={renderCommunityHistoryItem} />
             )}
             <View style={ui.row}>
@@ -861,7 +901,10 @@ export function CommunityTab(props: any) {
             {visibleCheckins.map(renderCommunityHistoryItem)}
             {!filtered.length && (
               <View style={[ui.post, { borderColor: palette.line }]}>
-                <Text style={muted}>{filter !== "All" ? "No matching activity. Choose All to see every encouragement." : "Your saved encouragements and shared study insights will appear here."}</Text>
+                <Text style={muted}>{filter !== "All" ? "No matching activity." : "Your saved encouragements and shared study insights will appear here."}</Text>
+                {filter !== "All" && <Pressable accessibilityRole="button" style={ui.action} onPress={() => { setFilter("All"); setFilterOpen(false); }}>
+                  <Text style={link}>Show all activity</Text>
+                </Pressable>}
                 {COMMUNITY_CIRCLES_ENABLED && !hasAvailableCommunityTarget && (
                   <Pressable accessibilityRole="button" style={ui.action} onPress={() => connections("friends")}>
                     <Text style={link}>Find friends or join a circle →</Text>

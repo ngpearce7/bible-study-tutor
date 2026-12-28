@@ -15,8 +15,9 @@ type Props = {
   translation: MemoryTranslation;
   verses?: Saved[];
   collections: { name: string }[];
+  onDismiss: () => Promise<unknown>;
   onOpen: (name: string) => void;
-  onSave: (name: string, season: Season, passages: { reference: string; text: string }[], single?: Destination) => Promise<string>;
+  onSave: (name: string, season: Season, passages: { reference: string; text: string }[], single?: Destination, append?: boolean) => Promise<string>;
 };
 
 export function SeasonalMemory(props: Props) {
@@ -24,11 +25,23 @@ export function SeasonalMemory(props: Props) {
   const [open, setOpen] = useState(!!initial);
   const [choice, setChoice] = useState(initial);
   const [busy, setBusy] = useState(false);
+  const [dismissFailed, setDismissFailed] = useState(false);
+  async function dismiss() {
+    setBusy(true);
+    setDismissFailed(false);
+    try {
+      await props.onDismiss();
+    } catch {
+      setDismissFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   const selected = choice ?? suggested ?? "advent";
   const colors = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
   return (
-    <View style={[s.panel, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+    <View style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft, borderColor: colors.line, borderLeftColor: dark ? theme.dark.bronze : theme.brand.bronze }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} disabled={busy}
         onPress={() => setOpen(!open)} style={s.header}>
         <View style={s.heading}>
@@ -47,6 +60,11 @@ export function SeasonalMemory(props: Props) {
         </View>
         <Preview key={selected + translation} {...props} season={selected} busy={busy} setBusy={setBusy} />
       </>}
+      {dismissFailed && <Text accessibilityRole="alert" style={[s.body, { color: colors.ink }]}>Couldn’t hide the panel. Please try again.</Text>}
+      <Pressable accessibilityRole="button" accessibilityHint="Hide this panel. Restore it in Account under Seasonal preferences."
+        disabled={busy} style={s.dismiss} onPress={dismiss}>
+        <Text style={[s.body, { color: colors.muted, fontWeight: "600" }]}>Dismiss</Text>
+      </Pressable>
     </View>
   );
 }
@@ -72,13 +90,15 @@ function Preview({ season, translation, dark, verses, collections, onOpen, onSav
     });
     return () => { mounted.current = false; controller.abort(); };
   }, [season, translation, attempt]);
-  const { name, readings } = memorySeasons[season];
+  const { name, label, readings } = memorySeasons[season];
   const colors = dark ? theme.dark : theme.light;
   const ink = { color: colors.ink };
   const accent = { color: dark ? theme.dark.bronze : theme.brand.navy };
   const matches = readings.map(item => verses?.find(v => v.reference === item.reference));
-  const existing = collections.find(c => c.name.toLowerCase() === name.toLowerCase());
-  const full = matches.some(v => !v?.archivedAt && (v?.collections?.length ?? 0) >= 8);
+  // Prefer the short season name, falling back to collections from the original importer.
+  const existing = collections.find(c => c.name.toLowerCase() === label.toLowerCase())
+    ?? collections.find(c => c.name.toLowerCase() === name.toLowerCase());
+  const complete = existing && matches.every(v => v?.archivedAt || v?.collections?.includes(existing.name));
   const archived = matches.filter(v => v?.archivedAt).length;
   async function saveOne(index: number, destination: Destination, collection: string) {
     if (!loaded || busy) return;
@@ -97,12 +117,13 @@ function Preview({ season, translation, dark, verses, collections, onOpen, onSav
       setBusy(false);
     }
   }
-  async function save() {
+  async function saveSet(destination: Destination, collection: string) {
     if (!loaded || busy) return;
     setBusy(true);
     setError("");
     try {
-      const saved = await onSave(name, season, loaded.map(({ reference, text }) => ({ reference, text })));
+      const saved = await onSave(collection, season, loaded.map(({ reference, text }) => ({ reference, text })),
+        undefined, destination === "existing");
       if (mounted.current) onOpen(saved);
     } catch {
       if (mounted.current) setError("Could not save this collection. Check your connection and collection limits, then try again.");
@@ -137,24 +158,32 @@ function Preview({ season, translation, dark, verses, collections, onOpen, onSav
     })}
     {!!error && <Text accessibilityRole="alert" style={[s.body, ink]}>{error}</Text>}
     {!loaded && !!error && <AppButton label="Retry passages" onPress={() => retry(attempt + 1)} />}
-    {existing ? <AppButton label="Open saved collection" disabled={busy} onPress={() => onOpen(existing.name)} /> :
-      archived === readings.length || full ? <Text style={[s.body, ink]}>{full ? "A passage already belongs to eight collections. Remove it from one before adding this collection." : "Restore a passage from Archive to use this collection."}</Text> :
-      !loaded && error ? null : <AppButton disabled={!verses || !loaded || busy} label={busy && !editing ? "Saving…" : !loaded || !verses ? "Loading…" : "Add to My collections"} onPress={save} />}
+    {existing && <AppButton label="Open saved collection" variant="secondary" disabled={busy} onPress={() => onOpen(existing.name)} />}
+    {archived === readings.length ? <Text style={[s.body, ink]}>Restore a passage from Archive to use this collection.</Text> :
+      complete ? <Text style={[s.body, ink]}>All active passages are already in {existing.name}.</Text> :
+      editing === "set" ? <DestinationPicker dark={dark} collections={collections} busy={busy}
+        bulk={{ label, existing: existing?.name, matches }}
+        onCancel={() => { setEditing(""); setError(""); }} onSubmit={saveSet} /> :
+      !loaded && error ? null : <AppButton disabled={!verses || !loaded || busy}
+        label={!loaded || !verses ? "Loading…" : "Add all verses"}
+        onPress={() => { setError(""); setEditing("set"); }} />}
   </>;
 }
 
-function DestinationPicker({ dark, saved, collections, busy, onCancel, onSubmit }: {
+function DestinationPicker({ dark, saved, collections, busy, onCancel, onSubmit, bulk }: {
+  bulk?: { label: string; existing?: string; matches: (Saved | undefined)[] };
   dark: boolean; saved?: Saved; collections: Props["collections"]; busy: boolean;
   onCancel: () => void; onSubmit: (destination: Destination, name: string) => void;
 }) {
   const colors = dark ? theme.dark : theme.light;
   const ink = { color: colors.ink };
   const [selection, select] = useState<{ type: Destination; name: string }>(
-    { type: saved ? "new" : "all", name: "" }
+    bulk?.existing ? { type: "existing", name: bulk.existing } : { type: saved || bulk ? "new" : "all", name: "" }
   );
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(bulk?.existing ? "" : bulk?.label ?? "");
   const creating = selection.type === "new";
   const name = creating ? draft.trim().replace(/\s+/g, " ") : selection.name;
+  const full = bulk?.matches.some(v => !v?.archivedAt && (v?.collections?.length ?? 0) >= 8 && !v?.collections?.includes(name));
   const conflict = creating && (["all verses", "due for review"].includes(name.toLowerCase())
     || collections.some(c => c.name.toLowerCase() === name.toLowerCase()));
   const unavailable = selection.type === "existing" && (!collections.some(c => c.name === name) || saved?.collections?.includes(name));
@@ -169,25 +198,28 @@ function DestinationPicker({ dark, saved, collections, busy, onCancel, onSubmit 
     </Pressable>;
   }
   return <View style={s.picker}>
-    <Text style={[s.bold, ink]}>Save to</Text>
-    {!saved && option("all", "All Verses only")}
-    {!!collections.length && <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={s.options}
+    <Text style={[s.bold, ink]}>{bulk ? "Save all verses to" : "Save to"}</Text>
+    {!bulk && !saved && option("all", "All Verses only")}
+    {bulk?.existing && option("existing", bulk.existing, bulk.existing)}
+    {collections.some(c => c.name !== bulk?.existing) && <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={s.options}
       contentContainerStyle={s.picker}>
-      {collections.map(c => option("existing", c.name, c.name))}
+      {collections.map(c => c.name !== bulk?.existing && option("existing", c.name, c.name))}
     </ScrollView>}
     {option("new", "New collection")}
     {creating && <TextInput accessibilityLabel="Collection name" placeholder="Collection name" placeholderTextColor={colors.muted}
       style={[s.option, ink, { borderColor: colors.line, fontSize: 16 }]} value={draft} onChangeText={setDraft} editable={!busy} maxLength={40} />}
     {conflict && <Text accessibilityRole="alert" style={[s.body, ink]}>Choose a different name or select an existing collection.</Text>}
-    <AppButton label={busy ? "Saving…" : creating ? "Create and add" : "Save verse"}
-      disabled={busy || conflict || !!unavailable || (creating && !name) || (!!saved && selection.type === "all")}
+    {full && <Text accessibilityRole="alert" style={[s.body, ink]}>A passage already belongs to eight collections. Remove it from one before adding it to another.</Text>}
+    <AppButton label={busy ? "Saving…" : creating ? "Create and add" : bulk ? "Add to collection" : "Save verse"}
+      disabled={busy || full || conflict || !!unavailable || (creating && !name) || (!!saved && selection.type === "all")}
       onPress={() => onSubmit(selection.type, name)} />
     <AppButton label="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
   </View>;
 }
 
 const s = StyleSheet.create({
-  panel: { gap: 12, borderWidth: 1, borderRadius: 15, padding: 14, marginBottom: 14 },
+  panel: { gap: 12, borderWidth: 1, borderLeftWidth: 4, borderRadius: 15, padding: 14, paddingBottom: 2, marginBottom: 14 },
+  dismiss: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: -8 },
   picker: { gap: 8 },
   options: { maxHeight: 196 },
   option: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center", borderWidth: 1, borderRadius: 12 },

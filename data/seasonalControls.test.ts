@@ -54,7 +54,7 @@ test("only admins can simulate a season and leaving System clears the preview", 
     await act(async () => root.render(el(SeasonalSettings, { today, preferences: seasonalDefaults, dark: false, save })));
     await click("Seasonal preferences");
     expect(Array.from(host.querySelectorAll('[role="switch"]'), item => item.getAttribute("aria-checked")))
-      .toEqual(["true", "true", "true", "false"]);
+      .toEqual(["true", "true", "true", "true", "false"]);
     await click("Seasonal notifications");
     expect(save).toHaveBeenCalledWith("seasonalNotifications", true);
     expect(host.textContent).toContain("Couldn’t save");
@@ -63,6 +63,9 @@ test("only admins can simulate a season and leaving System clears the preview", 
     expect(space.defaultPrevented).toBe(true);
     expect(save).toHaveBeenLastCalledWith("seasonalThemes", false);
     expect(host.textContent).not.toContain("Couldn’t save");
+    await act(async () => root.render(el(SeasonalSettings, { today, preferences: { ...seasonalDefaults, seasonalMemoryPanel: false }, dark: true, save })));
+    await click("Seasonal memory collections");
+    expect(save).toHaveBeenLastCalledWith("seasonalMemoryPanel", true);
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();

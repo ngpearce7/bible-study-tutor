@@ -93,3 +93,28 @@ test("single seasonal saves create, reuse and extend collections without replaci
   await expect(t.mutation(api.memory.createCollection, { ...args, seasonal: { ...seasonal, single: "new",
     passages: [{ reference: "Genesis 1:1", text: "Different reading" }] } })).rejects.toThrow("Invalid seasonal");
 });
+
+test("adding the set to an existing collection fills gaps exactly once and skips archived verses", async () => {
+  const { t, args } = await fixture();
+  const { profileId, clientKey, seasonal } = args;
+  const name = "Advent";
+  const append = { ...args, name, seasonal: { ...seasonal, append: true } };
+  await expect(t.mutation(api.memory.createCollection, append)).rejects.toThrow("no longer");
+  await t.mutation(api.memory.createCollection, { ...args, name,
+    seasonal: { ...seasonal, single: "new", passages: [seasonal.passages[0]] } });
+  const list = () => t.query(api.memory.list, { profileId, clientKey });
+  const [first] = await list();
+  const archived = await t.mutation(api.memory.saveVerse, { profileId, clientKey,
+    reference: seasonal.passages[2].reference, verseText: "Original", translationName: "KJV" });
+  await t.run(ctx => ctx.db.patch(archived, { archivedAt: 2 }));
+  await expect(t.mutation(api.memory.createCollection, { ...append,
+    seasonal: { ...append.seasonal, passages: seasonal.passages.slice(0, 2) } })).rejects.toThrow("Incomplete");
+  expect(await t.mutation(api.memory.createCollection, append)).toBe(name);
+  expect(await t.mutation(api.memory.createCollection, append)).toBe(name);
+  const rows = await list();
+  expect(rows).toHaveLength(4);
+  expect(rows.find(row => row._id === first._id)).toEqual(first);
+  expect(rows.filter(row => row.collections?.includes(name))).toHaveLength(3);
+  expect(rows.find(row => row._id === archived)?.collections).toBeUndefined();
+  expect(await t.run(async ctx => (await ctx.db.get(profileId))?.uiPreferences?.memoryCollectionNames)).toEqual([name]);
+});

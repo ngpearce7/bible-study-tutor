@@ -11373,13 +11373,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <Suspense fallback={<Card style={[styles.mainCard, memoryDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Loading memory...</Text></Card>}>
               <LazyMemoryTab
               memorySeason={requestedMemorySeason}
+              showSeasonalMemory={seasonPrefs.seasonalMemoryPanel}
+              dismissSeasonalMemory={async () => saveUiPreference({ profileId: await savingProfileId(), key: "seasonalMemoryPanel", value: false })}
               suggestedMemorySeason={seasonPrefs.seasonalMemorySuggestions ? seasonForDay(todayDateKey, seasonPrefs).season?.id : undefined}
               bibleTranslation={bibleTranslation}
-              saveSeasonalMemory={async (name: string, season: Season, passages: { reference: string; text: string }[], single?: "all" | "existing" | "new") => {
+              saveSeasonalMemory={async (name: string, season: Season, passages: { reference: string; text: string }[], single?: "all" | "existing" | "new", append?: boolean) => {
                 const profileId = await savingProfileId();
                 if (!profileId) throw new Error("Profile unavailable");
                 return createMemoryCollectionMutation({ profileId, name,
-                  seasonal: { season, translation: bibleTranslation, single, passages, localDayKey: localDateKey() } });
+                  seasonal: { season, translation: bibleTranslation, single, append, passages, localDayKey: localDateKey() } });
               }}
               onUnlockNotes={() => setUnlockRequest({ action: "unlock" })}
               contextHelpControl={renderContextHelpButton()}

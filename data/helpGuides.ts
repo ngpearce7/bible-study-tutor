@@ -521,9 +521,10 @@ export const helpGuides = defineGuides([
     keywords: "Advent Christmas Holy Week Easter seasonal memory collections",
     steps: [
       "In Memory, find Seasonal memory collections and choose Explore. Select Advent, Christmas, Holy Week or Easter.",
-      "Choose Read beside a passage to see its context and a question. Choose Add to My collections to save the set or Open saved collection to revisit it.",
+      "Choose Read beside a passage to see its context and a question. Choose Add all verses to save the set. Confirm the suggested collection, edit the new name or choose another existing collection.",
       "For one passage, choose Add verse. Select All Verses only or an existing collection, then choose Save verse. To create a collection, choose New collection, enter a name and choose Create and add.",
       "For a saved passage, choose Add to collection. Its translation, private notes and review schedule stay the same.",
+      "Dismiss hides the panel without removing saved verses. To restore it, open Account → App preferences → Seasonal preferences and turn on Seasonal memory collections.",
       "If all the passages are archived, restore a passage in Memory → Archive before adding the collection."
     ]
   },

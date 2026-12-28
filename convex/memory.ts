@@ -388,6 +388,7 @@ export const createCollection = mutation({
     name: v.string(),
     memoryVerseIds: v.optional(v.array(v.id("memoryVerses"))),
     seasonal: v.optional(v.object({
+      append: v.optional(v.boolean()),
       single: v.optional(v.union(v.literal("all"), v.literal("existing"), v.literal("new"))),
       season: v.union(v.literal("advent"), v.literal("christmas"), v.literal("holyWeek"), v.literal("easter")),
       translation: v.union(v.literal("bsb"), v.literal("web"), v.literal("kjv")),
@@ -401,7 +402,9 @@ export const createCollection = mutation({
     assertProfileCanWrite(profile);
     const seasonal = args.seasonal;
     const destination = seasonal?.single;
-    const create = !destination || destination === "new";
+    const append = seasonal?.append;
+    if (append && destination) throw new Error("Choose one seasonal save mode.");
+    const create = !append && (!destination || destination === "new");
     const name = args.name.trim().replace(/\s+/g, " ");
     if (destination === "all" ? !!name : !name || name.length > 40 || ["all verses", "due for review"].includes(name.toLowerCase())) {
       throw new Error("Choose a collection name of up to 40 characters.");
@@ -418,7 +421,7 @@ export const createCollection = mutation({
         throw new Error("A collection with that name already exists.");
       }
       assertCollectionLimit(savedNames.length, 80, "Memory collection");
-    } else if (destination === "existing" && !names.has(name)) {
+    } else if ((append || destination === "existing") && !names.has(name)) {
       throw new Error("Collection no longer available.");
     }
     const selectedIds = Array.from(new Set(args.memoryVerseIds || []));
@@ -432,6 +435,7 @@ export const createCollection = mutation({
       const readings = memorySeasons[seasonal.season].readings;
       if (seasonal.passages.length !== (destination ? 1 : readings.length)) throw new Error("Incomplete seasonal collection.");
       requireWriteVersion(profile, profile.journalVerifier ? 1 : undefined);
+      let alreadyIncluded = false;
       for (const [index, passage] of seasonal.passages.entries()) {
         const { reference } = passage;
         const valid = destination ? readings.some(item => item.reference === reference) : readings[index].reference === reference;
@@ -442,11 +446,17 @@ export const createCollection = mutation({
         if (!match) additions.push(passage);
         else if (!match.archivedAt) {
           // A second device may have completed this save already.
-          if (destination === "all" || match.collections?.includes(name)) return name;
+          if (destination === "all" || match.collections?.includes(name)) {
+            alreadyIncluded = true;
+            continue;
+          }
           selected.push(match);
         }
       }
-      if (!selected.length && !additions.length) throw new Error("All passages are archived.");
+      if (!selected.length && !additions.length) {
+        if (alreadyIncluded) return name;
+        throw new Error("All passages are archived.");
+      }
       if (additions.length) {
         assertCollectionLimit(verses.length + additions.length - 1, 500, "Saved memory verse");
         await enforceRecentLimit(ctx, args.profileId, verses, "updatedAt", {

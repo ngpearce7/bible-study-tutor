@@ -60,22 +60,26 @@ test("Memory previews context and only submits excerpts after confirmation", asy
   const host = document.createElement("div");
   const root = createRoot(host);
   const onOpen = vi.fn();
-  const onSave = vi.fn().mockResolvedValue(memorySeasons.christmas.name);
+  const onSave = vi.fn().mockResolvedValue("Christmas");
   const click = async (text: string) => {
     const button = Array.from(host.querySelectorAll<HTMLElement>('[role="button"]')).find(el => el.textContent?.includes(text));
     expect(button, text).toBeDefined();
     await act(async () => button!.click());
   };
   try {
-    await act(async () => root.render(el(SeasonalMemory, { initial: "advent", dark: true, translation: "bsb", verses: [], collections: [], onSave, onOpen })));
+    await act(async () => root.render(el(SeasonalMemory, { initial: "advent", dark: true, translation: "bsb", verses: [], collections: [], onSave, onOpen, onDismiss: vi.fn() })));
     expect(host.textContent).toContain("Luke 1:31");
     await click("Christmas");
     await click("Read Matthew 1");
     expect(host.textContent).toContain("How does Joseph respond");
     expect(onSave).not.toHaveBeenCalled();
-    await click("Add to My collections");
+    await click("Add all verses");
+    expect(onSave).not.toHaveBeenCalled();
+    expect(host.querySelector("input")?.value).toBe("Christmas");
+    await click("Create and add");
+    expect(onSave.mock.calls[0][0]).toBe("Christmas");
     expect(onSave.mock.calls[0][2][0]).toEqual({ reference: "Luke 2:10-11", text: "Verse10 Verse11" });
-    expect(onOpen).toHaveBeenCalledWith(memorySeasons.christmas.name);
+    expect(onOpen).toHaveBeenCalledWith("Christmas");
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
@@ -95,7 +99,7 @@ test("a single passage can be saved to All Verses, an existing collection or a n
   };
   try {
     await act(async () => root.render(el(SeasonalMemory, { initial: "christmas", dark: false, translation: "bsb",
-      verses: [], collections: [{ name: "Hope" }], onSave, onOpen })));
+      verses: [], collections: [{ name: "Hope" }], onSave, onOpen, onDismiss: vi.fn() })));
     await click("Add verse");
     await click("Cancel");
     expect(onSave).not.toHaveBeenCalled();
@@ -118,6 +122,36 @@ test("a single passage can be saved to All Verses, an existing collection or a n
     expect(onSave).toHaveBeenLastCalledWith("Good news", "christmas", excerpt, "new");
     expect(onOpen).not.toHaveBeenCalled();
     expect(host.textContent).toContain("Saved to Good news.");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+test.each(["Christmas", memorySeasons.christmas.name])("reuse %s for the set and allow dismissing the panel", async name => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const onSave = vi.fn().mockResolvedValue(name);
+  const onDismiss = vi.fn().mockRejectedValueOnce(Error("offline")).mockResolvedValue(undefined);
+  const click = async (text: string) => {
+    const button = Array.from(host.querySelectorAll<HTMLElement>('[role="button"]')).find(el => el.textContent === text);
+    expect(button, text).toBeDefined();
+    await act(async () => button!.click());
+  };
+  try {
+    await act(async () => root.render(el(SeasonalMemory, { initial: "christmas", dark: false, translation: "bsb",
+      verses: [], collections: [{ name }], onSave, onOpen: vi.fn(), onDismiss })));
+    await click("Add all verses");
+    expect(host.textContent).toContain("✓ " + name);
+    expect(onSave).not.toHaveBeenCalled();
+    await click("Add to collection");
+    expect(onSave).toHaveBeenCalledWith(name, "christmas", expect.any(Array), undefined, true);
+    expect(onSave.mock.calls[0][2]).toHaveLength(4);
+    await click("Dismiss");
+    expect(host.textContent).toContain("Couldn’t hide");
+    await click("Dismiss");
+    expect(onDismiss).toHaveBeenCalledTimes(2);
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();

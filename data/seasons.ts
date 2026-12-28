@@ -2,6 +2,7 @@ export const seasonalDefaults = {
   seasonalThemes: true,
   seasonalReadingSuggestions: true,
   seasonalMemorySuggestions: true,
+  seasonalMemoryPanel: true,
   seasonalNotifications: false
 };
 
@@ -57,7 +58,7 @@ export function seasonForDay(day: string, preferences: SeasonalPreferences) {
     season,
     theme: season && preferences.seasonalThemes ? season.label : "Standard",
     reading: !!season && preferences.seasonalReadingSuggestions,
-    memory: !!season && preferences.seasonalMemorySuggestions,
+    memory: !!season && preferences.seasonalMemorySuggestions && preferences.seasonalMemoryPanel,
     notifications: !!season && preferences.seasonalNotifications
   };
 }

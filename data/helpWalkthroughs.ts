@@ -83,7 +83,7 @@ export const walkthroughs = {
     { screen: "Browse while locked", focus: "Sync these choices across devices" }
   ],
   share: [
-    { screen: "Community", choices: ["Encourage", "History"], focus: "Encourage" },
+    { screen: "Community", choices: ["Community", "Connections", "History"], focus: "Connections" },
     { screen: "Study · Shareable insight", sample: "I noticed how quickly Simon and Andrew responded to Jesus in Mark 1:18.", focus: "Post insight" },
     { screen: "Community", kind: "menu", focus: "History" }
   ],

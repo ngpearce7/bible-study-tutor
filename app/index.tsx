@@ -1190,8 +1190,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [circleManagerOpen, setCircleManagerOpen] = useState(false);
   const [peoplePanelCollapsed, setPeoplePanelCollapsed] = useState(false);
   const [recentCheckinsExpanded, setRecentCheckinsExpanded] = useState(false);
-  const [communitySubView, setCommunitySubView] = useState<"encourage" | "history">("encourage");
-  const [communityHistoryFilter, setCommunityHistoryFilter] = useState<"all" | "private" | "circles">("all");
+  const [communitySubView, setCommunitySubView] = useState<"encourage" | "connections" | "history">("encourage");
+  const [communityHistoryFilter, setCommunityHistoryFilter] = useState<"all" | "private" | "friends" | "circles">("all");
   const [communityHistoryCircleId, setCommunityHistoryCircleId] = useState("all");
   const [shareNote, setShareNote] = useState("");
   const [passageText, setPassageText] = useState<BiblePassage | null>(null);
@@ -2319,9 +2319,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
 
-    if (!selectedFriendId || !acceptedFriends.some((friend: any) => String(friend._id) === String(selectedFriendId))) {
-      setSelectedFriendId(acceptedFriends[0]._id);
-    }
+    // Managing a friend is independent of choosing recipients for a post.
+    setSelectedFriendId((current: string | null) =>
+      acceptedFriends.some((friend: any) => friend._id === current) ? current : null
+    );
     setTargetFriendIds((current) => {
       const acceptedIds = acceptedFriends.map((friend: any) => String(friend._id));
       const filtered = current.filter((id) => acceptedIds.includes(String(id)));
@@ -2330,7 +2331,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return [acceptedFriends[0]._id];
     });
     if (!targetCircleId) setCommunityTargetType("friend");
-  }, [communityFriends, communityCircles, selectedFriendId, targetCircleId]);
+  }, [communityFriends, communityCircles, targetCircleId]);
   useEffect(() => {
     if (!Array.isArray(communityFriends)) return;
     const acceptedIds = communityFriends.filter((friend: any) => friend.status === "accepted").map((friend: any) => String(friend._id));
@@ -2462,41 +2463,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [firstName, weeklyRhythm]);
   const activeCheckinPartner = checkinPartners.find((item) => item.id === activeCheckinPartnerId);
   const effectivePartner = activeCheckinPartner?.name || partner;
-  const visibleCheckins = (checkins || []).slice(0, recentCheckinsExpanded ? 8 : 3);
-  const communityCheckins = Array.isArray(checkins) ? checkins : [];
-  const communityHistoryCheckins = communitySubView === "history" ? communityCheckins : [];
-  const communityHistoryCircleOptions = Array.from(
-    new Map(
-      communityHistoryCheckins
-        .flatMap((checkin: any) => Array.isArray(checkin.sharedTo) ? checkin.sharedTo : [])
-        .filter((item: any) => item.circleId)
-        .map((item: any) => [String(item.circleId), { circleId: String(item.circleId), circleName: item.circleName || "Circle" }])
-    ).values()
-  );
-  const filteredCommunityHistoryCheckins = communityHistoryCheckins.filter((checkin: any) => {
-    if (!COMMUNITY_CIRCLES_ENABLED) return true;
-    const sharedTo = Array.isArray(checkin.sharedTo) ? checkin.sharedTo : [];
-    if (communityHistoryFilter === "private") return sharedTo.length === 0;
-    if (communityHistoryFilter === "circles") {
-      if (sharedTo.length === 0) return false;
-      if (communityHistoryCircleId === "all") return true;
-      return sharedTo.some((item: any) => String(item.circleId) === communityHistoryCircleId);
-    }
-    return true;
-  });
-  const communityHistoryGroups = filteredCommunityHistoryCheckins.reduce((groups: { title: string; items: any[] }[], checkin: any) => {
-    const sharedTo = Array.isArray(checkin.sharedTo) ? checkin.sharedTo : [];
-    const title = sharedTo.length > 0
-      ? `Shared to ${sharedTo.map((item: any) => item.circleName || item.friendName).filter(Boolean).join(", ")}`
-      : "Private encouragements";
-    const existing = groups.find((group) => group.title === title);
-    if (existing) {
-      existing.items.push(checkin);
-    } else {
-      groups.push({ title, items: [checkin] });
-    }
-    return groups;
-  }, []);
   const acceptedCommunityFriends = Array.isArray(communityFriends) ? communityFriends.filter((friend: any) => friend.status === "accepted") : [];
   const pendingCommunityFriendInvites = Array.isArray(communityFriends) ? communityFriends.filter((friend: any) => friend.status === "pending") : [];
   const selectedCommunityFriends = acceptedCommunityFriends.filter((friend: any) => targetFriendIds.some((id) => String(id) === String(friend._id)));
@@ -2511,7 +2477,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const selectedShareInsightFriendNames = selectedShareInsightFriends.map((friend: any) => friend.name).filter(Boolean);
   const activeShareInsightTargetName = shareInsightTargetType === "friend" ? formatNameList(selectedShareInsightFriendNames) : selectedShareInsightCircle?.name;
   const hasShareInsightTarget = !!activeShareInsightTargetName;
-  const communityMessage = buildCommunityMessage({ partner: activeCommunityTargetName || "", senderName: firstName, checkinNote });
   const currentCoaching = buildCoachingFeedback(method.id, step.title, stripNoteFormatting(answers[answerKey] || ""));
   const shouldPrepareBibleUi = tab === "bible";
   const readerReference = `${readerBook} ${readerChapter}`;
@@ -4749,6 +4714,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       );
       trackUsage("checkin_saved", { tab: "accountability" });
       setCheckinNote("");
+      return true;
     } catch (error) {
       setCommunityStatus(error instanceof WritingSyncOff ? error.message : "Could not save that encouragement. Please try again.");
     } finally {
@@ -4981,9 +4947,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       await removeCommunityPost({ profileId: activeProfileId, postId });
       setFocusedCommunityItemId("");
-      setCircleStatus("Shared encouragement removed.");
+      setCommunityStatus("Shared encouragement removed.");
     } catch {
-      setCircleStatus("Could not remove that shared encouragement.");
+      setCommunityStatus("Could not remove that shared encouragement.");
     }
   }
 
@@ -4991,7 +4957,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setFocusedCommunityItemId(String(post._id));
     setEditingCommunityPostId(post._id);
     setEditCommunityPostNote(post.note || "");
-    setCircleStatus("");
+    setCommunityStatus("");
   }
 
   function cancelEditCommunityPost() {
@@ -5003,18 +4969,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (!activeProfileId || isSavingCommunityPostEdit) return;
     const nextNote = editCommunityPostNote.trim();
     if (!nextNote) {
-      setCircleStatus("Add a note before saving changes.");
+      setCommunityStatus("Add a note before saving changes.");
       return;
     }
 
     setIsSavingCommunityPostEdit(true);
-    setCircleStatus("Saving shared post...");
+    setCommunityStatus("Saving shared post...");
     try {
       await updateCommunityPost({ profileId: activeProfileId, postId: post._id, note: nextNote });
       cancelEditCommunityPost();
-      setCircleStatus("Shared post updated.");
+      setCommunityStatus("Shared post updated.");
     } catch {
-      setCircleStatus("Could not update that shared post.");
+      setCommunityStatus("Could not update that shared post.");
     } finally {
       setIsSavingCommunityPostEdit(false);
     }
@@ -9282,7 +9248,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <AppButton label="Retry saving" variant="secondary" onPress={() => setProfileInitializationAttempt((attempt) => attempt + 1)} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
           </View>
         )}
-        {!["home", "study", "memory", "plans", "help", "bible"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
+        {!["home", "study", "memory", "plans", "help", "bible", "accountability"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {(browseTab === "bible" || browseTab === "memory") && (
           <Pressable accessibilityRole="button" onPress={() => setUnlockRequest({ action: "unlock" })}
             style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 6, minHeight: 44, paddingHorizontal: 10 }}>
@@ -11545,6 +11511,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, communityDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, communityDarkMode && styles.accountDarkMutedText]}>Loading community...</Text></Card>}>
               <LazyCommunityTab
+              contextHelpControl={renderContextHelpButton()}
+              passageReference={passageText?.reference || passage}
               styles={styles}
               compactLayout={compactLayout}
               phoneLayout={phoneLayout}
@@ -11608,7 +11576,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               friendlyName={friendlyName}
               checkinNote={checkinNote}
               setCheckinNote={setCheckinNote}
-              communityMessage={communityMessage}
               isSavingCheckin={isSavingCheckin}
               persistCheckin={persistCheckin}
               communityStatus={communityStatus}
@@ -11616,9 +11583,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               setCommunityHistoryFilter={setCommunityHistoryFilter}
               communityHistoryCircleId={communityHistoryCircleId}
               setCommunityHistoryCircleId={setCommunityHistoryCircleId}
-              communityHistoryCircleOptions={communityHistoryCircleOptions}
-              communityHistoryGroups={communityHistoryGroups}
-              visibleCheckins={visibleCheckins}
               checkins={checkins}
               recentCheckinsExpanded={recentCheckinsExpanded}
               setRecentCheckinsExpanded={setRecentCheckinsExpanded}

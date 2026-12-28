@@ -462,7 +462,7 @@ export const helpGuides = defineGuides([
     topic: "Community", title: "How do I share a study insight privately?", target: "accountability", preview: "share",
     keywords: "encouragement post friends invite circle history edit delete",
     steps: [
-      "In Community, open Encourage. If you have no connections yet, add a friend by code or email and wait for them to accept, or join a private circle.",
+      "In Community, open Connections. If you have no connections yet, add a friend by code or email and wait for them to accept, or join a private circle.",
       "On the Study review screen, expand Shareable insight. Write a separate message, leaving out private notes. Choose friends or a circle. Check the names and your message before choosing Post insight.",
       "Open Community and choose History to find the post."
     ]

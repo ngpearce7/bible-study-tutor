@@ -189,7 +189,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "share-insight", title: "Encouragement history help",
       icon: "time-outline",
       summary: "History is where you manage encouragements you have posted or saved.",
-      tips: ["Filter by private or circle posts.", "Tap your own post to reveal edit, copy, and delete actions.", "Amen and prayer reactions are saved with the post."]
+      tips: ["Filter by private encouragements, friends or circles.", "Tap your own post to reveal edit, copy, and delete actions.", "Amen and prayer reactions are saved with the post."]
     };
   }
 
@@ -287,7 +287,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "share-insight", title: "Community help",
       icon: "people-outline",
       summary: "Community is intentionally private: share encouragements only with accepted friends or invite-only circles.",
-      tips: ["Add a friend by code or email, or join a private circle by invite code.", "Choose a connection before posting so the encouragement goes to the right place.", "Use History to review, edit, copy, or remove your encouragements."]
+      tips: ["Open Connections to add a friend by code or email, or join a private circle by invite code.", "Open Share an encouragement, choose friends or a circle and check the names before posting. Choose Save privately to keep it just for you.", "Use History to review, edit, copy, or remove your encouragements."]
     },
     journal: {
       guideId: "saved-studies", title: "Journal help",

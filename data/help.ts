@@ -199,6 +199,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         ? ["Each audience has its own reactions and replies. Check the name before responding."]
         : ["Choose Save privately to keep an encouragement to yourself. Before sharing, check the selected friends or circle."],
       related: [
+        { id: "community-circles", label: "Private circles and discussions" },
         { id: "community-replies", label: "Shared posts and replies" },
         { id: "community-prayers", label: "Prayer requests and lists" },
         { id: "community-notifications", label: "Unread alerts and settings" },

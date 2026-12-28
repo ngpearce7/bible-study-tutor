@@ -1,3 +1,4 @@
+import { CommunityCircle } from "./CommunityCircle";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useMutation, useQuery } from "@/data/profileClient";
 import { api } from "@/convex/_generated/api";
@@ -478,34 +479,37 @@ export function CommunityTab(props: any) {
                   {(communityCircles || []).map((circle: any) => {
                     const circleIsSelected = String(selectedCircleId) === String(circle._id);
                     return (
-                      <View key={circle._id} style={[styles.circleChip, communityDarkMode && styles.accountDarkSection, circleIsSelected && styles.activeCircleChip]}>
+                      <View key={circle._id} style={[styles.circleChip, communityDarkMode && styles.accountDarkSection, circleIsSelected && styles.activeCircleChip, circleIsSelected && communityDarkMode && { backgroundColor: palette.selected }]}>
                         <Pressable
                           onPress={() => {
                             setSelectedCircleId(circleIsSelected ? null : circle._id);
                             setPendingCircleDeleteId(null);
                             setPendingCircleLeaveId(null);
                           }}
-                          style={styles.circleChipHeader}
+                          style={styles.circleChipHeader} accessibilityRole="button" aria-expanded={circleIsSelected}
                         >
                           <View style={styles.journalTitleBlock}>
-                            <Text style={[styles.circleChipTitle, communityDarkMode && styles.accountDarkTitle, circleIsSelected && styles.activeCircleChipText]}>{circle.name}</Text>
-                            <Text style={[styles.circleChipMeta, communityDarkMode && styles.accountDarkMutedText, circleIsSelected && styles.activeCircleChipText]}>
-                              {circleIsSelected ? "Managing this circle" : "Tap to manage"} · {circle.memberCount} member{circle.memberCount === 1 ? "" : "s"} · {circle.canDelete ? "Owner" : "Member"}
+                            <Text style={[styles.circleChipTitle, communityDarkMode && styles.accountDarkTitle, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>{circle.name}</Text>
+                            <Text style={[styles.circleChipMeta, communityDarkMode && styles.accountDarkMutedText, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>
+                              {circleIsSelected ? "Circle open" : "Open circle"} · {circle.memberCount} member{circle.memberCount === 1 ? "" : "s"} · {circle.canDelete ? "Owner" : "Member"}
                             </Text>
                           </View>
-                          <Ionicons name={circleIsSelected ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={communityDarkMode && !circleIsSelected ? "#d4a768" : colors.oliveDark} />
+                          <Ionicons name={circleIsSelected ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
                         </Pressable>
-                        {circleIsSelected && (
+                        {circleIsSelected && !!noticeProfile && (
                           <View style={styles.circleInlineManagement}>
-                            <View style={[styles.circleInviteLine, phoneLayout && styles.phoneCircleInviteLine]}>
-                              <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Invite code</Text>
-                              <Text style={[styles.circleInviteCodeText, communityDarkMode && styles.accountDarkTitle]}>{circle.inviteCode}</Text>
-                            </View>
-                            <View style={styles.circleManagementRow}>
-                              <Pressable onPress={() => copyCircleInviteCode(circle.inviteCode)} style={[styles.circleCopyButton, communityDarkMode && styles.homeDarkResumeButton]}>
-                                <Ionicons name="copy-outline" size={14} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-                                <Text style={[styles.circleCopyText, communityDarkMode && styles.homeDarkResumeButtonText]}>Copy invite</Text>
-                              </Pressable>
+                            <CommunityCircle key={noticeProfile + ":" + circle._id} profileId={noticeProfile}
+                              circle={circle} dark={communityDarkMode} renderPost={renderCommunityHistoryItem}
+                              copy={() => copyCircleInviteCode(circle.inviteCode)} hasDraft={!!checkinNote.trim()}
+                              write={() => {
+                                if (!checkinNote.trim()) {
+                                  setCommunityTargetType("circle");
+                                  setTargetCircleId(circle._id);
+                                  setCommunityTargetPickerOpen(false);
+                                }
+                                setCommunitySubView("encourage");
+                                setWriting(true);
+                              }}>
                               {circle.canDelete ? (
                                 <Pressable
                                   onPress={() => deleteCircle(circle)}
@@ -525,7 +529,7 @@ export function CommunityTab(props: any) {
                                   </Text>
                                 </Pressable>
                               )}
-                            </View>
+                            </CommunityCircle>
                           </View>
                         )}
                       </View>

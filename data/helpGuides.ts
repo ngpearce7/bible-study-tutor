@@ -458,6 +458,18 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "community-circles",
+    topic: "Community", title: "How do I manage or post to a private circle?", target: "accountability",
+    keywords: "group membership discussion invite code rename replace remove member leave delete circle",
+    steps: [
+      "Open Community → Connections → Private circles. Choose Create or join, or select an existing circle.",
+      "Discussion shows posts shared during your current membership. Reply or react under a post. Choose Write to circle to start an encouragement, check the audience and choose Post.",
+      "If you already have a draft, Continue your draft keeps its audience. Select the circle yourself before posting.",
+      "In Settings, copy the invite privately or leave the circle. Anyone with the code can join after signing in. The owner can rename or delete the circle and replace its code.",
+      "Only the owner can open Members. Removing someone also replaces the code. Other members keep access and existing replies may remain visible."
+    ]
+  },
+  {
     id: "community-overview",
     topic: "Community", title: "How do I get started in Community?", target: "accountability",
     keywords: "connections friends invite code circles encouragement history private",

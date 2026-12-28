@@ -239,12 +239,12 @@ export const myCircles = query({
     const memberships = await ctx.db
       .query("communityMembers")
       .withIndex("by_profile", (q) => q.eq("profileId", args.profileId))
-      .take(20);
+      .take(70);
 
     const circles = [];
     for (const membership of memberships) {
       const circle = await ctx.db.get(membership.circleId);
-      if (!circle) continue;
+      if (!circle || await findActiveCircleCleanupJob(ctx, circle._id)) continue;
       const members = await ctx.db
         .query("communityMembers")
         .withIndex("by_circle", (q) => q.eq("circleId", circle._id))
@@ -393,7 +393,7 @@ export const joinCircle = mutation({
       .query("communityCircles")
       .withIndex("by_invite_code", (q) => q.eq("inviteCode", inviteCode))
       .unique();
-    if (!circle) {
+    if (!circle || await findActiveCircleCleanupJob(ctx, circle._id)) {
       await ctx.db.patch(profile._id, {
         circleJoinAttemptWindowStartedAt: failedAttempts === 0 ? now : windowStartedAt,
         circleJoinFailedAttempts: failedAttempts + 1
@@ -567,6 +567,66 @@ export const updatePost = mutation({
       }
     }
     return true;
+  }
+});
+
+const circleArgs = { profileId: v.id("profiles"), circleId: v.id("communityCircles") };
+
+async function ownedCircle(ctx: QueryCtx, profileId: Id<"profiles">, circleId: Id<"communityCircles">) {
+  const profile = await authorizeSignedInProfile(ctx, profileId);
+  assertProfileCanWrite(profile);
+  const circle = await ctx.db.get(circleId);
+  if (!circle || circle.ownerProfileId !== profileId || circle.ownerAuthUserId !== profile.authUserId ||
+      await findActiveCircleCleanupJob(ctx, circleId)) return null;
+  const member = await ctx.db.query("communityMembers")
+    .withIndex("by_circle_and_profile", q => q.eq("circleId", circleId).eq("profileId", profileId)).unique();
+  return member?.role === "owner" ? circle : null;
+}
+
+export const circleMembers = query({
+  args: { ...circleArgs, paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(v.object({
+    membershipId: v.id("communityMembers"), name: v.string(), owner: v.boolean(), joinedAt: v.number()
+  })),
+  handler: async (ctx, { profileId, circleId, paginationOpts }) => {
+    if (!await ownedCircle(ctx, profileId, circleId)) return noPage;
+    const result = await ctx.db.query("communityMembers").withIndex("by_circle", q => q.eq("circleId", circleId))
+      .paginate({ ...paginationOpts, numItems: Math.min(25, paginationOpts.numItems) });
+    const page = await Promise.all(result.page.map(async member => ({
+      membershipId: member._id, owner: member.profileId === profileId, joinedAt: member.joinedAt,
+      name: (await ctx.db.get(member.profileId))?.displayName || "Member"
+    })));
+    return { ...result, page };
+  }
+});
+
+export const manageCircle = mutation({
+  args: { ...circleArgs, action: v.union(
+    v.object({ kind: v.literal("rename"), name: v.string() }),
+    v.object({ kind: v.literal("replaceInvite") }),
+    v.object({ kind: v.literal("remove"), membershipId: v.id("communityMembers") })
+  ) },
+  returns: v.null(),
+  handler: async (ctx, { profileId, circleId, action }) => {
+    const circle = await ownedCircle(ctx, profileId, circleId);
+    if (!circle) throw Error("Circle management unavailable.");
+    const updatedAt = Date.now();
+    if (action.kind === "rename") {
+      const name = action.name.trim();
+      if (!name || name.length > 80 || /[\r\n]/.test(name)) throw Error("Enter a circle name of 1 to 80 characters.");
+      await ctx.db.patch(circleId, { name, updatedAt });
+      return null;
+    }
+    if (action.kind === "remove") {
+      // Target this exact membership so stale confirmations cannot remove someone who rejoined.
+      const member = await ctx.db.get(action.membershipId);
+      if (!member || member.circleId !== circleId || member.role !== "member" ||
+          member.profileId === profileId || member.authUserId === circle.ownerAuthUserId) throw Error("Member unavailable.");
+      await removeProfileReactionsInCircle(ctx, member.profileId, circleId);
+      await ctx.db.delete(member._id);
+    }
+    await ctx.db.patch(circleId, { inviteCode: await createUniqueCircleInviteCode(ctx), updatedAt });
+    return null;
   }
 });
 
@@ -1045,14 +1105,14 @@ const replyFields = {
 const noPage = { page: [], isDone: true, continueCursor: "" };
 
 export const receivedPosts = query({
-  args: { profileId: v.id("profiles"), circleId: v.optional(v.id("communityCircles")), paginationOpts: paginationOptsValidator },
+  args: { profileId: v.id("profiles"), circleId: v.optional(v.id("communityCircles")), includeOwn: v.optional(v.boolean()), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(v.object({
     _id: v.id("communityPosts"), note: v.string(), authorName: v.string(), createdAt: v.number(),
-    passageReference: v.optional(v.string()), insight: v.boolean(), hasReplies: v.boolean(),
+    passageReference: v.optional(v.string()), mine: v.optional(v.boolean()), insight: v.boolean(), hasReplies: v.boolean(),
     reactions: v.object({ amen: v.number(), praying: v.number(), encouraged: v.number() }),
     myReactions: v.array(reactionValidator)
   })),
-  handler: async (ctx, { profileId, circleId, paginationOpts }) => {
+  handler: async (ctx, { profileId, circleId, includeOwn, paginationOpts }) => {
     assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
     const posts = ctx.db.query("communityPosts");
     let scoped;
@@ -1067,13 +1127,14 @@ export const receivedPosts = query({
     const result = await scoped.order("desc").paginate({ ...paginationOpts, numItems: Math.min(12, paginationOpts.numItems) });
     const visible = [];
     for (const post of result.page) {
-      if (post.profileId !== profileId && await canDiscuss(ctx, post, profileId)) visible.push(post);
+      if ((post.profileId !== profileId || (circleId && includeOwn)) && await canDiscuss(ctx, post, profileId)) visible.push(post);
     }
     const page = [];
     for (const post of await enrichPosts(ctx, visible, profileId)) {
       const { _id, note, authorName, createdAt, passageReference, reactions, myReactions } = post;
       const first = await ctx.db.query("communityReplies").withIndex("by_postId", q => q.eq("postId", _id)).first();
       page.push({ _id, note, authorName, createdAt, passageReference, reactions, myReactions,
+        ...(includeOwn && circleId ? { mine: post.profileId === profileId } : {}),
         insight: post.source === "studyInsight", hasReplies: !!first });
     }
     return { ...result, page };

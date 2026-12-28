@@ -2323,8 +2323,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       if (filtered.length > 0) return filtered;
       return [acceptedFriends[0]._id];
     });
-    if (!targetCircleId) setCommunityTargetType("friend");
-  }, [communityFriends, communityCircles, targetCircleId]);
+    if (!targetCircleId && !checkinNote.trim()) setCommunityTargetType("friend");
+  }, [communityFriends, communityCircles, targetCircleId, !!checkinNote.trim()]);
   useEffect(() => {
     if (!Array.isArray(communityFriends)) return;
     const acceptedIds = communityFriends.filter((friend: any) => friend.status === "accepted").map((friend: any) => String(friend._id));
@@ -4734,7 +4734,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setTargetCircleId(result.circleId);
       setCommunityTargetType("circle");
       setCircleName("");
-      setCircleStatus(`Circle created. Invite code: ${result.inviteCode}`);
+      setCircleStatus("Circle created. Open Settings in the circle to copy the invite.");
       trackUsage("community_circle_created", { tab: "accountability" });
     } catch {
       setCircleStatus("Could not create the circle. Make sure you are signed in.");

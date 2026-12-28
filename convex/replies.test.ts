@@ -261,3 +261,68 @@ test("reactions and incoming alerts stay with their own copy", async () => {
   const notices = await b.session.query(api.community.notifications, { profileId: b.profileId });
   expect(notices.recent.find(n => n.postId === first)).toMatchObject({ received: true, read: false });
 });
+
+test("circle management is owner-only and the roster omits account and contact details", async () => {
+  const { t, a, b, c } = await fixture();
+  const profileId = a.profileId;
+  const { circleId, inviteCode } = await a.session.mutation(api.community.createCircle, { profileId, name: "Group" });
+  const scope = { profileId, circleId };
+  await b.session.mutation(api.community.joinCircle, { profileId: b.profileId, inviteCode });
+  const { page } = await a.session.query(api.community.circleMembers, { ...scope, paginationOpts });
+  expect(page).toEqual(["Ari", "Beth"].map((name, index) => ({
+    membershipId: expect.any(String), joinedAt: expect.any(Number), owner: !index, name
+  })));
+  await expect(t.query(api.community.circleMembers, { ...scope, paginationOpts })).rejects.toThrow();
+  for (const viewer of [b, c]) {
+    const args = { circleId, profileId: viewer.profileId };
+    expect((await viewer.session.query(api.community.circleMembers, { ...args, paginationOpts })).page).toEqual([]);
+    await expect(viewer.session.mutation(api.community.manageCircle, { ...args, action: { kind: "replaceInvite" } })).rejects.toThrow();
+    await expect(viewer.session.mutation(api.community.manageCircle, { ...scope, action: { kind: "rename", name: "Another" } })).rejects.toThrow();
+  }
+  const rename = (name: string) => a.session.mutation(api.community.manageCircle, { ...scope, action: { kind: "rename", name } });
+  await expect(rename(" ")).rejects.toThrow();
+  await expect(rename("a".repeat(81))).rejects.toThrow();
+  await rename("  Thursday group ");
+  await a.session.mutation(api.community.manageCircle, { ...scope, action: { kind: "replaceInvite" } });
+  const [updated] = await b.session.query(api.community.myCircles, { profileId: b.profileId });
+  expect(updated).toMatchObject({ name: "Thursday group", memberCount: 2, canDelete: false });
+  expect(updated.inviteCode).not.toBe(inviteCode);
+  expect(await c.session.mutation(api.community.joinCircle, { profileId: c.profileId, inviteCode })).toMatchObject({ status: "invalid" });
+  const other = await a.session.mutation(api.community.createCircle, { profileId, name: "Other" });
+  const action = { kind: "remove" as const, membershipId: page[1].membershipId };
+  await expect(a.session.mutation(api.community.manageCircle, { profileId, circleId: other.circleId, action })).rejects.toThrow();
+  await expect(a.session.mutation(api.community.manageCircle, { ...scope, action: { kind: "remove", membershipId: page[0].membershipId } })).rejects.toThrow();
+});
+
+test("circle discussions include own posts only on request and removal revokes the invite and historical access", async () => {
+  const { a, b } = await fixture();
+  const profileId = a.profileId;
+  const { circleId, inviteCode } = await a.session.mutation(api.community.createCircle, { profileId, name: "Group" });
+  const scope = { profileId, circleId };
+  const join = (code: string) => b.session.mutation(api.community.joinCircle, { profileId: b.profileId, inviteCode: code });
+  await join(inviteCode);
+  await b.consent();
+  const discussion = async (viewer: typeof a) => (await viewer.session.query(api.community.receivedPosts, {
+    profileId: viewer.profileId, circleId, paginationOpts, includeOwn: true
+  })).page;
+  const { postIds: [postId] } = await a.session.mutation(api.community.shareCheckin, { ...scope, note: "Original" });
+  expect(await a.received(circleId)).toEqual([]);
+  expect(await discussion(a)).toMatchObject([{ mine: true, note: "Original" }]);
+  expect(await discussion(b)).toMatchObject([{ mine: false, note: "Original" }]);
+  await b.session.mutation(api.community.saveReply, { profileId: b.profileId, postId, note: "Thank you" });
+  const { page } = await a.session.query(api.community.circleMembers, { ...scope, paginationOpts });
+  const remove = () => a.session.mutation(api.community.manageCircle, { ...scope, action: {
+    kind: "remove", membershipId: page[1].membershipId
+  } });
+  await remove();
+  expect(await discussion(b)).toEqual([]);
+  expect(await b.replies(postId)).toEqual([]);
+  expect((await b.session.query(api.community.notifications, { profileId: b.profileId })).recent).toEqual([]);
+  expect(await join(inviteCode)).toMatchObject({ status: "invalid" });
+  const [updated] = await a.session.query(api.community.myCircles, { profileId });
+  expect(await join(updated.inviteCode)).toBe(circleId);
+  await expect(remove()).rejects.toThrow();
+  expect(await discussion(b)).toEqual([]);
+  await a.session.mutation(api.community.shareInsight, { ...scope, note: "New" });
+  expect(await discussion(b)).toMatchObject([{ note: "New" }]);
+});

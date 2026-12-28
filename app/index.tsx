@@ -11467,7 +11467,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               memoryView={memoryView}
               memoryWeeklyScripture={memoryWeeklyScripture}
               memoryWeeklySummary={memoryWeeklySummary}
-              Metric={Metric}
               moveMemoryPracticeStep={moveMemoryPracticeStep}
               neglectedMemoryVerses={neglectedMemoryVerses}
               openMemoryCollectionBuilder={openMemoryCollectionBuilder}

@@ -40,16 +40,28 @@ export function SeasonalMemory(props: Props) {
   const selected = choice ?? suggested ?? "advent";
   const colors = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
+  const dismissButton = (
+    <Pressable accessibilityRole="button" accessibilityHint="Hide this panel. Restore it in Account under Seasonal preferences."
+      disabled={busy} style={open ? s.dismiss : s.collapsedAction} onPress={dismiss}>
+      <Text style={[s.body, { color: colors.muted, fontWeight: "600" }]}>Dismiss</Text>
+    </Pressable>
+  );
   return (
-    <View style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft, borderColor: colors.line, borderLeftColor: dark ? theme.dark.bronze : theme.brand.bronze }]}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} disabled={busy}
-        onPress={() => setOpen(!open)} style={s.header}>
-        <View style={s.heading}>
-          <Text style={[s.bold, { color: colors.ink, flex: 1 }]}>Seasonal memory collections</Text>
-          <Text style={[s.bold, { color: accent }]}>{open ? "Hide" : "Explore"}</Text>
+    <View style={[s.panel, !open && s.collapsed, { backgroundColor: dark ? theme.dark.raised : theme.light.soft, borderColor: colors.line, borderLeftColor: dark ? theme.dark.bronze : theme.brand.bronze }]}>
+      <View style={s.heading}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} disabled={busy}
+          onPress={() => setOpen(!open)} style={{ flex: 1, gap: 3, minHeight: 44, justifyContent: "center" }}>
+          <Text style={[s.bold, { color: colors.ink }]}>Seasonal memory collections</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{suggested ? `${memorySeasons[suggested].label} · 4 passages` : "Four collections year-round"}</Text>
+        </Pressable>
+        <View>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} disabled={busy}
+            onPress={() => setOpen(!open)} style={s.collapsedAction}>
+            <Text style={[s.bold, { color: accent }]}>{open ? "Hide" : "Explore"}</Text>
+          </Pressable>
+          {!open && dismissButton}
         </View>
-        <Text style={[s.body, { color: colors.muted }]}>{suggested ? `Featured for ${memorySeasons[suggested].label} · 4 passages` : "Four collections to explore year-round"}</Text>
-      </Pressable>
+      </View>
       {open && <>
         <View style={s.tabs}>
           {(Object.keys(memorySeasons) as Season[]).map(id =>
@@ -61,10 +73,7 @@ export function SeasonalMemory(props: Props) {
         <Preview key={selected + translation} {...props} season={selected} busy={busy} setBusy={setBusy} />
       </>}
       {dismissFailed && <Text accessibilityRole="alert" style={[s.body, { color: colors.ink }]}>Couldn’t hide the panel. Please try again.</Text>}
-      <Pressable accessibilityRole="button" accessibilityHint="Hide this panel. Restore it in Account under Seasonal preferences."
-        disabled={busy} style={s.dismiss} onPress={dismiss}>
-        <Text style={[s.body, { color: colors.muted, fontWeight: "600" }]}>Dismiss</Text>
-      </Pressable>
+      {open && dismissButton}
     </View>
   );
 }
@@ -218,12 +227,13 @@ function DestinationPicker({ dark, saved, collections, busy, onCancel, onSubmit,
 }
 
 const s = StyleSheet.create({
-  panel: { gap: 12, borderWidth: 1, borderLeftWidth: 4, borderRadius: 15, padding: 14, paddingBottom: 2, marginBottom: 14 },
+  panel: { gap: 12, borderWidth: 1, borderLeftWidth: 4, borderRadius: 15, padding: 14, paddingBottom: 2, marginTop: 14 },
+  collapsed: { paddingTop: 0, paddingBottom: 0, paddingHorizontal: 10 },
+  collapsedAction: { alignItems: "center", justifyContent: "center", minHeight: 38, minWidth: 60 },
   dismiss: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: -8 },
   picker: { gap: 8 },
   options: { maxHeight: 196 },
   option: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center", borderWidth: 1, borderRadius: 12 },
-  header: { minHeight: 44, gap: 4 },
   heading: { flexDirection: "row", alignItems: "center", gap: 10 },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   tab: { minHeight: 44, justifyContent: "center", borderRadius: 24, paddingHorizontal: 12, borderWidth: 1 },

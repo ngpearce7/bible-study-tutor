@@ -5,9 +5,10 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { COMMON_MEMORY_REVIEW_OPTIONS, MORE_MEMORY_REVIEW_OPTIONS, buildMemoryCollectionCards, formatMemoryHistoryDate, getMemoryVerseCollections, isMemoryVerseDue, memoryHistoryEventIcon, memoryHistoryEventLabel, memoryPracticeLabel, memoryReviewDateLabel, memoryVerseProgressDetail, memoryVerseProgressMessage, normalizeMemoryAnswer, reviewPresetForStoredRhythm } from "@/data/memory";
-import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
+import { AppButton, Card, colors } from "@/components/ui";
 import { StableMemoryInput } from "./StableMemoryInput";
 import { MemoryBlank } from "@/components/MemoryBlank";
+import { theme } from "./theme";
 import { SeasonalMemory } from "./SeasonalMemory";
 import { MemoryHistoryPanel } from "@/components/MemoryHistoryPanel";
 
@@ -123,7 +124,6 @@ export function MemoryTab(props: any) {
     memoryView,
     memoryWeeklyScripture,
     memoryWeeklySummary,
-    Metric,
     moveMemoryPracticeStep,
     neglectedMemoryVerses,
     openMemoryCollectionBuilder,
@@ -409,66 +409,78 @@ export function MemoryTab(props: any) {
     }
   }
 
+
+  const palette = memoryDarkMode ? theme.dark : theme.light;
+  const accent = memoryDarkMode ? theme.dark.bronze : theme.brand.navy;
+  const bronze = memoryDarkMode ? theme.dark.bronze : theme.light.bronzeText;
+  const onCollections = memoryView === "browse" && memoryCollectionsHome;
+  const hasLibrary = !!memoryVerses?.length || memoryCollectionOptions.length > 0;
+  const caughtUp = savedMemoryVerses.length > 0 && !dueMemoryCount;
+  const draggedCollection = dragPreview && collectionCards.find(item => item.name === dragPreview.name);
+  const folderStyle = [
+    styles.memoryCollectionFolder,
+    { backgroundColor: palette.surface, borderColor: palette.line },
+    phoneLayout && styles.phoneMemoryCollectionFolder
+  ];
+
+  function collectionContents(collection: typeof collectionCards[number]) {
+    const all = collection.key === "all";
+    return (
+      <>
+        <View style={[styles.memoryCollectionIcon, { backgroundColor: all ? (memoryDarkMode ? theme.dark.raised : theme.light.soft) : (memoryDarkMode ? theme.dark.selected : "#faf3ea") }]}>
+          <Ionicons name={all ? "albums-outline" : "folder-outline"} size={20} color={all ? accent : bronze} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={{ color: palette.ink, fontWeight: "700", fontSize: 15 }}>{collection.name}</Text>
+          <Text style={{ color: palette.muted, fontSize: 13 }}>{collection.count} verse{collection.count === 1 ? "" : "s"}</Text>
+        </View>
+        {collection.dueCount > 0 && (all || !reorderMode) && (
+          <Text style={[styles.memoryDueBadge, { color: bronze, backgroundColor: memoryDarkMode ? theme.dark.selected : "#faf3ea" }]}>
+            {collection.dueCount} due
+          </Text>
+        )}
+        {all && <Ionicons name="chevron-forward" size={18} color={palette.muted} />}
+      </>
+    );
+  }
+
   return (
     <View style={[styles.layout, styles.memoryLayout, compactLayout && styles.stackedLayout, communitySubView === "history" && styles.focusLayout, memoryDarkMode && styles.accountDarkLayout]}>
-      <Card style={[styles.mainCard, styles.memoryMainCard, compactLayout && styles.fluidCard, communitySubView === "history" && styles.focusMainCard, memoryDarkMode && styles.accountDarkMainCard]}>
+      <Card style={[styles.mainCard, styles.memoryMainCard, phoneLayout && { padding: 16 }, compactLayout && styles.fluidCard, communitySubView === "history" && styles.focusMainCard, memoryDarkMode && styles.accountDarkMainCard]}>
         <View style={[styles.phoneMemoryHeaderRow, !phoneLayout && styles.memoryDesktopHeaderRow]}>
-          <Eyebrow>Memory</Eyebrow>
+          <Text accessibilityRole="header" style={{ flex: 1, color: palette.ink, fontSize: 24, fontWeight: "700" }}>Memory</Text>
           {!activeMemoryVerseId && props.contextHelpControl}
           {!phoneMemoryFocusMode && (memoryVerses || []).length > 0 && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={addMemoryPanelOpen ? "Hide add memory verse options" : "Add memory verses"}
-              onPress={() => setAddMemoryPanelOpen((open) => !open)}
+              accessibilityState={{ expanded: addMemoryPanelOpen }}
+              onPress={() => { setMemoryToolbarMoreOpen(false); setAddMemoryPanelOpen(open => !open); }}
               style={[styles.phoneMemoryHeaderAddButton, !phoneLayout && styles.memoryHeaderAddButton, memoryDarkMode && styles.homeDarkIconBubble]}
             >
               <Ionicons name={addMemoryPanelOpen ? "close-circle-outline" : "add-circle-outline"} size={24} color={memoryDarkMode ? "#d4a768" : colors.coral} />
               {!phoneLayout && <Text style={[styles.memoryHeaderAddLabel, memoryDarkMode && styles.accountDarkText]}>Add verses</Text>}
             </Pressable>
           )}
-          {addMemoryPanelOpen && !phoneLayout && (
-            <View style={[styles.phoneMemoryHeaderAddPanel, styles.memoryDesktopAddMenuPanel, memoryDarkMode && styles.accountDarkInsetBox]}>
-              <View style={styles.phoneAddMemoryActions}>
-                <AppButton label="Find in Bible" onPress={() => { setAddMemoryPanelOpen(false); setTab("bible"); }} style={styles.phoneMemoryAddActionButton} />
-                <AppButton label="Open Study" variant="secondary" onPress={() => { setAddMemoryPanelOpen(false); setTab("study"); }} style={[styles.phoneMemoryAddActionButton, memoryDarkMode && styles.homeDarkResumeButton]} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
-              </View>
-            </View>
+          {!phoneMemoryFocusMode && hasLibrary && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: memoryToolbarMoreOpen }}
+              accessibilityLabel={memoryToolbarMoreOpen ? "Hide memory options" : "Show memory options"}
+              onPress={() => { setAddMemoryPanelOpen(false); setMemoryToolbarMoreOpen(open => !open); }}
+              style={styles.phoneMemoryHeaderAddButton}
+            >
+              <Ionicons name="ellipsis-horizontal" size={21} color={accent} />
+            </Pressable>
           )}
         </View>
-        <Text style={[styles.title, memoryDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, memorize saved verses` : "Memorize saved verses"}</Text>
-        {!phoneMemoryFocusMode && (
-          <>
-            {!phoneLayout && <Text style={[styles.titleSupport, styles.memoryTitleSupport, memoryDarkMode && styles.accountDarkMutedText]}>Hide a little at a time and carry Scripture with you through the day.</Text>}
-            {addMemoryPanelOpen && phoneLayout && (
-              <View style={[styles.phoneMemoryHeaderAddPanel, styles.memoryAddMenuPanel, memoryDarkMode && styles.accountDarkInsetBox]}>
-                <View style={styles.phoneAddMemoryActions}>
-                  <AppButton
-                    label="Find in Bible"
-                    onPress={() => {
-                      setAddMemoryPanelOpen(false);
-                      setTab("bible");
-                    }}
-                    style={styles.phoneMemoryAddActionButton}
-                  />
-                  <AppButton
-                    label="Open Study"
-                    variant="secondary"
-                    onPress={() => {
-                      setAddMemoryPanelOpen(false);
-                      setTab("study");
-                    }}
-                    style={[styles.phoneMemoryAddActionButton, memoryDarkMode && styles.homeDarkResumeButton]}
-                    labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText}
-                  />
-                </View>
-              </View>
-            )}
-            {(memoryVerses || []).length > 0 && <View style={[styles.metricGrid, styles.memoryCompactMetricGrid, phoneLayout && styles.phoneMemoryMetricGrid]}>
-              <Metric value={savedMemoryVerses.length} label="saved" compact={phoneLayout} style={[styles.memoryCompactMetric, memoryDarkMode && styles.homeDarkMetric]} valueStyle={memoryDarkMode && styles.homeDarkMetricValue} labelStyle={memoryDarkMode && styles.accountDarkMutedText} />
-              <Metric value={dueMemoryCount} label="due now" compact={phoneLayout} style={[styles.memoryCompactMetric, memoryDarkMode && styles.homeDarkMetric]} valueStyle={memoryDarkMode && styles.homeDarkMetricValue} labelStyle={memoryDarkMode && styles.accountDarkMutedText} />
-              <Metric value={reviewedTodayCount} label="reviewed today" compact={phoneLayout} labelLines={2} style={[styles.memoryCompactMetric, memoryDarkMode && styles.homeDarkMetric]} valueStyle={memoryDarkMode && styles.homeDarkMetricValue} labelStyle={memoryDarkMode && styles.accountDarkMutedText} />
-            </View>}
-          </>
+        {addMemoryPanelOpen && !phoneMemoryFocusMode && (
+          <View style={[styles.phoneMemoryHeaderAddPanel, styles.memoryAddMenuPanel, memoryDarkMode && styles.accountDarkInsetBox]}>
+            <View style={styles.phoneAddMemoryActions}>
+              <AppButton label="Find in Bible" onPress={() => { setAddMemoryPanelOpen(false); setTab("bible"); }} style={styles.phoneMemoryAddActionButton} />
+              <AppButton label="Open Study" variant="secondary" onPress={() => { setAddMemoryPanelOpen(false); setTab("study"); }} style={[styles.phoneMemoryAddActionButton, memoryDarkMode && styles.homeDarkResumeButton]} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+            </View>
+          </View>
         )}
         {phoneMemoryFocusMode && (
           <View style={[styles.memoryFocusBanner, memoryDarkMode && styles.memoryDarkFocusBanner]}>
@@ -491,19 +503,7 @@ export function MemoryTab(props: any) {
             )}
           </View>
         )}
-        {props.showSeasonalMemory && !phoneMemoryFocusMode && !reorderMode && memoryCollectionsHome && (memoryView === "browse" || !memoryVerses?.length) && (
-          <SeasonalMemory onDismiss={props.dismissSeasonalMemory} initial={props.memorySeason} suggested={props.suggestedMemorySeason}
-            translation={props.bibleTranslation} dark={memoryDarkMode} verses={memoryVerses}
-            collections={memoryCollectionOptions} onSave={props.saveSeasonalMemory}
-            onOpen={name => {
-              clearMemoryBrowseFilters();
-              setMemorySearch("");
-              setMemoryView("browse");
-              setMemoryCollectionFilter(name);
-              setMemoryCollectionsHome(false);
-            }} />
-        )}
-        {(memoryVerses || []).length === 0 && memoryCollectionOptions.length === 0 ? (
+        {!hasLibrary ? (
           <View style={[styles.emptyJournalBox, memoryDarkMode && styles.accountDarkSection]}>
             <Ionicons name="sparkles-outline" size={24} color={memoryDarkMode ? "#d4a768" : colors.coral} />
             <Text style={[styles.emptyJournalTitle, memoryDarkMode && styles.accountDarkTitle]}>No memory verses yet</Text>
@@ -518,39 +518,6 @@ export function MemoryTab(props: any) {
           <View style={styles.memoryList}>
             {!phoneMemoryFocusMode && (
               <>
-                <View style={[styles.memoryModeToolbar, phoneLayout && styles.phoneMemoryModeToolbar]}>
-                  <View style={[styles.memoryViewToggle, styles.memoryModeToggle, memoryDarkMode && styles.accountDarkSegmentedRow]}>
-                    {[
-                      ["browse", "Verses"],
-                      ["history", "History"],
-                      ["archive", "Archive"]
-                    ].map(([key, label]) => (
-                      <Pressable
-                        key={key}
-                        onPress={() => {
-                          if (reorderModeRef.current) finishCollectionReorder();
-                          setMemorySearch("");
-                          setMemoryBrowseFiltersOpen(false);
-                          if (key === "browse") {
-                            clearMemoryBrowseFilters();
-                            setMemoryCollectionsHome(true);
-                          }
-                          setMemoryView(key as MemoryView);
-                        }}
-                        style={[styles.memoryViewButton, memoryView === key && styles.activeMemoryViewButton, memoryDarkMode && memoryView === key && styles.accountDarkActiveSegment]}
-                      >
-                        <Text style={[styles.memoryViewText, memoryDarkMode && styles.accountDarkMutedText, memoryView === key && styles.activeMemoryViewText, memoryDarkMode && memoryView === key && styles.studyDarkAccentText]}>{label}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                  <Pressable
-                    onPress={() => setMemoryToolbarMoreOpen((open) => !open)}
-                    style={[styles.memoryPrintCardsButton, phoneLayout && styles.phoneMemoryPrintIconButton, memoryDarkMode && styles.homeDarkResumeButton]}
-                    accessibilityLabel={memoryToolbarMoreOpen ? "Hide memory options" : "Show memory options"}
-                  >
-                    <Ionicons name="ellipsis-horizontal" size={20} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
-                  </Pressable>
-                </View>
                 {memoryToolbarMoreOpen && (
                   <View style={[styles.phoneMemoryToolbarMoreMenu, memoryDarkMode && styles.accountDarkInsetBox]}>
                     <Pressable
@@ -575,6 +542,15 @@ export function MemoryTab(props: any) {
                       <Ionicons name="albums-outline" size={16} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
                       <Text style={[styles.phoneMemoryMoreMenuText, memoryDarkMode && styles.homeDarkResumeButtonText]}>New collection</Text>
                     </Pressable>
+                    {onCollections && !reorderMode && customCollectionNames.length > 1 && (
+                      <Pressable accessibilityRole="button" onPress={() => {
+                        setMemoryToolbarMoreOpen(false);
+                        startCollectionReorder();
+                      }} style={styles.phoneMemoryMoreMenuItem}>
+                        <Ionicons name="reorder-three-outline" size={18} color={accent} />
+                        <Text style={[styles.phoneMemoryMoreMenuText, memoryDarkMode && styles.homeDarkResumeButtonText]}>Reorder collections</Text>
+                      </Pressable>
+                    )}
                     {sharedReviewWarningDismissed && (
                       <Pressable accessibilityRole="button" onPress={() => {
                         sharedReviewWarningSkippedForProfile.current = "";
@@ -587,36 +563,61 @@ export function MemoryTab(props: any) {
                     )}
                   </View>
                 )}
-              </>
-            )}
-            {!phoneMemoryFocusMode && memoryView === "browse" && memoryCollectionsHome && (
-              <View style={[styles.memoryReviewCompactRow, phoneLayout && styles.phoneMemoryReviewCompactRow]}>
-                <View style={[styles.memoryReviewPromptBox, styles.memoryReviewCompactBox, memoryStatus ? styles.memoryReviewSuccessBox : styles.memoryReviewEncourageBox, memoryDarkMode && styles.accountDarkSection]}>
-                  <Ionicons
-                    name={memoryStatus ? "checkmark-circle-outline" : dueMemoryCount > 0 ? "school-outline" : "sparkles-outline"}
-                    size={20}
-                    color={memoryDarkMode ? "#d4a768" : colors.coral}
-                  />
-                  <View style={styles.memoryReviewPromptContent}>
-                    <Text style={[styles.memoryReviewPromptText, memoryDarkMode && styles.accountDarkText]}>
-                      {memoryStatus === "reviewed-today"
-                        ? `Well done${firstName ? `, ${firstName}` : ""}. You reviewed ${Math.max(reviewedTodayCount, 1)} verse${Math.max(reviewedTodayCount, 1) === 1 ? "" : "s"} today.`
-                        : memoryStatus || (dueMemoryCount > 0
-                          ? `${dueMemoryCount} verse${dueMemoryCount === 1 ? " is" : "s are"} ready for review today.`
-                          : reviewedTodayCount > 0
-                            ? `Well done${firstName ? `, ${firstName}` : ""}. You reviewed ${reviewedTodayCount} verse${reviewedTodayCount === 1 ? "" : "s"} today.`
-                            : "No verses are due today. You can practise any saved verse whenever you like.")}
-                    </Text>
+                <View style={[styles.memoryModeToolbar, phoneLayout && styles.phoneMemoryModeToolbar]}>
+                  <View style={[styles.memoryViewToggle, styles.memoryModeToggle, memoryDarkMode && styles.accountDarkSegmentedRow]}>
+                    {[
+                      ["browse", "Verses"],
+                      ["history", "History"],
+                      ["archive", "Archive"]
+                    ].map(([key, label]) => (
+                      <Pressable
+                        key={key}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: memoryView === key }}
+                        onPress={() => {
+                          setMemoryToolbarMoreOpen(false);
+                          setAddMemoryPanelOpen(false);
+                          if (reorderModeRef.current) finishCollectionReorder();
+                          setMemorySearch("");
+                          setMemoryBrowseFiltersOpen(false);
+                          if (key === "browse") {
+                            clearMemoryBrowseFilters();
+                            setMemoryCollectionsHome(true);
+                          }
+                          setMemoryView(key as MemoryView);
+                        }}
+                        style={[styles.memoryViewButton, memoryView === key && styles.activeMemoryViewButton, memoryDarkMode && memoryView === key && styles.accountDarkActiveSegment]}
+                      >
+                        <Text style={[styles.memoryViewText, memoryDarkMode && styles.accountDarkMutedText, memoryView === key && styles.activeMemoryViewText, memoryDarkMode && memoryView === key && styles.studyDarkAccentText]}>{label}</Text>
+                      </Pressable>
+                    ))}
                   </View>
                 </View>
-                {memoryCollectionsHome && dueMemoryCount > 0 && (
-                  <AppButton
-                    label="Review all due verses"
-                    onPress={() => startDueMemoryReviewQueue()}
-                    style={phoneLayout && styles.phoneMemoryReviewActionButton}
-                  />
+              </>
+            )}
+            {!phoneMemoryFocusMode && onCollections && (
+              <View style={[styles.memoryDailyReview, !phoneLayout && styles.memoryDailyReviewWide, { backgroundColor: caughtUp
+                ? (memoryDarkMode ? "#20362e" : "#e8f5ed")
+                : (memoryDarkMode ? theme.dark.raised : theme.light.soft) }]}>
+                <View style={[{ gap: 4 }, !phoneLayout && { flex: 1 }]}>
+                  <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: "700", color: palette.ink }}>
+                    {dueMemoryCount > 0 ? `${dueMemoryCount} verse${dueMemoryCount === 1 ? "" : "s"} due for review`
+                      : caughtUp ? "All caught up" : "No verses due for review"}
+                  </Text>
+                  <Text style={{ fontSize: 14, color: palette.muted }}>{savedMemoryVerses.length} saved · {reviewedTodayCount} reviewed today</Text>
+                  {!!memoryStatus && (
+                    <Text accessibilityLiveRegion="polite" style={{ color: palette.ink }}>
+                      {memoryStatus === "reviewed-today" ? `Well done${firstName ? `, ${firstName}` : ""}!` : memoryStatus}
+                    </Text>
+                  )}
+                </View>
+                {dueMemoryCount > 0 && (
+                  <AppButton label="Review all due verses" onPress={() => startDueMemoryReviewQueue()} style={phoneLayout && { marginTop: 9, width: "100%" }} />
                 )}
               </View>
+            )}
+            {!phoneMemoryFocusMode && !onCollections && (
+              <Text style={{ color: palette.muted, fontSize: 14 }}>{savedMemoryVerses.length} saved · {dueMemoryCount} due now · {reviewedTodayCount} reviewed today</Text>
             )}
             {!phoneMemoryFocusMode && memoryView === "history" && (
               <Suspense fallback={<Card style={[styles.memoryHistorySummaryBox, memoryDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Loading memory history...</Text></Card>}>
@@ -645,36 +646,18 @@ export function MemoryTab(props: any) {
             )}
             {!phoneMemoryFocusMode && memoryView === "browse" && (
               <>
-                <View style={[styles.memoryCollectionsHeader, styles.memoryCollectionsHeaderCompact]}>
-                  {memoryCollectionsHome && <View style={styles.memoryCollectionsTitleBlock}>
-                    <Text style={[styles.feedbackTitle, memoryDarkMode && styles.accountDarkTitle]}>
-                      My collections
-                    </Text>
-                    <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>
-                      {reorderMode ? "Drag a handle to reorder. All Verses stays first." : "Keep verses together by theme or Bible book."}
-                    </Text>
-                  </View>}
+                <View style={[styles.memoryCollectionsHeader, memoryCollectionsHome ? styles.memoryLibraryHeading : styles.memoryCollectionsHeaderCompact]}>
+                  {memoryCollectionsHome && (
+                    <Text accessibilityRole="header" style={{ color: palette.ink, fontWeight: "700", fontSize: 18 }}>My collections</Text>
+                  )}
                   {memoryCollectionsHome ? (
                     reorderMode ? (
                       <AppButton label="Done" onPress={finishCollectionReorder} />
                     ) : (
-                      <View style={styles.memoryCollectionHeaderActions}>
-                        {customCollectionNames.length > 1 && (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel="Reorder collections"
-                            onPress={startCollectionReorder}
-                            style={[styles.memoryCollectionReorderButton, memoryDarkMode && styles.homeDarkResumeButton]}
-                          ><Ionicons name="reorder-three-outline" size={19} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} /><Text style={[styles.memoryCollectionReorderLabel, memoryDarkMode && styles.accountDarkText]}>Reorder</Text></Pressable>
-                        )}
-                        <AppButton
-                          label="New collection"
-                          variant="secondary"
-                          onPress={openMemoryCollectionBuilder}
-                          style={memoryDarkMode && styles.homeDarkResumeButton}
-                          labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText}
-                        />
-                      </View>
+                      <Pressable accessibilityRole="button" accessibilityLabel="New collection" onPress={openMemoryCollectionBuilder} style={styles.memoryNewCollection}>
+                        <Ionicons name="add" size={18} color={accent} />
+                        <Text style={{ color: accent, fontSize: 14, fontWeight: "700" }}>New collection</Text>
+                      </Pressable>
                     )
                   ) : (
                     <View style={[styles.memoryCollectionHeaderActions, styles.memoryCollectionBackActions, phoneLayout && styles.phoneMemoryCollectionDetailActions]}>
@@ -692,6 +675,9 @@ export function MemoryTab(props: any) {
                     </View>
                   )}
                 </View>
+                {memoryCollectionsHome && reorderMode && (
+                  <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Drag a handle to reorder. All Verses stays first.</Text>
+                )}
                 {!memoryCollectionsHome && (
                   <View style={[styles.memoryReviewCompactRow, phoneLayout && styles.phoneMemoryReviewCompactRow]}>
                     <View style={[styles.memoryReviewPromptBox, styles.memoryReviewCompactBox, styles.memoryReviewEncourageBox, memoryDarkMode && styles.accountDarkSection]}>
@@ -722,8 +708,8 @@ export function MemoryTab(props: any) {
                 )}
                 {memoryCollectionsHome && (
                   <CollectionGrid style={Platform.OS === "web"
-                    ? { ...(styles.memoryCollectionFolderGrid as any), display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridAutoRows: "1fr", alignItems: "stretch" }
-                    : styles.memoryCollectionFolderGrid}>
+                    ? { display: "grid", gridTemplateColumns: phoneLayout ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))", gap: phoneLayout ? 0 : 10 }
+                    : [styles.memoryCollectionFolderGrid, phoneLayout && { gap: 0 }]}>
                     {collectionCards.map((collection: any) => {
                       const isCustom = collection.key.startsWith("custom:");
                       const customIndex = customCollectionNames.indexOf(collection.name);
@@ -732,7 +718,7 @@ export function MemoryTab(props: any) {
                           key={collection.key}
                           style={Platform.OS === "web"
                             ? { ...(styles.memoryCollectionWrapper as any), width: "100%", height: "100%" }
-                            : styles.memoryCollectionWrapper}
+                            : [styles.memoryCollectionWrapper, phoneLayout && { width: "100%" }]}
                           data-memory-collection={isCustom ? collection.name : undefined}
                           onContextMenu={Platform.OS === "web" && isCustom ? (event: any) => {
                             event.preventDefault();
@@ -753,29 +739,19 @@ export function MemoryTab(props: any) {
                               if (isCustom) setMemoryCollectionFilter(collection.name);
                               setMemoryCollectionsHome(false);
                             }}
-                            style={[styles.memoryCollectionFolder, Platform.OS === "web" && { height: "100%" }, phoneLayout && Platform.OS !== "web" && styles.phoneMemoryCollectionFolder, memoryDarkMode && styles.accountDarkSection, reorderMode && isCustom && styles.memoryCollectionEditing, dragOverCollection === collection.name && styles.memoryCollectionDropTarget, dragPreview?.name === collection.name && styles.memoryCollectionDraggingPlaceholder]}
+                            style={[folderStyle, Platform.OS === "web" && { height: "100%" }, isCustom && { paddingRight: 46 },
+                              reorderMode && isCustom && styles.memoryCollectionEditing,
+                              dragOverCollection === collection.name && styles.memoryCollectionDropTarget,
+                              dragPreview?.name === collection.name && styles.memoryCollectionDraggingPlaceholder]}
                           >
-                            <View style={styles.memoryCollectionCardHeader}>
-                              <Ionicons name={collection.key === "all" ? "albums-outline" : "folder-outline"} size={21} color={memoryDarkMode ? "#d4a768" : colors.coral} />
-                            </View>
-                            {collection.dueCount > 0 && !(reorderMode && isCustom) && (
-                              <Text style={[styles.reviewDatePill, styles.dueReviewDatePill, styles.memoryCollectionTopDuePill, memoryDarkMode && styles.memoryDarkDueReviewPill]}>
-                                {collection.dueCount} due now
-                              </Text>
-                            )}
-                            <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>{collection.name}</Text>
-                            <View style={styles.memoryCollectionCardFooter}>
-                              <Text style={[styles.memoryHistoryDate, memoryDarkMode && styles.accountDarkMutedText]}>
-                                {collection.count} verse{collection.count === 1 ? "" : "s"}
-                              </Text>
-                            </View>
+                            {collectionContents(collection)}
                           </Pressable>
                           {isCustom && !reorderMode && (
                             <Pressable
                               accessibilityRole="button"
                               accessibilityLabel={`More options for ${collection.name}`}
                               onPress={() => setCollectionMenuName(collection.name)}
-                              style={[styles.memoryCollectionMenuButton, memoryDarkMode && styles.homeDarkIconBubble]}
+                              style={styles.memoryCollectionMenuButton}
                             >
                               <Ionicons name="ellipsis-horizontal" size={19} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
                             </Pressable>
@@ -832,17 +808,10 @@ export function MemoryTab(props: any) {
                         </CollectionWrapper>
                       );
                     })}
-                    {Platform.OS === "web" && dragPreview && pointerDrag.current.moved && (
+                    {Platform.OS === "web" && draggedCollection && pointerDrag.current.moved && (
                       <div aria-hidden="true" style={{ position: "fixed", left: dragPreview.x, top: dragPreview.y, width: dragPreview.width, height: dragPreview.height, zIndex: 600, pointerEvents: "none", filter: "drop-shadow(0 12px 16px rgba(17, 39, 60, 0.2))" }}>
-                        <View style={[styles.memoryCollectionFolder, styles.memoryCollectionEditing, memoryDarkMode && styles.accountDarkSection, { height: "100%" }]}>
-                          <Ionicons name="folder-outline" size={21} color={memoryDarkMode ? "#d4a768" : colors.coral} />
-                          {(collectionCards.find((item) => item.name === dragPreview.name)?.dueCount || 0) > 0 && (
-                            <Text style={[styles.reviewDatePill, styles.dueReviewDatePill, styles.memoryCollectionTopDuePill, memoryDarkMode && styles.memoryDarkDueReviewPill]}>{collectionCards.find((item) => item.name === dragPreview.name)?.dueCount} due now</Text>
-                          )}
-                          <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>{dragPreview.name}</Text>
-                          <View style={styles.memoryCollectionCardFooter}>
-                            <Text style={[styles.memoryHistoryDate, memoryDarkMode && styles.accountDarkMutedText]}>{collectionCards.find((item) => item.name === dragPreview.name)?.count || 0} verses</Text>
-                          </View>
+                        <View style={[folderStyle, styles.memoryCollectionEditing, { height: "100%", paddingRight: 46 }]}>
+                          {collectionContents(draggedCollection)}
                         </View>
                       </div>
                     )}
@@ -1735,6 +1704,18 @@ export function MemoryTab(props: any) {
               </View>
             )}
           </View>
+        )}
+        {props.showSeasonalMemory && !phoneMemoryFocusMode && !reorderMode && memoryCollectionsHome && (memoryView === "browse" || !memoryVerses?.length) && (
+          <SeasonalMemory onDismiss={props.dismissSeasonalMemory} initial={props.memorySeason} suggested={props.suggestedMemorySeason}
+            translation={props.bibleTranslation} dark={memoryDarkMode} verses={memoryVerses}
+            collections={memoryCollectionOptions} onSave={props.saveSeasonalMemory}
+            onOpen={name => {
+              clearMemoryBrowseFilters();
+              setMemorySearch("");
+              setMemoryView("browse");
+              setMemoryCollectionFilter(name);
+              setMemoryCollectionsHome(false);
+            }} />
         )}
       </Card>
       <Modal transparent visible={!!(collectionMenuName || renameCollectionFrom || deleteCollectionName)} animationType="fade" onRequestClose={() => {

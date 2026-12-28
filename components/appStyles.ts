@@ -6330,14 +6330,6 @@ export const styles = StyleSheet.create({
     maxWidth: 360,
     width: "100%"
   },
-  memoryDesktopAddMenuPanel: {
-    position: "absolute",
-    right: 0,
-    top: 44,
-    width: 320,
-    maxWidth: "100%",
-    zIndex: 3
-  },
   memoryReviewPromptBox: {
     alignItems: "center",
     borderRadius: 14,
@@ -6362,10 +6354,6 @@ export const styles = StyleSheet.create({
   },
   phoneMemoryReviewActionButton: {
     width: "100%"
-  },
-  memoryReviewSuccessBox: {
-    backgroundColor: "#edf5df",
-    borderColor: "rgba(16, 35, 59, 0.28)"
   },
   memoryReviewEncourageBox: {
     backgroundColor: colors.panel,
@@ -6403,31 +6391,10 @@ export const styles = StyleSheet.create({
   memoryModeToggle: {
     flex: 1
   },
-  memoryPrintCardsButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: 13
-  },
   memoryPrintCardsButtonText: {
     color: colors.oliveDark,
     fontSize: 12,
     fontWeight: "700"
-  },
-  phoneMemoryPrintIconButton: {
-    backgroundColor: "transparent",
-    borderWidth: 0,
-    flexShrink: 0,
-    minHeight: 42,
-    minWidth: 42,
-    paddingHorizontal: 0,
-    width: 42
   },
   memoryViewButton: {
     alignItems: "center",
@@ -6494,51 +6461,40 @@ export const styles = StyleSheet.create({
     alignItems: "stretch",
     width: "100%"
   },
-  memoryCollectionReorderButton: {
-    alignItems: "center",
-    borderColor: colors.line,
-    borderRadius: 11,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 4,
-    height: 46,
-    justifyContent: "center",
-    paddingHorizontal: 11
-  },
-  memoryCollectionReorderLabel: {
-    color: colors.ink,
-    fontSize: 13,
-    fontWeight: "700"
-  },
   memoryCollectionsTitleBlock: {
     flex: 1,
     gap: 4,
     minWidth: 190
   },
-  memoryCollectionFolderGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 16
-  },
+  memoryCollectionFolderGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   memoryCollectionWrapper: {
     minWidth: 0,
     position: "relative",
     width: "48%"
   },
+  memoryDailyReview: { borderRadius: 15, padding: 15, gap: 4 },
+  memoryDailyReviewWide: { flexDirection: "row", alignItems: "center", gap: 14 },
+  memoryLibraryHeading: { marginTop: -4, marginBottom: -14, gap: 4 },
+  memoryNewCollection: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
+  memoryCollectionIcon: { width: 37, height: 37, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  memoryDueBadge: { fontSize: 12, fontWeight: "700", borderRadius: 16, paddingVertical: 5, paddingHorizontal: 8 },
   memoryCollectionFolder: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
+    alignItems: "center",
+    flexDirection: "row",
     borderRadius: 12,
     borderWidth: 1,
-    gap: 5,
-    minHeight: 100,
-    padding: 13,
-    position: "relative",
+    gap: 10,
+    minHeight: 72,
+    padding: 12,
     width: "100%"
   },
   phoneMemoryCollectionFolder: {
-    height: 154
+    minHeight: 62,
+    borderRadius: 0,
+    borderWidth: 0,
+    borderTopWidth: 1,
+    paddingHorizontal: 0,
+    paddingVertical: 10
   },
   memoryCollectionDropTarget: {
     borderColor: colors.blue,
@@ -6558,6 +6514,7 @@ export const styles = StyleSheet.create({
     minHeight: 44
   },
   memoryCollectionDragHandle: {
+    display: "flex",
     alignItems: "center",
     backgroundColor: colors.panel,
     borderColor: colors.line,
@@ -6566,42 +6523,25 @@ export const styles = StyleSheet.create({
     height: 34,
     justifyContent: "center",
     position: "absolute",
-    right: 10,
-    top: 10,
+    right: 4,
+    top: "50%",
+    marginTop: -17,
     width: 38
   },
   memoryCollectionMenuButton: {
     alignItems: "center",
-    borderRadius: 8,
-    bottom: 8,
-    height: 36,
     justifyContent: "center",
     position: "absolute",
-    right: 8,
-    width: 36
-  },
-  memoryCollectionCardHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  memoryCollectionCardFooter: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    justifyContent: "space-between",
-    marginTop: "auto"
+    right: 0,
+    top: "50%",
+    marginTop: -22,
+    height: 44,
+    width: 44
   },
   memoryRenamePhoneActions: {
     alignItems: "stretch",
     flexDirection: "column-reverse",
     width: "100%"
-  },
-  memoryCollectionTopDuePill: {
-    position: "absolute",
-    right: 13,
-    top: 13
   },
   memoryCollectionEmpty: {
     backgroundColor: colors.panel,
@@ -7881,15 +7821,6 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
     marginBottom: 16
-  },
-  memoryCompactMetricGrid: {
-    marginBottom: 12
-  },
-  memoryCompactMetric: {
-    padding: 10
-  },
-  memoryTitleSupport: {
-    marginBottom: 12
   },
   phoneMemoryMetricGrid: {
     flexWrap: "nowrap",

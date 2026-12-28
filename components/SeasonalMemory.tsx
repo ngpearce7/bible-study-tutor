@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Season } from "@/data/seasons";
 import { memorySeasons } from "@/data/seasonalMemory";
 import { loadSeasonalMemory, type MemoryTranslation } from "@/data/seasonalMemoryLoader";
@@ -7,6 +7,7 @@ import { AppButton } from "./ui";
 import { theme } from "./theme";
 
 type Saved = { reference: string; verseText: string; translationName: string; archivedAt?: number; collections?: string[] };
+type Destination = "all" | "existing" | "new";
 type Props = {
   dark: boolean;
   suggested?: Season;
@@ -15,7 +16,7 @@ type Props = {
   verses?: Saved[];
   collections: { name: string }[];
   onOpen: (name: string) => void;
-  onSave: (name: string, season: Season, passages: { reference: string; text: string }[]) => Promise<string>;
+  onSave: (name: string, season: Season, passages: { reference: string; text: string }[], single?: Destination) => Promise<string>;
 };
 
 export function SeasonalMemory(props: Props) {
@@ -30,11 +31,11 @@ export function SeasonalMemory(props: Props) {
     <View style={[s.panel, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} disabled={busy}
         onPress={() => setOpen(!open)} style={s.header}>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={[s.bold, { color: colors.ink }]}>Seasonal memory collections</Text>
-          <Text style={[s.body, { color: colors.muted }]}>{suggested ? `Featured for ${memorySeasons[suggested].label} · 4 passages` : "Four collections to explore year-round"}</Text>
+        <View style={s.heading}>
+          <Text style={[s.bold, { color: colors.ink, flex: 1 }]}>Seasonal memory collections</Text>
+          <Text style={[s.bold, { color: accent }]}>{open ? "Hide" : "Explore"}</Text>
         </View>
-        <Text style={[s.bold, { color: accent }]}>{open ? "Hide" : "Explore"}</Text>
+        <Text style={[s.body, { color: colors.muted }]}>{suggested ? `Featured for ${memorySeasons[suggested].label} · 4 passages` : "Four collections to explore year-round"}</Text>
       </Pressable>
       {open && <>
         <View style={s.tabs}>
@@ -54,6 +55,8 @@ function Preview({ season, translation, dark, verses, collections, onOpen, onSav
   season: Season; busy: boolean; setBusy: (value: boolean) => void;
 }) {
   const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadSeasonalMemory>>>();
+  const [editing, setEditing] = useState("");
+  const [notice, setNotice] = useState({ reference: "", message: "" });
   const [expanded, setExpanded] = useState("");
   const [attempt, retry] = useState(0);
   const [error, setError] = useState("");
@@ -77,6 +80,23 @@ function Preview({ season, translation, dark, verses, collections, onOpen, onSav
   const existing = collections.find(c => c.name.toLowerCase() === name.toLowerCase());
   const full = matches.some(v => !v?.archivedAt && (v?.collections?.length ?? 0) >= 8);
   const archived = matches.filter(v => v?.archivedAt).length;
+  async function saveOne(index: number, destination: Destination, collection: string) {
+    if (!loaded || busy) return;
+    const { reference, text } = loaded[index];
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await onSave(collection, season, [{ reference, text }], destination);
+      if (mounted.current) {
+        setEditing("");
+        setNotice({ reference, message: `Saved to ${saved || "All Verses"}.` });
+      }
+    } catch {
+      if (mounted.current) setNotice({ reference, message: "Could not save this passage. Check your connection and collection limits, then try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save() {
     if (!loaded || busy) return;
     setBusy(true);
@@ -105,19 +125,74 @@ function Preview({ season, translation, dark, verses, collections, onOpen, onSav
           <Text style={[s.bold, accent]}>{shown ? "Hide" : "Read"} {item.passage.replace("-", "–")} · {translation.toUpperCase()}</Text>
         </Pressable>
         {shown && <><Text style={[s.verse, ink]}>{loaded?.[i].surrounding}</Text><Text style={[s.bold, ink]}>{item.question}</Text></>}
+        {notice.reference === item.reference && <Text accessibilityLiveRegion="polite" style={[s.body, ink]}>{notice.message}</Text>}
+        {saved?.archivedAt ? <Text style={[s.body, ink]}>Restore this passage from Archive to add it to a collection.</Text>
+          : (saved?.collections?.length ?? 0) >= 8 ? <Text style={[s.body, ink]}>Already in eight collections. Remove one before adding another.</Text>
+          : editing === item.reference ? <DestinationPicker dark={dark} saved={saved} collections={collections} busy={busy}
+            onCancel={() => { setEditing(""); setNotice({ reference: "", message: "" }); }}
+            onSubmit={(destination, collection) => saveOne(i, destination, collection)} />
+          : <AppButton label={saved ? "Add to collection" : "Add verse"} variant="secondary" disabled={!loaded || !verses || busy}
+              onPress={() => { setEditing(item.reference); setNotice({ reference: "", message: "" }); }} />}
       </View>;
     })}
     {!!error && <Text accessibilityRole="alert" style={[s.body, ink]}>{error}</Text>}
     {!loaded && !!error && <AppButton label="Retry passages" onPress={() => retry(attempt + 1)} />}
-    {existing ? <AppButton label="Open saved collection" onPress={() => onOpen(existing.name)} /> :
+    {existing ? <AppButton label="Open saved collection" disabled={busy} onPress={() => onOpen(existing.name)} /> :
       archived === readings.length || full ? <Text style={[s.body, ink]}>{full ? "A passage already belongs to eight collections. Remove it from one before adding this collection." : "Restore a passage from Archive to use this collection."}</Text> :
-      !loaded && error ? null : <AppButton disabled={!verses || !loaded || busy} label={busy ? "Saving…" : !loaded || !verses ? "Loading…" : "Add to My collections"} onPress={save} />}
+      !loaded && error ? null : <AppButton disabled={!verses || !loaded || busy} label={busy && !editing ? "Saving…" : !loaded || !verses ? "Loading…" : "Add to My collections"} onPress={save} />}
   </>;
 }
 
+function DestinationPicker({ dark, saved, collections, busy, onCancel, onSubmit }: {
+  dark: boolean; saved?: Saved; collections: Props["collections"]; busy: boolean;
+  onCancel: () => void; onSubmit: (destination: Destination, name: string) => void;
+}) {
+  const colors = dark ? theme.dark : theme.light;
+  const ink = { color: colors.ink };
+  const [selection, select] = useState<{ type: Destination; name: string }>(
+    { type: saved ? "new" : "all", name: "" }
+  );
+  const [draft, setDraft] = useState("");
+  const creating = selection.type === "new";
+  const name = creating ? draft.trim().replace(/\s+/g, " ") : selection.name;
+  const conflict = creating && (["all verses", "due for review"].includes(name.toLowerCase())
+    || collections.some(c => c.name.toLowerCase() === name.toLowerCase()));
+  const unavailable = selection.type === "existing" && (!collections.some(c => c.name === name) || saved?.collections?.includes(name));
+  function option(type: Destination, label: string, value = "") {
+    const active = selection.type === type && selection.name === value;
+    const included = type === "existing" && saved?.collections?.includes(value);
+    return <Pressable key={type + value} accessibilityRole="button" accessibilityState={{ selected: active, disabled: busy || !!included }}
+      disabled={busy || included} onPress={() => select({ type, name: value })}
+      style={[s.option, { borderColor: active ? (dark ? theme.dark.bronze : theme.brand.navy) : colors.line,
+        backgroundColor: active ? colors.selected : colors.surface }]}>
+      <Text style={[s.body, ink, active && s.bold]}>{active ? "✓ " : ""}{label}{included ? " · Already added" : ""}</Text>
+    </Pressable>;
+  }
+  return <View style={s.picker}>
+    <Text style={[s.bold, ink]}>Save to</Text>
+    {!saved && option("all", "All Verses only")}
+    {!!collections.length && <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={s.options}
+      contentContainerStyle={s.picker}>
+      {collections.map(c => option("existing", c.name, c.name))}
+    </ScrollView>}
+    {option("new", "New collection")}
+    {creating && <TextInput accessibilityLabel="Collection name" placeholder="Collection name" placeholderTextColor={colors.muted}
+      style={[s.option, ink, { borderColor: colors.line, fontSize: 16 }]} value={draft} onChangeText={setDraft} editable={!busy} maxLength={40} />}
+    {conflict && <Text accessibilityRole="alert" style={[s.body, ink]}>Choose a different name or select an existing collection.</Text>}
+    <AppButton label={busy ? "Saving…" : creating ? "Create and add" : "Save verse"}
+      disabled={busy || conflict || !!unavailable || (creating && !name) || (!!saved && selection.type === "all")}
+      onPress={() => onSubmit(selection.type, name)} />
+    <AppButton label="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
+  </View>;
+}
+
 const s = StyleSheet.create({
-  panel: { gap: 12, borderWidth: 1, borderRadius: 15, padding: 16 },
-  header: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: 12 },
+  panel: { gap: 12, borderWidth: 1, borderRadius: 15, padding: 14, marginBottom: 14 },
+  picker: { gap: 8 },
+  options: { maxHeight: 196 },
+  option: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center", borderWidth: 1, borderRadius: 12 },
+  header: { minHeight: 44, gap: 4 },
+  heading: { flexDirection: "row", alignItems: "center", gap: 10 },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   tab: { minHeight: 44, justifyContent: "center", borderRadius: 24, paddingHorizontal: 12, borderWidth: 1 },
   item: { gap: 7, borderTopWidth: 1, paddingTop: 14 },

@@ -522,6 +522,8 @@ export const helpGuides = defineGuides([
     steps: [
       "In Memory, find Seasonal memory collections and choose Explore. Select Advent, Christmas, Holy Week or Easter.",
       "Choose Read beside a passage to see its context and a question. Choose Add to My collections to save the set or Open saved collection to revisit it.",
+      "For one passage, choose Add verse. Select All Verses only or an existing collection, then choose Save verse. To create a collection, choose New collection, enter a name and choose Create and add.",
+      "For a saved passage, choose Add to collection. Its translation, private notes and review schedule stay the same.",
       "If all the passages are archived, restore a passage in Memory → Archive before adding the collection."
     ]
   },

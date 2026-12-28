@@ -81,3 +81,45 @@ test("Memory previews context and only submits excerpts after confirmation", asy
     vi.unstubAllGlobals();
   }
 });
+
+test("a single passage can be saved to All Verses, an existing collection or a new one without leaving Explore", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const onOpen = vi.fn();
+  const onSave = vi.fn(async (name: string) => name);
+  const click = async (text: string) => {
+    const button = Array.from(host.querySelectorAll<HTMLElement>('[role="button"]')).find(el => el.textContent === text);
+    expect(button, text).toBeDefined();
+    await act(async () => button!.click());
+  };
+  try {
+    await act(async () => root.render(el(SeasonalMemory, { initial: "christmas", dark: false, translation: "bsb",
+      verses: [], collections: [{ name: "Hope" }], onSave, onOpen })));
+    await click("Add verse");
+    await click("Cancel");
+    expect(onSave).not.toHaveBeenCalled();
+    await click("Add verse");
+    await click("Save verse");
+    const excerpt = [{ reference: "Luke 2:10-11", text: "Verse10 Verse11" }];
+    expect(onSave).toHaveBeenLastCalledWith("", "christmas", excerpt, "all");
+    await click("Add verse");
+    await click("Hope");
+    await click("Save verse");
+    expect(onSave).toHaveBeenLastCalledWith("Hope", "christmas", excerpt, "existing");
+    await click("Add verse");
+    await click("New collection");
+    const input = host.querySelector("input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "  Good   news ");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click("Create and add");
+    expect(onSave).toHaveBeenLastCalledWith("Good news", "christmas", excerpt, "new");
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Saved to Good news.");
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

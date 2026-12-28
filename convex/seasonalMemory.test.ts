@@ -61,3 +61,35 @@ test("incomplete imports or full collection slots cannot leave partial saves", a
   await t.mutation(api.memory.createCollection, args);
   expect(await t.query(api.memory.list, { profileId, clientKey })).toHaveLength(4);
 });
+
+test("single seasonal saves create, reuse and extend collections without replacing private verse data", async () => {
+  const { t, args } = await fixture();
+  const { profileId, clientKey, seasonal } = args;
+  const save = (index: number, single: "all" | "new" | "existing", name = "") =>
+    t.mutation(api.memory.createCollection, { ...args, name, seasonal: { ...seasonal, single, passages: [seasonal.passages[index]] } });
+  await t.run(ctx => ctx.db.patch(profileId, { journalVerifier: "fixture", journalReady: true }));
+  await save(2, "all");
+  const list = () => t.query(api.memory.list, { profileId, clientKey });
+  const first = await list();
+  expect(first).toHaveLength(1);
+  expect(first[0]).toMatchObject({ reference: seasonal.passages[2].reference, privateVersion: 1 });
+  expect(first[0].collections).toBeUndefined();
+  const prior = { note: "private fixture", verseText: "My text", translationName: "KJV", reviewCount: 7, nextReviewAt: 17500 };
+  await t.run(ctx => ctx.db.patch(first[0]._id, prior));
+  await save(3, "new", "Promises");
+  await save(2, "existing", "Promises");
+  await save(2, "existing", "Promises");
+  await save(2, "new", "Advent");
+  const saved = await list();
+  expect(saved).toHaveLength(2);
+  expect(saved.find(row => row._id === first[0]._id)).toMatchObject({ ...prior, collections: ["Promises", "Advent"] });
+  expect(await t.run(async ctx => (await ctx.db.get(profileId))?.uiPreferences?.memoryCollectionNames)).toEqual(["Promises", "Advent"]);
+  await expect(save(1, "new", "promises")).rejects.toThrow("already exists");
+  await expect(save(1, "existing", "Deleted")).rejects.toThrow("no longer");
+  await t.run(ctx => ctx.db.patch(first[0]._id, { archivedAt: 2 }));
+  await expect(save(2, "new", "Archived")).rejects.toThrow("archived");
+  expect(await list()).toHaveLength(2);
+  await expect(t.mutation(api.memory.createCollection, { ...args, seasonal: { ...seasonal, single: "new" } })).rejects.toThrow("Incomplete");
+  await expect(t.mutation(api.memory.createCollection, { ...args, seasonal: { ...seasonal, single: "new",
+    passages: [{ reference: "Genesis 1:1", text: "Different reading" }] } })).rejects.toThrow("Invalid seasonal");
+});

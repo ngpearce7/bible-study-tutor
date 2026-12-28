@@ -388,6 +388,7 @@ export const createCollection = mutation({
     name: v.string(),
     memoryVerseIds: v.optional(v.array(v.id("memoryVerses"))),
     seasonal: v.optional(v.object({
+      single: v.optional(v.union(v.literal("all"), v.literal("existing"), v.literal("new"))),
       season: v.union(v.literal("advent"), v.literal("christmas"), v.literal("holyWeek"), v.literal("easter")),
       translation: v.union(v.literal("bsb"), v.literal("web"), v.literal("kjv")),
       passages: v.array(v.object({ reference: v.string(), text: v.string() })),
@@ -398,8 +399,11 @@ export const createCollection = mutation({
   handler: async (ctx, args) => {
     const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
     assertProfileCanWrite(profile);
+    const seasonal = args.seasonal;
+    const destination = seasonal?.single;
+    const create = !destination || destination === "new";
     const name = args.name.trim().replace(/\s+/g, " ");
-    if (!name || name.length > 40 || ["all verses", "due for review"].includes(name.toLowerCase())) {
+    if (destination === "all" ? !!name : !name || name.length > 40 || ["all verses", "due for review"].includes(name.toLowerCase())) {
       throw new Error("Choose a collection name of up to 40 characters.");
     }
     const preferences = profile.uiPreferences || {};
@@ -408,31 +412,39 @@ export const createCollection = mutation({
       .withIndex("by_profile", (q) => q.eq("profileId", args.profileId))
       .take(501);
     if (verses.length > 500) throw new Error("Saved memory verse limit reached.");
-    if (savedNames.some((existing) => existing.toLowerCase() === name.toLowerCase()) ||
-      verses.some((verse) => (verse.collections || []).some((existing) => existing.toLowerCase() === name.toLowerCase()))) {
-      throw new Error("A collection with that name already exists.");
+    const names = new Set([...savedNames, ...verses.flatMap(verse => verse.collections ?? [])]);
+    if (create) {
+      if ([...names].some(existing => existing.toLowerCase() === name.toLowerCase())) {
+        throw new Error("A collection with that name already exists.");
+      }
+      assertCollectionLimit(savedNames.length, 80, "Memory collection");
+    } else if (destination === "existing" && !names.has(name)) {
+      throw new Error("Collection no longer available.");
     }
-    assertCollectionLimit(savedNames.length, 80, "Memory collection");
     const selectedIds = Array.from(new Set(args.memoryVerseIds || []));
     if (selectedIds.length > 50) throw new Error("Choose up to 50 saved verses for one collection.");
     const selected = selectedIds.map((id) => verses.find((verse) => verse._id === id));
     // Resolve references inside the transaction. A second device may have
     // saved, annotated or archived a passage since the preview was loaded.
-    const seasonal = args.seasonal;
     const additions: { reference: string; text: string }[] = [];
     if (seasonal) {
       if (args.memoryVerseIds) throw new Error("Choose one collection source.");
       const readings = memorySeasons[seasonal.season].readings;
-      if (seasonal.passages.length !== readings.length) throw new Error("Incomplete seasonal collection.");
+      if (seasonal.passages.length !== (destination ? 1 : readings.length)) throw new Error("Incomplete seasonal collection.");
       requireWriteVersion(profile, profile.journalVerifier ? 1 : undefined);
-      for (const [index, { reference }] of readings.entries()) {
-        const passage = seasonal.passages[index];
-        if (passage.reference !== reference || !passage.text.trim() || passage.text.length > 5000) {
+      for (const [index, passage] of seasonal.passages.entries()) {
+        const { reference } = passage;
+        const valid = destination ? readings.some(item => item.reference === reference) : readings[index].reference === reference;
+        if (!valid || !passage.text.trim() || passage.text.length > 5000) {
           throw new Error("Invalid seasonal reading.");
         }
         const match = verses.find(verse => verse.reference === reference);
         if (!match) additions.push(passage);
-        else if (!match.archivedAt) selected.push(match);
+        else if (!match.archivedAt) {
+          // A second device may have completed this save already.
+          if (destination === "all" || match.collections?.includes(name)) return name;
+          selected.push(match);
+        }
       }
       if (!selected.length && !additions.length) throw new Error("All passages are archived.");
       if (additions.length) {
@@ -456,7 +468,7 @@ export const createCollection = mutation({
         await insertNewVerse(ctx, {
           profileId: args.profileId, reference, verseText: text.trim(), translationName,
           privateVersion: profile.journalVerifier ? 1 : undefined
-        }, [name], now, seasonal.localDayKey);
+        }, name ? [name] : [], now, seasonal.localDayKey);
       }
     }
     for (const verse of selected) {
@@ -466,6 +478,7 @@ export const createCollection = mutation({
         updatedAt: now
       });
     }
+    if (!create) return name;
     await ctx.db.patch(args.profileId, {
       uiPreferences: {
         ...preferences,

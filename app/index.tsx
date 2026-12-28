@@ -9235,7 +9235,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       <ScrollView
         nativeID={!layoutReady ? "startup-content" : undefined}
         ref={appScrollRef}
-        keyboardShouldPersistTaps={tab === "help" ? "handled" : undefined}
+        keyboardShouldPersistTaps={tab === "help" || tab === "memory" ? "handled" : undefined}
         accessibilityElementsHidden={phoneLayout && mobileMenuOpen}
         importantForAccessibility={phoneLayout && mobileMenuOpen ? "no-hide-descendants" : "auto"}
         {...(Platform.OS === "web" ? ({ "aria-hidden": phoneLayout && mobileMenuOpen } as any) : {})}
@@ -11375,11 +11375,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               memorySeason={requestedMemorySeason}
               suggestedMemorySeason={seasonPrefs.seasonalMemorySuggestions ? seasonForDay(todayDateKey, seasonPrefs).season?.id : undefined}
               bibleTranslation={bibleTranslation}
-              saveSeasonalMemory={async (name: string, season: Season, passages: { reference: string; text: string }[]) => {
+              saveSeasonalMemory={async (name: string, season: Season, passages: { reference: string; text: string }[], single?: "all" | "existing" | "new") => {
                 const profileId = await savingProfileId();
                 if (!profileId) throw new Error("Profile unavailable");
                 return createMemoryCollectionMutation({ profileId, name,
-                  seasonal: { season, translation: bibleTranslation, passages, localDayKey: localDateKey() } });
+                  seasonal: { season, translation: bibleTranslation, single, passages, localDayKey: localDateKey() } });
               }}
               onUnlockNotes={() => setUnlockRequest({ action: "unlock" })}
               contextHelpControl={renderContextHelpButton()}

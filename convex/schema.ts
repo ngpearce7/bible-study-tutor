@@ -304,6 +304,28 @@ export default defineSchema({
     .index("by_requester_created", ["requesterProfileId", "createdAt"])
     .index("by_requester_and_status", ["requesterProfileId", "status"])
     .index("by_recipient_and_status", ["recipientProfileId", "status"]),
+  prayerRequests: defineTable({
+    profileId: v.id("profiles"),
+    circleId: v.optional(v.id("communityCircles")),
+    authorMembership: v.optional(v.id("communityMembers")),
+    note: v.string(),
+    createdAt: v.number(),
+    answeredAt: v.optional(v.number()),
+    updates: v.array(v.object({ note: v.string(), createdAt: v.number() }))
+  })
+    .index("by_profileId", ["profileId"])
+    .index("by_circleId", ["circleId"]),
+  prayerInbox: defineTable({
+    requestId: v.id("prayerRequests"),
+    profileId: v.id("profiles"),
+    friendship: v.optional(v.id("communityFriends")),
+    membership: v.optional(v.id("communityMembers")),
+    saved: v.boolean(),
+    answered: v.boolean()
+  })
+    .index("by_requestId_profileId", ["requestId", "profileId"])
+    .index("by_profileId_answered", ["profileId", "answered"])
+    .index("by_profileId_answered_saved", ["profileId", "answered", "saved"]),
   communityPosts: defineTable({
     circleId: v.optional(v.id("communityCircles")),
     recipientProfileId: v.optional(v.id("profiles")),

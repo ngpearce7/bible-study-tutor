@@ -458,6 +458,17 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "community-prayers",
+    topic: "Community", title: "How do I share a prayer request or keep a prayer list?", target: "accountability",
+    keywords: "prayer requests praying answered prayers reminder updates",
+    steps: [
+      "Sign in and open Community → Prayer requests → New prayer request. Choose accepted friends or one private circle. Only current members at the time of sharing can receive it.",
+      "Check the names before choosing Share request. Requests and updates are readable by the service and your chosen audience. Keep confidential details in your journal.",
+      "Choose I’m praying to add a request to My list. The author sees a count. Remove from my list reverses your choice. You can turn a daily reminder on or off in My list for this device.",
+      "On your own request, choose Add update or Mark answered. You can include an answer before confirming. Open Answered to revisit or reopen a request. Delete removes it and its updates for everyone."
+    ]
+  },
+  {
     id: "community-scripture",
     topic: "Community", title: "How do I open a Bible reference in Community?", target: "accountability",
     keywords: "verse Scripture link passage bookmark context memory encouragement",

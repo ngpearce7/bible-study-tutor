@@ -1,3 +1,4 @@
+import { CommunityPrayers } from "./CommunityPrayers";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
@@ -773,6 +774,11 @@ export function CommunityTab(props: any) {
             {renderComposer()}
             {status}
             {compactLayout && invitation}
+            {canShare && props.prayerProfileId && (
+              <CommunityPrayers key={props.prayerProfileId} profileId={props.prayerProfileId}
+                friends={acceptedCommunityFriends} circles={circles} dark={communityDarkMode}
+                openScripture={setScripture} connections={() => connections("friends")} />
+            )}
             <View style={ui.row}>
               <Text accessibilityRole="header" style={[title, ui.grow]}>Recent activity</Text>
               {canShare && !!checkins?.length && (

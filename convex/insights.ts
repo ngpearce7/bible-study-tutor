@@ -1,3 +1,4 @@
+import { deletePrayer } from "./community";
 import { validCountry } from "../data/country";
 import { journalCounts, journalDaily } from "./journalMetrics";
 import { journalCounters, journalDay } from "./statisticsModel";
@@ -2112,6 +2113,11 @@ async function cleanupPost(ctx: MutationCtx, postId: Id<"communityPosts"> | unde
 
 async function cleanupCircle(ctx: MutationCtx, circleId: Id<"communityCircles"> | undefined) {
   if (!circleId || !(await ctx.db.get(circleId))) return true;
+  const prayer = await ctx.db.query("prayerRequests").withIndex("by_circleId", q => q.eq("circleId", circleId)).first();
+  if (prayer) {
+    await deletePrayer(ctx, prayer._id);
+    return false;
+  }
   const post = await ctx.db
     .query("communityPosts")
     .withIndex("by_circle_created", (q) => q.eq("circleId", circleId))
@@ -2146,12 +2152,22 @@ async function cleanupProfilePhase(ctx: MutationCtx, job: Doc<"cleanupJobs">) {
       return false;
     }
   } else if (phase === "authoredPosts") {
+    const prayer = await ctx.db.query("prayerRequests").withIndex("by_profileId", q => q.eq("profileId", profileId)).first();
+    if (prayer) {
+      await deletePrayer(ctx, prayer._id);
+      return false;
+    }
     const post = await ctx.db.query("communityPosts").withIndex("by_profile_created", (q) => q.eq("profileId", profileId)).first();
     if (post) {
       await cleanupPost(ctx, post._id);
       return false;
     }
   } else if (phase === "receivedPosts") {
+    const inbox = await ctx.db.query("prayerInbox").withIndex("by_profileId_answered_saved", q => q.eq("profileId", profileId)).take(CLEANUP_BATCH_SIZE);
+    if (inbox.length) {
+      await deleteDocuments(ctx, inbox);
+      return false;
+    }
     const post = await ctx.db.query("communityPosts").withIndex("by_recipient_profile_created", (q) => q.eq("recipientProfileId", profileId)).first();
     if (post) {
       await cleanupPost(ctx, post._id);

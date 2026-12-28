@@ -814,3 +814,169 @@ function clampOptionalText(value: string | undefined, maxLength: number) {
   const cleaned = clampText(value, maxLength);
   return cleaned || undefined;
 }
+
+// An inbox entry pins the original relationship. Rejoining or reconnecting
+// must never grant access to an earlier request or its later updates.
+const maxAudience = 200;
+const prayerId = v.id("prayerRequests");
+const prayerArgs = { profileId: v.id("profiles"), requestId: prayerId };
+
+function prayerText(value: string) {
+  const text = value.trim();
+  if (!text || text.length > 1200) throw Error("Use 1–1200 characters.");
+  return text;
+}
+
+async function hasPrayerAccess(ctx: QueryCtx, request: Doc<"prayerRequests">, entry: Doc<"prayerInbox">) {
+  if (entry.profileId === request.profileId) return true;
+  if (entry.friendship) {
+    const friend = await ctx.db.get(entry.friendship);
+    return friend?.status === "accepted" &&
+      ((friend.requesterProfileId === entry.profileId && friend.recipientProfileId === request.profileId) ||
+       (friend.recipientProfileId === entry.profileId && friend.requesterProfileId === request.profileId));
+  }
+  if (!request.circleId || !request.authorMembership || !entry.membership) return false;
+  const member = await ctx.db.get(entry.membership);
+  return member?.circleId === request.circleId && member.profileId === entry.profileId &&
+    !!await ctx.db.get(request.authorMembership) && !!await ctx.db.get(request.circleId);
+}
+
+function prayerEntries(ctx: QueryCtx, requestId: Id<"prayerRequests">) {
+  return ctx.db.query("prayerInbox").withIndex("by_requestId_profileId", q => q.eq("requestId", requestId)).take(maxAudience + 1);
+}
+
+export async function deletePrayer(ctx: MutationCtx, requestId: Id<"prayerRequests">) {
+  for (const entry of await prayerEntries(ctx, requestId)) await ctx.db.delete(entry._id);
+  await ctx.db.delete(requestId);
+}
+
+export const sharePrayer = mutation({
+  args: {
+    profileId: v.id("profiles"), note: v.string(),
+    audience: v.union(v.object({ circleId: v.id("communityCircles") }), v.object({ friendIds: v.array(v.id("communityFriends")) }))
+  },
+  returns: prayerId,
+  handler: async (ctx, { profileId, note, audience }) => {
+    const profile = await authorizeSignedInProfile(ctx, profileId);
+    assertProfileCanWrite(profile);
+    requireWritingConsent(profile);
+    const recent = await ctx.db.query("prayerRequests").withIndex("by_profileId", q => q.eq("profileId", profileId)).order("desc").take(30);
+    await enforceRecentLimit(ctx, profileId, recent, "createdAt", { max: 10, windowMs: 600000, label: "Prayer request" });
+    await enforceRecentLimit(ctx, profileId, recent, "createdAt", { max: 30, windowMs: 86400000, label: "Prayer request" });
+    const recipients = new Map<Id<"profiles">, Pick<Doc<"prayerInbox">, "membership" | "friendship">>();
+    let circle;
+    if ("circleId" in audience) {
+      const { circleId } = audience;
+      const author = await authorizeCircleMember(ctx, circleId, profileId);
+      if (!await ctx.db.get(circleId) || await findActiveCircleCleanupJob(ctx, circleId)) throw Error("Circle unavailable.");
+      circle = { circleId, authorMembership: author._id };
+      const members = await ctx.db.query("communityMembers").withIndex("by_circle", q => q.eq("circleId", circleId)).take(maxAudience + 1);
+      if (members.length > maxAudience) throw Error("Circle too large.");
+      for (const member of members) {
+        if (member.profileId !== profileId) recipients.set(member.profileId, { membership: member._id });
+      }
+    } else {
+      if (audience.friendIds.length > 10) throw Error("Choose up to ten friends.");
+      for (const friendship of audience.friendIds) {
+        const recipient = await authorizeAcceptedFriend(ctx, profileId, friendship);
+        if (recipient !== profileId) recipients.set(recipient, { friendship });
+      }
+    }
+    if (!recipients.size) throw Error("Choose at least one recipient.");
+    const requestId = await ctx.db.insert("prayerRequests", {
+      profileId, ...circle, note: prayerText(note), createdAt: Date.now(), updates: []
+    });
+    recipients.set(profileId, {});
+    for (const [id, relationship] of recipients) {
+      await ctx.db.insert("prayerInbox", { requestId, profileId: id, ...relationship, saved: id === profileId, answered: false });
+    }
+    return requestId;
+  }
+});
+
+export const prayerPage = query({
+  args: {
+    profileId: v.id("profiles"), paginationOpts: paginationOptsValidator,
+    view: v.union(v.literal("Requests"), v.literal("My list"), v.literal("Answered"))
+  },
+  returns: paginationResultValidator(v.object({
+    requestId: prayerId, mine: v.boolean(), author: v.string(), saved: v.boolean(),
+    note: v.string(), createdAt: v.number(), answeredAt: v.optional(v.number()),
+    updates: v.array(v.object({ note: v.string(), createdAt: v.number() })),
+    audience: v.string(), praying: v.optional(v.number())
+  })),
+  handler: async (ctx, { profileId, paginationOpts, view }) => {
+    await authorizeSignedInProfile(ctx, profileId);
+    const inbox = ctx.db.query("prayerInbox");
+    const scoped = view === "My list"
+      ? inbox.withIndex("by_profileId_answered_saved", q => q.eq("profileId", profileId).eq("answered", false).eq("saved", true))
+      : inbox.withIndex("by_profileId_answered", q => q.eq("profileId", profileId).eq("answered", view === "Answered"));
+    const result = await scoped.order("desc").paginate({ ...paginationOpts, numItems: Math.min(10, paginationOpts.numItems) });
+    const page = [];
+    for (const entry of result.page) {
+      const request = await ctx.db.get(entry.requestId);
+      if (!request || !await hasPrayerAccess(ctx, request, entry)) continue;
+      const author = await ctx.db.get(request.profileId);
+      if (!author) continue;
+      const mine = profileId === request.profileId;
+      const { note, createdAt, answeredAt, updates, circleId } = request;
+      let audience = "Shared directly";
+      let praying;
+      if (circleId) audience = "Circle · " + ((await ctx.db.get(circleId))?.name || "Unavailable");
+      if (mine) {
+        praying = 0;
+        const names = [];
+        for (const recipient of await prayerEntries(ctx, request._id)) {
+          if (recipient.profileId === profileId || (circleId && !recipient.saved)) continue;
+          if (!await hasPrayerAccess(ctx, request, recipient)) continue;
+          if (recipient.saved) praying++;
+          if (!circleId) names.push((await ctx.db.get(recipient.profileId))?.displayName || "Friend");
+        }
+        if (!circleId) audience = names.length ? "Shared with " + names.join(", ") : "No remaining recipients";
+      }
+      page.push({ requestId: request._id, mine, author: author.displayName, saved: entry.saved,
+        note, createdAt, answeredAt, updates, audience, praying });
+    }
+    return { ...result, page };
+  }
+});
+
+export const setPraying = mutation({
+  args: { ...prayerArgs, saved: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { profileId, requestId, saved }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    const entry = await ctx.db.query("prayerInbox").withIndex("by_requestId_profileId", q => q.eq("requestId", requestId).eq("profileId", profileId)).unique();
+    const request = await ctx.db.get(requestId);
+    if (!entry || !request || entry.answered || !await hasPrayerAccess(ctx, request, entry)) throw Error("Request unavailable.");
+    await ctx.db.patch(entry._id, { saved });
+    return null;
+  }
+});
+
+export const changePrayer = mutation({
+  args: { ...prayerArgs, action: v.union(v.literal("update"), v.literal("answer"), v.literal("reopen"), v.literal("delete")), note: v.optional(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { profileId, requestId, action, note }) => {
+    const profile = await authorizeSignedInProfile(ctx, profileId);
+    assertProfileCanWrite(profile);
+    const request = await ctx.db.get(requestId);
+    if (!request || request.profileId !== profileId) throw Error("Request unavailable.");
+    if (action === "delete") {
+      await deletePrayer(ctx, requestId);
+      return null;
+    }
+    requireWritingConsent(profile);
+    const answered = action === "answer";
+    if (!!request.answeredAt !== (action === "reopen")) throw Error("Prayer status changed.");
+    if (action === "update" || (answered && note?.trim())) {
+      if (request.updates.length >= 30) throw Error("Update limit reached.");
+      await ctx.db.patch(requestId, { updates: [...request.updates, { createdAt: Date.now(), note: prayerText(note || "") }] });
+    }
+    if (action !== "update") {
+      await ctx.db.patch(requestId, { answeredAt: answered ? Date.now() : undefined });
+      for (const entry of await prayerEntries(ctx, requestId)) await ctx.db.patch(entry._id, { answered });
+    }
+    return null;
+  }
+});

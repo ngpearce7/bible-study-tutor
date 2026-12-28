@@ -15,6 +15,7 @@ type Props = {
   profileId: Id<"profiles">;
   circle: { _id: Id<"communityCircles">; name: string; canDelete: boolean; alertsMuted?: boolean; inviteCode: string };
   dark: boolean;
+  initialSettings?: boolean;
   hasDraft: boolean;
   write: () => void;
   copy: () => void;
@@ -22,8 +23,8 @@ type Props = {
   children: ReactNode;
 };
 
-export function CommunityCircle({ profileId, circle, dark, hasDraft, write, copy, renderPost, children }: Props) {
-  const [panel, show] = useState<"discussion" | "members" | "settings">("discussion");
+export function CommunityCircle({ profileId, circle, dark, initialSettings, hasDraft, write, copy, renderPost, children }: Props) {
+  const [panel, show] = useState<"discussion" | "members" | "settings">(initialSettings ? "settings" : "discussion");
   const [pending, confirm] = useState<Action>();
   const [name, rename] = useState(circle.name);
   const [revealed, reveal] = useState(false);

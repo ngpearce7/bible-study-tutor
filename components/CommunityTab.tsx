@@ -4,7 +4,7 @@ import { CommunityCircle } from "./CommunityCircle";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useMutation, useQuery } from "@/data/profileClient";
 import { api } from "@/convex/_generated/api";
-import { CommunityNotifications } from "./CommunityNotifications";
+import { CommunityNotifications, ConnectionActivity } from "./CommunityNotifications";
 import { CommunityReplies, SharedWithMe } from "./CommunityReplies";
 import { CommunityPrayers } from "./CommunityPrayers";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
@@ -332,6 +332,7 @@ function CommunityContent(props: any) {
     );
   }
 
+  const [settingsCircle, setSettingsCircle] = useState<string>();
   const selectedCircle = useRef<View>(null);
   function revealCircle() {
     if (Platform.OS !== "web") return;
@@ -343,6 +344,10 @@ function CommunityContent(props: any) {
   }
 
   function renderConnections() {
+    const activity = { device, dark: communityDarkMode, profileId: noticeProfile, data: notices,
+      openScripture: setScripture, connections: () => connections("friends") };
+    const card = [styles.circleChip, communityDarkMode && styles.accountDarkSection, ui.connectionCard];
+
     const friendsList = acceptedCommunityFriends.length > 0 && (
       <View style={[styles.circleSelectorPanel, communityDarkMode && styles.accountDarkInsetBox]}>
         <View style={styles.circleSelectorHeader}>
@@ -353,7 +358,7 @@ function CommunityContent(props: any) {
           {acceptedCommunityFriends.map((friend: any) => {
             const friendIsSelected = String(selectedFriendId) === String(friend._id);
             return (
-              <View key={friend._id} style={ui.stack}>
+              <View key={friend._id} style={card}>
                 <Pressable accessibilityRole="button" aria-expanded={friendIsSelected}
                   onPress={() => {
                     setSelectedFriendId(friendIsSelected ? null : friend._id);
@@ -363,10 +368,12 @@ function CommunityContent(props: any) {
                   {avatar(friend.name || "Friend")}
                   <View style={ui.grow}>
                     <Text style={[ui.author, { color: palette.ink }]}>{friend.name}</Text>
-                    {!!friend.email && <Text style={muted}>{friend.email}</Text>}
+                    {!!friend.email && <Text style={[muted, { flexShrink: 1 }]}>{friend.email}</Text>}
                   </View>
                   <Ionicons name={friendIsSelected ? "chevron-up" : "ellipsis-horizontal"} size={18} color={accent} />
                 </Pressable>
+                {!!noticeProfile && <ConnectionActivity {...activity} muted={!!friend.alertsMuted}
+                  connection={{ friendProfileId: friend.friendProfileId }} />}
                 {friendIsSelected && !!noticeProfile && <ConnectionMute profileId={noticeProfile}
                   target={{ friendId: friend._id }} muted={!!friend.alertsMuted} dark={communityDarkMode} />}
                 {friendIsSelected && !!managedCommunityFriend && (
@@ -394,28 +401,39 @@ function CommunityContent(props: any) {
         <View style={styles.circleList}>
           {circles.map((circle: any) => {
             const circleIsSelected = String(selectedCircleId) === String(circle._id);
+            function toggleCircle(settings: boolean) {
+              setSettingsCircle(settings ? circle._id : undefined);
+              setSelectedCircleId(circleIsSelected ? null : circle._id);
+              setPendingCircleDeleteId(null);
+              setPendingCircleLeaveId(null);
+            }
             return (
-              <View key={circle._id} style={[styles.circleChip, communityDarkMode && styles.accountDarkSection, circleIsSelected && styles.activeCircleChip, circleIsSelected && communityDarkMode && { backgroundColor: palette.selected }]}>
-                <Pressable ref={circleIsSelected ? selectedCircle : undefined}
-                  onPress={() => {
-                    setSelectedCircleId(circleIsSelected ? null : circle._id);
-                    setPendingCircleDeleteId(null);
-                    setPendingCircleLeaveId(null);
-                  }}
-                  style={styles.circleChipHeader} accessibilityRole="button" aria-expanded={circleIsSelected}
-                >
-                  <View style={styles.journalTitleBlock}>
-                    <Text style={[styles.circleChipTitle, communityDarkMode && styles.accountDarkTitle, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>{circle.name}</Text>
-                    <Text style={[styles.circleChipMeta, communityDarkMode && styles.accountDarkMutedText, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>
-                      {circleIsSelected ? "Circle open" : "Open circle"} · {circle.memberCount} member{circle.memberCount === 1 ? "" : "s"} · {circle.canDelete ? "Owner" : "Member"}
-                    </Text>
-                  </View>
-                  <Ionicons name={circleIsSelected ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-                </Pressable>
+              <View key={circle._id} style={[card, circleIsSelected && { backgroundColor: palette.selected }]}>
+                <View style={ui.row}>
+                  <Pressable ref={circleIsSelected ? selectedCircle : undefined}
+                    onPress={() => toggleCircle(false)} style={[ui.row, ui.grow, { gap: 9 }]}
+                    accessibilityRole="button" aria-expanded={circleIsSelected}>
+                    <View style={[ui.avatar, { backgroundColor: circleIsSelected ? palette.surface : palette.selected }]}>
+                      <Ionicons name="people-outline" size={19} color={accent} />
+                    </View>
+                    <View style={ui.grow}>
+                      <Text style={[ui.author, { color: palette.ink }]}>{circle.name}</Text>
+                      <Text style={muted}>{circle.memberCount} member{circle.memberCount === 1 ? "" : "s"} · {circle.canDelete ? "Owner" : "Member"}</Text>
+                      <Text style={link}>{circleIsSelected ? "Close circle" : "Open discussion"}</Text>
+                    </View>
+                  </Pressable>
+                  {!circleIsSelected && !!noticeProfile && <Pressable accessibilityRole="button"
+                    accessibilityLabel={"Settings for " + circle.name} onPress={() => toggleCircle(true)}
+                    style={[ui.action, { width: 44, minHeight: 44, alignItems: "center" }]}>
+                    <Ionicons name="ellipsis-horizontal" size={19} color={accent} />
+                  </Pressable>}
+                </View>
+                {!!noticeProfile && <ConnectionActivity {...activity} muted={!!circle.alertsMuted}
+                  connection={{ circleId: circle._id }} />}
                 {circleIsSelected && !!noticeProfile && (
                   <View style={styles.circleInlineManagement}>
                     <CommunityCircle key={noticeProfile + ":" + circle._id} profileId={noticeProfile}
-                      circle={circle} dark={communityDarkMode} renderPost={renderCommunityHistoryItem}
+                      circle={circle} initialSettings={settingsCircle === circle._id} dark={communityDarkMode} renderPost={renderCommunityHistoryItem}
                       copy={() => copyCircleInviteCode(circle.inviteCode)} hasDraft={!!checkinNote.trim()}
                       write={() => {
                         if (!checkinNote.trim()) {
@@ -837,6 +855,7 @@ function CommunityContent(props: any) {
 }
 
 const ui = StyleSheet.create({
+  connectionCard: { gap: 8, padding: 12, minWidth: 0 },
   card: { width: "100%", gap: 16, minWidth: 0 },
   stack: { gap: 12, minWidth: 0 },
   columns: { flexDirection: "row", alignItems: "flex-start", gap: 22 },

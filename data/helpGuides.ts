@@ -463,7 +463,7 @@ export const helpGuides = defineGuides([
     keywords: "group membership discussion invite code rename replace remove member leave delete circle",
     steps: [
       "Open Community → Connections. Choose Create a circle, enter a name and choose Create circle. Share the invitation privately.",
-      "Have a code? Choose Join a circle, enter the circle invite code and choose Join circle. Find your groups under My private circles.",
+      "Have a code? Choose Join a circle, enter the circle invite code and choose Join circle. Under My private circles, choose Open discussion or use the three dots for Settings.",
       "Discussion shows posts shared during your current membership. Reply or react under a post. Choose Write to circle to start an encouragement, check the audience and choose Post.",
       "If you already have a draft, Continue your draft keeps its audience. Select the circle yourself before posting.",
       "In Settings, copy the invite privately or leave the circle. Anyone with the code can join after signing in. The owner can rename or delete the circle and replace its code.",
@@ -490,6 +490,7 @@ export const helpGuides = defineGuides([
     steps: [
       "A dot beside Community or More means you have unread activity. Sign in, unlock your journal if needed and choose the bell in Community.",
       "Open an alert to view a post, prayer or your Friends list. Choose Mark all as read to remove the unread indicator. Repeated activity is grouped in a list of up to 25 alerts.",
+      "In Connections, select Unread on a friend or circle card to see recent alerts. Open an alert to mark it as read. Circle activity appears with the group, even if the person is also a friend.",
       "Choose Community preferences under the bell. Turning off an alert category clears its alerts on all your devices.",
       "To mute one person, open Connections → My friends and select their name. This includes their activity in circles. To mute a circle, choose My private circles → the circle → Settings. Muting clears matching alerts and keeps your connections intact.",
       "Turn on Start encouragements privately to hide posting options until you choose who to share with. Save privately keeps the entry for you.",

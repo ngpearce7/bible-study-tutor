@@ -147,7 +147,8 @@ test("notification preferences, read state and clearing belong only to the signe
   const share = () => a.session.mutation(api.community.shareInsight, { profileId: a.profileId, friendIds: [friendId], note: "Sensitive content" });
   const { postIds: [postId] } = await share();
   const first = (await inbox()).recent[0];
-  expect(first).toMatchObject({ kind: "post", postId, read: false });
+  expect(first).toMatchObject({ kind: "post", postId, read: false, friendProfileId: a.profileId });
+  expect(first.circleId).toBeUndefined();
   expect(JSON.stringify(await inbox())).not.toMatch(/Sensitive|Ari|Beth/);
   await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "read", id: first.id } });
   expect(await unread()).toBe(false);
@@ -181,6 +182,7 @@ test("replies and reactions group by post, and removed activity no longer prompt
   await b.session.mutation(api.community.reactToPost, reaction);
   const recent = (await authorInbox()).recent;
   expect(recent.map(n => n.kind)).toEqual(["reaction", "reply", "accepted"]);
+  expect(recent.map(n => n.friendProfileId)).toEqual([b.profileId, b.profileId, undefined]);
   expect(JSON.stringify(recent)).not.toContain(reply.note);
   expect((await c.session.query(api.community.notifications, { profileId: c.profileId })).recent).toEqual([]);
   await b.session.mutation(api.community.reactToPost, reaction);
@@ -203,6 +205,10 @@ test("circle and prayer alerts have no text, exclude later members and disappear
     await c.session.mutation(api.community.joinCircle, { profileId: c.profileId, inviteCode });
     await t.finishAllScheduledFunctions(() => vi.runAllTimers());
     expect((await inbox()).recent.map(n => n.kind).sort()).toEqual(["post", "prayer"]);
+    for (const alert of (await inbox()).recent) {
+      expect(alert.circleId).toBe(circleId);
+      expect(alert.friendProfileId).toBeUndefined();
+    }
     await a.session.mutation(api.community.changePrayer, { profileId, requestId, action: "update", note: "Confidential update" });
     expect((await inbox()).recent[0].kind).toBe("update");
     await a.session.mutation(api.community.changePrayer, { profileId, requestId, action: "answer" });
@@ -235,6 +241,7 @@ test("notifications are bounded, and muting all categories keeps the underlying 
     }
     const { recent } = await inbox();
     expect(recent).toHaveLength(25);
+    expect(recent.every(n => n.friendProfileId === a.profileId && !n.circleId)).toBe(true);
     expect(recent[0].id).toBeGreaterThan(recent[24].id);
     await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", muted: true } });
     vi.advanceTimersByTime(61000);

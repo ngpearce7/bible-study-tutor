@@ -1331,25 +1331,36 @@ export const notifyCircle = internalMutation({
   }
 });
 
-async function visibleNotice(ctx: QueryCtx, viewer: Id<"profiles">, source: NoticeSource) {
+async function visibleNotice(ctx: QueryCtx, viewer: Id<"profiles">, source: NoticeSource): Promise<false | {
+  circleId?: Id<"communityCircles">;
+  friendProfileId?: Id<"profiles">;
+}> {
   if ("friendId" in source) {
     const friend = await ctx.db.get(source.friendId);
-    return source.kind === "invite"
+    const visible = source.kind === "invite"
       ? friend?.status === "pending" && friend.recipientProfileId === viewer
       : friend?.status === "accepted" && friend.requesterProfileId === viewer;
+    return visible ? {} : false;
   }
   if ("requestId" in source) {
     const request = await ctx.db.get(source.requestId);
     if (!request || request.profileId === viewer) return false;
     const entry = await ctx.db.query("prayerInbox").withIndex("by_requestId_profileId",
       q => q.eq("requestId", source.requestId).eq("profileId", viewer)).unique();
-    return !!entry && await hasPrayerAccess(ctx, request, entry);
+    if (!entry || !await hasPrayerAccess(ctx, request, entry)) return false;
+    return request.circleId ? { circleId: request.circleId } : { friendProfileId: request.profileId };
   }
   const post = await ctx.db.get(source.postId);
   if (!post || !await canDiscuss(ctx, post, viewer)) return false;
-  if (source.kind === "post") return post.profileId !== viewer;
-  const event = source.kind === "reaction" ? await ctx.db.get(source.reactionId) : await ctx.db.get(source.replyId);
-  return !!event && event.postId === post._id && event.profileId !== viewer && await canDiscuss(ctx, post, event.profileId);
+  if (source.kind === "post") {
+    if (post.profileId === viewer) return false;
+  } else {
+    const event = source.kind === "reaction" ? await ctx.db.get(source.reactionId) : await ctx.db.get(source.replyId);
+    if (!event || event.postId !== post._id || event.profileId === viewer || !await canDiscuss(ctx, post, event.profileId)) return false;
+  }
+  // A circle event belongs only to its group, even when the actor is also a friend.
+  if (post.circleId) return { circleId: post.circleId };
+  return { friendProfileId: post.profileId === viewer ? post.recipientProfileId : post.profileId };
 }
 
 const noticeArgs = { profileId: v.id("profiles") };
@@ -1379,6 +1390,7 @@ export const notifications = query({
       id: v.number(), createdAt: v.number(), read: v.boolean(),
       kind: v.union(v.literal("invite"), v.literal("accepted"), v.literal("post"), v.literal("reply"),
         v.literal("reaction"), v.literal("prayer"), v.literal("update"), v.literal("answered"), v.literal("reopened")),
+      circleId: v.optional(v.id("communityCircles")), friendProfileId: v.optional(v.id("profiles")),
       postId: v.optional(v.id("communityPosts")), requestId: v.optional(prayerId), received: v.optional(v.boolean())
     }))
   }),
@@ -1387,8 +1399,9 @@ export const notifications = query({
     const state = await notificationState(ctx, profileId);
     const recent = [];
     for (const { source, ...item } of state?.recent ?? []) {
-      if (!await visibleNotice(ctx, profileId, source)) continue;
-      recent.push({ ...item, kind: source.kind,
+      const scope = await visibleNotice(ctx, profileId, source);
+      if (!scope) continue;
+      recent.push({ ...item, ...scope, kind: source.kind,
         received: source.kind === "post" || (source.kind === "reply" && (await ctx.db.get(source.postId))?.profileId !== profileId),
         postId: "postId" in source ? source.postId : undefined,
         requestId: "requestId" in source ? source.requestId : undefined });

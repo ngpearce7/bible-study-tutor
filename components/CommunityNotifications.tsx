@@ -29,9 +29,49 @@ const groups = [
   ["prayers", "Prayer requests and updates"]
 ] as const;
 
-export function CommunityNotifications({ device, profileId, data, dark, openScripture, connections, close }: {
+type NotificationProps = {
   device: CommunityDevice; profileId: Id<"profiles">; data?: Inbox; dark: boolean;
-  openScripture: (ref: CommunityReference) => void; connections: () => void; close: () => void;
+  openScripture: (ref: CommunityReference) => void; connections: () => void;
+};
+
+export function ConnectionActivity({ connection, muted, ...props }: NotificationProps & {
+  connection: { circleId: Id<"communityCircles"> } | { friendProfileId: Id<"profiles"> };
+  muted: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const { dark, data } = props;
+  const palette = dark ? theme.dark : theme.light;
+  const accent = dark ? theme.dark.bronze : theme.brand.navy;
+  if (muted) return <View style={s.row}>
+    <Ionicons name="notifications-off-outline" color={palette.muted} size={15} />
+    <Text style={[s.muted, { color: palette.muted }]}>Alerts muted</Text>
+  </View>;
+  if (!data) return null;
+  const recent = data.recent.filter(item => "circleId" in connection
+    ? !!item.circleId && item.circleId === connection.circleId
+    : !!item.friendProfileId && item.friendProfileId === connection.friendProfileId);
+  if (expanded && recent.length) return <CommunityNotifications {...props} data={{ ...data, recent }}
+    scoped close={() => setExpanded(false)} />;
+  const unread = recent.filter(item => !item.read);
+  if (!unread.length) return null;
+  const counts = new Map<string, number>();
+  for (const { kind } of unread) {
+    const label = kind === "post" ? "post" : kind === "prayer" ? "prayer request"
+      : kind === "reply" ? "reply" : kind === "reaction" ? "reaction" : "prayer update";
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  const summary = Array.from(counts, ([label, count]) =>
+    count + " " + (count === 1 ? label : label === "reply" ? "replies" : label + "s")).join(" · ");
+  return <Pressable accessibilityRole="button" onPress={() => setExpanded(true)}
+    style={[s.row, s.activity, { backgroundColor: dark ? theme.dark.raised : palette.surface, borderColor: palette.line }]}>
+    <Ionicons name="notifications-outline" size={16} color={accent} />
+    <Text style={[s.link, s.grow, { color: accent }]}>Unread · {summary}</Text>
+    <Ionicons name="chevron-forward" size={16} color={accent} />
+  </Pressable>;
+}
+
+export function CommunityNotifications({ device, profileId, data, dark, openScripture, connections, close, scoped }: NotificationProps & {
+  close: () => void; scoped?: boolean;
 }) {
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
@@ -70,13 +110,13 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
   return <View style={[s.panel, { borderColor: palette.line, backgroundColor: palette.surface }]}>
     <View style={s.row}>
       <Text accessibilityRole="header" style={[s.title, s.grow, { color: palette.ink }]}>
-        {settings ? "Community preferences" : focus ? labels[focus.kind] : "Notifications"}
+        {settings ? "Community preferences" : focus ? labels[focus.kind] : scoped ? "Recent alerts" : "Notifications"}
       </Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Close notifications" style={s.icon} onPress={close}>
         <Ionicons name="close" size={22} color={accent} />
       </Pressable>
     </View>
-    {!focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Community preferences"
+    {!scoped && !focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Community preferences"
       style={[s.row, s.action]} onPress={() => { setSettings(true); setClear(undefined); }}>
       <Ionicons name="options-outline" size={20} color={accent} />
       <Text style={link}>Community preferences</Text>
@@ -109,7 +149,7 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
         openScripture={openScripture} connections={connections} friends={[]} circles={[]} />}
     </> : <>
       {!recent.length && <Text style={muted}>{allOff ? "Notifications are off. Open Community preferences to turn them on." : "No notifications yet. New Community activity will appear here."}</Text>}
-      {recent.some(n => !n.read) && action("Mark all as read", () => change({ kind: "readAll", through }))}
+      {!scoped && recent.some(n => !n.read) && action("Mark all as read", () => change({ kind: "readAll", through }))}
       {recent.slice(0, limit).map(item => {
         const date = new Date(item.createdAt).toLocaleString();
         return <Pressable key={item.id} accessibilityRole="button" disabled={busy} onPress={() => open(item)}
@@ -124,7 +164,7 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
         </Pressable>;
       })}
       {limit < recent.length && action("Show more", () => setLimit(limit + 5))}
-      {!!recent.length && (clear === undefined ? action("Clear notifications", () => setClear(through)) : <>
+      {!scoped && !!recent.length && (clear === undefined ? action("Clear notifications", () => setClear(through)) : <>
         <Text style={muted}>Clear these alerts from all your devices? Your Community posts and prayers will stay in place.</Text>
         <View style={s.row}>{action("Confirm clear", () => change({ kind: "clear", through: clear }))}{action("Cancel", () => setClear(undefined))}</View>
       </>)}
@@ -133,6 +173,7 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
 }
 
 const s = StyleSheet.create({
+  activity: { minHeight: 44, padding: 10, borderRadius: 12, borderWidth: 1 },
   panel: { padding: 12, borderRadius: 16, borderWidth: 1, gap: 6 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   grow: { flex: 1, minWidth: 0, gap: 3 },

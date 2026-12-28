@@ -29,6 +29,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { VerseHighlightActions, type VerseHighlightColor } from "@/components/VerseHighlightActions";
 import { catchUpBibleReadingPlanDatesState, completeBibleReadingPlanDayState, createCustomBibleReadingPlanState, deleteCustomBibleReadingPlanState, followBibleReadingPlanState, stopFollowingBibleReadingPlanState, uncompleteBibleReadingPlanDayState } from "@/data/bibleReadingPlanActions";
+import type { CommunityReference } from "@/data/communityScripture";
 import { expandPlanReadingReferences, fetchBibleApiPassage, fetchBiblePlanReadingPassage, fetchBsbPassage, parseBsbPassageReference, parsePassageQuery, type BiblePassage, type BibleVerse } from "@/data/biblePassage";
 import { normalizeCustomPlanReference } from "@/data/customPlanReference";
 import { BIBLE_CHAPTER_COUNTS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS, bibleBooks, displayBibleBookName, normalizeBibleBookName } from "@/data/bibleLibrary";
@@ -402,7 +403,7 @@ type MemoryView = "review" | "browse" | "history" | "archive";
 const isReservedMemoryCollectionName = (name: string) => ["all verses", "due for review"].includes(name.trim().toLowerCase());
 type MemoryPrintSet = "due" | "reviewed" | "all" | "current" | "collection" | "custom";
 type MemoryCollectionPrompt = {
-  source: "study" | "bible";
+  source: "study" | "bible" | "accountability";
   reference: string;
   translationName: string;
   verses: BibleVerse[];
@@ -1190,6 +1191,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [circleManagerOpen, setCircleManagerOpen] = useState(false);
   const [peoplePanelCollapsed, setPeoplePanelCollapsed] = useState(false);
   const [recentCheckinsExpanded, setRecentCheckinsExpanded] = useState(false);
+  const [communityReference, setCommunityReference] = useState<CommunityReference | null>(null);
   const [communitySubView, setCommunitySubView] = useState<"encourage" | "connections" | "history">("encourage");
   const [communityHistoryFilter, setCommunityHistoryFilter] = useState<"all" | "private" | "friends" | "circles">("all");
   const [communityHistoryCircleId, setCommunityHistoryCircleId] = useState("all");
@@ -2146,7 +2148,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const shouldLoadCurrentStudyDraft = profileMatchesActiveState && (tab === "study" || !!loadedDraftKey);
   const shouldRenderJournal = tab === "journal";
   const shouldRenderMemoryHistory = tab === "memory" && memoryView === "history";
-  const shouldLoadMemoryVerses = profileMatchesActiveState && (tab === "study" || tab === "bible" || tab === "memory" || tab === "journal" || tab === "account");
+  useEffect(() => {
+    setCommunityReference(null);
+  }, [tab, activeProfileId]);
+  const communityNeedsMemory = tab === "accountability" && (
+    !!communityReference || memoryAssignPrompt?.source === "accountability" || memoryCollectionPrompt?.source === "accountability"
+  );
+  const shouldLoadMemoryVerses = profileMatchesActiveState && (communityNeedsMemory || tab === "study" || tab === "bible" || tab === "memory" || tab === "journal" || tab === "account");
   const shouldLoadHomeMemorySummary = profileMatchesActiveState && tab === "home";
   const shouldLoadMemoryHistory = profileMatchesActiveState && shouldRenderMemoryHistory;
   const shouldLoadAdminOverview = isAuthenticated && profileMatchesActiveState && (tab === "account" || tab === "admin");
@@ -5765,12 +5773,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setPassageMarkupNotes((current) => ({ ...current, [selectedHighlightedVerseKey]: note }));
   }
 
-  function prepareMemoryCollectionPrompt(source: "study" | "bible", reference: string, translationName: string, verses: BibleVerse[], note?: string) {
+  function prepareMemoryCollectionPrompt(source: MemoryCollectionPrompt["source"], reference: string, translationName: string, verses: BibleVerse[], note?: string) {
     const collectionName = defaultMemoryCollectionName(reference, verses);
     setMemoryCollectionPrompt({ source, reference, translationName, verses, note, collectionName, selectedCollections: [] });
   }
 
-  function prepareMemoryAssignPrompt(source: "study" | "bible", reference: string, translationName: string, verses: BibleVerse[], note?: string) {
+  function prepareMemoryAssignPrompt(source: MemoryCollectionPrompt["source"], reference: string, translationName: string, verses: BibleVerse[], note?: string) {
     setMemoryAssignPrompt({ source, reference, translationName, verses, note, selectedCollections: [] });
   }
 
@@ -5805,9 +5813,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     );
   }
 
+  function memorySaveStatus(source: MemoryCollectionPrompt["source"]) {
+    return source === "accountability" ? setCommunityStatus : source === "bible" ? setReaderMemoryStatus : setMemoryStatus;
+  }
+
   async function saveMemoryAssignment(request: MemoryAssignPrompt) {
     if (!activeProfileId || memoryAssignPromptSaving) return;
-    const statusSetter = request.source === "bible" ? setReaderMemoryStatus : setMemoryStatus;
+    const statusSetter = memorySaveStatus(request.source);
     setMemoryAssignPromptSaving(true);
     statusSetter("Saving to Memory...");
     try {
@@ -5837,7 +5849,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   async function saveMemorySelectionAsOne(request: MemoryCollectionPrompt) {
     if (!activeProfileId) return;
     const text = request.verses.map((verse) => verse.text.trim()).join(" ");
-    const statusSetter = request.source === "bible" ? setReaderMemoryStatus : setMemoryStatus;
+    const statusSetter = memorySaveStatus(request.source);
     statusSetter("Saving passage to Memory...");
 
     try {
@@ -5870,7 +5882,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (!activeProfileId || memoryCollectionPromptSaving) return;
     const collectionName = (request.collectionName || defaultMemoryCollectionName(request.reference, request.verses)).trim();
     const sections = splitMemorySelectionIntoSections(request.verses);
-    const statusSetter = request.source === "bible" ? setReaderMemoryStatus : setMemoryStatus;
+    const statusSetter = memorySaveStatus(request.source);
 
     if (!sections.length) return;
     if (isReservedMemoryCollectionName(collectionName)) {
@@ -7784,6 +7796,23 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setBibleSearchCriteriaOpen(false);
   }
 
+  function openCommunityBible(ref: CommunityReference, verses: BibleVerse[]) {
+    setRelatedPlanReturn(null);
+    setReaderPlanReading(null);
+    setReaderBook(ref.book);
+    setReaderChapter(ref.chapter);
+    setReaderChapterDraft(String(ref.chapter));
+    setSelectedReaderVerses(ref.start ? verses.map(verse => verse.verse) : []);
+    setReaderActionVerse(ref.start || 0);
+    setPendingReaderFocusVerse(ref.start || 0);
+    setReaderMobileMenu(null);
+    setReaderNavCollapsed(true);
+    setBibleSearchCollapsed(true);
+    setReaderMemoryStatus("");
+    setTab("bible");
+    if (!ref.start) scrollReaderToTop();
+  }
+
   function openBibleSearchResult(result: BibleSearchResult) {
     setReaderPlanReading(null);
     setPendingReaderFocusVerse(result.verse);
@@ -7799,28 +7828,32 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function studyBibleSearchResult(result: BibleSearchResult) {
-    const reference = `${result.book} ${result.chapter}:${result.verse}`;
-    requestStudyTransition(`study ${reference} from Bible search`, () => {
+    studyReferenceFrom(`${result.book} ${result.chapter}:${result.verse}`, "Bible search");
+  }
+
+  function studyReferenceFrom(reference: string, from: string) {
+    requestStudyTransition(`study ${reference} from ${from}`, () => {
       setPassage(reference);
       setPassageQuery(reference);
       clearStudyWorkspace();
       setRememberedStudyStepIndex(0);
       setStudyPhase("study");
-      setSaveStatus("Loaded from Bible search");
+      setSaveStatus("Loaded from " + from);
+      setSavedStudySummary(null);
       setLoadedDraftKey("");
       setTab("study");
     });
   }
 
-  function buildBibleBookmark(verses: number[] = []): StoredBibleBookmark {
+  function buildBibleBookmark(verses: number[] = [], book = readerBook, chapter = readerChapter): StoredBibleBookmark {
     const sortedVerses = [...verses].sort((a, b) => a - b);
     const startVerse = sortedVerses[0];
     const endVerse = sortedVerses[sortedVerses.length - 1];
-    const reference = buildReaderStudyReference(readerBook, readerChapter, sortedVerses);
+    const reference = buildReaderStudyReference(book, chapter, sortedVerses);
     return {
-      id: `${readerBook}-${readerChapter}-${startVerse || "chapter"}-${Date.now()}`,
-      book: readerBook,
-      chapter: readerChapter,
+      id: `${book}-${chapter}-${startVerse || "chapter"}-${Date.now()}`,
+      book,
+      chapter,
       ...(startVerse ? { startVerse } : {}),
       ...(endVerse ? { endVerse } : {}),
       reference,
@@ -7843,9 +7876,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
   }
 
-  function saveBibleBookmark(verses: number[] = []) {
-    if (deferGuestSave(actions => actions.saveBibleBookmark(verses))) return;
-    const bookmark = buildBibleBookmark(verses);
+  function saveBibleBookmark(verses: number[] = [], book = readerBook, chapter = readerChapter) {
+    if (deferGuestSave(actions => actions.saveBibleBookmark(verses, book, chapter))) return;
+    const bookmark = buildBibleBookmark(verses, book, chapter);
     if (journalLocked) return void changeLockedBookmark(bookmark, false);
 
     setBibleBookmarks((current) => {
@@ -7857,7 +7890,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       persistBibleReaderState({ bookmarks: next });
       return next;
     });
-    trackUsage("bookmark_saved", { reference: bookmark.reference, tab: "bible", book: readerBook, chapter: readerChapter });
+    trackUsage("bookmark_saved", { reference: bookmark.reference, tab, book, chapter });
   }
 
   function openSelectedReaderNote() {
@@ -11511,6 +11544,22 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, communityDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, communityDarkMode && styles.accountDarkMutedText]}>Loading community...</Text></Card>}>
               <LazyCommunityTab
+              setScripture={setCommunityReference}
+              scripture={communityReference && {
+                passage: communityReference,
+                translation: bibleTranslation,
+                memory: memoryVerses,
+                bookmarksReady: profileMatchesActiveState && storedBibleReadingPlanProgressHydrated && (!isAuthenticated || remoteBibleReaderState !== undefined) && !readerSyncError,
+                bookmarked: bibleBookmarks.some(item => item.bookmarked !== false && item.reference === communityReference.reference),
+                openBible: openCommunityBible,
+                study: (reference: string) => studyReferenceFrom(reference, "Community"),
+                bookmark: ({ book, chapter, start, end }: CommunityReference) => saveBibleBookmark(start ? [start, end || start] : [], book, chapter),
+                addMemory: (reference: string, translation: string, verses: BibleVerse[]) => {
+                  setCommunityStatus("");
+                  const prepare = shouldOfferMemoryCollectionSplit(verses) ? prepareMemoryCollectionPrompt : prepareMemoryAssignPrompt;
+                  prepare("accountability", reference, translation, verses);
+                }
+              }}
               contextHelpControl={renderContextHelpButton()}
               passageReference={passageText?.reference || passage}
               styles={styles}
@@ -12583,6 +12632,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 <Ionicons name="close-outline" size={19} color={accountDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
             </View>
+            {memoryAssignPrompt.source === "accountability" && !!communityStatus && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{communityStatus}</Text>}
             {renderMemoryCollectionChoices(memoryAssignPrompt.selectedCollections, (name) => setMemoryAssignPrompt((current) => current ? {
               ...current,
               selectedCollections: current.selectedCollections.includes(name)
@@ -12638,6 +12688,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               />
             </View>
 
+            {memoryCollectionPrompt.source === "accountability" && !!communityStatus && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{communityStatus}</Text>}
             {renderMemoryCollectionChoices(memoryCollectionPrompt.selectedCollections, (name) => setMemoryCollectionPrompt((current) => current ? {
               ...current,
               selectedCollections: current.selectedCollections.includes(name)

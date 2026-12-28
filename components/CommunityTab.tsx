@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppButton, Card, colors } from "@/components/ui";
 import { activityAudience, communityHistory, isSharedActivity } from "@/data/communityActivity";
+import { CommunityScripture, linkedScripture } from "./CommunityScripture";
 import { theme } from "./theme";
 
 const starters = [
@@ -25,6 +26,8 @@ export function CommunityTab(props: any) {
     communityDarkMode,
     passageReference,
     contextHelpControl,
+    scripture,
+    setScripture,
     toggleRememberedPanel,
     COMMUNITY_CIRCLES_ENABLED,
     isAuthenticated,
@@ -202,7 +205,7 @@ export function CommunityTab(props: any) {
         </Pressable>
         {!!item.passageReference && <View style={ui.row}>
           <Ionicons name="book-outline" size={16} color={accent} />
-          <Text style={[link, { flexShrink: 1 }]}>{item.passageReference}</Text>
+          <Text style={[link, { flexShrink: 1 }]}>{linkedScripture(item.passageReference, accent, setScripture)}</Text>
         </View>}
         {itemLabel !== "encouragement" && <Text style={[muted, { textTransform: "capitalize" }]}>{itemLabel}</Text>}
         {itemIsEditing ? (
@@ -214,7 +217,7 @@ export function CommunityTab(props: any) {
             style={[styles.input, styles.checkinEditInput, communityDarkMode && styles.accountDarkInput]}
           />
         ) : (
-          <Text onPress={toggleActions} style={[styles.lastCheckinText, communityDarkMode && styles.accountDarkText]}>{item.note || "No note added."}</Text>
+          <Text onPress={toggleActions} style={[styles.lastCheckinText, communityDarkMode && styles.accountDarkText]}>{linkedScripture(item.note || "No note added.", accent, setScripture)}</Text>
         )}
         {(reactionPostId && !itemIsEditing) || showActionRow ? (
           <View style={[styles.communityPostFooterRow, { flexWrap: "wrap" }, phoneLayout && styles.phoneCommunityPostFooterRow]}>
@@ -814,6 +817,8 @@ export function CommunityTab(props: any) {
           {sidebar}
         </View>
       )}
+      {scripture && <CommunityScripture key={scripture.passage.reference + scripture.translation}
+        {...scripture} dark={communityDarkMode} close={() => setScripture(null)} />}
     </Card>
   );
 }

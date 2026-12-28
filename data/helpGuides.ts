@@ -458,6 +458,17 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "community-scripture",
+    topic: "Community", title: "How do I open a Bible reference in Community?", target: "accountability",
+    keywords: "verse Scripture link passage bookmark context memory encouragement",
+    steps: [
+      "In Community or History, tap an underlined reference such as Philippians 4:6–7. It opens in your preferred Bible translation.",
+      "Choose Read in context to see the whole chapter with the cited verses highlighted. The actions still apply to the original reference.",
+      "Open in Bible takes you to the passage. Start a study opens a guided study and prompts you if you have unfinished work.",
+      "Choose Bookmark to save the reference, or Add to Memory to review your collection choices before saving. The post itself stays in Community."
+    ]
+  },
+  {
     id: "share-insight",
     topic: "Community", title: "How do I share a study insight privately?", target: "accountability", preview: "share",
     keywords: "encouragement post friends invite circle history edit delete",

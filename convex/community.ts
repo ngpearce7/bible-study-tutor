@@ -528,20 +528,7 @@ export const removePost = mutation({
     await authorizePostViewer(ctx, post, args.profileId);
     if (post.profileId !== args.profileId) throw new Error("Only the person who shared this encouragement can remove it.");
 
-    const existingJob = await findActivePostCleanupJob(ctx, args.postId);
-    if (!existingJob) {
-      const now = Date.now();
-      const jobId = await ctx.db.insert("cleanupJobs", {
-        kind: "post",
-        profileId: args.profileId,
-        postId: args.postId,
-        phase: "reactions",
-        status: "pending",
-        createdAt: now,
-        updatedAt: now
-      });
-      await ctx.scheduler.runAfter(0, internal.insights.runCleanupJob, { jobId });
-    }
+    await queuePostCleanup(ctx, args.postId, args.profileId);
     return true;
   }
 });
@@ -628,7 +615,7 @@ export const deleteCircle = mutation({
   }
 });
 
-async function findActivePostCleanupJob(ctx: MutationCtx, postId: Id<"communityPosts">) {
+async function findActivePostCleanupJob(ctx: QueryCtx, postId: Id<"communityPosts">) {
   const pending = await ctx.db
     .query("cleanupJobs")
     .withIndex("by_post_and_status", (q) => q.eq("postId", postId).eq("status", "pending"))
@@ -640,7 +627,7 @@ async function findActivePostCleanupJob(ctx: MutationCtx, postId: Id<"communityP
     .first();
 }
 
-async function findActiveCircleCleanupJob(ctx: MutationCtx, circleId: Id<"communityCircles">) {
+async function findActiveCircleCleanupJob(ctx: QueryCtx, circleId: Id<"communityCircles">) {
   const pending = await ctx.db
     .query("cleanupJobs")
     .withIndex("by_circle_and_status", (q) => q.eq("circleId", circleId).eq("status", "pending"))
@@ -977,6 +964,151 @@ export const changePrayer = mutation({
       await ctx.db.patch(requestId, { answeredAt: answered ? Date.now() : undefined });
       for (const entry of await prayerEntries(ctx, requestId)) await ctx.db.patch(entry._id, { answered });
     }
+    return null;
+  }
+});
+
+export async function queuePostCleanup(ctx: MutationCtx, postId: Id<"communityPosts">, profileId: Id<"profiles">) {
+  if (await findActivePostCleanupJob(ctx, postId)) return;
+  const now = Date.now();
+  const jobId = await ctx.db.insert("cleanupJobs", {
+    kind: "post", profileId, postId, phase: "reactions", status: "pending", createdAt: now, updatedAt: now
+  });
+  await ctx.scheduler.runAfter(0, internal.insights.runCleanupJob, { jobId });
+}
+
+// A reply belongs to exactly one shared copy. A later invitation or new
+// membership cannot grant access to an earlier conversation.
+async function canDiscuss(ctx: QueryCtx, post: Doc<"communityPosts">, viewer: Id<"profiles">) {
+  if (post.circleId) {
+    const circleId = post.circleId;
+    for (const id of new Set([viewer, post.profileId])) {
+      const membership = await ctx.db.query("communityMembers")
+        .withIndex("by_circle_and_profile", q => q.eq("circleId", circleId).eq("profileId", id)).unique();
+      if (!membership || membership._creationTime > post._creationTime) return false;
+    }
+    if (!await ctx.db.get(circleId) || await findActiveCircleCleanupJob(ctx, circleId)) return false;
+  } else {
+    const other = post.recipientProfileId;
+    if (!other || (viewer !== other && viewer !== post.profileId)) return false;
+    const connection = (a: Id<"profiles">, b: Id<"profiles">) => ctx.db.query("communityFriends")
+      .withIndex("by_requester_and_recipient", q => q.eq("requesterProfileId", a).eq("recipientProfileId", b)).unique();
+    const friend = await connection(post.profileId, other) ?? await connection(other, post.profileId);
+    if (!friend || friend.status !== "accepted" || friend._creationTime > post._creationTime || friend.updatedAt > post.createdAt) return false;
+  }
+  return !await findActivePostCleanupJob(ctx, post._id);
+}
+
+export async function hasReplies(ctx: QueryCtx, post: Doc<"communityPosts">, viewer: Id<"profiles">) {
+  const first = await ctx.db.query("communityReplies").withIndex("by_postId", q => q.eq("postId", post._id)).first();
+  return !!first && await canDiscuss(ctx, post, viewer);
+}
+
+const threadArgs = { profileId: v.id("profiles"), postId: v.id("communityPosts") };
+const replyFields = {
+  _id: v.id("communityReplies"), authorName: v.string(), mine: v.boolean(),
+  note: v.string(), createdAt: v.number(), editedAt: v.optional(v.number())
+};
+const noPage = { page: [], isDone: true, continueCursor: "" };
+
+export const receivedPosts = query({
+  args: { profileId: v.id("profiles"), circleId: v.optional(v.id("communityCircles")), paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(v.object({
+    _id: v.id("communityPosts"), note: v.string(), authorName: v.string(), createdAt: v.number(),
+    passageReference: v.optional(v.string()), insight: v.boolean(), hasReplies: v.boolean(),
+    reactions: v.object({ amen: v.number(), praying: v.number(), encouraged: v.number() }),
+    myReactions: v.array(reactionValidator)
+  })),
+  handler: async (ctx, { profileId, circleId, paginationOpts }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    const posts = ctx.db.query("communityPosts");
+    let scoped;
+    if (circleId) {
+      const member = await ctx.db.query("communityMembers")
+        .withIndex("by_circle_and_profile", q => q.eq("circleId", circleId).eq("profileId", profileId)).unique();
+      if (!member) return noPage;
+      scoped = posts.withIndex("by_circle_created", q => q.eq("circleId", circleId).gte("createdAt", member.joinedAt));
+    } else {
+      scoped = posts.withIndex("by_recipient_profile_created", q => q.eq("recipientProfileId", profileId));
+    }
+    const result = await scoped.order("desc").paginate({ ...paginationOpts, numItems: Math.min(12, paginationOpts.numItems) });
+    const visible = [];
+    for (const post of result.page) {
+      if (post.profileId !== profileId && await canDiscuss(ctx, post, profileId)) visible.push(post);
+    }
+    const page = [];
+    for (const post of await enrichPosts(ctx, visible, profileId)) {
+      const { _id, note, authorName, createdAt, passageReference, reactions, myReactions } = post;
+      const first = await ctx.db.query("communityReplies").withIndex("by_postId", q => q.eq("postId", _id)).first();
+      page.push({ _id, note, authorName, createdAt, passageReference, reactions, myReactions,
+        insight: post.source === "studyInsight", hasReplies: !!first });
+    }
+    return { ...result, page };
+  }
+});
+
+export const replyContext = query({
+  args: threadArgs,
+  returns: v.union(v.null(), v.object({ note: v.string(), audience: v.string() })),
+  handler: async (ctx, { profileId, postId }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    const post = await ctx.db.get(postId);
+    if (!post || !await canDiscuss(ctx, post, profileId)) return null;
+    const other = post.profileId === profileId ? post.recipientProfileId : post.profileId;
+    const audience = post.circleId
+      ? "Members of " + (await ctx.db.get(post.circleId))?.name + " who were in the circle when this was posted"
+      : "You and " + (other && (await ctx.db.get(other))?.displayName || "your friend");
+    return { note: post.note, audience };
+  }
+});
+
+export const replies = query({
+  args: { ...threadArgs, paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(v.object(replyFields)),
+  handler: async (ctx, { profileId, postId, paginationOpts }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    const post = await ctx.db.get(postId);
+    if (!post || !await canDiscuss(ctx, post, profileId)) return noPage;
+    const result = await ctx.db.query("communityReplies").withIndex("by_postId", q => q.eq("postId", postId))
+      .order("desc").paginate({ ...paginationOpts, numItems: Math.min(20, paginationOpts.numItems) });
+    return { ...result, page: result.page.map(({ _id, authorName, note, createdAt, editedAt, profileId: author }) =>
+      ({ _id, authorName, note, createdAt, editedAt, mine: author === profileId })) };
+  }
+});
+
+export const saveReply = mutation({
+  args: { ...threadArgs, note: v.string(), replyId: v.optional(v.id("communityReplies")) },
+  returns: v.id("communityReplies"),
+  handler: async (ctx, { profileId, postId, note, replyId }) => {
+    const profile = await authorizeSignedInProfile(ctx, profileId);
+    assertProfileCanWrite(profile);
+    requireWritingConsent(profile);
+    const post = await ctx.db.get(postId);
+    if (!post || !await canDiscuss(ctx, post, profileId)) throw Error("Conversation unavailable.");
+    note = note.trim();
+    if (!note || note.length > 1200) throw Error("Use 1–1200 characters.");
+    if (replyId) {
+      const reply = await ctx.db.get(replyId);
+      if (!reply || reply.profileId !== profileId || reply.postId !== postId) throw Error("Reply unavailable.");
+      await ctx.db.patch(replyId, { note, editedAt: Date.now() });
+      return replyId;
+    }
+    const recent = await ctx.db.query("communityReplies").withIndex("by_profileId", q => q.eq("profileId", profileId)).order("desc").take(60);
+    await enforceRecentLimit(ctx, profileId, recent, "createdAt", { max: 60, windowMs: 3600000, label: "Reply" });
+    return await ctx.db.insert("communityReplies", {
+      profileId, postId, authorName: clampText(profile.displayName, 80) || "Bible student", note, createdAt: Date.now()
+    });
+  }
+});
+
+export const deleteReply = mutation({
+  args: { ...threadArgs, replyId: v.id("communityReplies") },
+  returns: v.null(),
+  handler: async (ctx, { profileId, postId, replyId }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    const reply = await ctx.db.get(replyId);
+    if (!reply || reply.profileId !== profileId || reply.postId !== postId) throw Error("Reply unavailable.");
+    await ctx.db.delete(replyId);
     return null;
   }
 });

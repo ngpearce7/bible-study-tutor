@@ -1,3 +1,4 @@
+import { CommunityReplies, SharedWithMe } from "./CommunityReplies";
 import { CommunityPrayers } from "./CommunityPrayers";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -175,23 +176,24 @@ export function CommunityTab(props: any) {
       { key: "amen", label: "Amen", symbol: "🙌", count: reactionCounts.amen || 0 },
       { key: "praying", label: "Praying", symbol: "🙏", count: reactionCounts.praying || 0 }
     ] as const;
-    const destinationText = activityAudience(item);
+    const destinationText = item.received ? item.audience : activityAudience(item);
     const deletePending = !itemIsPost && pendingCheckinDeleteId === item._id;
     const itemIsEditing = itemIsPost ? editingCommunityPostId === item._id : editingRecentCheckinId === item._id;
     const editValue = itemIsPost ? editCommunityPostNote : editRecentCheckinNote;
     const saveBusy = itemIsPost ? isSavingCommunityPostEdit : isSavingRecentCheckinEdit;
     const itemLabel = itemIsPost ? item.mood || "study insight" : item.mood === "check-in" ? "encouragement" : item.mood || "encouragement";
     const focusedItem = String(focusedCommunityItemId) === String(item._id);
-    const showActionRow = focusedItem || itemIsEditing || deletePending;
+    const showActionRow = !item.received && (focusedItem || itemIsEditing || deletePending);
     const author = item.authorLabel || (itemIsPost && !canEditItem ? "Shared post" : "You");
     const toggleActions = () => {
-      if (!itemIsEditing) setFocusedCommunityItemId(focusedItem ? "" : String(item._id));
+      if (!item.received && !itemIsEditing) setFocusedCommunityItemId(focusedItem ? "" : String(item._id));
     };
 
     return (
       <View key={item._id} style={[ui.post, { borderColor: focusedItem ? accent : palette.line, backgroundColor: palette.surface }]}>
-        <Pressable accessibilityRole="button" aria-expanded={showActionRow}
-          accessibilityLabel={author + ", " + destinationText + (showActionRow ? ", hide actions" : ", show actions")}
+        <Pressable disabled={item.received} accessibilityRole={item.received ? undefined : "button"}
+          aria-expanded={item.received ? undefined : showActionRow}
+          accessibilityLabel={author + ", " + destinationText + (item.received ? "" : showActionRow ? ", hide actions" : ", show actions")}
           onPress={toggleActions} style={ui.row}>
           {author === "You" ? <View style={[ui.avatar, inset]}><Ionicons name={sharedTo.length || itemIsPost ? "paper-plane-outline" : "lock-closed-outline"} size={18} color={accent} /></View> : avatar(author)}
           <View style={ui.grow}>
@@ -202,7 +204,7 @@ export function CommunityTab(props: any) {
             </View>
             <Text style={muted}>{destinationText}</Text>
           </View>
-          <Ionicons name={showActionRow ? "chevron-up" : "ellipsis-horizontal"} size={20} color={accent} />
+          {!item.received && <Ionicons name={showActionRow ? "chevron-up" : "ellipsis-horizontal"} size={20} color={accent} />}
         </Pressable>
         {!!item.passageReference && <View style={ui.row}>
           <Ionicons name="book-outline" size={16} color={accent} />
@@ -218,7 +220,7 @@ export function CommunityTab(props: any) {
             style={[styles.input, styles.checkinEditInput, communityDarkMode && styles.accountDarkInput]}
           />
         ) : (
-          <Text onPress={toggleActions} style={[styles.lastCheckinText, communityDarkMode && styles.accountDarkText]}>{linkedScripture(item.note || "No note added.", accent, setScripture)}</Text>
+          <Text onPress={item.received ? undefined : toggleActions} style={[styles.lastCheckinText, communityDarkMode && styles.accountDarkText]}>{linkedScripture(item.note || "No note added.", accent, setScripture)}</Text>
         )}
         {(reactionPostId && !itemIsEditing) || showActionRow ? (
           <View style={[styles.communityPostFooterRow, { flexWrap: "wrap" }, phoneLayout && styles.phoneCommunityPostFooterRow]}>
@@ -282,6 +284,11 @@ export function CommunityTab(props: any) {
             </View>}
           </View>
         ) : null}
+        {canShare && props.communityProfileId && !itemIsEditing && sharedTo.map((target: any) =>
+          target.postId && <CommunityReplies key={props.communityProfileId + ":" + target.postId}
+            profileId={props.communityProfileId} postId={target.postId} dark={communityDarkMode}
+            destination={sharedTo.length > 1 ? target.circleName || target.friendName : undefined}
+            hasReplies={target.hasReplies} displayedNote={item.note} openScripture={setScripture} />)}
       </View>
     );
   }
@@ -774,10 +781,14 @@ export function CommunityTab(props: any) {
             {renderComposer()}
             {status}
             {compactLayout && invitation}
-            {canShare && props.prayerProfileId && (
-              <CommunityPrayers key={props.prayerProfileId} profileId={props.prayerProfileId}
+            {canShare && props.communityProfileId && (
+              <CommunityPrayers key={props.communityProfileId} profileId={props.communityProfileId}
                 friends={acceptedCommunityFriends} circles={circles} dark={communityDarkMode}
                 openScripture={setScripture} connections={() => connections("friends")} />
+            )}
+            {canShare && props.communityProfileId && (
+              <SharedWithMe key={"received-" + props.communityProfileId} profileId={props.communityProfileId}
+                dark={communityDarkMode} circles={circles} renderPost={renderCommunityHistoryItem} />
             )}
             <View style={ui.row}>
               <Text accessibilityRole="header" style={[title, ui.grow]}>Recent activity</Text>

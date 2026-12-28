@@ -1,3 +1,4 @@
+import { hasReplies, queuePostCleanup } from "./community";
 import { seasonalNoticeKey, seasonalPreferences, seasonForDay } from "../data/seasons";
 import { requireWritingConsent, requireWriteVersion, privateNote } from "./privateFields";
 import { authorizeProfileAccess } from "./profileAccess";
@@ -602,6 +603,7 @@ export const recentCheckins = query({
           if (!circle) continue;
           sharedTo.push({
             postId: post._id,
+            hasReplies: await hasReplies(ctx, post, args.profileId),
             circleId: circle._id,
             circleName: circle.name,
             destinationType: "circle",
@@ -611,6 +613,7 @@ export const recentCheckins = query({
           const friendProfile = await ctx.db.get(post.recipientProfileId);
           sharedTo.push({
             postId: post._id,
+            hasReplies: await hasReplies(ctx, post, args.profileId),
             friendProfileId: post.recipientProfileId,
             friendName: friendProfile?.displayName || "Friend",
             destinationType: "friend",
@@ -642,6 +645,7 @@ export const recentCheckins = query({
         if (circle) {
           sharedTo.push({
             postId: post._id,
+            hasReplies: await hasReplies(ctx, post, args.profileId),
             circleId: circle._id,
             circleName: circle.name,
             destinationType: "circle",
@@ -652,6 +656,7 @@ export const recentCheckins = query({
         const friendProfile = await ctx.db.get(post.recipientProfileId);
         sharedTo.push({
           postId: post._id,
+          hasReplies: await hasReplies(ctx, post, args.profileId),
           friendProfileId: post.recipientProfileId,
           friendName: friendProfile?.displayName || "Friend",
           destinationType: "friend",
@@ -705,6 +710,10 @@ export const deleteCheckin = mutation({
         .take(200);
       for (const reaction of reactions) {
         await ctx.db.delete(reaction._id);
+      }
+      // Remove the shared text immediately and drain long threads in batches.
+      if (await ctx.db.query("communityReplies").withIndex("by_postId", q => q.eq("postId", post._id)).first()) {
+        await queuePostCleanup(ctx, post._id, args.profileId);
       }
       await ctx.db.delete(post._id);
     }

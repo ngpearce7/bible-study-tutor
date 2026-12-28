@@ -2098,7 +2098,13 @@ export const runCleanupJob = internalMutation({
 });
 
 async function cleanupPost(ctx: MutationCtx, postId: Id<"communityPosts"> | undefined) {
-  if (!postId || !(await ctx.db.get(postId))) return true;
+  if (!postId) return true;
+  const replies = await ctx.db.query("communityReplies").withIndex("by_postId", q => q.eq("postId", postId)).take(CLEANUP_BATCH_SIZE);
+  if (replies.length) {
+    await deleteDocuments(ctx, replies);
+    return false;
+  }
+  if (!(await ctx.db.get(postId))) return true;
   const reactions = await ctx.db
     .query("communityReactions")
     .withIndex("by_post", (q) => q.eq("postId", postId))
@@ -2174,6 +2180,7 @@ async function cleanupProfilePhase(ctx: MutationCtx, job: Doc<"cleanupJobs">) {
       return false;
     }
   } else if (phase === "reactions") {
+    if (await deleteProfileBatch(ctx, "communityReplies", "by_profileId", profileId)) return false;
     if (await deleteProfileBatch(ctx, "communityReactions", "by_profile", profileId)) return false;
   } else if (phase === "memberships") {
     if (await deleteProfileBatch(ctx, "communityMembers", "by_profile", profileId)) return false;
@@ -2250,7 +2257,7 @@ async function cleanupProfilePhase(ctx: MutationCtx, job: Doc<"cleanupJobs">) {
 
 async function deleteProfileBatch(
   ctx: MutationCtx,
-  table: "communityReactions" | "communityMembers" | "sessions" | "drafts" | "checkins" | "memoryVerses" | "memoryHistory" | "feedback" | "usageEvents" | "securityEvents" | "bibleBookmarks" | "bibleVerseHighlights" | "customBibleReadingPlans" | "bibleReadingPlanCompletions" | "studyDailyStats" | "adminNotificationState",
+  table: "communityReplies" | "communityReactions" | "communityMembers" | "sessions" | "drafts" | "checkins" | "memoryVerses" | "memoryHistory" | "feedback" | "usageEvents" | "securityEvents" | "bibleBookmarks" | "bibleVerseHighlights" | "customBibleReadingPlans" | "bibleReadingPlanCompletions" | "studyDailyStats" | "adminNotificationState",
   index: string,
   profileId: Id<"profiles">
 ) {

@@ -458,6 +458,17 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "community-replies",
+    topic: "Community", title: "How do I reply to a shared post?", target: "accountability",
+    keywords: "conversation reply replies friends circles shared with me edit delete",
+    steps: [
+      "Open Community → Shared with me. Choose Friends or a private circle to see shared encouragements and study insights.",
+      "Choose Reply or View replies. For your own shared posts, look in Recent activity or History. Each friend has a separate conversation.",
+      "Check who can read your reply before choosing Send reply. Circle replies are visible to current members who were there when the post was shared. Shared text is readable by the service.",
+      "Choose Edit reply or Delete reply under your own message. Deleting the original post removes its replies. Private encouragements have no conversation."
+    ]
+  },
+  {
     id: "community-prayers",
     topic: "Community", title: "How do I share a prayer request or keep a prayer list?", target: "accountability",
     keywords: "prayer requests praying answered prayers reminder updates",

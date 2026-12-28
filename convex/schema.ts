@@ -343,6 +343,16 @@ export default defineSchema({
     .index("by_checkin_id", ["checkinId"])
     .index("by_profile_and_recipient_profile_and_created", ["profileId", "recipientProfileId", "createdAt"])
     .index("by_recipient_profile_and_profile_and_created", ["recipientProfileId", "profileId", "createdAt"]),
+  communityReplies: defineTable({
+    postId: v.id("communityPosts"),
+    profileId: v.id("profiles"),
+    authorName: v.string(),
+    note: v.string(),
+    createdAt: v.number(),
+    editedAt: v.optional(v.number())
+  })
+    .index("by_postId", ["postId"])
+    .index("by_profileId", ["profileId"]),
   communityReactions: defineTable({
     postId: v.id("communityPosts"),
     profileId: v.id("profiles"),

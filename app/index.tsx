@@ -2143,6 +2143,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const shouldLoadStudyLists = profileMatchesActiveState && (tab === "account" || tab === "journal");
   const shouldLoadDueStudyReviews = profileMatchesActiveState && (tab === "home" || tab === "journal");
   const shouldLoadEncouragements = profileMatchesActiveState && (tab === "account" || tab === "accountability" || tab === "journal");
+  const communityUnread = useQuery(api.community.hasUnread,
+    COMMUNITY_CIRCLES_ENABLED && isAuthenticated && profileMatchesActiveState && activeProfileId && !journalLocked
+      ? { profileId: activeProfileId } : "skip");
   const shouldLoadCommunityConnections = COMMUNITY_CIRCLES_ENABLED && profileMatchesActiveState && isAuthenticated && (tab === "accountability" || tab === "study");
   const shouldLoadAccountDeletionRequest = profileMatchesActiveState && tab === "account";
   const shouldLoadCurrentStudyDraft = profileMatchesActiveState && (tab === "study" || !!loadedDraftKey);
@@ -9213,7 +9216,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <Pressable
               key={key}
               accessibilityRole="button"
-              accessibilityLabel={`Open ${label} tab`}
+              accessibilityLabel={`Open ${label} tab${key === "accountability" && communityUnread ? ", unread notifications" : ""}`}
               onPress={() => {
                 if (key === "study") trackPublicAnalytics({ eventType: "start_study_clicked", source: "main_menu", ctaTarget: "/?tab=study" });
                 if (key === "bible") trackPublicAnalytics({ eventType: "bible_reader_opened", source: "main_menu", ctaTarget: "/?tab=bible" });
@@ -9225,7 +9228,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               style={[styles.tab, accountDarkMode && styles.appDarkTab, visibleTab === key && styles.activeTab, accountDarkMode && visibleTab === key && styles.appDarkActiveTab]}
             >
               <HydrationSafeIonicon ready={iconFontReady} name={icon as any} size={18} color={visibleTab === key ? (accountDarkMode ? "#d4a768" : colors.oliveDark) : (accountDarkMode ? "#bbb8b4" : colors.muted)} />
-              <Text style={[styles.tabLabel, accountDarkMode && styles.appDarkTabLabel, visibleTab === key && styles.activeTabLabel, accountDarkMode && visibleTab === key && styles.appDarkActiveTabLabel]}>{label}</Text>
+              <Text style={[styles.tabLabel, accountDarkMode && styles.appDarkTabLabel, visibleTab === key && styles.activeTabLabel, accountDarkMode && visibleTab === key && styles.appDarkActiveTabLabel]}>{label}{key === "accountability" && communityUnread ? " •" : ""}</Text>
             </Pressable>
           ))}
         </View>
@@ -12419,7 +12422,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={key === 'more' ? 'More navigation options' : `Open ${label} tab`} accessibilityState={{ selected: key === 'more' ? mobileMenuOpen : visibleTab === key }}
               onPress={() => { if (key === 'more') setMobileMenuOpen(value => !value); else { setTab(key); setMobileMenuOpen(false); } }}
               style={[styles.quickNavItem, (key === 'more' ? mobileMenuOpen : visibleTab === key) && (accountDarkMode ? styles.appDarkActiveTab : styles.activeTab)]}>
-              <Text style={{ color: accountDarkMode ? '#f6f2ed' : colors.oliveDark, fontSize: 12, fontWeight: visibleTab === key ? '700' : '500' }}>{label}</Text>
+              <Text style={{ color: accountDarkMode ? '#f6f2ed' : colors.oliveDark, fontSize: 12, fontWeight: visibleTab === key ? '700' : '500' }}>{label}{key === 'more' && communityUnread ? ' •' : ''}</Text>
             </Pressable>
           ))}
         </View>

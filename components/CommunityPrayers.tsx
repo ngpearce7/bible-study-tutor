@@ -16,6 +16,7 @@ const views = ["Requests", "My list", "Answered"] as const;
 type FriendId = Id<"communityFriends">;
 type RequestId = Id<"prayerRequests">;
 type Props = {
+  focusId?: Id<"prayerRequests">;
   profileId: Id<"profiles">;
   friends: { _id: FriendId; name: string; email?: string }[];
   circles: { _id: Id<"communityCircles">; name: string; memberCount: number }[];
@@ -24,13 +25,13 @@ type Props = {
   connections: () => void;
 };
 
-export function CommunityPrayers({ profileId, friends, circles, dark, openScripture, connections }: Props) {
+export function CommunityPrayers({ profileId, focusId, friends, circles, dark, openScripture, connections }: Props) {
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
   const title = [s.title, { color: palette.ink }];
   const muted = [s.muted, { color: palette.muted }];
   const border = { borderColor: palette.line, backgroundColor: palette.surface };
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!focusId);
   const [view, setView] = useState<typeof views[number]>("Requests");
   const [draft, setDraft] = useState<{ id: RequestId; action: "answer" | "update" | "delete" } | "new" | null>(null);
   const [note, setNote] = useState("");
@@ -55,7 +56,7 @@ export function CommunityPrayers({ profileId, friends, circles, dark, openScript
   }
   const due = !!reminder && reminder !== today;
   const { results, status, loadMore } = usePaginatedQuery(api.community.prayerPage,
-    open ? { profileId, view } : "skip", { initialNumItems: 6 });
+    open ? { profileId, view, focusId } : "skip", { initialNumItems: 6 });
   const consent = useContext(PilotServicesContext)?.writing.request;
   const share = useMutation(api.community.sharePrayer, consent);
   const change = useMutation(api.community.changePrayer, consent);
@@ -99,7 +100,7 @@ export function CommunityPrayers({ profileId, friends, circles, dark, openScript
     placeholderTextColor={palette.muted} style={[s.input, border, { color: palette.ink }]} />;
   const verseText = (value: string) => <Text style={[s.body, { color: palette.ink }]}>{linkedScripture(value, accent, openScripture)}</Text>;
   return <View style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>
-    <Pressable accessibilityRole="button" aria-expanded={open} style={s.header} onPress={() => {
+    {!focusId && <Pressable accessibilityRole="button" aria-expanded={open} style={s.header} onPress={() => {
       if (!open && due && !draft) { setView("My list"); void remember(today); }
       setOpen(!open);
     }}>
@@ -109,10 +110,10 @@ export function CommunityPrayers({ profileId, friends, circles, dark, openScript
         {!open && <Text style={muted}>{due ? "Take a moment to pray through your list today." : "My prayer list and answered prayers"}</Text>}
       </View>
       <Ionicons name={open ? "chevron-up" : "chevron-down"} color={accent} size={18} />
-    </Pressable>
+    </Pressable>}
     {open && <>
-      {!draft && <View style={s.row}>{views.map(item => button(item, () => { reset(); setView(item); }, item === view))}</View>}
-      {view === "Requests" && !draft && <AppButton label="New prayer request" variant="secondary" onPress={() => { reset(); setDraft("new"); }} />}
+      {!focusId && !draft && <View style={s.row}>{views.map(item => button(item, () => { reset(); setView(item); }, item === view))}</View>}
+      {!focusId && view === "Requests" && !draft && <AppButton label="New prayer request" variant="secondary" onPress={() => { reset(); setDraft("new"); }} />}
       {draft === "new" && <View style={[s.card, border]}>
         <Text style={title}>Who would you like to pray with you?</Text>
         {!friends.length && !available.length ? <>
@@ -150,7 +151,7 @@ export function CommunityPrayers({ profileId, friends, circles, dark, openScript
       </>}
       {!!message && <Text accessibilityLiveRegion="polite" style={muted}>{message}</Text>}
       {!draft && !results.length && <Text style={muted}>{status === "LoadingFirstPage" ? "Loading prayers…" :
-        view === "My list" ? "Choose I’m praying on a request to keep it here." : view === "Answered" ? "Answered prayers will appear here." :
+        focusId ? "This prayer is no longer available." : view === "My list" ? "Choose I’m praying on a request to keep it here." : view === "Answered" ? "Answered prayers will appear here." :
         "No active requests here yet."}</Text>}
       {draft && draft !== "new" && !results.some(item => item.requestId === draft.id) && button("Return to prayers", reset)}
       {results.map(item => {

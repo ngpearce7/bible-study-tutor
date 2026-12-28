@@ -2180,6 +2180,7 @@ async function cleanupProfilePhase(ctx: MutationCtx, job: Doc<"cleanupJobs">) {
       return false;
     }
   } else if (phase === "reactions") {
+    if (await deleteProfileBatch(ctx, "communityNotifications", "by_profileId", profileId)) return false;
     if (await deleteProfileBatch(ctx, "communityReplies", "by_profileId", profileId)) return false;
     if (await deleteProfileBatch(ctx, "communityReactions", "by_profile", profileId)) return false;
   } else if (phase === "memberships") {
@@ -2257,7 +2258,7 @@ async function cleanupProfilePhase(ctx: MutationCtx, job: Doc<"cleanupJobs">) {
 
 async function deleteProfileBatch(
   ctx: MutationCtx,
-  table: "communityReplies" | "communityReactions" | "communityMembers" | "sessions" | "drafts" | "checkins" | "memoryVerses" | "memoryHistory" | "feedback" | "usageEvents" | "securityEvents" | "bibleBookmarks" | "bibleVerseHighlights" | "customBibleReadingPlans" | "bibleReadingPlanCompletions" | "studyDailyStats" | "adminNotificationState",
+  table: "communityNotifications" | "communityReplies" | "communityReactions" | "communityMembers" | "sessions" | "drafts" | "checkins" | "memoryVerses" | "memoryHistory" | "feedback" | "usageEvents" | "securityEvents" | "bibleBookmarks" | "bibleVerseHighlights" | "customBibleReadingPlans" | "bibleReadingPlanCompletions" | "studyDailyStats" | "adminNotificationState",
   index: string,
   profileId: Id<"profiles">
 ) {

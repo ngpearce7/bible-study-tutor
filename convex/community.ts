@@ -1,8 +1,9 @@
+import { noticeGroup } from "./communityNoticeModel";
 import { requireWritingConsent } from "./privateFields";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { assertCollectionLimit, assertProfileCanWrite, enforceRecentLimit } from "./security";
 import { v } from "convex/values";
@@ -162,6 +163,7 @@ async function createOrAcceptFriendship(
   if (existingReverse) {
     if (existingReverse.status === "pending") {
       await ctx.db.patch(existingReverse._id, { status: "accepted", updatedAt: Date.now() });
+      await notify(ctx, existingReverse.requesterProfileId, { kind: "accepted", friendId: existingReverse._id });
     }
     return existingReverse._id;
   }
@@ -175,7 +177,7 @@ async function createOrAcceptFriendship(
   await enforceRecentLimit(ctx, profile._id, requestedFriends, "createdAt", { max: 20, windowMs: 24 * 60 * 60 * 1000, label: "Friend invite" });
 
   const now = Date.now();
-  return await ctx.db.insert("communityFriends", {
+  const friendId = await ctx.db.insert("communityFriends", {
     requesterProfileId: profile._id,
     recipientProfileId: targetProfile._id,
     requesterAuthUserId: authUserId,
@@ -184,6 +186,8 @@ async function createOrAcceptFriendship(
     createdAt: now,
     updatedAt: now
   });
+  await notify(ctx, targetProfile._id, { kind: "invite", friendId });
+  return friendId;
 }
 
 export const acceptFriend = mutation({
@@ -197,7 +201,9 @@ export const acceptFriend = mutation({
     assertProfileCanWrite(profile);
     const friendship = await ctx.db.get(args.friendId);
     if (!friendship || friendship.recipientProfileId !== args.profileId) throw new Error("Friend invite not found.");
+    if (friendship.status === "accepted") return true;
     await ctx.db.patch(friendship._id, { status: "accepted", updatedAt: Date.now() });
+    await notify(ctx, friendship.requesterProfileId, { kind: "accepted", friendId: friendship._id });
     return true;
   }
 });
@@ -504,12 +510,15 @@ export const reactToPost = mutation({
       .take(120);
     await enforceRecentLimit(ctx, args.profileId, recentReactions, "createdAt", { max: 120, windowMs: 60 * 60 * 1000, label: "Reaction" });
 
-    await ctx.db.insert("communityReactions", {
+    const reactionId = await ctx.db.insert("communityReactions", {
       postId: args.postId,
       profileId: args.profileId,
       reaction: args.reaction,
       createdAt: Date.now()
     });
+    if (post.profileId !== args.profileId && await canDiscuss(ctx, post, args.profileId)) {
+      await notify(ctx, post.profileId, { kind: "reaction", postId: post._id, reactionId });
+    }
     return true;
   }
 });
@@ -733,7 +742,7 @@ async function shareCommunityNote(
   const createdAt = Date.now();
   const postIds = [];
   for (const destination of destinations) {
-    postIds.push(await ctx.db.insert("communityPosts", {
+    const postId = await ctx.db.insert("communityPosts", {
       ...destination,
       checkinId: args.checkinId,
       source: args.source,
@@ -742,7 +751,13 @@ async function shareCommunityNote(
       note,
       passageReference: clampOptionalText(args.passageReference, 120),
       createdAt
-    }));
+    });
+    postIds.push(postId);
+    if (destination.recipientProfileId) {
+      await notify(ctx, destination.recipientProfileId, { kind: "post", postId });
+    } else if (destination.circleId) {
+      await ctx.scheduler.runAfter(0, internal.community.notifyCircle, { postId, cursor: null });
+    }
   }
 
   return { count: postIds.length, postIds };
@@ -876,6 +891,7 @@ export const sharePrayer = mutation({
     recipients.set(profileId, {});
     for (const [id, relationship] of recipients) {
       await ctx.db.insert("prayerInbox", { requestId, profileId: id, ...relationship, saved: id === profileId, answered: false });
+      if (id !== profileId) await notify(ctx, id, { kind: "prayer", requestId });
     }
     return requestId;
   }
@@ -884,6 +900,7 @@ export const sharePrayer = mutation({
 export const prayerPage = query({
   args: {
     profileId: v.id("profiles"), paginationOpts: paginationOptsValidator,
+    focusId: v.optional(prayerId),
     view: v.union(v.literal("Requests"), v.literal("My list"), v.literal("Answered"))
   },
   returns: paginationResultValidator(v.object({
@@ -892,10 +909,12 @@ export const prayerPage = query({
     updates: v.array(v.object({ note: v.string(), createdAt: v.number() })),
     audience: v.string(), praying: v.optional(v.number())
   })),
-  handler: async (ctx, { profileId, paginationOpts, view }) => {
+  handler: async (ctx, { profileId, paginationOpts, view, focusId }) => {
     await authorizeSignedInProfile(ctx, profileId);
     const inbox = ctx.db.query("prayerInbox");
-    const scoped = view === "My list"
+    const scoped = focusId
+      ? inbox.withIndex("by_requestId_profileId", q => q.eq("requestId", focusId).eq("profileId", profileId))
+      : view === "My list"
       ? inbox.withIndex("by_profileId_answered_saved", q => q.eq("profileId", profileId).eq("answered", false).eq("saved", true))
       : inbox.withIndex("by_profileId_answered", q => q.eq("profileId", profileId).eq("answered", view === "Answered"));
     const result = await scoped.order("desc").paginate({ ...paginationOpts, numItems: Math.min(10, paginationOpts.numItems) });
@@ -962,7 +981,12 @@ export const changePrayer = mutation({
     }
     if (action !== "update") {
       await ctx.db.patch(requestId, { answeredAt: answered ? Date.now() : undefined });
-      for (const entry of await prayerEntries(ctx, requestId)) await ctx.db.patch(entry._id, { answered });
+    }
+    for (const entry of await prayerEntries(ctx, requestId)) {
+      if (action !== "update") await ctx.db.patch(entry._id, { answered });
+      if (entry.profileId !== profileId && await hasPrayerAccess(ctx, request, entry)) {
+        await notify(ctx, entry.profileId, { kind: answered ? "answered" : action === "reopen" ? "reopened" : "update", requestId });
+      }
     }
     return null;
   }
@@ -1049,7 +1073,10 @@ export const receivedPosts = query({
 
 export const replyContext = query({
   args: threadArgs,
-  returns: v.union(v.null(), v.object({ note: v.string(), audience: v.string() })),
+  returns: v.union(v.null(), v.object({
+    note: v.string(), audience: v.string(), author: v.string(),
+    reactions: v.object({ amen: v.number(), praying: v.number(), encouraged: v.number() })
+  })),
   handler: async (ctx, { profileId, postId }) => {
     assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
     const post = await ctx.db.get(postId);
@@ -1058,7 +1085,9 @@ export const replyContext = query({
     const audience = post.circleId
       ? "Members of " + (await ctx.db.get(post.circleId))?.name + " who were in the circle when this was posted"
       : "You and " + (other && (await ctx.db.get(other))?.displayName || "your friend");
-    return { note: post.note, audience };
+    const reactions = await ctx.db.query("communityReactions").withIndex("by_post", q => q.eq("postId", postId)).take(200);
+    return { note: post.note, audience, author: post.profileId === profileId ? "You" : post.authorName,
+      reactions: reactionSummary(reactions) };
   }
 });
 
@@ -1095,9 +1124,12 @@ export const saveReply = mutation({
     }
     const recent = await ctx.db.query("communityReplies").withIndex("by_profileId", q => q.eq("profileId", profileId)).order("desc").take(60);
     await enforceRecentLimit(ctx, profileId, recent, "createdAt", { max: 60, windowMs: 3600000, label: "Reply" });
-    return await ctx.db.insert("communityReplies", {
+    const id = await ctx.db.insert("communityReplies", {
       profileId, postId, authorName: clampText(profile.displayName, 80) || "Bible student", note, createdAt: Date.now()
     });
+    const recipient = post.profileId === profileId ? post.recipientProfileId : post.profileId;
+    if (recipient && recipient !== profileId) await notify(ctx, recipient, { kind: "reply", postId, replyId: id });
+    return id;
   }
 });
 
@@ -1109,6 +1141,153 @@ export const deleteReply = mutation({
     const reply = await ctx.db.get(replyId);
     if (!reply || reply.profileId !== profileId || reply.postId !== postId) throw Error("Reply unavailable.");
     await ctx.db.delete(replyId);
+    return null;
+  }
+});
+
+type NoticeState = Doc<"communityNotifications">;
+type NoticeSource = NoticeState["recent"][number]["source"];
+const categories = {
+  invite: "friends", accepted: "friends", post: "posts", reaction: "reactions",
+  reply: "replies", prayer: "prayers", update: "prayers", answered: "prayers", reopened: "prayers"
+} as const;
+
+function notificationState(ctx: QueryCtx, profileId: Id<"profiles">) {
+  return ctx.db.query("communityNotifications").withIndex("by_profileId", q => q.eq("profileId", profileId)).unique();
+}
+
+function noticeKey(source: NoticeSource) {
+  if ("friendId" in source) return source.friendId;
+  if ("requestId" in source) return source.requestId;
+  return source.kind + ":" + source.postId;
+}
+
+// One bounded inbox per account. Group repeated activity on the same source,
+// and never retain muted events for later delivery.
+async function notify(ctx: MutationCtx, profileId: Id<"profiles">, source: NoticeSource) {
+  const state = await notificationState(ctx, profileId);
+  if (state?.muted.includes(categories[source.kind])) return;
+  const id = (state?.sequence ?? 0) + 1;
+  const previous = state?.recent.filter(item => noticeKey(item.source) !== noticeKey(source)) ?? [];
+  const recent = [{ id, createdAt: Date.now(), read: false, source }, ...previous.slice(0, 24)];
+  if (state) await ctx.db.patch(state._id, { sequence: id, recent });
+  else await ctx.db.insert("communityNotifications", { profileId, sequence: id, muted: [], recent });
+}
+
+export const notifyCircle = internalMutation({
+  args: { postId: v.id("communityPosts"), cursor: v.union(v.string(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { postId, cursor }): Promise<null> => {
+    const post = await ctx.db.get(postId);
+    const circleId = post?.circleId;
+    if (!post || !circleId || !await canDiscuss(ctx, post, post.profileId)) return null;
+    const members = await ctx.db.query("communityMembers").withIndex("by_circle", q => q.eq("circleId", circleId))
+      .paginate({ cursor, numItems: 50 });
+    for (const member of members.page) {
+      if (member.profileId !== post.profileId && member._creationTime <= post._creationTime) {
+        await notify(ctx, member.profileId, { kind: "post", postId });
+      }
+    }
+    if (!members.isDone) await ctx.scheduler.runAfter(0, internal.community.notifyCircle, { postId, cursor: members.continueCursor });
+    return null;
+  }
+});
+
+async function visibleNotice(ctx: QueryCtx, viewer: Id<"profiles">, source: NoticeSource) {
+  if ("friendId" in source) {
+    const friend = await ctx.db.get(source.friendId);
+    return source.kind === "invite"
+      ? friend?.status === "pending" && friend.recipientProfileId === viewer
+      : friend?.status === "accepted" && friend.requesterProfileId === viewer;
+  }
+  if ("requestId" in source) {
+    const request = await ctx.db.get(source.requestId);
+    if (!request || request.profileId === viewer) return false;
+    const entry = await ctx.db.query("prayerInbox").withIndex("by_requestId_profileId",
+      q => q.eq("requestId", source.requestId).eq("profileId", viewer)).unique();
+    return !!entry && await hasPrayerAccess(ctx, request, entry);
+  }
+  const post = await ctx.db.get(source.postId);
+  if (!post || !await canDiscuss(ctx, post, viewer)) return false;
+  if (source.kind === "post") return post.profileId !== viewer;
+  const event = source.kind === "reaction" ? await ctx.db.get(source.reactionId) : await ctx.db.get(source.replyId);
+  return !!event && event.postId === post._id && event.profileId !== viewer && await canDiscuss(ctx, post, event.profileId);
+}
+
+const noticeArgs = { profileId: v.id("profiles") };
+export const hasUnread = query({
+  args: noticeArgs,
+  returns: v.boolean(),
+  handler: async (ctx, { profileId }) => {
+    // The menu can stay mounted through sign-out and profile changes.
+    const user = await getAuthUserId(ctx);
+    if (!user) return false;
+    const profile = await ctx.db.get(profileId);
+    if (!profile || profile.authUserId !== user || profile.suspendedAt) return false;
+    const state = await notificationState(ctx, profileId);
+    for (const item of state?.recent ?? []) {
+      if (!item.read && await visibleNotice(ctx, profileId, item.source)) return true;
+    }
+    return false;
+  }
+});
+
+export const notifications = query({
+  args: noticeArgs,
+  returns: v.object({
+    muted: v.array(noticeGroup),
+    recent: v.array(v.object({
+      id: v.number(), createdAt: v.number(), read: v.boolean(),
+      kind: v.union(v.literal("invite"), v.literal("accepted"), v.literal("post"), v.literal("reply"),
+        v.literal("reaction"), v.literal("prayer"), v.literal("update"), v.literal("answered"), v.literal("reopened")),
+      postId: v.optional(v.id("communityPosts")), requestId: v.optional(prayerId)
+    }))
+  }),
+  handler: async (ctx, { profileId }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    const state = await notificationState(ctx, profileId);
+    const recent = [];
+    for (const { source, ...item } of state?.recent ?? []) {
+      if (!await visibleNotice(ctx, profileId, source)) continue;
+      recent.push({ ...item, kind: source.kind,
+        postId: "postId" in source ? source.postId : undefined,
+        requestId: "requestId" in source ? source.requestId : undefined });
+    }
+    return { muted: state?.muted ?? [], recent };
+  }
+});
+
+export const manageNotifications = mutation({
+  args: {
+    ...noticeArgs,
+    action: v.union(
+      v.object({ kind: v.literal("read"), id: v.number() }),
+      v.object({ kind: v.union(v.literal("readAll"), v.literal("clear")), through: v.number() }),
+      v.object({ kind: v.literal("mute"), group: v.optional(noticeGroup), muted: v.boolean() })
+    )
+  },
+  returns: v.null(),
+  handler: async (ctx, { profileId, action }) => {
+    assertProfileCanWrite(await authorizeSignedInProfile(ctx, profileId));
+    const state = await notificationState(ctx, profileId);
+    let recent = state?.recent ?? [];
+    let muted = state?.muted ?? [];
+    if (action.kind === "mute") {
+      const groups = new Set(muted);
+      for (const group of action.group ? [action.group] : Object.values(categories)) {
+        if (action.muted) groups.add(group);
+        else groups.delete(group);
+      }
+      muted = Array.from(groups);
+      recent = recent.filter(item => !groups.has(categories[item.source.kind]));
+    } else if (action.kind === "clear") {
+      recent = recent.filter(item => item.id > action.through);
+    } else {
+      recent = recent.map(item => (action.kind === "read" ? item.id === action.id : item.id <= action.through)
+        ? { ...item, read: true } : item);
+    }
+    if (state) await ctx.db.patch(state._id, { muted, recent });
+    else if (muted.length) await ctx.db.insert("communityNotifications", { profileId, sequence: 0, muted, recent });
     return null;
   }
 });

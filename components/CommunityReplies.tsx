@@ -66,12 +66,12 @@ export function SharedWithMe({ profileId, dark, circles, renderPost }: Base & {
   </View>;
 }
 
-export function CommunityReplies({ profileId, dark, postId, destination, hasReplies, displayedNote, openScripture }: Base & {
-  postId: Id<"communityPosts">; destination?: string; hasReplies: boolean; displayedNote?: string;
+export function CommunityReplies({ profileId, dark, postId, focused, destination, hasReplies, displayedNote, openScripture }: Base & {
+  focused?: boolean; postId: Id<"communityPosts">; destination?: string; hasReplies: boolean; displayedNote?: string;
   openScripture: (reference: CommunityReference) => void;
 }) {
   const { palette, accent, muted, link, inset } = tones(dark);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!focused);
   const [note, setNote] = useState("");
   const [editing, setEditing] = useState<ReplyId>();
   const [deleting, setDeleting] = useState<ReplyId>();
@@ -109,18 +109,21 @@ export function CommunityReplies({ profileId, dark, postId, destination, hasRepl
   }
   const body = (text: string) => <Text style={[s.body, { color: palette.ink }]}>{linkedScripture(text, accent, openScripture)}</Text>;
   return <View>
-    <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={[s.row, s.action]}>
+    {!focused && <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={[s.row, s.action]}>
       <Ionicons name="chatbubble-ellipses-outline" size={17} color={accent} />
       <Text style={[link, s.grow]}>{label}</Text>
       <Ionicons name={open ? "chevron-up" : "chevron-down"} color={accent} size={15} />
-    </Pressable>
+    </Pressable>}
     {open && (context === undefined ? <Text style={muted}>Loading conversation…</Text> :
       !context ? <Text style={muted}>This conversation is no longer available.</Text> :
       <View style={[s.stack, s.panel, inset]}>
         {displayedNote !== context.note && <>
-          <Text style={muted}>Original shared text</Text>
+          <Text style={muted}>{focused ? context.author : "Original shared text"}</Text>
           {body(context.note)}
         </>}
+        {focused && context.reactions && <Text style={muted}>
+          Amen {context.reactions.amen} · Praying {context.reactions.praying}{context.reactions.encouraged ? " · Encouraged " + context.reactions.encouraged : ""}
+        </Text>}
         {status === "CanLoadMore" && action("Show earlier replies", () => loadMore(5))}
         {status === "LoadingFirstPage" && <Text style={muted}>Loading replies…</Text>}
         {results.slice().reverse().map(reply => <View key={reply._id} style={[s.reply, { borderColor: palette.line }]}>

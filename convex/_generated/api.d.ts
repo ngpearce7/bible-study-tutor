@@ -13,6 +13,7 @@ import type * as adminNotifications from "../adminNotifications.js";
 import type * as auth from "../auth.js";
 import type * as bibleHighlights from "../bibleHighlights.js";
 import type * as community from "../community.js";
+import type * as communityNoticeModel from "../communityNoticeModel.js";
 import type * as crons from "../crons.js";
 import type * as emailVerification from "../emailVerification.js";
 import type * as http from "../http.js";
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   bibleHighlights: typeof bibleHighlights;
   community: typeof community;
+  communityNoticeModel: typeof communityNoticeModel;
   crons: typeof crons;
   emailVerification: typeof emailVerification;
   http: typeof http;

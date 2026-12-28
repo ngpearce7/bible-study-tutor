@@ -121,3 +121,123 @@ test("recipients see only the shared copy, and deleting a check-in drains its wh
     expect(await t.run(ctx => ctx.db.query("communityReplies").first())).toBeNull();
   } finally { vi.useRealTimers(); }
 });
+
+test("notification preferences, read state and clearing belong only to the signed-in recipient", async () => {
+  const { t, a, b, c } = await fixture();
+  const profileId = b.profileId;
+  const inbox = () => b.session.query(api.community.notifications, { profileId });
+  const unread = () => b.session.query(api.community.hasUnread, { profileId });
+  const friendCode = await b.session.mutation(api.community.ensureFriendCode, { profileId });
+  const friendId = await a.session.mutation(api.community.inviteFriendByCode, { profileId: a.profileId, friendCode });
+  expect((await inbox()).recent).toMatchObject([{ kind: "invite", read: false }]);
+  expect(await unread()).toBe(true);
+  expect(await t.query(api.community.hasUnread, { profileId })).toBe(false);
+  expect(await c.session.query(api.community.hasUnread, { profileId })).toBe(false);
+  await expect(t.query(api.community.notifications, { profileId })).rejects.toThrow();
+  await expect(c.session.query(api.community.notifications, { profileId })).rejects.toThrow();
+  await expect(c.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", muted: true } })).rejects.toThrow();
+  await b.session.mutation(api.community.acceptFriend, { profileId, friendId });
+  expect(await unread()).toBe(false);
+  expect((await a.session.query(api.community.notifications, { profileId: a.profileId })).recent).toMatchObject([{ kind: "accepted" }]);
+  const share = () => a.session.mutation(api.community.shareInsight, { profileId: a.profileId, friendIds: [friendId], note: "Sensitive content" });
+  const { postIds: [postId] } = await share();
+  const first = (await inbox()).recent[0];
+  expect(first).toMatchObject({ kind: "post", postId, read: false });
+  expect(JSON.stringify(await inbox())).not.toMatch(/Sensitive|Ari|Beth/);
+  await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "read", id: first.id } });
+  expect(await unread()).toBe(false);
+  await share();
+  await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "clear", through: first.id } });
+  expect(await unread()).toBe(true);
+  expect((await inbox()).recent).toHaveLength(1);
+  await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", group: "posts", muted: true } });
+  await share();
+  expect(await inbox()).toEqual({ muted: ["posts"], recent: [] });
+  expect(await b.received()).toHaveLength(3);
+  await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", muted: false } });
+  expect(await unread()).toBe(false);
+  await share();
+  expect(await unread()).toBe(true);
+  await b.session.mutation(api.community.removeFriend, { profileId, friendId });
+  expect(await unread()).toBe(false);
+  expect((await inbox()).recent).toEqual([]);
+});
+
+test("replies and reactions group by post, and removed activity no longer prompts the author", async () => {
+  const { a, b, c, connect } = await fixture();
+  const profileId = a.profileId;
+  const authorInbox = () => a.session.query(api.community.notifications, { profileId });
+  const { postIds: [postId] } = await a.session.mutation(api.community.shareInsight, { profileId, friendIds: [await connect(b)], note: "Reflection" });
+  await b.consent();
+  const reply = { profileId: b.profileId, postId, note: "Sensitive reply" };
+  await b.session.mutation(api.community.saveReply, reply);
+  const replyId = await b.session.mutation(api.community.saveReply, reply);
+  const reaction = { profileId: b.profileId, postId, reaction: "amen" as const };
+  await b.session.mutation(api.community.reactToPost, reaction);
+  const recent = (await authorInbox()).recent;
+  expect(recent.map(n => n.kind)).toEqual(["reaction", "reply", "accepted"]);
+  expect(JSON.stringify(recent)).not.toContain(reply.note);
+  expect((await c.session.query(api.community.notifications, { profileId: c.profileId })).recent).toEqual([]);
+  await b.session.mutation(api.community.reactToPost, reaction);
+  await b.session.mutation(api.community.deleteReply, { profileId: b.profileId, postId, replyId });
+  expect((await authorInbox()).recent.map(n => n.kind)).toEqual(["accepted"]);
+  await a.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "readAll", through: recent[0].id } });
+  expect(await a.session.query(api.community.hasUnread, { profileId })).toBe(false);
+});
+
+test("circle and prayer alerts have no text, exclude later members and disappear on leaving", async () => {
+  vi.useFakeTimers();
+  try {
+    const { t, a, b, c } = await fixture();
+    const profileId = a.profileId;
+    const inbox = () => b.session.query(api.community.notifications, { profileId: b.profileId });
+    const { circleId, inviteCode } = await a.session.mutation(api.community.createCircle, { profileId, name: "Friends" });
+    await b.session.mutation(api.community.joinCircle, { profileId: b.profileId, inviteCode });
+    await a.session.mutation(api.community.shareCheckin, { profileId, circleId, note: "Confidential post" });
+    const requestId = await a.session.mutation(api.community.sharePrayer, { profileId, audience: { circleId }, note: "Confidential prayer" });
+    await c.session.mutation(api.community.joinCircle, { profileId: c.profileId, inviteCode });
+    await t.finishAllScheduledFunctions(() => vi.runAllTimers());
+    expect((await inbox()).recent.map(n => n.kind).sort()).toEqual(["post", "prayer"]);
+    await a.session.mutation(api.community.changePrayer, { profileId, requestId, action: "update", note: "Confidential update" });
+    expect((await inbox()).recent[0].kind).toBe("update");
+    await a.session.mutation(api.community.changePrayer, { profileId, requestId, action: "answer" });
+    expect((await inbox()).recent.map(n => n.kind)).toEqual(["answered", "post"]);
+    expect(JSON.stringify(await inbox())).not.toContain("Confidential");
+    const query = { focusId: requestId, view: "Requests" as const, paginationOpts };
+    expect((await b.session.query(api.community.prayerPage, { ...query, profileId: b.profileId })).page).toHaveLength(1);
+    expect((await c.session.query(api.community.prayerPage, { ...query, profileId: c.profileId })).page).toEqual([]);
+    expect((await c.session.query(api.community.notifications, { profileId: c.profileId })).recent).toEqual([]);
+    expect((await a.session.query(api.community.notifications, { profileId })).recent).toEqual([]);
+    await b.session.mutation(api.community.leaveCircle, { profileId: b.profileId, circleId });
+    expect((await inbox()).recent).toEqual([]);
+    expect(await b.session.query(api.community.hasUnread, { profileId: b.profileId })).toBe(false);
+  } finally { vi.useRealTimers(); }
+});
+
+test("notifications are bounded, and muting all categories keeps the underlying activity intact", async () => {
+  const { a, b, connect } = await fixture();
+  const friendId = await connect(b);
+  const profileId = b.profileId;
+  const inbox = () => b.session.query(api.community.notifications, { profileId });
+  const share = () => a.session.mutation(api.community.sharePrayer, {
+    profileId: a.profileId, audience: { friendIds: [friendId] }, note: "Request"
+  });
+  vi.useFakeTimers();
+  try {
+    for (let i = 0; i < 26; i++) {
+      vi.advanceTimersByTime(61000);
+      await share();
+    }
+    const { recent } = await inbox();
+    expect(recent).toHaveLength(25);
+    expect(recent[0].id).toBeGreaterThan(recent[24].id);
+    await b.session.mutation(api.community.manageNotifications, { profileId, action: { kind: "mute", muted: true } });
+    vi.advanceTimersByTime(61000);
+    const requestId = await share();
+    expect((await inbox()).muted).toHaveLength(5);
+    expect((await inbox()).recent).toEqual([]);
+    expect(await b.session.query(api.community.hasUnread, { profileId })).toBe(false);
+    const page = await b.session.query(api.community.prayerPage, { profileId, view: "Requests", paginationOpts });
+    expect(page.page[0].requestId).toBe(requestId);
+  } finally { vi.useRealTimers(); }
+});

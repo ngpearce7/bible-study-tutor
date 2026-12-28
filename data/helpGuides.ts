@@ -458,6 +458,17 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "community-notifications",
+    topic: "Community", title: "How do I read or turn off Community notifications?", target: "accountability",
+    keywords: "alerts badge bell mute unread notifications settings dot",
+    steps: [
+      "A dot beside Community or More means you have unread activity. Sign in, unlock your journal if needed and choose the bell in Community.",
+      "Open an alert to view a post, prayer or your Friends list. Choose Mark all as read to remove the unread indicator. Repeated activity is grouped in a list of up to 25 alerts.",
+      "Choose Notification settings beside the heading to turn individual categories or all alerts off. Turning a category off clears its alerts across your devices.",
+      "Notifications appear only in the app. Clearing them leaves your posts, prayers and connections unchanged."
+    ]
+  },
+  {
     id: "community-replies",
     topic: "Community", title: "How do I reply to a shared post?", target: "accountability",
     keywords: "conversation reply replies friends circles shared with me edit delete",

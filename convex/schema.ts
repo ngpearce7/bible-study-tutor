@@ -1,3 +1,4 @@
+import { noticeGroup, noticeRecord } from "./communityNoticeModel";
 import { journalDaily } from "./journalMetrics";
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
@@ -343,6 +344,12 @@ export default defineSchema({
     .index("by_checkin_id", ["checkinId"])
     .index("by_profile_and_recipient_profile_and_created", ["profileId", "recipientProfileId", "createdAt"])
     .index("by_recipient_profile_and_profile_and_created", ["recipientProfileId", "profileId", "createdAt"]),
+  communityNotifications: defineTable({
+    profileId: v.id("profiles"),
+    muted: v.array(noticeGroup),
+    sequence: v.number(),
+    recent: v.array(noticeRecord)
+  }).index("by_profileId", ["profileId"]),
   communityReplies: defineTable({
     postId: v.id("communityPosts"),
     profileId: v.id("profiles"),

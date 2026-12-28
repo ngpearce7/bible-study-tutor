@@ -1,9 +1,12 @@
+import { useQuery } from "@/data/profileClient";
+import { api } from "@/convex/_generated/api";
+import { CommunityNotifications } from "./CommunityNotifications";
 import { CommunityReplies, SharedWithMe } from "./CommunityReplies";
 import { CommunityPrayers } from "./CommunityPrayers";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { AppButton, Card, colors } from "@/components/ui";
 import { activityAudience, communityHistory, isSharedActivity } from "@/data/communityActivity";
@@ -131,6 +134,12 @@ export function CommunityTab(props: any) {
   const muted = [ui.muted, { color: palette.muted }];
   const link = [ui.link, { color: accent }];
   const canShare = COMMUNITY_CIRCLES_ENABLED && isAuthenticated;
+  const narrowHeader = useWindowDimensions().width < 365;
+  const [noticeOwner, setNoticeOwner] = useState<string>();
+  const noticeProfile = canShare && props.communityProfileId;
+  const notices = useQuery(api.community.notifications, noticeProfile ? { profileId: noticeProfile } : "skip");
+  const unread = notices?.recent.filter(n => !n.read).length ?? 0;
+  const showNotices = !!noticeProfile && noticeOwner === noticeProfile;
   const incoming = pendingCommunityFriendInvites.filter((friend: any) => friend.direction === "received").length;
   const circles = communityCircles || [];
   const submitDisabled = isSavingCheckin || !checkinNote.trim() || starters.some(([, starter]) => checkinNote.trim() === starter.trim());
@@ -152,7 +161,7 @@ export function CommunityTab(props: any) {
 
   function segment(key: string, label: string, selected: boolean, onPress: () => void) {
     return (
-      <Pressable key={key} accessibilityRole="tab" aria-selected={selected} onPress={onPress}
+      <Pressable key={key} accessibilityRole="tab" aria-selected={selected} onPress={() => { setNoticeOwner(undefined); onPress(); }}
         style={[ui.segment, key === "history" && { flex: 0.76 }, selected && { backgroundColor: communityDarkMode ? theme.dark.selected : theme.brand.navy }]}>
         <Text style={[ui.segmentText, { color: selected ? (communityDarkMode ? accent : "#fff") : palette.muted }]}>{label}</Text>
       </Pressable>
@@ -689,14 +698,25 @@ export function CommunityTab(props: any) {
   );
   return (
     <Card style={[ui.card, phoneLayout && { padding: 14 }, communityDarkMode && styles.accountDarkMainCard]}>
-      <View style={ui.row}>
-        <Text accessibilityRole="header" style={[ui.grow, { fontSize: 24, fontWeight: "700", color: palette.ink }]}>Community</Text>
+      <View style={[ui.row, narrowHeader && { gap: 3 }]}>
+        <Text accessibilityRole="header" style={[ui.grow, { fontSize: narrowHeader ? 18 : 24, fontWeight: "700", color: palette.ink }]}>Community</Text>
         {contextHelpControl}
+        {!!noticeProfile && <Pressable accessibilityRole="button" aria-expanded={showNotices}
+          accessibilityLabel={`Community notifications, ${unread} unread`} style={[ui.add, showNotices && { backgroundColor: palette.selected, borderRadius: 22 }]}
+          onPress={() => setNoticeOwner(showNotices ? undefined : noticeProfile)}>
+          <Ionicons name={unread ? "notifications" : "notifications-outline"} size={21} color={accent} />
+          {unread > 0 && <View style={[ui.badge, { backgroundColor: communityDarkMode ? theme.dark.bronze : theme.light.bronzeText }]}>
+            <Text style={{ fontSize: 11, fontWeight: "700", color: palette.surface }}>{unread}</Text>
+          </View>}
+        </Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel="Write an encouragement" style={ui.add}
-          onPress={() => { setCommunitySubView("encourage"); setWriting(true); }}>
+          onPress={() => { setNoticeOwner(undefined); setCommunitySubView("encourage"); setWriting(true); }}>
           <Ionicons name="add-circle-outline" size={24} color={communityDarkMode ? accent : colors.coral} />
         </Pressable>
       </View>
+      {showNotices && <CommunityNotifications key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
+        data={notices} openScripture={setScripture} close={() => setNoticeOwner(undefined)}
+        connections={() => { setNoticeOwner(undefined); connections("friends"); }} />}
       <View accessibilityRole="tablist" style={[ui.segments, inset]}>
         {segment("encourage", "Community", communitySubView === "encourage", () => setCommunitySubView("encourage"))}
         {COMMUNITY_CIRCLES_ENABLED && segment("connections", "Connections", communitySubView === "connections", () => setCommunitySubView("connections"))}
@@ -861,5 +881,6 @@ const ui = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { paddingHorizontal: 12, borderRadius: 20, minHeight: 38, justifyContent: "center" },
   action: { minHeight: 40, justifyContent: "center" },
+  badge: { position: "absolute", right: 0, top: 0, borderRadius: 10, minWidth: 18, height: 18, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
   add: { width: 44, height: 44, alignItems: "center", justifyContent: "center" }
 });

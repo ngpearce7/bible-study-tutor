@@ -302,7 +302,7 @@ export const feed = query({
       return [];
     }
 
-    return await enrichPosts(ctx, posts, args.profileId);
+    return await visibleFeed(ctx, posts, args.profileId);
   }
 });
 
@@ -321,7 +321,7 @@ export const circleFeedPage = query({
       .withIndex("by_circle_created", (q) => q.eq("circleId", args.circleId))
       .order("desc")
       .paginate(args.paginationOpts);
-    return { ...page, page: await enrichPosts(ctx, page.page, args.profileId) };
+    return { ...page, page: await visibleFeed(ctx, page.page, args.profileId) };
   }
 });
 
@@ -489,7 +489,7 @@ export const reactToPost = mutation({
     assertProfileCanWrite(profile);
     const post = await ctx.db.get(args.postId);
     if (!post) throw new Error("Shared encouragement not found.");
-    await authorizePostViewer(ctx, post, args.profileId);
+    if (!await canDiscuss(ctx, post, args.profileId)) throw Error("Conversation unavailable.");
 
     const existing = await ctx.db
       .query("communityReactions")
@@ -516,7 +516,7 @@ export const reactToPost = mutation({
       reaction: args.reaction,
       createdAt: Date.now()
     });
-    if (post.profileId !== args.profileId && await canDiscuss(ctx, post, args.profileId)) {
+    if (post.profileId !== args.profileId) {
       await notify(ctx, post.profileId, { kind: "reaction", postId: post._id, reactionId });
     }
     return true;
@@ -646,6 +646,11 @@ async function findActiveCircleCleanupJob(ctx: QueryCtx, circleId: Id<"community
     .query("cleanupJobs")
     .withIndex("by_circle_and_status", (q) => q.eq("circleId", circleId).eq("status", "running"))
     .first();
+}
+
+async function visibleFeed(ctx: QueryCtx, posts: Doc<"communityPosts">[], profileId: Id<"profiles">) {
+  const accessible = await Promise.all(posts.map(post => canDiscuss(ctx, post, profileId)));
+  return enrichPosts(ctx, posts.filter((_, index) => accessible[index]), profileId);
 }
 
 async function enrichPosts(ctx: QueryCtx, posts: Doc<"communityPosts">[], profileId: Id<"profiles">) {
@@ -1023,9 +1028,13 @@ async function canDiscuss(ctx: QueryCtx, post: Doc<"communityPosts">, viewer: Id
   return !await findActivePostCleanupJob(ctx, post._id);
 }
 
-export async function hasReplies(ctx: QueryCtx, post: Doc<"communityPosts">, viewer: Id<"profiles">) {
+export async function discussionState(ctx: QueryCtx, post: Doc<"communityPosts">, viewer: Id<"profiles">, reactions: Doc<"communityReactions">[]) {
+  if (!await canDiscuss(ctx, post, viewer)) return { available: false, hasReplies: false };
   const first = await ctx.db.query("communityReplies").withIndex("by_postId", q => q.eq("postId", post._id)).first();
-  return !!first && await canDiscuss(ctx, post, viewer);
+  return {
+    available: true, hasReplies: !!first, reactions: reactionSummary(reactions),
+    myReactions: reactions.filter(item => item.profileId === viewer).map(item => item.reaction)
+  };
 }
 
 const threadArgs = { profileId: v.id("profiles"), postId: v.id("communityPosts") };
@@ -1240,7 +1249,7 @@ export const notifications = query({
       id: v.number(), createdAt: v.number(), read: v.boolean(),
       kind: v.union(v.literal("invite"), v.literal("accepted"), v.literal("post"), v.literal("reply"),
         v.literal("reaction"), v.literal("prayer"), v.literal("update"), v.literal("answered"), v.literal("reopened")),
-      postId: v.optional(v.id("communityPosts")), requestId: v.optional(prayerId)
+      postId: v.optional(v.id("communityPosts")), requestId: v.optional(prayerId), received: v.optional(v.boolean())
     }))
   }),
   handler: async (ctx, { profileId }) => {
@@ -1250,6 +1259,7 @@ export const notifications = query({
     for (const { source, ...item } of state?.recent ?? []) {
       if (!await visibleNotice(ctx, profileId, source)) continue;
       recent.push({ ...item, kind: source.kind,
+        received: source.kind === "post" || (source.kind === "reply" && (await ctx.db.get(source.postId))?.profileId !== profileId),
         postId: "postId" in source ? source.postId : undefined,
         requestId: "requestId" in source ? source.requestId : undefined });
     }

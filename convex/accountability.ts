@@ -1,4 +1,4 @@
-import { hasReplies, queuePostCleanup } from "./community";
+import { discussionState, queuePostCleanup } from "./community";
 import { seasonalNoticeKey, seasonalPreferences, seasonForDay } from "../data/seasons";
 import { requireWritingConsent, requireWriteVersion, privateNote } from "./privateFields";
 import { authorizeProfileAccess } from "./profileAccess";
@@ -597,13 +597,14 @@ export const recentCheckins = query({
           .query("communityReactions")
           .withIndex("by_post", (q) => q.eq("postId", post._id))
           .take(200);
-        allReactions.push(...reactions);
+        const discussion = await discussionState(ctx, post, args.profileId, reactions);
+        if (discussion.available) allReactions.push(...reactions);
         if (post.circleId) {
           const circle = await ctx.db.get(post.circleId);
           if (!circle) continue;
           sharedTo.push({
             postId: post._id,
-            hasReplies: await hasReplies(ctx, post, args.profileId),
+            ...discussion,
             circleId: circle._id,
             circleName: circle.name,
             destinationType: "circle",
@@ -613,7 +614,7 @@ export const recentCheckins = query({
           const friendProfile = await ctx.db.get(post.recipientProfileId);
           sharedTo.push({
             postId: post._id,
-            hasReplies: await hasReplies(ctx, post, args.profileId),
+            ...discussion,
             friendProfileId: post.recipientProfileId,
             friendName: friendProfile?.displayName || "Friend",
             destinationType: "friend",
@@ -639,13 +640,15 @@ export const recentCheckins = query({
         .query("communityReactions")
         .withIndex("by_post", (q) => q.eq("postId", post._id))
         .take(200);
+      const discussion = await discussionState(ctx, post, args.profileId, reactions);
+      const visibleReactions = discussion.available ? reactions : [];
       const sharedTo = [];
       if (post.circleId) {
         const circle = await ctx.db.get(post.circleId);
         if (circle) {
           sharedTo.push({
             postId: post._id,
-            hasReplies: await hasReplies(ctx, post, args.profileId),
+            ...discussion,
             circleId: circle._id,
             circleName: circle.name,
             destinationType: "circle",
@@ -656,7 +659,7 @@ export const recentCheckins = query({
         const friendProfile = await ctx.db.get(post.recipientProfileId);
         sharedTo.push({
           postId: post._id,
-          hasReplies: await hasReplies(ctx, post, args.profileId),
+          ...discussion,
           friendProfileId: post.recipientProfileId,
           friendName: friendProfile?.displayName || "Friend",
           destinationType: "friend",
@@ -675,8 +678,8 @@ export const recentCheckins = query({
         createdAt: post.createdAt,
         sentAt: post.createdAt,
         sharedPostId: post._id,
-        reactions: reactionSummary(reactions),
-        myReactions: reactions.filter((reaction) => reaction.profileId === args.profileId).map((reaction) => reaction.reaction),
+        reactions: reactionSummary(visibleReactions),
+        myReactions: visibleReactions.filter((reaction) => reaction.profileId === args.profileId).map((reaction) => reaction.reaction),
         sharedTo
       });
     }

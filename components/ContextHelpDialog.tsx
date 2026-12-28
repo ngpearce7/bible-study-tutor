@@ -21,6 +21,12 @@ export default function ContextHelpDialog({ tab, context, dark, onClose, onFullH
         <ScrollView>
           <Text style={[styles.helpIntro, dark && styles.accountDarkMutedText]}>{help.summary}</Text>
           {help.tips.map(tip => <Text key={tip} style={[styles.contextHelpTipText, { marginTop: 14 }, dark && styles.accountDarkText]}>{tip}</Text>)}
+          {help.related?.map(({ id, label }) => (
+            <Pressable key={id} accessibilityRole="button" onPress={() => onFullHelp(id)}
+              style={{ minHeight: 44, justifyContent: "center" }}>
+              <Text style={[styles.body, dark && styles.accountDarkText, { textDecorationLine: "underline" }]}>{label}</Text>
+            </Pressable>
+          ))}
         </ScrollView>
         <AppButton label="Full help" variant="secondary" onPress={() => onFullHelp(help.guideId)} />
       </View>

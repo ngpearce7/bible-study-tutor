@@ -458,6 +458,18 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "community-overview",
+    topic: "Community", title: "How do I get started in Community?", target: "accountability",
+    keywords: "connections friends invite code circles encouragement history private",
+    steps: [
+      "Choose Save privately to keep an encouragement to yourself. Sign in to share with others and unlock your journal if prompted.",
+      "In Connections, invite a friend by code or email, or choose Private circles to join with an invite code.",
+      "Return to Community and check who you selected before sharing. Open Shared with me to reply, or Prayer requests to build your prayer list.",
+      "In History, tap your own entry to see its actions. Each shared copy has its own replies and reactions.",
+      "Unread counts beside the collapsed sections reflect alerts in the bell. Open an alert there to mark it as read."
+    ]
+  },
+  {
     id: "community-notifications",
     topic: "Community", title: "How do I read or turn off Community notifications?", target: "accountability",
     keywords: "alerts badge bell mute unread notifications settings dot",

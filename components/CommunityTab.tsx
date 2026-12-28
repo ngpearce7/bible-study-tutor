@@ -1,4 +1,5 @@
-import { useQuery } from "@/data/profileClient";
+import type { Id } from "@/convex/_generated/dataModel";
+import { useMutation, useQuery } from "@/data/profileClient";
 import { api } from "@/convex/_generated/api";
 import { CommunityNotifications } from "./CommunityNotifications";
 import { CommunityReplies, SharedWithMe } from "./CommunityReplies";
@@ -20,6 +21,42 @@ const starters = [
   ["Study insight", "One thing I learned in my study was "],
   ["Memory verse", "I’m memorising "],
 ] as const;
+
+function PostReactions({ profileId, postId, destination, styles, dark, reactions, mine }: {
+  profileId: Id<"profiles">; postId: Id<"communityPosts">; destination?: string;
+  styles: typeof import("./appStyles").styles; dark: boolean;
+  reactions?: Record<string, number>; mine?: string[];
+}) {
+  const react = useMutation(api.community.reactToPost);
+  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
+  async function toggle(reaction: "amen" | "praying") {
+    setStatus("saving");
+    try {
+      await react({ profileId, postId, reaction });
+      setStatus("idle");
+    } catch {
+      setStatus("failed");
+    }
+  }
+  return <>
+    <View style={styles.circleReactionRow}>
+      {([["amen", "Amen", "🙌"], ["praying", "Praying", "🙏"]] as const).map(([key, label, symbol]) => {
+        const active = !!mine?.includes(key);
+        const count = reactions?.[key] ?? 0;
+        return <Pressable key={key} disabled={status === "saving"} onPress={() => void toggle(key)}
+          style={[styles.circleReactionChip, ui.action, dark && styles.accountDarkSection, active && styles.activeCircleReactionChip]}
+          accessibilityRole="button" aria-pressed={active} accessibilityState={{ selected: active }}
+          accessibilityLabel={label + " reaction, " + count + (destination ? " · " + destination : "")}>
+          <Text style={styles.circleReactionSymbol}>{symbol}</Text>
+          <Text style={[styles.circleReactionText, dark && styles.accountDarkMutedText, active && styles.activeCircleReactionText]}>
+            {label}{count ? " " + count : ""}
+          </Text>
+        </Pressable>;
+      })}
+    </View>
+    {status === "failed" && <Text accessibilityRole="alert" style={[styles.muted, dark && styles.accountDarkMutedText]}>Couldn’t save your reaction. Try again.</Text>}
+  </>;
+}
 
 export function CommunityTab(props: any) {
   const {
@@ -99,7 +136,6 @@ export function CommunityTab(props: any) {
     checkins,
     recentCheckinsExpanded,
     setRecentCheckinsExpanded,
-    communityReactionOverrides,
     pendingCheckinDeleteId,
     editingCommunityPostId,
     editingRecentCheckinId,
@@ -111,7 +147,6 @@ export function CommunityTab(props: any) {
     setFocusedCommunityItemId,
     setEditCommunityPostNote,
     setEditRecentCheckinNote,
-    toggleCommunityReaction,
     saveCommunityPostEdit,
     saveRecentCheckinEdit,
     cancelEditCommunityPost,
@@ -138,7 +173,8 @@ export function CommunityTab(props: any) {
   const [noticeOwner, setNoticeOwner] = useState<string>();
   const noticeProfile = canShare && props.communityProfileId;
   const notices = useQuery(api.community.notifications, noticeProfile ? { profileId: noticeProfile } : "skip");
-  const unread = notices?.recent.filter(n => !n.read).length ?? 0;
+  const alerts = noticeProfile ? notices?.recent.filter(n => !n.read) ?? [] : [];
+  const unread = alerts.length;
   const showNotices = !!noticeProfile && noticeOwner === noticeProfile;
   const incoming = pendingCommunityFriendInvites.filter((friend: any) => friend.direction === "received").length;
   const circles = communityCircles || [];
@@ -177,14 +213,13 @@ export function CommunityTab(props: any) {
     const sharedTo = Array.isArray(item.sharedTo) ? item.sharedTo : [];
     const itemIsPost = item.itemType === "communityPost";
     const canEditItem = !itemIsPost || item.canEdit !== false;
-    const reactionPostId = item.sharedPostId || sharedTo.find((destination: any) => destination.postId)?.postId || (itemIsPost ? item._id : undefined);
-    const reactionOverride = reactionPostId ? communityReactionOverrides[String(reactionPostId)] : undefined;
-    const reactionCounts = reactionOverride?.reactions || item.reactions || {};
-    const myReactions = reactionOverride?.myReactions || (Array.isArray(item.myReactions) ? item.myReactions : []);
-    const reactionOptions = [
-      { key: "amen", label: "Amen", symbol: "🙌", count: reactionCounts.amen || 0 },
-      { key: "praying", label: "Praying", symbol: "🙏", count: reactionCounts.praying || 0 }
-    ] as const;
+    const single = noticeProfile && sharedTo.length === 1 && sharedTo[0].available !== false && sharedTo[0].postId;
+    const chips = (target: any, destination?: string) => (
+      <PostReactions key={noticeProfile + ":" + target.postId} profileId={noticeProfile}
+        postId={target.postId} destination={destination} styles={styles} dark={communityDarkMode}
+        reactions={target.reactions ?? (single ? item.reactions : undefined)}
+        mine={target.myReactions ?? (single ? item.myReactions : undefined)} />
+    );
     const destinationText = item.received ? item.audience : activityAudience(item);
     const deletePending = !itemIsPost && pendingCheckinDeleteId === item._id;
     const itemIsEditing = itemIsPost ? editingCommunityPostId === item._id : editingRecentCheckinId === item._id;
@@ -231,30 +266,9 @@ export function CommunityTab(props: any) {
         ) : (
           <Text onPress={item.received ? undefined : toggleActions} style={[styles.lastCheckinText, communityDarkMode && styles.accountDarkText]}>{linkedScripture(item.note || "No note added.", accent, setScripture)}</Text>
         )}
-        {(reactionPostId && !itemIsEditing) || showActionRow ? (
+        {(single && !itemIsEditing) || showActionRow ? (
           <View style={[styles.communityPostFooterRow, { flexWrap: "wrap" }, phoneLayout && styles.phoneCommunityPostFooterRow]}>
-            {reactionPostId && !itemIsEditing ? (
-              <View style={styles.circleReactionRow}>
-                {reactionOptions.map((reaction) => {
-                  const active = myReactions.includes(reaction.key);
-                  return (
-                    <Pressable
-                      key={reaction.key}
-                      onPress={(event) => {
-                        event.stopPropagation?.();
-                        toggleCommunityReaction(reactionPostId, reaction.key, reactionCounts, myReactions);
-                      }}
-                      style={[styles.circleReactionChip, ui.action, communityDarkMode && styles.accountDarkSection, active && styles.activeCircleReactionChip]}
-                      accessibilityRole="button" aria-pressed={active} accessibilityState={{ selected: active }}
-                      accessibilityLabel={`${reaction.label} reaction, ${reaction.count}`}
-                    >
-                      <Text style={styles.circleReactionSymbol}>{reaction.symbol}</Text>
-                      <Text style={[styles.circleReactionText, communityDarkMode && styles.accountDarkMutedText, active && styles.activeCircleReactionText]}>{reaction.label}{reaction.count ? " " + reaction.count : ""}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : <View />}
+            {single && !itemIsEditing ? chips(sharedTo[0]) : <View />}
             {showActionRow && <View style={[styles.checkinActionRow, phoneLayout && styles.phoneCheckinActionRow]}>
               {itemIsEditing && canEditItem ? (
                 <>
@@ -293,11 +307,20 @@ export function CommunityTab(props: any) {
             </View>}
           </View>
         ) : null}
-        {canShare && props.communityProfileId && !itemIsEditing && sharedTo.map((target: any) =>
-          target.postId && <CommunityReplies key={props.communityProfileId + ":" + target.postId}
-            profileId={props.communityProfileId} postId={target.postId} dark={communityDarkMode}
-            destination={sharedTo.length > 1 ? target.circleName || target.friendName : undefined}
-            hasReplies={target.hasReplies} displayedNote={item.note} openScripture={setScripture} />)}
+        {noticeProfile && !itemIsEditing && sharedTo.map((target: any) => {
+          const destination = sharedTo.length > 1 ? target.circleName || target.friendName : undefined;
+          if (!target.postId || target.available === false) {
+            return <Text key={target.postId} style={muted}>{destination ? destination + " · " : ""}Conversation no longer available.</Text>;
+          }
+          return <View key={noticeProfile + ":" + target.postId}>
+            {sharedTo.length > 1 && <>
+              <Text style={link}>{destination}</Text>
+              {chips(target, destination)}
+            </>}
+            <CommunityReplies profileId={noticeProfile} postId={target.postId} dark={communityDarkMode}
+              destination={destination} hasReplies={target.hasReplies} displayedNote={item.note} openScripture={setScripture} />
+          </View>;
+        })}
       </View>
     );
   }
@@ -802,12 +825,12 @@ export function CommunityTab(props: any) {
             {status}
             {compactLayout && invitation}
             {canShare && props.communityProfileId && (
-              <CommunityPrayers key={props.communityProfileId} profileId={props.communityProfileId}
+              <CommunityPrayers unread={alerts.filter(n => n.requestId).length} key={props.communityProfileId} profileId={props.communityProfileId}
                 friends={acceptedCommunityFriends} circles={circles} dark={communityDarkMode}
                 openScripture={setScripture} connections={() => connections("friends")} />
             )}
             {canShare && props.communityProfileId && (
-              <SharedWithMe key={"received-" + props.communityProfileId} profileId={props.communityProfileId}
+              <SharedWithMe unread={alerts.filter(n => n.received).length} key={"received-" + props.communityProfileId} profileId={props.communityProfileId}
                 dark={communityDarkMode} circles={circles} renderPost={renderCommunityHistoryItem} />
             )}
             <View style={ui.row}>

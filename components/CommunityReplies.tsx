@@ -26,7 +26,8 @@ function tones(dark: boolean) {
   };
 }
 
-export function SharedWithMe({ profileId, dark, circles, renderPost }: Base & {
+export function SharedWithMe({ unread = 0, profileId, dark, circles, renderPost }: Base & {
+  unread?: number;
   circles: Circle[];
   renderPost: (item: object) => ReactNode;
 }) {
@@ -40,6 +41,7 @@ export function SharedWithMe({ profileId, dark, circles, renderPost }: Base & {
     <Pressable style={[s.row, s.panel, inset]} accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)}>
       <Ionicons name="chatbubbles-outline" size={21} color={accent} />
       <Text style={[s.grow, s.heading, { color: palette.ink }]}>Shared with me</Text>
+      {!open && unread > 0 && <Text style={{ color: accent, fontWeight: "700" }}>{unread} unread</Text>}
       <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={accent} />
     </Pressable>
     {open && <>

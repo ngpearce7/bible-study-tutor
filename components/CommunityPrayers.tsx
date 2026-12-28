@@ -16,6 +16,7 @@ const views = ["Requests", "My list", "Answered"] as const;
 type FriendId = Id<"communityFriends">;
 type RequestId = Id<"prayerRequests">;
 type Props = {
+  unread?: number;
   focusId?: Id<"prayerRequests">;
   profileId: Id<"profiles">;
   friends: { _id: FriendId; name: string; email?: string }[];
@@ -25,7 +26,7 @@ type Props = {
   connections: () => void;
 };
 
-export function CommunityPrayers({ profileId, focusId, friends, circles, dark, openScripture, connections }: Props) {
+export function CommunityPrayers({ unread = 0, profileId, focusId, friends, circles, dark, openScripture, connections }: Props) {
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
   const title = [s.title, { color: palette.ink }];
@@ -109,6 +110,7 @@ export function CommunityPrayers({ profileId, focusId, friends, circles, dark, o
         <Text style={title}>Prayer requests</Text>
         {!open && <Text style={muted}>{due ? "Take a moment to pray through your list today." : "My prayer list and answered prayers"}</Text>}
       </View>
+      {!open && unread > 0 && <Text style={{ color: accent, fontWeight: "700" }}>{unread} unread</Text>}
       <Ionicons name={open ? "chevron-up" : "chevron-down"} color={accent} size={18} />
     </Pressable>}
     {open && <>

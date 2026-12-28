@@ -48,7 +48,7 @@ const links: [string, ContextHelpContext, HelpGuideId][] = [
   ["journal", { journalFilter: "pinned" }, "pin-entry"],
   ["journal", { journalView: "calendar" }, "saved-studies"],
   ["journal", { journalView: "scripture" }, "saved-studies"],
-  ["accountability", { communityView: "history" }, "share-insight"],
+  ["accountability", { communityView: "history" }, "community-overview"],
   ["resources", {}, "resources"],
   ["account", { signedIn: false }, "guest-account"],
   ["account", { signedIn: true }, "saved-data"],
@@ -64,4 +64,13 @@ test("article links are unique and unmapped screens fall back to the full guide"
   expect(new Set(helpGuides.map(guide => guide.id)).size).toBe(helpGuides.length);
   expect(getHelpGuide(getContextHelp("admin").guideId)).toBeUndefined();
   expect(getHelpGuide(getContextHelp("unknown").guideId)).toBeUndefined();
+});
+
+test("Community help links to each feature from every view", () => {
+  for (const communityView of ["connections", "history", "encourage"]) {
+    const help = getContextHelp("accountability", { communityView, signedIn: true });
+    expect(help.related?.map(link => getHelpGuide(link.id)?.id)).toEqual([
+      "community-replies", "community-prayers", "community-notifications", "community-scripture", "share-insight"
+    ]);
+  }
 });

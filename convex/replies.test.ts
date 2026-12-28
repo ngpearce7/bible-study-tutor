@@ -70,7 +70,9 @@ test("each direct copy has its own replies and only the reply author can edit or
   await b.session.mutation(api.community.saveReply, args);
   await b.session.mutation(api.community.removeFriend, { profileId: b.profileId, friendId });
   expect(await b.received()).toEqual([]);
-  await connect(b);
+  const newFriend = await connect(b);
+  expect(await b.session.query(api.community.feed, { profileId: b.profileId, friendId: newFriend })).toEqual([]);
+  await expect(b.session.mutation(api.community.reactToPost, { profileId: b.profileId, postId, reaction: "amen" })).rejects.toThrow();
   expect(await b.replies(postId)).toEqual([]);
   await expect(b.session.mutation(api.community.saveReply, args)).rejects.toThrow();
 });
@@ -89,10 +91,13 @@ test("circle threads exclude outsiders, later members and rejoining members", as
   expect(await c.received(circleId)).toEqual([]);
   await c.session.mutation(api.community.joinCircle, { profileId: c.profileId, inviteCode });
   expect(await c.replies(postId)).toEqual([]);
+  expect(await c.session.query(api.community.feed, { profileId: c.profileId, circleId })).toEqual([]);
   await b.session.mutation(api.community.leaveCircle, { profileId: b.profileId, circleId });
   expect(await b.replies(postId)).toEqual([]);
   await b.session.mutation(api.community.joinCircle, join);
   expect(await b.session.query(api.community.replyContext, { profileId: b.profileId, postId })).toBeNull();
+  expect((await b.session.query(api.community.circleFeedPage, { profileId: b.profileId, circleId, paginationOpts })).page).toEqual([]);
+  await expect(b.session.mutation(api.community.reactToPost, { profileId: b.profileId, postId, reaction: "amen" })).rejects.toThrow();
 });
 
 test("recipients see only the shared copy, and deleting a check-in drains its whole thread", async () => {
@@ -240,4 +245,19 @@ test("notifications are bounded, and muting all categories keeps the underlying 
     const page = await b.session.query(api.community.prayerPage, { profileId, view: "Requests", paginationOpts });
     expect(page.page[0].requestId).toBe(requestId);
   } finally { vi.useRealTimers(); }
+});
+
+test("reactions and incoming alerts stay with their own copy", async () => {
+  const { a, b, c, connect } = await fixture();
+  const profileId = a.profileId;
+  const checkinId = await a.session.mutation(api.accountability.saveCheckin, { profileId, mood: "check-in", note: "Private" });
+  const { postIds: [first, second] } = await a.session.mutation(api.community.shareCheckin, {
+    profileId, checkinId, friendIds: [await connect(b), await connect(c)], note: "Shared"
+  });
+  await a.session.mutation(api.community.reactToPost, { profileId, postId: second, reaction: "amen" });
+  const [item] = await a.session.query(api.accountability.recentCheckins, { profileId });
+  expect(item.sharedTo.find(copy => copy.postId === first)).toMatchObject({ reactions: { amen: 0 }, myReactions: [] });
+  expect(item.sharedTo.find(copy => copy.postId === second)).toMatchObject({ reactions: { amen: 1 }, myReactions: ["amen"] });
+  const notices = await b.session.query(api.community.notifications, { profileId: b.profileId });
+  expect(notices.recent.find(n => n.postId === first)).toMatchObject({ received: true, read: false });
 });

@@ -85,7 +85,7 @@ export function CommunityNotifications({ profileId, data, dark, openScripture, c
       <Text style={muted}>These alerts appear only in the app. Turning a category off clears its alerts on all your devices. Posts, prayers and connections stay in place.</Text>
       {groups.map(([group, title]) => {
         const on = !data.muted.includes(group);
-        return <Pressable key={group} accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{ checked: on }}
+        return <Pressable key={group} accessibilityRole="switch" accessibilityLabel={title} aria-checked={on} accessibilityState={{ checked: on }}
           disabled={busy} style={[s.row, s.item, { borderColor: palette.line }]} onPress={() => change({ kind: "mute", group, muted: on })}>
           <Text style={[s.grow, s.link, { color: palette.ink }]}>{title}</Text>
           <Text style={on ? link : muted}>{on ? "On" : "Off"}</Text>

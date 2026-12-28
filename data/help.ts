@@ -2,6 +2,7 @@ import type { HelpGuideId } from "./helpGuides";
 
 export type ContextHelp = {
   guideId?: HelpGuideId;
+  related?: { id: HelpGuideId; label: string }[];
   title: string;
   icon: string;
   summary: string;
@@ -184,12 +185,26 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     };
   }
 
-  if (tab === "accountability" && context.communityView === "history") {
+  if (tab === "accountability") {
+    const history = context.communityView === "history";
+    const connections = context.communityView === "connections";
     return {
-      guideId: "share-insight", title: "Encouragement history help",
-      icon: "time-outline",
-      summary: "History is where you manage encouragements you have posted or saved.",
-      tips: ["Filter by private encouragements, friends or circles.", "Tap your own post to reveal edit, copy, and delete actions.", "Amen and prayer reactions are saved with the post."]
+      guideId: "community-overview", icon: "people-outline",
+      title: history ? "Encouragement history help" : connections ? "Connections help" : "Community help",
+      summary: !context.signedIn ? "Save encouragements privately as a guest. Sign in to connect, share and reply."
+        : history ? "Filter your activity by audience. Tap your own entry to see its actions."
+        : connections ? "Choose Friends to invite someone by code or email. Choose Private circles to join a group using its invite code."
+        : "Open Shared with me for incoming posts, or Prayer requests to pray for others and manage your list.",
+      tips: history
+        ? ["Each audience has its own reactions and replies. Check the name before responding."]
+        : ["Choose Save privately to keep an encouragement to yourself. Before sharing, check the selected friends or circle."],
+      related: [
+        { id: "community-replies", label: "Shared posts and replies" },
+        { id: "community-prayers", label: "Prayer requests and lists" },
+        { id: "community-notifications", label: "Unread alerts and settings" },
+        { id: "community-scripture", label: "Open Scripture references" },
+        { id: "share-insight", label: "Share a study insight" }
+      ]
     };
   }
 
@@ -282,12 +297,6 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Use Practice for the three-step review flow, or Meditate to slow down with one verse.",
         "Open the ⋯ menu for Print cards and the book collection builder."
       ]
-    },
-    accountability: {
-      guideId: "share-insight", title: "Community help",
-      icon: "people-outline",
-      summary: "Community is intentionally private: share encouragements only with accepted friends or invite-only circles.",
-      tips: ["Open Connections to add a friend by code or email, or join a private circle by invite code.", "Open Share an encouragement, choose friends or a circle and check the names before posting. Choose Save privately to keep it just for you.", "Use History to review, edit, copy, or remove your encouragements."]
     },
     journal: {
       guideId: "saved-studies", title: "Journal help",

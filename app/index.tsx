@@ -351,6 +351,19 @@ class TabErrorBoundary extends Component<TabErrorBoundaryProps, TabErrorBoundary
   }
 }
 
+function LoadRecovery({ dark, close }: { dark: boolean; close?: () => void }) {
+  const content = <Card style={[styles.mainCard, dark && styles.accountDarkMainCard]}>
+    <Text accessibilityRole="alert" style={[styles.body, dark && styles.accountDarkText]}>
+      This section couldn’t load. Save any unfinished work before refreshing the app.
+    </Text>
+    {close && <AppButton label="Close" onPress={close} />}
+    {Platform.OS === "web" && <AppButton label="Reload page" variant="secondary" onPress={() => window.location.reload()} />}
+  </Card>;
+  return close ? <Modal transparent visible onRequestClose={close}>
+    <View style={[styles.contextHelpOverlay, { justifyContent: "center", padding: 16 }]}>{content}</View>
+  </Modal> : content;
+}
+
 function safeCurrentUrl() {
   if (Platform.OS !== "web" || typeof window === "undefined") return null;
   try {
@@ -998,7 +1011,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const removeCommunityFriend = useMutation(api.community.removeFriend);
   const shareCheckinToCircle = useMutation(api.community.shareCheckin, services?.writing.request);
   const shareStudyInsightToCommunity = useMutation(api.community.shareInsight, services?.writing.request);
-  const reactToCommunityPost = useMutation(api.community.reactToPost);
   const removeCommunityPost = useMutation(api.community.removePost);
   const updateCommunityPost = useMutation(api.community.updatePost, services?.writing.request);
   const leaveCommunityCircle = useMutation(api.community.leaveCircle);
@@ -1185,7 +1197,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [editingCommunityPostId, setEditingCommunityPostId] = useState<any>(null);
   const [editCommunityPostNote, setEditCommunityPostNote] = useState("");
   const [isSavingCommunityPostEdit, setIsSavingCommunityPostEdit] = useState(false);
-  const [communityReactionOverrides, setCommunityReactionOverrides] = useState<Record<string, { reactions: { amen: number; praying: number; encouraged: number }; myReactions: string[] }>>({});
   const [focusedCommunityItemId, setFocusedCommunityItemId] = useState("");
   const [friendToolsOpen, setFriendToolsOpen] = useState(false);
   const [circleManagerOpen, setCircleManagerOpen] = useState(false);
@@ -1481,7 +1492,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const bibleSearchSnapshotRef = useRef<BibleSearchSnapshot | null>(null);
   const previousTabRef = useRef<Tab>(tab);
   const trackedIncomingShareRef = useRef("");
-  const communityReactionStorageProfileRef = useRef("");
   const previousActiveProfileIdRef = useRef("");
   const appliedBibleReaderProfileIdRef = useRef("");
   const appliedBibleReaderStateSignatureRef = useRef("");
@@ -2033,34 +2043,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setSelectedVerseKeys([]);
     setSaveStatus(nextProfileKey ? "Profile switched" : "Connecting profile...");
   }, [activeProfileId]);
-
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof localStorage === "undefined" || !activeProfileId || !isAuthenticated) {
-      communityReactionStorageProfileRef.current = "";
-      setCommunityReactionOverrides({});
-      return;
-    }
-
-    const storageProfileId = String(activeProfileId);
-    communityReactionStorageProfileRef.current = storageProfileId;
-    try {
-      const stored = localStorage.getItem(`bible-study-tutor-community-reactions-${storageProfileId}`);
-      setCommunityReactionOverrides(stored ? JSON.parse(stored) : {});
-    } catch {
-      setCommunityReactionOverrides({});
-    }
-  }, [activeProfileId, isAuthenticated]);
-
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof localStorage === "undefined" || !activeProfileId || !isAuthenticated) return;
-    const storageProfileId = String(activeProfileId);
-    if (communityReactionStorageProfileRef.current !== storageProfileId) return;
-    try {
-      localStorage.setItem(`bible-study-tutor-community-reactions-${storageProfileId}`, JSON.stringify(communityReactionOverrides));
-    } catch {
-      // Ignore storage limits; Convex remains the source of truth when available.
-    }
-  }, [activeProfileId, communityReactionOverrides, isAuthenticated]);
 
   useEffect(() => {
     if (!activeProfileId || !incomingShareSource || trackedIncomingShareRef.current === incomingShareSource) return;
@@ -4874,46 +4856,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       trackUsage("community_circle_joined", { tab: "accountability" });
     } catch {
       setCircleStatus("That invite code did not work.");
-    }
-  }
-
-  async function toggleCommunityReaction(
-    postId: any,
-    reaction: "amen" | "praying" | "encouraged",
-    currentReactions: { amen?: number; praying?: number; encouraged?: number } = {},
-    currentMyReactions: string[] = []
-  ) {
-    if (!activeProfileId || !postId || !isAuthenticated) {
-      setCommunityStatus("Sign in before reacting so it can sync across devices.");
-      return;
-    }
-    const postKey = String(postId);
-    const active = currentMyReactions.includes(reaction);
-    const nextMyReactions = active ? currentMyReactions.filter((item) => item !== reaction) : [...currentMyReactions, reaction];
-    const nextReactions = {
-      amen: Math.max(0, (currentReactions.amen || 0) + (reaction === "amen" ? active ? -1 : 1 : 0)),
-      praying: Math.max(0, (currentReactions.praying || 0) + (reaction === "praying" ? active ? -1 : 1 : 0)),
-      encouraged: Math.max(0, (currentReactions.encouraged || 0) + (reaction === "encouraged" ? active ? -1 : 1 : 0))
-    };
-
-    setCommunityReactionOverrides((current) => ({
-      ...current,
-      [postKey]: {
-        reactions: nextReactions,
-        myReactions: nextMyReactions
-      }
-    }));
-    setCommunityStatus(active ? "Reaction removed." : "Reaction added.");
-
-    try {
-      await reactToCommunityPost({ profileId: activeProfileId, postId, reaction });
-    } catch {
-      setCommunityReactionOverrides((current) => {
-        const next = { ...current };
-        delete next[postKey];
-        return next;
-      });
-      setCommunityStatus("Could not update that encouragement.");
     }
   }
 
@@ -8533,7 +8475,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setContextHelpOpen(true);
   }
   function renderContextHelpButton(planView?: "browse" | "current") {
-    return <Pressable accessibilityRole="button" accessibilityLabel={planView === "browse" ? "Help choosing a reading plan" : planView === "current" ? "Help with active reading plans" : `Help for ${tab}`} onPress={() => openContextHelp(planView)} style={styles.inlineHelpButton}>
+    return <Pressable accessibilityRole="button" accessibilityLabel={planView === "browse" ? "Help choosing a reading plan" : planView === "current" ? "Help with active reading plans" : `Help for ${tab === "accountability" ? "Community" : tab}`} onPress={() => openContextHelp(planView)} style={styles.inlineHelpButton}>
       <Text style={[styles.inlineHelpText, accountDarkMode && styles.accountDarkMutedText]}>Help</Text>
     </Pressable>;
   }
@@ -11543,7 +11485,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         {tab === "accountability" && (
           <TabErrorBoundary
             resetKey={`community-${communitySubView}`}
-            fallback={<Card style={[styles.mainCard, communityDarkMode && styles.accountDarkMainCard]}><Text style={[styles.cardTitle, communityDarkMode && styles.accountDarkTitle]}>Community could not load</Text><Text style={[styles.muted, communityDarkMode && styles.accountDarkMutedText]}>Try another tab, then return to Community.</Text></Card>}
+            fallback={<LoadRecovery dark={communityDarkMode} />}
           >
             <Suspense fallback={<Card style={[styles.mainCard, communityDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, communityDarkMode && styles.accountDarkMutedText]}>Loading community...</Text></Card>}>
               <LazyCommunityTab
@@ -11639,7 +11581,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               checkins={checkins}
               recentCheckinsExpanded={recentCheckinsExpanded}
               setRecentCheckinsExpanded={setRecentCheckinsExpanded}
-              communityReactionOverrides={communityReactionOverrides}
               pendingCheckinDeleteId={pendingCheckinDeleteId}
               editingCommunityPostId={editingCommunityPostId}
               editingRecentCheckinId={editingRecentCheckinId}
@@ -11651,7 +11592,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               setFocusedCommunityItemId={setFocusedCommunityItemId}
               setEditCommunityPostNote={setEditCommunityPostNote}
               setEditRecentCheckinNote={setEditRecentCheckinNote}
-              toggleCommunityReaction={toggleCommunityReaction}
               saveCommunityPostEdit={saveCommunityPostEdit}
               saveRecentCheckinEdit={saveRecentCheckinEdit}
               cancelEditCommunityPost={cancelEditCommunityPost}
@@ -12379,7 +12319,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         {tab === "help" && (
           <TabErrorBoundary
             resetKey={`help-${expandedHelpGuideTitle || ""}`}
-            fallback={<Card style={[styles.helpSectionCard, helpDarkMode && styles.accountDarkMainCard]}><Text style={[styles.cardTitle, helpDarkMode && styles.accountDarkTitle]}>Help could not load</Text><Text style={[styles.muted, helpDarkMode && styles.accountDarkMutedText]}>Try another tab, then return to Help.</Text></Card>}
+            fallback={<LoadRecovery dark={helpDarkMode} />}
           >
             <Suspense fallback={<Card style={[styles.helpSectionCard, helpDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, helpDarkMode && styles.accountDarkMutedText]}>Loading help...</Text></Card>}>
               <LazyHelpTab
@@ -13539,16 +13479,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           </View>
         );
       })()}
-      {contextHelpOpen && <Suspense fallback={null}>
-        <LazyContextHelpDialog tab={tab} context={contextHelp} dark={accountDarkMode}
-          onClose={() => setContextHelpOpen(false)}
-          onFullHelp={id => {
-            setContextHelpOpen(false);
-            setExpandedHelpGuideTitle("");
-            setLinkedHelpId(id);
-            setTab("help");
-          }} />
-      </Suspense>}
+      {contextHelpOpen && <TabErrorBoundary resetKey="ContextHelp" fallback={<LoadRecovery dark={accountDarkMode} close={() => setContextHelpOpen(false)} />}>
+        <Suspense fallback={null}>
+          <LazyContextHelpDialog tab={tab} context={contextHelp} dark={accountDarkMode}
+            onClose={() => setContextHelpOpen(false)}
+            onFullHelp={id => {
+              setContextHelpOpen(false);
+              setExpandedHelpGuideTitle("");
+              setLinkedHelpId(id);
+              setTab("help");
+            }} />
+        </Suspense>
+      </TabErrorBoundary>}
     </View>
     </UIThemeContext.Provider>
     </TipContext.Provider>
@@ -14294,9 +14236,11 @@ function NoteFormatToolbar({
         )}
       </View>}
       {tipsOpen && (
-        <Suspense fallback={<Text style={darkMode && styles.accountDarkText}>Loading tips…</Text>}>
-          <LazyEditorTipsDialog compact={compact} dark={darkMode} onClose={() => setTipsOpen(false)} />
-        </Suspense>
+        <TabErrorBoundary resetKey="EditorTips" fallback={<LoadRecovery dark={darkMode} close={() => setTipsOpen(false)} />}>
+          <Suspense fallback={<Text style={darkMode && styles.accountDarkText}>Loading tips…</Text>}>
+            <LazyEditorTipsDialog compact={compact} dark={darkMode} onClose={() => setTipsOpen(false)} />
+          </Suspense>
+        </TabErrorBoundary>
       )}
       {Platform.OS === "web" && hoveredFormat && <Text style={styles.noteFormatTooltip}>{formatLabels[hoveredFormat]}</Text>}
     </View>

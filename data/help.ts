@@ -193,7 +193,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       title: history ? "Encouragement history help" : connections ? "Connections help" : "Community help",
       summary: !context.signedIn ? "Save encouragements privately as a guest. Sign in to connect, share and reply."
         : history ? "Filter your activity by audience. Tap your own entry to see its actions."
-        : connections ? "Choose Friends to invite someone by code or email. Choose Private circles to join a group using its invite code."
+        : connections ? "Choose Add a friend or Share my code to connect one-to-one. For a group, choose Create a circle or Join a circle."
         : "Open Shared with me for posts. To keep a prayer request, open Prayer requests → Active and choose Add to my prayer list. The Praying reaction on a post is separate.",
       tips: history
         ? ["Each audience has its own reactions and replies. Check the name before responding."]

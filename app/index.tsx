@@ -1175,13 +1175,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [checkinNote, setCheckinNote] = useState("");
   const [communityStatus, setCommunityStatus] = useState("");
   const [isSavingCheckin, setIsSavingCheckin] = useState(false);
-  const [circleName, setCircleName] = useState("");
-  const [circleInviteCode, setCircleInviteCode] = useState("");
   const [selectedCircleId, setSelectedCircleId] = useState<any>(null);
   const [targetCircleId, setTargetCircleId] = useState<any>(null);
   const [circleStatus, setCircleStatus] = useState("");
-  const [friendEmail, setFriendEmail] = useState("");
-  const [friendCodeInput, setFriendCodeInput] = useState("");
   const [myFriendCode, setMyFriendCode] = useState("");
   const [friendStatus, setFriendStatus] = useState("");
   const [selectedFriendId, setSelectedFriendId] = useState<any>(null);
@@ -2272,6 +2268,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setMyFriendCode("");
       return;
     }
+    setMyFriendCode("");
     if (tab !== "accountability") return;
 
     let cancelled = false;
@@ -4717,7 +4714,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
   }
 
-  async function createCircle() {
+  async function createCircle(circleName: string) {
     if (!activeProfileId) return;
     if (!isAuthenticated) {
       setCircleStatus("Sign in before creating a private circle.");
@@ -4733,17 +4730,19 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       const result = await createCommunityCircle({ profileId: activeProfileId, name });
       setSelectedCircleId(result.circleId);
-      setTargetCircleId(result.circleId);
-      setCommunityTargetType("circle");
-      setCircleName("");
+      if (!checkinNote.trim()) {
+        setTargetCircleId(result.circleId);
+        setCommunityTargetType("circle");
+      }
       setCircleStatus("Circle created. Open Settings in the circle to copy the invite.");
       trackUsage("community_circle_created", { tab: "accountability" });
+      return result.circleId;
     } catch {
       setCircleStatus("Could not create the circle. Make sure you are signed in.");
     }
   }
 
-  async function inviteFriend() {
+  async function inviteFriend(friendEmail: string) {
     if (!activeProfileId) return;
     if (!isAuthenticated) {
       setFriendStatus("Sign in before adding a friend.");
@@ -4762,15 +4761,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         setFriendStatus("You've reached today's invite limit. Please try again tomorrow.");
         return;
       }
-      setFriendEmail("");
       setFriendStatus("If this person has an account, your invitation will appear for them.");
       trackUsage("community_friend_invited", { tab: "accountability" });
+      return true;
     } catch {
       setFriendStatus("Could not send the invitation. Please try again.");
     }
   }
 
-  async function inviteFriendWithCode() {
+  async function inviteFriendWithCode(friendCodeInput: string) {
     if (!activeProfileId) return;
     if (!isAuthenticated) {
       setFriendStatus("Sign in before adding a friend.");
@@ -4785,9 +4784,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setFriendStatus("Checking that friend code...");
     try {
       await inviteCommunityFriendByCode({ profileId: activeProfileId, friendCode });
-      setFriendCodeInput("");
       setFriendStatus("Friend invite saved. If they already invited you, they are now a friend.");
       trackUsage("community_friend_invited", { tab: "accountability", reference: "friend_code" });
+      return true;
     } catch {
       setFriendStatus("That friend code did not work. Check the code and try again.");
     }
@@ -4826,7 +4825,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
   }
 
-  async function joinCircle() {
+  async function joinCircle(circleInviteCode: string) {
     if (!activeProfileId) return;
     if (!isAuthenticated) {
       setCircleStatus("Sign in before joining a private circle.");
@@ -4851,11 +4850,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       }
       const circleId = result;
       setSelectedCircleId(circleId);
-      setTargetCircleId(circleId);
-      setCommunityTargetType("circle");
-      setCircleInviteCode("");
+      if (!checkinNote.trim()) {
+        setTargetCircleId(circleId);
+        setCommunityTargetType("circle");
+      }
       setCircleStatus("Circle joined.");
       trackUsage("community_circle_joined", { tab: "accountability" });
+      return circleId;
     } catch {
       setCircleStatus("That invite code did not work.");
     }
@@ -4877,25 +4878,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
   }
 
-  async function copyFriendCode() {
-    if (!myFriendCode) {
-      setFriendStatus("Your friend code is still loading.");
-      return;
-    }
-    try {
-      if (Platform.OS === "web" && navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(myFriendCode);
-        setFriendStatus("Friend code copied.");
-        return;
-      }
-
-      const { Share } = await import("react-native");
-      await Share.share({ message: `Add me as a friend on Bible Study Tutor with friend code: ${myFriendCode}` });
-      setFriendStatus("Friend code ready to share.");
-    } catch {
-      setFriendStatus("Could not copy your friend code.");
-    }
-  }
 
   async function deleteCommunityPost(postId: any) {
     if (!activeProfileId) return;
@@ -11523,14 +11505,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               COMMUNITY_CIRCLES_ENABLED={COMMUNITY_CIRCLES_ENABLED}
               isAuthenticated={isAuthenticated}
               myFriendCode={myFriendCode}
-              copyFriendCode={copyFriendCode}
               setFriendToolsOpen={setFriendToolsOpen}
               friendToolsOpen={friendToolsOpen}
-              friendCodeInput={friendCodeInput}
-              setFriendCodeInput={setFriendCodeInput}
               inviteFriendWithCode={inviteFriendWithCode}
-              friendEmail={friendEmail}
-              setFriendEmail={setFriendEmail}
               inviteFriend={inviteFriend}
               acceptedCommunityFriends={acceptedCommunityFriends}
               selectedFriendId={selectedFriendId}
@@ -11556,11 +11533,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               circleStatus={circleStatus}
               setCircleManagerOpen={setCircleManagerOpen}
               circleManagerOpen={circleManagerOpen}
-              circleName={circleName}
-              setCircleName={setCircleName}
               createCircle={createCircle}
-              circleInviteCode={circleInviteCode}
-              setCircleInviteCode={setCircleInviteCode}
               joinCircle={joinCircle}
               communityTargetPickerOpen={communityTargetPickerOpen}
               setCommunityTargetPickerOpen={setCommunityTargetPickerOpen}

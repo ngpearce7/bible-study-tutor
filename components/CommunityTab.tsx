@@ -1,3 +1,4 @@
+import { ConnectionActions } from "./ConnectionActions";
 import { ConnectionMute, useCommunityDevice } from "./CommunityPreferences";
 import { CommunityCircle } from "./CommunityCircle";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -8,8 +9,8 @@ import { CommunityReplies, SharedWithMe } from "./CommunityReplies";
 import { CommunityPrayers } from "./CommunityPrayers";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { AppButton, Card, colors } from "@/components/ui";
 import { activityAudience, communityHistory, isSharedActivity } from "@/data/communityActivity";
@@ -79,16 +80,6 @@ function CommunityContent(props: any) {
     toggleRememberedPanel,
     COMMUNITY_CIRCLES_ENABLED,
     isAuthenticated,
-    myFriendCode,
-    copyFriendCode,
-    setFriendToolsOpen,
-    friendToolsOpen,
-    friendCodeInput,
-    setFriendCodeInput,
-    inviteFriendWithCode,
-    friendEmail,
-    setFriendEmail,
-    inviteFriend,
     acceptedCommunityFriends,
     selectedFriendId,
     setSelectedFriendId,
@@ -111,14 +102,6 @@ function CommunityContent(props: any) {
     setPendingCircleLeaveId,
     leaveCircle,
     circleStatus,
-    setCircleManagerOpen,
-    circleManagerOpen,
-    circleName,
-    setCircleName,
-    createCircle,
-    circleInviteCode,
-    setCircleInviteCode,
-    joinCircle,
     communityTargetPickerOpen,
     setCommunityTargetPickerOpen,
     activeCommunityTargetName,
@@ -349,24 +332,144 @@ function CommunityContent(props: any) {
     );
   }
 
+  const selectedCircle = useRef<View>(null);
+  function revealCircle() {
+    if (Platform.OS !== "web") return;
+    // Wait for the dialog to release focus and the selected circle to render.
+    requestAnimationFrame(() => {
+      const element = selectedCircle.current as unknown as HTMLElement | null;
+      element?.scrollIntoView?.({ block: "center" });
+    });
+  }
+
   function renderConnections() {
+    const friendsList = acceptedCommunityFriends.length > 0 && (
+      <View style={[styles.circleSelectorPanel, communityDarkMode && styles.accountDarkInsetBox]}>
+        <View style={styles.circleSelectorHeader}>
+          <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>My friends</Text>
+          <Text style={[styles.circleCountText, communityDarkMode && styles.accountDarkMutedText]}>{acceptedCommunityFriends.length} accepted</Text>
+        </View>
+        <View style={styles.circleList}>
+          {acceptedCommunityFriends.map((friend: any) => {
+            const friendIsSelected = String(selectedFriendId) === String(friend._id);
+            return (
+              <View key={friend._id} style={ui.stack}>
+                <Pressable accessibilityRole="button" aria-expanded={friendIsSelected}
+                  onPress={() => {
+                    setSelectedFriendId(friendIsSelected ? null : friend._id);
+                    setPendingFriendRemoveId(null);
+                  }}
+                  style={[ui.row, ui.action]}>
+                  {avatar(friend.name || "Friend")}
+                  <View style={ui.grow}>
+                    <Text style={[ui.author, { color: palette.ink }]}>{friend.name}</Text>
+                    {!!friend.email && <Text style={muted}>{friend.email}</Text>}
+                  </View>
+                  <Ionicons name={friendIsSelected ? "chevron-up" : "ellipsis-horizontal"} size={18} color={accent} />
+                </Pressable>
+                {friendIsSelected && !!noticeProfile && <ConnectionMute profileId={noticeProfile}
+                  target={{ friendId: friend._id }} muted={!!friend.alertsMuted} dark={communityDarkMode} />}
+                {friendIsSelected && !!managedCommunityFriend && (
+                  <Pressable
+                    onPress={() => removeFriend(managedCommunityFriend)}
+                    style={[styles.circleManageButton, ui.action, styles.circleDangerManageButton, pendingFriendRemoveId === managedCommunityFriend._id && styles.activeCircleDangerManageButton]}
+                  >
+                    <Text style={[styles.circleManageText, styles.circleDangerManageText, pendingFriendRemoveId === managedCommunityFriend._id && styles.activeCircleDangerManageText]}>
+                      {pendingFriendRemoveId === managedCommunityFriend._id ? "Confirm remove friend" : `Remove ${managedCommunityFriend.name}`}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    );
+    const circleList = circles.length > 0 && (
+      <View style={[styles.circleSelectorPanel, communityDarkMode && styles.accountDarkInsetBox]}>
+        <View style={styles.circleSelectorHeader}>
+          <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>My private circles</Text>
+          <Text style={[styles.circleCountText, communityDarkMode && styles.accountDarkMutedText]}>{circles.length} saved</Text>
+        </View>
+        <View style={styles.circleList}>
+          {circles.map((circle: any) => {
+            const circleIsSelected = String(selectedCircleId) === String(circle._id);
+            return (
+              <View key={circle._id} style={[styles.circleChip, communityDarkMode && styles.accountDarkSection, circleIsSelected && styles.activeCircleChip, circleIsSelected && communityDarkMode && { backgroundColor: palette.selected }]}>
+                <Pressable ref={circleIsSelected ? selectedCircle : undefined}
+                  onPress={() => {
+                    setSelectedCircleId(circleIsSelected ? null : circle._id);
+                    setPendingCircleDeleteId(null);
+                    setPendingCircleLeaveId(null);
+                  }}
+                  style={styles.circleChipHeader} accessibilityRole="button" aria-expanded={circleIsSelected}
+                >
+                  <View style={styles.journalTitleBlock}>
+                    <Text style={[styles.circleChipTitle, communityDarkMode && styles.accountDarkTitle, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>{circle.name}</Text>
+                    <Text style={[styles.circleChipMeta, communityDarkMode && styles.accountDarkMutedText, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>
+                      {circleIsSelected ? "Circle open" : "Open circle"} · {circle.memberCount} member{circle.memberCount === 1 ? "" : "s"} · {circle.canDelete ? "Owner" : "Member"}
+                    </Text>
+                  </View>
+                  <Ionicons name={circleIsSelected ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
+                </Pressable>
+                {circleIsSelected && !!noticeProfile && (
+                  <View style={styles.circleInlineManagement}>
+                    <CommunityCircle key={noticeProfile + ":" + circle._id} profileId={noticeProfile}
+                      circle={circle} dark={communityDarkMode} renderPost={renderCommunityHistoryItem}
+                      copy={() => copyCircleInviteCode(circle.inviteCode)} hasDraft={!!checkinNote.trim()}
+                      write={() => {
+                        if (!checkinNote.trim()) {
+                          setCommunityTargetType("circle");
+                          setTargetCircleId(circle._id);
+                          setCommunityTargetPickerOpen(false);
+                        }
+                        setCommunitySubView("encourage");
+                        setWriting(true);
+                      }}>
+                      {circle.canDelete ? (
+                        <Pressable
+                          onPress={() => deleteCircle(circle)}
+                          style={[styles.circleManageButton, ui.action, styles.circleDangerManageButton, pendingCircleDeleteId === circle._id && styles.activeCircleDangerManageButton]}
+                        >
+                          <Text style={[styles.circleManageText, styles.circleDangerManageText, pendingCircleDeleteId === circle._id && styles.activeCircleDangerManageText]}>
+                            {pendingCircleDeleteId === circle._id ? "Confirm delete" : "Delete circle"}
+                          </Text>
+                        </Pressable>
+                      ) : (
+                        <Pressable
+                          onPress={() => leaveCircle(circle)}
+                          style={[styles.circleManageButton, ui.action, pendingCircleLeaveId === circle._id && styles.activeCircleManageButton]}
+                        >
+                          <Text style={[styles.circleManageText, pendingCircleLeaveId === circle._id && styles.activeCircleManageText]}>
+                            {pendingCircleLeaveId === circle._id ? "Confirm leave" : "Leave circle"}
+                          </Text>
+                        </Pressable>
+                      )}
+                    </CommunityCircle>
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    );
     return (
       <View style={ui.stack}>
-        <View accessibilityRole="tablist" style={[ui.segments, inset]}>
-          {segment("friends", "Friends (" + acceptedCommunityFriends.length + ")", connectionView === "friends", () => setConnectionView("friends"))}
-          {segment("circles", "Private circles (" + circles.length + ")", connectionView === "circles", () => setConnectionView("circles"))}
-        </View>
         {!isAuthenticated ? (
           <View style={[ui.panel, inset]}>
             <Text style={title}>Connect with people you know</Text>
             <Text style={muted}>Sign in to add friends or join an invite-only circle. You can still save encouragements privately.</Text>
             <AppButton label="Open account" onPress={() => setTab("account")} />
           </View>
-        ) : connectionView === "friends" ? (
+        ) : (
           <>
+            <ConnectionActions {...props} onSelect={setConnectionView} revealCircle={revealCircle} />
+            {!!friendStatus && <Text accessibilityLiveRegion="polite" style={muted}>{friendStatus}</Text>}
+            {!!circleStatus && <Text accessibilityLiveRegion="polite" style={muted}>{circleStatus}</Text>}
             {pendingCommunityFriendInvites.length > 0 && (
               <View style={[styles.circleSelectorPanel, communityDarkMode && styles.accountDarkInsetBox]}>
-                <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Pending friend invites</Text>
+                <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Pending friend requests</Text>
                 <View style={styles.circleList}>
                   {pendingCommunityFriendInvites.map((friend: any) => (
                     <View key={friend._id} style={[styles.circleChip, communityDarkMode && styles.accountDarkSection]}>
@@ -394,206 +497,8 @@ function CommunityContent(props: any) {
                 </View>
               </View>
             )}
-            {acceptedCommunityFriends.length > 0 ? (
-              <View style={[styles.circleSelectorPanel, communityDarkMode && styles.accountDarkInsetBox]}>
-                <View style={styles.circleSelectorHeader}>
-                  <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Your friends</Text>
-                  <Text style={[styles.circleCountText, communityDarkMode && styles.accountDarkMutedText]}>{acceptedCommunityFriends.length} accepted</Text>
-                </View>
-                <View style={styles.circleList}>
-                  {acceptedCommunityFriends.map((friend: any) => {
-                    const friendIsSelected = String(selectedFriendId) === String(friend._id);
-                    return (
-                      <View key={friend._id} style={ui.stack}>
-                        <Pressable accessibilityRole="button" aria-expanded={friendIsSelected}
-                          onPress={() => {
-                            setSelectedFriendId(friendIsSelected ? null : friend._id);
-                            setPendingFriendRemoveId(null);
-                          }}
-                          style={[ui.row, ui.action]}>
-                          {avatar(friend.name || "Friend")}
-                          <View style={ui.grow}>
-                            <Text style={[ui.author, { color: palette.ink }]}>{friend.name}</Text>
-                            {!!friend.email && <Text style={muted}>{friend.email}</Text>}
-                          </View>
-                          <Ionicons name={friendIsSelected ? "chevron-up" : "ellipsis-horizontal"} size={18} color={accent} />
-                        </Pressable>
-                        {friendIsSelected && !!noticeProfile && <ConnectionMute profileId={noticeProfile}
-                          target={{ friendId: friend._id }} muted={!!friend.alertsMuted} dark={communityDarkMode} />}
-                        {friendIsSelected && !!managedCommunityFriend && (
-                          <Pressable
-                            onPress={() => removeFriend(managedCommunityFriend)}
-                            style={[styles.circleManageButton, ui.action, styles.circleDangerManageButton, pendingFriendRemoveId === managedCommunityFriend._id && styles.activeCircleDangerManageButton]}
-                          >
-                            <Text style={[styles.circleManageText, styles.circleDangerManageText, pendingFriendRemoveId === managedCommunityFriend._id && styles.activeCircleDangerManageText]}>
-                              {pendingFriendRemoveId === managedCommunityFriend._id ? "Confirm remove friend" : `Remove ${managedCommunityFriend.name}`}
-                            </Text>
-                          </Pressable>
-                        )}
-                      </View>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : (
-              <View style={[styles.emptyCommunityBox, communityDarkMode && styles.accountDarkInsetBox]}>
-                <Text style={[styles.communityTitle, communityDarkMode && styles.accountDarkTitle]}>No accepted friends yet</Text>
-                <Text style={[styles.helpIntro, communityDarkMode && styles.accountDarkMutedText]}>Choose Add or invite to use a friend code or email address.</Text>
-              </View>
-            )}
-            <View style={ui.stack}>
-              <Pressable onPress={() => toggleRememberedPanel(setFriendToolsOpen, "communityFriendToolsOpen")} style={[styles.circleManagerToggle, ui.action, communityDarkMode && styles.homeDarkResumeButton]}>
-                <Ionicons name="person-add-outline" size={14} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-                <Text style={[styles.circleManageText, communityDarkMode && styles.homeDarkResumeButtonText]}>{friendToolsOpen ? "Hide friend tools" : "Add or invite"}</Text>
-                <Ionicons name={friendToolsOpen ? "chevron-up-outline" : "chevron-down-outline"} size={15} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-              </Pressable>
-              {friendToolsOpen && (
-                <View style={styles.circleManagementContent}>
-                  <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Your friend code</Text>
-                  <View style={[styles.circleChip, communityDarkMode && styles.accountDarkSection]}>
-                    <View style={[styles.circleInviteLine, phoneLayout && styles.phoneCircleInviteLine]}>
-                      <Text style={[styles.circleInviteCodeText, communityDarkMode && styles.accountDarkTitle]}>{myFriendCode || "Loading..."}</Text>
-                      <Pressable onPress={copyFriendCode} style={[styles.circleCopyButton, communityDarkMode && styles.homeDarkResumeButton]}>
-                        <Ionicons name="copy-outline" size={13} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-                        <Text style={[styles.circleCopyText, communityDarkMode && styles.homeDarkResumeButtonText]}>Copy</Text>
-                      </Pressable>
-                    </View>
-                    <Text style={[styles.circleChipMeta, communityDarkMode && styles.accountDarkMutedText]}>Share this code privately so another registered user can add you as a friend.</Text>
-                  </View>
-                  <View style={phoneLayout ? ui.stack : styles.circleActionGrid}>
-                    <View style={[phoneLayout ? ui.stack : styles.circleActionBox, communityDarkMode && styles.accountDarkSection]}>
-                      <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Add by friend code</Text>
-                      <TextInput
-                        value={friendCodeInput}
-                        onChangeText={(value) => setFriendCodeInput(value.toUpperCase())}
-                        placeholder="Friend code"
-                        autoCapitalize="characters"
-                        placeholderTextColor={communityDarkMode ? "#8f8678" : undefined}
-                        style={[styles.input, communityDarkMode && styles.accountDarkInput, phoneLayout && styles.phoneCommunityInput]}
-                      />
-                      <AppButton label="Add by code" variant="secondary" onPress={inviteFriendWithCode} style={phoneLayout && styles.phoneFullWidthButton} labelStyle={phoneLayout && styles.phoneCommunityButtonLabel} />
-                    </View>
-                    <View style={[phoneLayout ? ui.stack : styles.circleActionBox, communityDarkMode && styles.accountDarkSection]}>
-                      <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Add by email</Text>
-                      <TextInput
-                        value={friendEmail}
-                        onChangeText={setFriendEmail}
-                        placeholder="Friend's account email"
-                        autoCapitalize="none"
-                        keyboardType="email-address"
-                        placeholderTextColor={communityDarkMode ? "#8f8678" : undefined}
-                        style={[styles.input, communityDarkMode && styles.accountDarkInput, phoneLayout && styles.phoneCommunityInput]}
-                      />
-                      <AppButton label="Send invite" variant="secondary" onPress={inviteFriend} style={phoneLayout && styles.phoneFullWidthButton} labelStyle={phoneLayout && styles.phoneCommunityButtonLabel} />
-                    </View>
-                  </View>
-                </View>
-              )}
-            </View>
-            {!!friendStatus && <Text style={[styles.saveStatus, communityDarkMode && styles.accountDarkMutedText]}>{friendStatus}</Text>}
-          </>
-        ) : (
-          <>
-            {(communityCircles || []).length > 0 && (
-              <View style={[styles.circleSelectorPanel, communityDarkMode && styles.accountDarkInsetBox]}>
-                <View style={styles.circleSelectorHeader}>
-                  <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Your circles</Text>
-                  <Text style={[styles.circleCountText, communityDarkMode && styles.accountDarkMutedText]}>{(communityCircles || []).length} saved</Text>
-                </View>
-                <View style={styles.circleList}>
-                  {(communityCircles || []).map((circle: any) => {
-                    const circleIsSelected = String(selectedCircleId) === String(circle._id);
-                    return (
-                      <View key={circle._id} style={[styles.circleChip, communityDarkMode && styles.accountDarkSection, circleIsSelected && styles.activeCircleChip, circleIsSelected && communityDarkMode && { backgroundColor: palette.selected }]}>
-                        <Pressable
-                          onPress={() => {
-                            setSelectedCircleId(circleIsSelected ? null : circle._id);
-                            setPendingCircleDeleteId(null);
-                            setPendingCircleLeaveId(null);
-                          }}
-                          style={styles.circleChipHeader} accessibilityRole="button" aria-expanded={circleIsSelected}
-                        >
-                          <View style={styles.journalTitleBlock}>
-                            <Text style={[styles.circleChipTitle, communityDarkMode && styles.accountDarkTitle, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>{circle.name}</Text>
-                            <Text style={[styles.circleChipMeta, communityDarkMode && styles.accountDarkMutedText, circleIsSelected && !communityDarkMode && styles.activeCircleChipText]}>
-                              {circleIsSelected ? "Circle open" : "Open circle"} · {circle.memberCount} member{circle.memberCount === 1 ? "" : "s"} · {circle.canDelete ? "Owner" : "Member"}
-                            </Text>
-                          </View>
-                          <Ionicons name={circleIsSelected ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-                        </Pressable>
-                        {circleIsSelected && !!noticeProfile && (
-                          <View style={styles.circleInlineManagement}>
-                            <CommunityCircle key={noticeProfile + ":" + circle._id} profileId={noticeProfile}
-                              circle={circle} dark={communityDarkMode} renderPost={renderCommunityHistoryItem}
-                              copy={() => copyCircleInviteCode(circle.inviteCode)} hasDraft={!!checkinNote.trim()}
-                              write={() => {
-                                if (!checkinNote.trim()) {
-                                  setCommunityTargetType("circle");
-                                  setTargetCircleId(circle._id);
-                                  setCommunityTargetPickerOpen(false);
-                                }
-                                setCommunitySubView("encourage");
-                                setWriting(true);
-                              }}>
-                              {circle.canDelete ? (
-                                <Pressable
-                                  onPress={() => deleteCircle(circle)}
-                                  style={[styles.circleManageButton, ui.action, styles.circleDangerManageButton, pendingCircleDeleteId === circle._id && styles.activeCircleDangerManageButton]}
-                                >
-                                  <Text style={[styles.circleManageText, styles.circleDangerManageText, pendingCircleDeleteId === circle._id && styles.activeCircleDangerManageText]}>
-                                    {pendingCircleDeleteId === circle._id ? "Confirm delete" : "Delete circle"}
-                                  </Text>
-                                </Pressable>
-                              ) : (
-                                <Pressable
-                                  onPress={() => leaveCircle(circle)}
-                                  style={[styles.circleManageButton, ui.action, pendingCircleLeaveId === circle._id && styles.activeCircleManageButton]}
-                                >
-                                  <Text style={[styles.circleManageText, pendingCircleLeaveId === circle._id && styles.activeCircleManageText]}>
-                                    {pendingCircleLeaveId === circle._id ? "Confirm leave" : "Leave circle"}
-                                  </Text>
-                                </Pressable>
-                              )}
-                            </CommunityCircle>
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })}
-                </View>
-              </View>
-            )}
-            {(communityCircles || []).length === 0 && (
-              <View style={[styles.emptyCommunityBox, communityDarkMode && styles.accountDarkInsetBox]}>
-                <Text style={[styles.communityTitle, communityDarkMode && styles.accountDarkTitle]}>No private circles yet</Text>
-                <Text style={[styles.helpIntro, communityDarkMode && styles.accountDarkMutedText]}>Create one or join with an invite code when you are ready.</Text>
-              </View>
-            )}
-            <View style={ui.stack}>
-              <Pressable onPress={() => toggleRememberedPanel(setCircleManagerOpen, "communityCircleToolsOpen")} style={[styles.circleManagerToggle, ui.action, communityDarkMode && styles.homeDarkResumeButton]}>
-                <Ionicons name="settings-outline" size={14} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-                <Text style={[styles.circleManageText, communityDarkMode && styles.homeDarkResumeButtonText]}>{circleManagerOpen ? "Hide circle tools" : "Create or join"}</Text>
-                <Ionicons name={circleManagerOpen ? "chevron-up-outline" : "chevron-down-outline"} size={15} color={communityDarkMode ? "#d4a768" : colors.oliveDark} />
-              </Pressable>
-              {(circleManagerOpen) && (
-                <View style={styles.circleManagementContent}>
-                  <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Create or join a circle</Text>
-                  <View style={phoneLayout ? ui.stack : styles.circleActionGrid}>
-                    <View style={[phoneLayout ? ui.stack : styles.circleActionBox, communityDarkMode && styles.accountDarkSection]}>
-                      <Text style={[styles.lastCheckinLabel, communityDarkMode && styles.studyDarkAccentText]}>Create</Text>
-                      <TextInput value={circleName} onChangeText={setCircleName} placeholder="Circle name" placeholderTextColor={communityDarkMode ? "#8f8678" : undefined} style={[styles.input, communityDarkMode && styles.accountDarkInput, phoneLayout && styles.phoneCommunityInput]} />
-                      <AppButton label="Create circle" variant="secondary" onPress={createCircle} style={phoneLayout && styles.phoneFullWidthButton} labelStyle={phoneLayout && styles.phoneCommunityButtonLabel} />
-                    </View>
-                    <View style={[phoneLayout ? ui.stack : styles.circleActionBox, communityDarkMode && styles.accountDarkSection]}>
-                      <Text style={[styles.lastCheckinLabel, communityDarkMode && styles.studyDarkAccentText]}>Join</Text>
-                      <TextInput value={circleInviteCode} onChangeText={(value) => setCircleInviteCode(value.toUpperCase())} placeholder="Invite code" placeholderTextColor={communityDarkMode ? "#8f8678" : undefined} autoCapitalize="characters" style={[styles.input, communityDarkMode && styles.accountDarkInput, phoneLayout && styles.phoneCommunityInput]} />
-                      <AppButton label="Join circle" variant="secondary" onPress={joinCircle} style={phoneLayout && styles.phoneFullWidthButton} labelStyle={phoneLayout && styles.phoneCommunityButtonLabel} />
-                    </View>
-                  </View>
-                </View>
-              )}
-              {!!circleStatus && <Text style={[styles.saveStatus, communityDarkMode && styles.accountDarkMutedText]}>{circleStatus}</Text>}
-            </View>
+            {connectionView === "friends" ? friendsList : circleList}
+            {connectionView === "friends" ? circleList : friendsList}
           </>
         )}
       </View>

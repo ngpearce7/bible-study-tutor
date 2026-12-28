@@ -462,7 +462,8 @@ export const helpGuides = defineGuides([
     topic: "Community", title: "How do I manage or post to a private circle?", target: "accountability",
     keywords: "group membership discussion invite code rename replace remove member leave delete circle",
     steps: [
-      "Open Community → Connections → Private circles. Choose Create or join, or select an existing circle.",
+      "Open Community → Connections. Choose Create a circle, enter a name and choose Create circle. Share the invitation privately.",
+      "Have a code? Choose Join a circle, enter the circle invite code and choose Join circle. Find your groups under My private circles.",
       "Discussion shows posts shared during your current membership. Reply or react under a post. Choose Write to circle to start an encouragement, check the audience and choose Post.",
       "If you already have a draft, Continue your draft keeps its audience. Select the circle yourself before posting.",
       "In Settings, copy the invite privately or leave the circle. Anyone with the code can join after signing in. The owner can rename or delete the circle and replace its code.",
@@ -475,7 +476,8 @@ export const helpGuides = defineGuides([
     keywords: "connections friends invite code circles encouragement history private",
     steps: [
       "Choose Save privately to keep an encouragement to yourself. Sign in to share with others and unlock your journal if prompted.",
-      "In Connections, invite a friend by code or email, or choose Private circles to join with an invite code.",
+      "In Connections, choose Add a friend. Enter their friend code or choose Email and enter their account email. Choose Send friend request.",
+      "To receive a request, choose Share my code and send it privately. Accept or decline under Pending friend requests. For a group, choose Create a circle or Join a circle.",
       "Return to Community and check who you selected before sharing. Open Shared with me to reply, or Prayer requests to build your prayer list.",
       "In History, tap your own entry to see its actions. Each shared copy has its own replies and reactions.",
       "Unread counts beside the collapsed sections reflect alerts in the bell. Open an alert there to mark it as read."
@@ -489,7 +491,7 @@ export const helpGuides = defineGuides([
       "A dot beside Community or More means you have unread activity. Sign in, unlock your journal if needed and choose the bell in Community.",
       "Open an alert to view a post, prayer or your Friends list. Choose Mark all as read to remove the unread indicator. Repeated activity is grouped in a list of up to 25 alerts.",
       "Choose Community preferences under the bell. Turning off an alert category clears its alerts on all your devices.",
-      "To mute one person, open Connections → Friends and select their name. This includes their activity in circles. To mute a circle, choose Private circles → the circle → Settings. Muting clears matching alerts and keeps your connections intact.",
+      "To mute one person, open Connections → My friends and select their name. This includes their activity in circles. To mute a circle, choose My private circles → the circle → Settings. Muting clears matching alerts and keeps your connections intact.",
       "Turn on Start encouragements privately to hide posting options until you choose who to share with. Save privately keeps the entry for you.",
       "Daily prayer reminder and Remember my layout apply to this device. The layout remembers your tab, activity filters and open prayer and sharing panels. It never chooses a recipient for you.",
       "Notifications appear only in the app. Clearing them leaves your posts, prayers and connections unchanged."

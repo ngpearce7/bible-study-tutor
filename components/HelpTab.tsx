@@ -25,6 +25,7 @@ const feedbackCategories = [
 ];
 
 export function HelpTab({
+  openPrayers,
   styles,
   helpDarkMode,
   phoneLayout,
@@ -217,7 +218,8 @@ export function HelpTab({
               </Pressable>
               {open && <View style={layout.answer}>
                 <HelpArticle guide={guide} dark={helpDarkMode} />
-                {guide.id !== "feedback-trouble" && <ResumeButtonComponent label={`Open ${name}`} icon={icon} onPress={() => setTab(guide.target)}
+                {guide.id !== "feedback-trouble" && <ResumeButtonComponent label={guide.id === "community-prayers" && openPrayers ? "Open prayer requests" : `Open ${name}`} icon={icon}
+                  onPress={guide.id === "community-prayers" && openPrayers ? openPrayers : () => setTab(guide.target)}
                   style={[phoneLayout && styles.phoneHelpGuideAction, helpDarkMode && styles.homeDarkResumeButton]}
                   labelStyle={[phoneLayout && styles.phoneHelpGuideActionText, helpDarkMode && styles.homeDarkResumeButtonText]}
                   iconColor={helpDarkMode ? "#d4a768" : undefined} />}

@@ -179,7 +179,7 @@ function CommunityContent(props: any) {
   const [noticeOwner, setNoticeOwner] = useState<string>();
   const noticeProfile = canShare && props.communityProfileId;
   const notices = useQuery(api.community.notifications, noticeProfile ? { profileId: noticeProfile } : "skip");
-  const [prayers, expandPrayers] = useState(false);
+  const [prayers, expandPrayers] = useState(!!props.fromPrayers);
   const [shared, expandShared] = useState(false);
   const [shareOnce, setShareOnce] = useState(false);
   const privateFirst = !!notices?.privateFirst;
@@ -189,12 +189,12 @@ function CommunityContent(props: any) {
     view: communitySubView, connections: connectionView, recent: filter,
     history: communityHistoryFilter, prayers, shared
   }, layout => {
-    if (!checkinNote.trim() && !props.fromStudy) setCommunitySubView(layout.view);
+    if (!checkinNote.trim() && !props.fromStudy && !props.fromPrayers) setCommunitySubView(layout.view);
     setConnectionView(layout.connections);
     setFilter(layout.recent);
     setCommunityHistoryFilter(layout.history);
     setCommunityHistoryCircleId("all");
-    expandPrayers(layout.prayers);
+    expandPrayers(!!props.fromPrayers || layout.prayers);
     expandShared(layout.shared);
   });
   const alerts = noticeProfile ? notices?.recent.filter(n => !n.read) ?? [] : [];
@@ -699,6 +699,7 @@ function CommunityContent(props: any) {
               ))}
             </View>
           )}
+          {canShare && checkinNote.startsWith("Please pray for ") && <Text style={muted}>This is an encouragement. To let others add it to their prayer list, use Prayer requests below instead.</Text>}
           <TextInput multiline accessibilityLabel="Encouragement" editable={!isSavingCheckin}
             value={checkinNote} onChangeText={setCheckinNote}
             placeholder="Write an encouragement or a thought from your study…"
@@ -783,7 +784,7 @@ function CommunityContent(props: any) {
       </View>
       {device.due && !showNotices && communitySubView !== "encourage" && (
         <Pressable accessibilityRole="button" style={[ui.row, ui.panel, inset]}
-          onPress={() => setCommunitySubView("encourage")}>
+          onPress={() => { expandPrayers(true); setCommunitySubView("encourage"); }}>
           <Ionicons name="heart-outline" color={accent} size={19} />
           <Text style={[link, ui.grow]}>Today’s prayer reminder · View requests</Text>
           <Ionicons name="chevron-forward" color={accent} size={18} />
@@ -878,7 +879,7 @@ function CommunityContent(props: any) {
                 dark={communityDarkMode} circles={circles} renderPost={renderCommunityHistoryItem} />
             )}
             <View style={ui.row}>
-              <Text accessibilityRole="header" style={[title, ui.grow]}>Recent activity</Text>
+              <Text accessibilityRole="header" style={[title, ui.grow]}>Your recent activity</Text>
               {canShare && !!checkins?.length && (
                 <Pressable accessibilityRole="button" aria-expanded={filterOpen} style={[ui.row, ui.action]}
                   onPress={() => setFilterOpen(!filterOpen)}>

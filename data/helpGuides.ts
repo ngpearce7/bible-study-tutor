@@ -500,7 +500,7 @@ export const helpGuides = defineGuides([
     topic: "Community", title: "How do I reply to a shared post?", target: "accountability",
     keywords: "conversation reply replies friends circles shared with me edit delete",
     steps: [
-      "Open Community → Shared with me. Choose Friends or a private circle to see shared encouragements and study insights.",
+      "Open Community → Shared with me. Choose Direct or a private circle to see shared encouragements and study insights.",
       "Choose Reply or View replies. For your own shared posts, look in Recent activity or History. Each friend has a separate conversation.",
       "Check who can read your reply before choosing Send reply. Circle replies are visible to current members who were there when the post was shared. Shared text is readable by the service.",
       "Choose Edit reply or Delete reply under your own message. Deleting the original post removes its replies. Private encouragements have no conversation."
@@ -509,12 +509,13 @@ export const helpGuides = defineGuides([
   {
     id: "community-prayers",
     topic: "Community", title: "How do I share a prayer request or keep a prayer list?", target: "accountability",
-    keywords: "prayer requests praying answered prayers reminder updates",
+    keywords: "prayer requests praying answered prayers reminder updates private my list active count remove reopen",
     steps: [
-      "Sign in and open Community → Prayer requests → New prayer request. Choose accepted friends or one private circle. Only current members at the time of sharing can receive it.",
-      "Check the names before choosing Share request. Requests and updates are readable by the service and your chosen audience. Keep confidential details in your journal.",
-      "Choose I’m praying to add a request to My list. The author sees a count. Remove from my list reverses your choice. You can turn a daily reminder on or off in My list for this device.",
-      "On your own request, choose Add update or Mark answered. You can include an answer before confirming. Open Answered to revisit or reopen a request. Delete removes it and its updates for everyone."
+      "Sign in and open Community → Prayer requests → Active. You’ll see your own active requests and those shared with you. If you have no one to share with yet, choose Open connections.",
+      "Choose New prayer request and select up to ten accepted friends or one private circle. Check the audience before choosing Share request. The service and your chosen recipients can read it. For a prayer only you should read, use your Journal.",
+      "Your requests go into My list automatically. Choose Add to my prayer list on someone else’s request. Only you can see your list. The author sees a count of people praying, without names. Remove from my list lowers that count and keeps the original request in Active.",
+      "The Praying reaction on an encouragement is separate. It does not save anything to My list. For a reminder when you open Community, turn on Daily prayer reminder in My list on this device.",
+      "On your own active request, choose Add update or Mark answered. You can include an answer before confirming. Answered requests move out of Active and My list. Open Answered to revisit them or reopen your own. Delete request removes it and its updates for everyone."
     ]
   },
   {

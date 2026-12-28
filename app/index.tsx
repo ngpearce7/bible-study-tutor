@@ -1080,6 +1080,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [sendingFeedback, setSendingFeedback] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState("");
+  const [openPrayerGuideTarget, setOpenPrayerGuideTarget] = useState(false);
   const [linkedHelpId, setLinkedHelpId] = useState<HelpGuideId>();
   const [expandedHelpGuideTitle, setExpandedHelpGuideTitle] = useState("");
   const [appShareStatus, setAppShareStatus] = useState("");
@@ -1524,6 +1525,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   useEffect(() => {
     if (tab !== "help") setLinkedHelpId(undefined);
+    if (tab !== "accountability") setOpenPrayerGuideTarget(false);
     if (browseTab || tab === "resources" || tab === "help") appScrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [browseTab, tab]);
 
@@ -11489,6 +11491,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, communityDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, communityDarkMode && styles.accountDarkMutedText]}>Loading community...</Text></Card>}>
               <LazyCommunityTab
+              fromPrayers={openPrayerGuideTarget}
               fromStudy={shareInsightPostedReady}
               communityProfileId={profileMatchesActiveState && !journalLocked ? activeProfileId : null}
               setScripture={setCommunityReference}
@@ -12324,6 +12327,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.helpSectionCard, helpDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, helpDarkMode && styles.accountDarkMutedText]}>Loading help...</Text></Card>}>
               <LazyHelpTab
+              openPrayers={isAuthenticated && COMMUNITY_CIRCLES_ENABLED ? () => {
+                setCommunitySubView("encourage");
+                setOpenPrayerGuideTarget(true);
+                setTab("accountability");
+                appScrollRef.current?.scrollTo({ y: 0, animated: false });
+              } : undefined}
               styles={styles}
               helpDarkMode={helpDarkMode}
               phoneLayout={phoneLayout}

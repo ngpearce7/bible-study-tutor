@@ -45,10 +45,11 @@ export function SharedWithMe({ open, setOpen, unread = 0, profileId, dark, circl
       <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={accent} />
     </Pressable>
     {open && <>
+      <Text style={muted}>{circles.length ? "Choose Direct for posts sent to you by friends, or select a circle for group posts." : "Friends can share encouragements and study insights with you here."}</Text>
       {!!circles.length && <View style={s.wrap}>
-        {[{ _id: undefined, name: "Friends" }, ...circles].map(c => {
+        {[{ _id: undefined, name: "Direct" }, ...circles].map(c => {
           const active = circle?._id === c._id;
-          return <Pressable key={c._id ?? "friends"} accessibilityRole="button" accessibilityState={{ selected: active }}
+          return <Pressable key={c._id ?? "friends"} accessibilityRole="button" aria-pressed={active} accessibilityState={{ selected: active }}
             onPress={() => select(c._id)} style={[s.chip, active ? { backgroundColor: palette.selected } : inset]}>
             <Text style={link}>{c.name}</Text>
           </Pressable>;
@@ -62,7 +63,7 @@ export function SharedWithMe({ open, setOpen, unread = 0, profileId, dark, circl
       }))}
       {!results.length && <Text style={muted}>{status === "LoadingFirstPage" ? "Loading shared posts…" :
         status === "CanLoadMore" ? "No recent posts here. Check older posts below." :
-        circle ? "Posts from other members will appear here." : "Encouragements and study insights friends share with you will appear here."}</Text>}
+        circle ? "Posts from other members will appear here." : "No direct posts yet."}</Text>}
       {status === "CanLoadMore" && <AppButton variant="secondary" label="Show older posts" onPress={() => loadMore(5)} />}
     </>}
   </View>;

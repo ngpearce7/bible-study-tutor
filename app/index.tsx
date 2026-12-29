@@ -1102,7 +1102,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [sendingFeedback, setSendingFeedback] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState("");
-  const [openPrayerGuideTarget, setOpenPrayerGuideTarget] = useState(false);
+  const [communityGuideTarget, setCommunityGuideTarget] = useState<"prayers" | "connections">();
   const [linkedHelpId, setLinkedHelpId] = useState<HelpGuideId>();
   const [expandedHelpGuideTitle, setExpandedHelpGuideTitle] = useState("");
   const [appShareStatus, setAppShareStatus] = useState("");
@@ -1543,7 +1543,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   useEffect(() => {
     if (tab !== "help") setLinkedHelpId(undefined);
-    if (tab !== "accountability") setOpenPrayerGuideTarget(false);
+    if (tab !== "accountability") setCommunityGuideTarget(undefined);
     if (browseTab || tab === "resources" || tab === "help") appScrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [browseTab, tab]);
 
@@ -9059,10 +9059,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setTab("home");
   });
   return (
-    <TipContext.Provider value={feature => tipScope && (
+    <TipContext.Provider value={(feature, children) => tipScope && (
       <TabErrorBoundary resetKey={feature} fallback={null}>
         <Suspense fallback={null}>
-          <FeatureTips key={tipScope + feature} scope={tipScope} feature={feature} phone={phoneLayout} dark={accountDarkMode} />
+          <FeatureTips key={tipScope + feature} scope={tipScope} feature={feature} phone={phoneLayout} dark={accountDarkMode}>{children}</FeatureTips>
         </Suspense>
       </TabErrorBoundary>
     )}>
@@ -11516,7 +11516,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               <LazyCommunityTab
               invitation={invite !== "invalid" && profileMatchesActiveState && activeProfileId ? invite : undefined}
               clearInvitation={clearInvite}
-              fromPrayers={openPrayerGuideTarget}
+              fromPrayers={communityGuideTarget === "prayers"}
+              fromConnections={communityGuideTarget === "connections"}
               fromStudy={shareInsightPostedReady}
               communityProfileId={profileMatchesActiveState && !journalLocked ? activeProfileId : null}
               setScripture={setCommunityReference}
@@ -11552,6 +11553,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               friendToolsOpen={friendToolsOpen}
               inviteFriendWithCode={inviteFriendWithCode}
               inviteFriend={inviteFriend}
+              connectionsReady={Array.isArray(communityFriends) && Array.isArray(communityCircles)}
               acceptedCommunityFriends={acceptedCommunityFriends}
               selectedFriendId={selectedFriendId}
               setSelectedFriendId={setSelectedFriendId}
@@ -12343,9 +12345,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.helpSectionCard, helpDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, helpDarkMode && styles.accountDarkMutedText]}>Loading help...</Text></Card>}>
               <LazyHelpTab
-              openPrayers={isAuthenticated && COMMUNITY_CIRCLES_ENABLED ? () => {
-                setCommunitySubView("encourage");
-                setOpenPrayerGuideTarget(true);
+              openCommunityGuide={isAuthenticated && COMMUNITY_CIRCLES_ENABLED ? (target: "prayers" | "connections") => {
+                setCommunitySubView(target === "prayers" ? "encourage" : "connections");
+                setCommunityGuideTarget(target);
                 setTab("accountability");
                 appScrollRef.current?.scrollTo({ y: 0, animated: false });
               } : undefined}

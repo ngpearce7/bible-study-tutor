@@ -4,6 +4,7 @@ import { theme } from "./theme";
 
 export type ConnectionShortcut = "friend" | "create" | "join";
 export type QuickActions = {
+  initial: "menu" | "friend" | "create";
   signedIn: boolean;
   ready: boolean;
   hasDraft: boolean;

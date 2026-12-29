@@ -70,6 +70,7 @@ test("Community help links to each feature from every view", () => {
   for (const communityView of ["connections", "history", "encourage"]) {
     const help = getContextHelp("accountability", { communityView, signedIn: true });
     expect(help.related?.map(link => getHelpGuide(link.id)?.id)).toEqual([
+      "community-privacy", "community-friends", "community-invites",
       "community-circles", "community-replies", "community-prayers", "community-notifications", "community-scripture", "share-insight"
     ]);
   }

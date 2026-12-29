@@ -1,3 +1,5 @@
+import { ContextTip } from "./ContextTip";
+import { ConnectionGuide } from "./ConnectionGuide";
 import { ConnectionActions } from "./ConnectionActions";
 import { ConnectionMute, useCommunityDevice } from "./CommunityPreferences";
 import { CommunityCircle } from "./CommunityCircle";
@@ -148,7 +150,7 @@ function CommunityContent(props: any) {
   } = props;
   const [connectionView, setConnectionView] = useState<"friends" | "circles">("friends");
 
-  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState<"menu" | "friend" | "create">();
   const [startPrayer, setStartPrayer] = useState(false);
   const encouragement = useRef<TextInput>(null);
   const shortcutUsed = useRef(false);
@@ -176,7 +178,7 @@ function CommunityContent(props: any) {
     view: communitySubView, connections: connectionView, recent: filter,
     history: communityHistoryFilter, prayers, shared
   }, layout => {
-    if (!shortcutUsed.current && !props.invitation && !checkinNote.trim() && !props.fromStudy && !props.fromPrayers) setCommunitySubView(layout.view);
+    if (!shortcutUsed.current && !props.invitation && !checkinNote.trim() && !props.fromStudy && !props.fromPrayers && !props.fromConnections) setCommunitySubView(layout.view);
     setConnectionView(layout.connections);
     setFilter(layout.recent);
     setCommunityHistoryFilter(layout.history);
@@ -208,7 +210,7 @@ function CommunityContent(props: any) {
 
   function compose(prayer: boolean) {
     shortcutUsed.current = true;
-    setQuickOpen(false);
+    setQuickOpen(undefined);
     setNoticeOwner(undefined);
     setCommunitySubView("encourage");
     if (prayer) {
@@ -506,6 +508,7 @@ function CommunityContent(props: any) {
             {pendingCommunityFriendInvites.length > 0 && (
               <View style={[styles.circleSelectorPanel, communityDarkMode && styles.accountDarkInsetBox]}>
                 <Text style={[styles.circleManagementLabel, communityDarkMode && styles.studyDarkAccentText]}>Pending friend requests</Text>
+                <Text style={muted}>Once a request is accepted, both friends can see each other’s account email if available.</Text>
                 <View style={styles.circleList}>
                   {pendingCommunityFriendInvites.map((friend: any) => (
                     <View key={friend._id} style={[styles.circleChip, communityDarkMode && styles.accountDarkSection]}>
@@ -649,7 +652,7 @@ function CommunityContent(props: any) {
           {sharing && !!activeCommunityTargetName && (
             <View style={{ gap: 4 }}>
               <Text style={link}>Post to {activeCommunityTargetName}</Text>
-              <Text style={muted}>Posting shares a readable copy{passageReference ? " with " + passageReference : ""}. Choose Save privately to keep it just for you.</Text>
+              <Text style={muted}>The service and your selected audience can read this copy{passageReference ? " and the reference " + passageReference : ""}. Choose Save privately to keep it to yourself.</Text>
             </View>
           )}
           <View style={phoneLayout ? ui.stack : ui.row}>
@@ -710,8 +713,8 @@ function CommunityContent(props: any) {
           </View>}
         </Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel={COMMUNITY_CIRCLES_ENABLED ? "Community quick actions" : "Write an encouragement"}
-          aria-expanded={COMMUNITY_CIRCLES_ENABLED ? quickOpen : undefined} style={ui.add}
-          onPress={() => COMMUNITY_CIRCLES_ENABLED ? setQuickOpen(true) : compose(false)}>
+          aria-expanded={COMMUNITY_CIRCLES_ENABLED ? !!quickOpen : undefined} style={ui.add}
+          onPress={() => COMMUNITY_CIRCLES_ENABLED ? setQuickOpen("menu") : compose(false)}>
           <Ionicons name="add-circle-outline" size={24} color={communityDarkMode ? accent : colors.coral} />
         </Pressable>
       </View>
@@ -722,9 +725,9 @@ function CommunityContent(props: any) {
           revealCircle();
         }}
         quick={{
-          signedIn: isAuthenticated, ready: !!noticeProfile, hasDraft: !!checkinNote.trim(),
-          close: () => setQuickOpen(false), write: () => compose(false), pray: () => compose(true),
-          signIn: () => { setQuickOpen(false); setTab("account"); }
+          initial: quickOpen, signedIn: isAuthenticated, ready: !!noticeProfile, hasDraft: !!checkinNote.trim(),
+          close: () => setQuickOpen(undefined), write: () => compose(false), pray: () => compose(true),
+          signIn: () => { setQuickOpen(undefined); setTab("account"); }
         }} />}
       {!!device.error && <Text accessibilityRole="alert" style={muted}>{device.error}</Text>}
       {showNotices && <CommunityNotifications device={device} key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
@@ -735,6 +738,17 @@ function CommunityContent(props: any) {
         {COMMUNITY_CIRCLES_ENABLED && segment("connections", "Connections", communitySubView === "connections", () => setCommunitySubView("connections"))}
         {segment("history", "History", communitySubView === "history", () => setCommunitySubView("history"))}
       </View>
+      {!!noticeProfile && props.connectionsReady && device.ready && !acceptedCommunityFriends.length &&
+        !circles.length && !pendingCommunityFriendInvites.length && communitySubView === "encourage" &&
+        !showNotices && !writing && !prayers && !props.invitation && !props.fromStudy && (
+        <ContextTip feature="community">
+          <View style={[ui.chips, { marginTop: 6 }]}>
+            <AppButton label="Add your first friend" onPress={() => setQuickOpen("friend")} />
+            <AppButton label="Create a circle" variant="secondary" onPress={() => setQuickOpen("create")} />
+          </View>
+          <ConnectionGuide dark={communityDarkMode} welcome />
+        </ContextTip>
+      )}
       {device.due && !showNotices && communitySubView !== "encourage" && (
         <Pressable accessibilityRole="button" style={[ui.row, ui.panel, inset]}
           onPress={() => { expandPrayers(true); setCommunitySubView("encourage"); }}>

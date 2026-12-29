@@ -458,6 +458,43 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "community-friends",
+    topic: "Community", title: "How do I add a friend or accept a friend request?", target: "accountability",
+    keywords: "add a friend friend code account email pending friend requests accept decline cancel remove",
+    steps: [
+      "Sign in and open Community → Connections. For a one-to-one conversation, choose Add a friend. For a group discussion, create or join a private circle instead.",
+      "Ask your friend to choose Share my code. Enter their code, or choose Email and enter the address they use for their account. Choose Send friend request.",
+      "Requests appear in the app. An email lookup doesn’t confirm whether an account exists. If the other person has already sent you a request, sending one back connects you.",
+      "Under Pending friend requests, choose Accept or Decline for a request you received. Choose Cancel to withdraw one you sent. Once connected, both of you can see each other’s account email if available.",
+      "Under My friends, select someone’s name to mute their alerts or remove them. Muting keeps the friendship. Neither action gives anyone access to your journal."
+    ]
+  },
+  {
+    id: "community-invites",
+    topic: "Community", title: "How do I use an invitation link or QR code?", target: "accountability", fix: true,
+    keywords: "QR code scan invitation link invite not working invalid expired replace code camera clipboard",
+    steps: [
+      "For a friend request, open Community → Connections → Share my code. For a group, use the three dots beside your circle or open the circle and choose Settings.",
+      "Choose Copy link to send a private message, or Show QR code for someone nearby. A friend link lets someone request a connection. A circle link lets anyone who has it join after signing in.",
+      "To accept an invitation, open the link or scan the QR code with your phone camera. Sign in on that page. Check who sent it before choosing Send friend request or Join circle. Opening the link alone does neither.",
+      "If you refreshed the page or changed browsers, reopen the original link. If scanning fails, ask for the code and enter it under Add a friend or Join a circle.",
+      "If a circle invitation was shared too widely, ask the owner to choose Settings → Replace code. The old link, QR code and invite code stop working. Existing members keep access."
+    ]
+  },
+  {
+    id: "community-privacy",
+    topic: "Community", title: "Who can see my Community posts and private writing?", target: "accountability", privacy: true,
+    keywords: "who can see my posts journal private writing audience public shared copies encryption email",
+    steps: [
+      "Adding friends or joining a circle gives no one access to your journal. Choose Save privately to keep an encouragement to yourself. To start this way each time, open the bell → Community preferences → Start encouragements privately.",
+      "Before choosing Post, check the names and Scripture reference. The service and selected recipients can read the shared copy, even when journal encryption is on. Leave out private details about other people.",
+      "For example, if you post to two friends, each gets a separate conversation. If you post to a circle, members who were there when you posted can discuss it together while they remain members.",
+      "In History, check the audience before editing or removing a shared post. Editing your original study does not update a separate insight you posted.",
+      "My list is personal, but shared prayer requests and updates are readable by the service and their audience. The author sees how many people are praying without their names.",
+      "Accepted friends can see each other’s account email when available. Only the circle owner can open the member list. Other members can see your name when you post or reply."
+    ]
+  },
+  {
     id: "community-circles",
     topic: "Community", title: "How do I manage or post to a private circle?", target: "accountability",
     keywords: "group membership discussion invite code QR scan invitation link rename replace remove member leave delete circle",
@@ -477,9 +514,7 @@ export const helpGuides = defineGuides([
     steps: [
       "Select the plus button at the top of Community to write an encouragement. When signed in, you can also share a prayer request, add a friend, create a circle or join one from any Community tab.",
       "Choose Save privately to keep an encouragement to yourself. Sign in to share with others and unlock your journal if prompted.",
-      "In Connections, choose Add a friend. Enter their friend code or choose Email and enter their account email. Choose Send friend request.",
-      "Choose Share my code to copy a private link or show a QR code. Accept or decline under Pending friend requests. For a group, choose Create a circle or Join a circle.",
-      "Open an invitation link or scan the QR code with your camera. Use the same tab to sign in, then choose Send friend request or Join circle only if you trust the sender. If you refresh, reopen the original link.",
+      "In Connections, choose Add a friend for one-to-one sharing. Choose Create a circle or Join a circle for a group. Expand How connections work to compare who can see each conversation.",
       "Return to Community and check who you selected before sharing. Open Shared with me to reply, or Prayer requests to build your prayer list.",
       "In History, tap your own entry to see its actions. Each shared copy has its own replies and reactions.",
       "Unread counts beside the collapsed sections reflect alerts in the bell. Open an alert there to mark it as read."

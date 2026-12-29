@@ -25,7 +25,7 @@ const feedbackCategories = [
 ];
 
 export function HelpTab({
-  openPrayers,
+  openCommunityGuide,
   styles,
   helpDarkMode,
   phoneLayout,
@@ -208,6 +208,8 @@ export function HelpTab({
         {guides.map(guide => {
           const open = !!linked || expandedHelpGuideTitle === guide.title;
           const [name, icon] = destinations[guide.target];
+          const section = !openCommunityGuide ? undefined : guide.id === "community-prayers" ? "prayers"
+            : ["community-friends", "community-invites", "community-circles"].includes(guide.id) ? "connections" : undefined;
           return (
             <View key={guide.id} style={[layout.item, helpDarkMode && styles.helpDarkGuideItem]}>
               <Pressable accessibilityRole="button" accessibilityLabel={guide.title} aria-expanded={open} accessibilityState={{ expanded: open }}
@@ -218,8 +220,8 @@ export function HelpTab({
               </Pressable>
               {open && <View style={layout.answer}>
                 <HelpArticle guide={guide} dark={helpDarkMode} />
-                {guide.id !== "feedback-trouble" && <ResumeButtonComponent label={guide.id === "community-prayers" && openPrayers ? "Open prayer requests" : `Open ${name}`} icon={icon}
-                  onPress={guide.id === "community-prayers" && openPrayers ? openPrayers : () => setTab(guide.target)}
+                {guide.id !== "feedback-trouble" && <ResumeButtonComponent label={section === "prayers" ? "Open prayer requests" : section === "connections" ? "Open Connections" : `Open ${name}`} icon={icon}
+                  onPress={() => section ? openCommunityGuide(section) : setTab(guide.target)}
                   style={[phoneLayout && styles.phoneHelpGuideAction, helpDarkMode && styles.homeDarkResumeButton]}
                   labelStyle={[phoneLayout && styles.phoneHelpGuideActionText, helpDarkMode && styles.homeDarkResumeButtonText]}
                   iconColor={helpDarkMode ? "#d4a768" : undefined} />}

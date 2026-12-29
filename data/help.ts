@@ -197,8 +197,12 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         : "Open Shared with me for posts. To keep a prayer request, open Prayer requests → Active and choose Add to my prayer list. The Praying reaction on a post is separate.",
       tips: history
         ? ["Each audience has its own reactions and replies. Check the name before responding."]
+        : connections ? ["Accepted friends can see each other’s account email if available. Share circle invitations privately. Anyone with the code can join after signing in."]
         : ["Use the plus button for quick actions. Choose Save privately to keep an encouragement to yourself. Before sharing, check the selected friends or circle."],
       related: [
+        { id: "community-privacy", label: "Who can see what I share?" },
+        { id: "community-friends", label: "Adding friends and accepting requests" },
+        { id: "community-invites", label: "Invitation links and QR codes" },
         { id: "community-circles", label: "Private circles and discussions" },
         { id: "community-replies", label: "Shared posts and replies" },
         { id: "community-prayers", label: "Prayer requests and lists" },

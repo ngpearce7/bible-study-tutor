@@ -1,3 +1,4 @@
+import { ConnectionGuide } from "./ConnectionGuide";
 import { CommunityQuickActions, type QuickActions } from "./CommunityQuickActions";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { CommunityInvitation } from "@/data/communityInvitation";
@@ -46,7 +47,7 @@ export function ConnectionActions(props: Props) {
   const dark = props.communityDarkMode;
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
-  const [action, setAction] = useState<Action | undefined>(props.quick ? "menu" : undefined);
+  const [action, setAction] = useState<Action | undefined>(props.quick?.initial);
   const [value, setValue] = useState("");
   const [email, setEmail] = useState(false);
   const [invalidEmail, setInvalidEmail] = useState(false);
@@ -141,9 +142,10 @@ export function ConnectionActions(props: Props) {
   return <>
     {!props.quick && <>
     <View style={s.row}>{card(false)}{card(true)}</View>
+    <ConnectionGuide dark={dark} />
     <View style={s.row}>
       <Ionicons name="lock-closed-outline" color={palette.muted} size={16} />
-      <Text style={[muted, { flex: 1 }]}>Your journal stays private. Only the entries you choose to share are copied to Community.</Text>
+      <Text style={[muted, { flex: 1 }]}>Friends and circles cannot open your journal. You choose what to share.</Text>
     </View>
     </>}
     {action && <Modal transparent animationType="fade" onRequestClose={() => !busy && open()}>
@@ -151,6 +153,7 @@ export function ConnectionActions(props: Props) {
         <View style={[s.dialog, { backgroundColor: palette.surface }]}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
             <Text accessibilityRole="header" style={heading}>{actions[action]}</Text>
+            {(friend || action === "share") && <Text style={muted}>Once connected, you can see each other’s account email if available.</Text>}
             {action === "menu" && props.quick ? (
               <CommunityQuickActions dark={dark} actions={props.quick} open={open} />
             ) : action === "requested" || action === "joined" ? (

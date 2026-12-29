@@ -1,10 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { AppState, Dimensions, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import storage from "@/data/deviceStorage";
 import { theme } from "./theme";
 
 const tips = {
+  community: "Invite a friend to share encouragements one-to-one, or start a private circle for your Bible study group.",
   range: "Select the last verse you want. The verses in between will be selected too.",
   insert: "Type Psalm 1:1 and pause after the last digit. Choose Insert to add the verse to your answer.",
   highlight: "Press and hold H to choose a different highlight colour.",
@@ -15,7 +16,7 @@ const tips = {
 } as const;
 
 export type Feature = keyof typeof tips;
-type Props = { scope: string; dark: boolean; feature?: Feature; phone?: boolean };
+type Props = { scope: string; dark: boolean; feature?: Feature; phone?: boolean; children?: ReactNode };
 
 // Several plans may be overdue at once. Reserve a single spot per profile.
 const active = new Map<string, { feature: Feature; hide: () => void }>();
@@ -84,7 +85,7 @@ function watchCard(card: View, phone: boolean, onRead: () => void) {
   return stopPolling;
 }
 
-export default function FeatureTips({ scope, dark, feature, phone }: Props) {
+export default function FeatureTips({ scope, dark, feature, phone, children }: Props) {
   const key = "bst.tips.v1." + scope;
   const card = useRef<View>(null);
   const seen = key + "." + feature;
@@ -181,9 +182,11 @@ export default function FeatureTips({ scope, dark, feature, phone }: Props) {
   return <View ref={card} collapsable={false} style={[s.card, { backgroundColor: dark ? theme.dark.raised : theme.light.soft, borderColor: palette.line }]}>
     <Ionicons name="bulb-outline" size={20} color={dark ? theme.dark.bronze : theme.light.bronzeText} />
     <View style={s.copy}>
+      {feature === "community" && <Text accessibilityRole="header" style={title}>Faith is something we can share</Text>}
       <Text style={[s.body, { color: palette.ink }]}>{text}</Text>
+      {children}
       <View style={s.actions}>
-        <Pressable accessibilityRole="button" onPress={() => { void write(seen, "yes"); active.delete(key); show(false); }} style={s.action}><Text style={link}>Got it</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { void write(seen, "yes"); active.delete(key); show(false); }} style={s.action}><Text style={link}>{feature === "community" ? "Dismiss" : "Got it"}</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => { void write(seen, "yes"); void change(false); }} style={s.action}>
           <Text style={[s.body, { color: palette.muted }]}>Turn off tips</Text>
         </Pressable>

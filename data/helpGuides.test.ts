@@ -15,6 +15,9 @@ test("each guide has a unique accordion title and a browsable category", () => {
 });
 
 test.each([
+  ["accept friend request", "add a friend"],
+  ["QR code not working", "invitation link"],
+  ["who can see my posts", "Community posts"],
   ["How do I insert a Bible verse?", "insert Scripture"],
   ["where did my notes go", "saved studies"],
   ["color", "colour"],

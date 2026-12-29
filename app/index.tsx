@@ -2863,7 +2863,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     });
     return chapters;
   }, [memoryBookOptions, memoryFilterVerses]);
-  const activeMemoryChapterLabel = memoryChapterOptions.find((chapter) => chapter.key === memoryChapterFilter)?.label || "";
+  const activeMemoryChapterLabel = memoryChapterOptions.find((chapter) => chapter.key === memoryChapterFilter)?.label ||
+    (memoryChapterFilter === "all" ? "" : memoryChapterFilter.replace(":", " "));
   const memoryBrowseFilterSummary = [
     activeMemoryChapterLabel || (memoryBookFilter !== "all" ? memoryBookFilter : ""),
     memoryBrowseStatusFilter === "memorized" ? "Memorised" : ""
@@ -6299,8 +6300,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setMemoryPrintSelectedVerseIds(verses.map((verse: any) => String(verse._id)));
   }
 
-  function clearMemoryBrowseFilters() {
-    setRememberedMemoryCollectionFilter("all");
+  function clearMemoryBrowseFilters(collection = "all") {
+    setRememberedMemoryCollectionFilter(collection);
     setMemoryCollectionPickerOpen(false);
     setRememberedMemoryBookFilter("all");
     setRememberedMemoryChapterFilter("all");

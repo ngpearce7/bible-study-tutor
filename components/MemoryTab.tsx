@@ -253,10 +253,7 @@ export function MemoryTab(props: any) {
   }
 
   function chooseMemoryCollection(name: string) {
-    clearMemoryBrowseFilters();
-    setMemoryCollectionFilter(name);
-    setMemoryCollectionPickerOpen(false);
-    setMemoryBrowseFiltersOpen(false);
+    clearMemoryBrowseFilters(name);
   }
 
   function moveCollection(source: string, target: string) {
@@ -450,6 +447,14 @@ export function MemoryTab(props: any) {
   const bronze = memoryDarkMode ? theme.dark.bronze : theme.light.bronzeText;
   const onCollections = memoryView === "browse" && memoryCollectionsHome;
   const inCollection = memoryView === "browse" && !memoryCollectionsHome && !phoneMemoryFocusMode;
+  const filtersActive = memoryBookFilter !== "all" || memoryChapterFilter !== "all" || memoryBrowseStatusFilter !== "all";
+  function resetCollectionFilters() {
+    clearMemoryBrowseFilters(memoryCollectionFilter);
+  }
+  function clearSearchAndFilters() {
+    setMemorySearch("");
+    resetCollectionFilters();
+  }
   const [collectionOrder, setCollectionOrder] = useState<CollectionOrder>("Review date");
   useEffect(() => { setCollectionOrder("Review date"); }, [memoryCollectionFilter, memoryCollectionsHome, activeProfileId]);
   const statusCounts = useMemo(() => {
@@ -792,7 +797,7 @@ export function MemoryTab(props: any) {
                         )}
                       </View>
                       {collectionDueCount > 0 && <AppButton
-                        label={"Review " + collectionDueCount + (collectionDueCount === 1 ? " due verse" : " due verses")}
+                        label={memoryCollectionFilter === "all" ? "Review all due verses" : "Review all due in " + activeCollectionName}
                         onPress={() => startDueMemoryReviewQueue(memoryCollectionFilter)}
                         style={phoneLayout && { width: "100%", marginTop: 6 }} />}
                     </View>
@@ -914,6 +919,7 @@ export function MemoryTab(props: any) {
                 <MemoryCollectionTools dark={memoryDarkMode} phone={phoneLayout}
                   search={memorySearch} setSearch={setMemorySearch}
                   filtersOpen={memoryBrowseFiltersOpen} toggleFilters={() => setMemoryBrowseFiltersOpen(open => !open)}
+                  filtersActive={filtersActive} resetFilters={resetCollectionFilters}
                   filterSummary={memoryBrowseFilterSummary} status={memoryBrowseStatusFilter} setStatus={setMemoryBrowseStatusFilter}
                   total={statusCounts.total} due={statusCounts.due}
                   order={collectionOrder} setOrder={setCollectionOrder}
@@ -923,13 +929,14 @@ export function MemoryTab(props: any) {
                 <View style={[styles.memoryDiscoverBlock, styles.phoneMemoryBrowseFiltersPanel, memoryDarkMode && styles.accountDarkSection]}>
                   <View style={styles.memoryBrowseFilterHeader}>
                     <Text style={[styles.memoryDiscoverLabel, memoryDarkMode && styles.studyDarkAccentText]}>Filter saved verses</Text>
-                    <Pressable accessibilityRole="button" onPress={() => chooseMemoryCollection(memoryCollectionFilter)}>
-                      <Text style={[styles.memoryBrowseClearText, memoryDarkMode && styles.studyDarkAccentText]}>Clear</Text>
+                    <Pressable accessibilityRole="button" onPress={() => setMemoryBrowseFiltersOpen(false)} style={{ minHeight: 44, justifyContent: "center" }}>
+                      <Text style={[styles.memoryBrowseClearText, memoryDarkMode && styles.studyDarkAccentText]}>Done</Text>
                     </Pressable>
                   </View>
                   <Text style={[styles.memoryFilterByLabel, memoryDarkMode && styles.accountDarkMutedText]}>Filter by:</Text>
                   <Pressable
                     accessibilityRole="button"
+                    aria-expanded={memoryCollectionPickerOpen}
                     onPress={() => setMemoryCollectionPickerOpen((open) => !open)}
                     style={[styles.memoryCollectionSelect, memoryDarkMode && styles.accountDarkInput]}
                   >
@@ -979,6 +986,7 @@ export function MemoryTab(props: any) {
                       {memoryBookSections.map((section) => (
                         <View key={section.id || section.title} style={styles.mobileReaderDropdown}>
                           <Pressable
+                            accessibilityRole="button" aria-expanded={memoryFilterMobileMenu === section.id}
                             onPress={() => setMemoryFilterMobileMenu((current) => current === section.id ? null : section.id)}
                             style={[styles.mobileReaderDropdownButton, memoryDarkMode && styles.accountDarkInsetBox]}
                           >
@@ -995,6 +1003,7 @@ export function MemoryTab(props: any) {
                                 return (
                                   <View key={book} style={[styles.mobileReaderBookBlock, bookExpanded && styles.expandedMobileReaderBookBlock]}>
                                     <Pressable
+                                      accessibilityRole="button" aria-expanded={bookExpanded} accessibilityLabel={book}
                                       onPress={() => selectMemoryFilterBook(book)}
                                       style={[styles.mobileReaderBookOption, styles.memoryBookFilterOption, memoryDarkMode && styles.printDarkOptionChip, bookSelected && styles.activeMobileReaderBookOption]}
                                     >
@@ -1006,6 +1015,7 @@ export function MemoryTab(props: any) {
                                         <Text style={[styles.readerBookSectionTitle, memoryDarkMode && styles.studyDarkAccentText]}>{book}</Text>
                                         <View style={styles.mobileReaderChapterGrid}>
                                           <Pressable
+                                            accessibilityRole="button" accessibilityLabel={"All chapters in " + book}
                                             onPress={() => selectMemoryFilterChapter(book, "all")}
                                             style={[styles.memoryChapterAllSquare, memoryDarkMode && styles.printDarkOptionChip, bookSelected && memoryChapterFilter === "all" && styles.activeMobileReaderChapterSquare]}
                                           >
@@ -1014,6 +1024,7 @@ export function MemoryTab(props: any) {
                                           {chapters.map((chapter) => (
                                             <Pressable
                                               key={chapter.key}
+                                              accessibilityRole="button" accessibilityLabel={chapter.label} aria-pressed={memoryChapterFilter === chapter.key}
                                               onPress={() => selectMemoryFilterChapter(book, chapter.key)}
                                               style={[styles.mobileReaderChapterSquare, memoryDarkMode && styles.printDarkOptionChip, memoryBookFilter === book && memoryChapterFilter === chapter.key && styles.activeMobileReaderChapterSquare]}
                                             >
@@ -1046,6 +1057,7 @@ export function MemoryTab(props: any) {
                               return (
                                 <View key={book} style={[styles.desktopReaderBookBlock, bookExpanded && styles.expandedDesktopReaderBookBlock]}>
                                   <Pressable
+                                    accessibilityRole="button" aria-expanded={bookExpanded} accessibilityLabel={book}
                                     onPress={() => selectMemoryFilterBook(book)}
                                     style={[styles.readerBookChip, styles.memoryBookFilterOption, memoryDarkMode && styles.printDarkOptionChip, bookSelected && styles.activeReaderBookChip]}
                                   >
@@ -1060,6 +1072,7 @@ export function MemoryTab(props: any) {
                                       </View>
                                       <View style={styles.desktopReaderChapterGrid}>
                                         <Pressable
+                                          accessibilityRole="button" accessibilityLabel={"All chapters in " + book}
                                           onPress={() => selectMemoryFilterChapter(book, "all")}
                                           style={[styles.memoryChapterAllSquare, memoryDarkMode && styles.printDarkOptionChip, bookSelected && memoryChapterFilter === "all" && styles.activeMobileReaderChapterSquare]}
                                         >
@@ -1068,6 +1081,7 @@ export function MemoryTab(props: any) {
                                         {chapters.map((chapter) => (
                                           <Pressable
                                             key={chapter.key}
+                                            accessibilityRole="button" accessibilityLabel={chapter.label} aria-pressed={memoryChapterFilter === chapter.key}
                                             onPress={() => selectMemoryFilterChapter(book, chapter.key)}
                                             style={[styles.mobileReaderChapterSquare, memoryDarkMode && styles.printDarkOptionChip, memoryBookFilter === book && memoryChapterFilter === chapter.key && styles.activeMobileReaderChapterSquare]}
                                           >
@@ -1164,7 +1178,7 @@ export function MemoryTab(props: any) {
             {memoryView === "archive" && (
               <View style={[styles.journalSearchBox, memoryDarkMode && styles.accountDarkInput]}>
                 <Ionicons name="search-outline" size={18} color={memoryDarkMode ? "#d4a768" : colors.coral} />
-                <TextInput value={memorySearch} onChangeText={setMemorySearch} placeholder="Search archived verses" placeholderTextColor={memoryDarkMode ? "#8f8678" : undefined} style={[styles.journalSearchInput, memoryDarkMode && styles.accountDarkText]} />
+                <TextInput accessibilityLabel="Search archived verses" value={memorySearch} onChangeText={setMemorySearch} placeholder="Search archived verses" placeholderTextColor={memoryDarkMode ? "#8f8678" : undefined} style={[styles.journalSearchInput, memoryDarkMode && styles.accountDarkText]} />
                 {!!memorySearch.trim() && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setMemorySearch("")} style={styles.clearSearchButton}><Ionicons name="close-outline" size={18} color={memoryDarkMode ? "#bbb8b4" : colors.muted} /></Pressable>}
               </View>
             )}
@@ -1832,7 +1846,19 @@ export function MemoryTab(props: any) {
               <View style={[styles.emptyJournalBox, memoryDarkMode && styles.accountDarkSection]}>
                 <Ionicons name="search-outline" size={24} color={memoryDarkMode ? "#d4a768" : colors.coral} />
                 <Text style={[styles.emptyJournalTitle, memoryDarkMode && styles.accountDarkTitle]}>No saved verses found</Text>
-                <Text style={[styles.emptyJournalText, memoryDarkMode && styles.accountDarkMutedText]}>{!collectionSavedCount ? "Use Add verses to get started." : "Choose All or change your search and filters."}</Text>
+                {!collectionSavedCount ? (
+                  <Text style={[styles.emptyJournalText, memoryDarkMode && styles.accountDarkMutedText]}>Use Add verses to get started.</Text>
+                ) : (
+                  <AppButton label="Clear search and filters" variant="secondary" onPress={clearSearchAndFilters} />
+                )}
+              </View>
+            )}
+            {memoryView === "archive" && visibleMemorySections.length === 0 && (
+              <View style={[styles.emptyJournalBox, memoryDarkMode && styles.accountDarkSection]}>
+                <Text style={[styles.emptyJournalTitle, memoryDarkMode && styles.accountDarkTitle]}>
+                  {memorySearch.trim() ? "No archived verses match your search" : "No archived verses yet"}
+                </Text>
+                {!!memorySearch.trim() && <AppButton label="Clear archive search" variant="secondary" onPress={() => setMemorySearch("")} />}
               </View>
             )}
           </View>

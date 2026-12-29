@@ -895,10 +895,11 @@ export function dueMemoryVersesForCollection(verses: any[], collectionName = "al
 }
 
 export function buildMemoryBrowseSections(verses: any[], searchTerm: string, bookFilter: string, chapterFilter: string, statusFilter: MemoryBrowseStatusFilter, collectionFilter = "all") {
+  const search = normaliseMemorySearch(searchTerm);
   const filtered = verses
-    .filter((verse) => matchesMemorySearch(verse, searchTerm))
-    .filter((verse) => bookFilter === "all" || parseMemoryReference(verse.reference).book === bookFilter)
-    .filter((verse) => chapterFilter === "all" || memoryChapterKey(parseMemoryReference(verse.reference)) === chapterFilter)
+    .filter((verse) => matchesMemorySearch(verse, search))
+    .filter((verse) => bookFilter === "all" || memoryFilterReference(verse.reference).book === bookFilter)
+    .filter((verse) => chapterFilter === "all" || memoryChapterKey(memoryFilterReference(verse.reference)) === chapterFilter.replace(/^Psalm:/, "Psalms:"))
     .filter((verse) => matchesMemoryStatusFilter(verse, statusFilter))
     .filter((verse) => collectionFilter === "all" || getMemoryVerseCollections(verse).includes(collectionFilter))
     .sort((a, b) => {
@@ -973,7 +974,7 @@ export function getMemoryVerseCollections(verse: any) {
 export function buildMemoryBookOptions(verses: any[]) {
   const counts = new Map<string, number>();
   verses.forEach((verse) => {
-    const book = parseMemoryReference(verse.reference).book;
+    const book = memoryFilterReference(verse.reference).book;
     counts.set(book, (counts.get(book) || 0) + 1);
   });
 
@@ -985,7 +986,7 @@ export function buildMemoryBookOptions(verses: any[]) {
 export function buildMemoryChapterOptions(verses: any[], bookFilter: string) {
   const counts = new Map<string, { label: string; count: number; chapter: number; book: string }>();
   verses.forEach((verse) => {
-    const parsed = parseMemoryReference(verse.reference);
+    const parsed = memoryFilterReference(verse.reference);
     if (bookFilter !== "all" && parsed.book !== bookFilter) return;
 
     const key = memoryChapterKey(parsed);
@@ -1003,14 +1004,23 @@ export function buildMemoryChapterOptions(verses: any[], bookFilter: string) {
     .sort((a, b) => a.book.localeCompare(b.book) || a.chapter - b.chapter);
 }
 
-function matchesMemorySearch(verse: any, searchTerm: string) {
-  if (!searchTerm) return true;
+// The picker uses the canonical book name, while saved verses often use "Psalm".
+function memoryFilterReference(reference: string) {
+  const parsed = parseMemoryReference(reference);
+  if (parsed.book === "Psalm") parsed.book = "Psalms";
+  return parsed;
+}
 
-  return [verse.reference, verse.verseText, verse.translationName, memoryStatusLabel(verse)]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase()
-    .includes(searchTerm);
+function normaliseMemorySearch(value: string) {
+  return value.toLowerCase().trim().replace(/\bpsalms\b/g, "psalm")
+    .replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/\s*([:-])\s*/g, "$1").replace(/\s+/g, " ");
+}
+
+function matchesMemorySearch(verse: any, search: string) {
+  if (!search) return true;
+  const text = [verse.reference, verse.verseText, verse.translationName, memoryStatusLabel(verse)]
+    .filter(Boolean).join(" ");
+  return normaliseMemorySearch(text).includes(search);
 }
 
 function matchesMemoryStatusFilter(verse: any, statusFilter: MemoryBrowseStatusFilter) {

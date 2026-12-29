@@ -7289,6 +7289,17 @@ export const styles = StyleSheet.create({
   inlineMemoryPractice: {
     gap: 10
   },
+  mobilePracticeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  mobilePracticeCard: {
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    padding: 0,
+    marginTop: 8
+  },
   phoneInlineMemoryPractice: {
     gap: 6,
     borderRadius: 12

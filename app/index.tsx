@@ -3137,12 +3137,24 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           const node = appScrollRef.current?.getScrollableNode?.() as HTMLElement | undefined;
           // The browser viewport can include space outside the clipped app
           // scroller while its keyboard toolbar is moving.
-          if (node) keyboardSafeBottom = Math.min(keyboardSafeBottom, node.getBoundingClientRect().bottom - 24);
+          if (node) {
+            const bounds = node.getBoundingClientRect();
+            if (y < bounds.top) {
+              scrollMemoryPracticeBy(y - bounds.top - 16, false);
+              return;
+            }
+            keyboardSafeBottom = Math.min(keyboardSafeBottom, bounds.bottom - 24);
+          }
         }
         const inputBottom = y + inputHeight;
         const hiddenAmount = inputBottom - keyboardSafeBottom;
         if (hiddenAmount > 8) {
           scrollMemoryPracticeBy(hiddenAmount + 8, false);
+        } else if (Platform.OS !== "web") {
+          // Checking answers can return to a skipped blank above the viewport.
+          appScrollRef.current?.measureInWindow((_x: number, top: number) => {
+            if (y < top) scrollMemoryPracticeBy(y - top - 16, false);
+          });
         }
       });
     }, delay);

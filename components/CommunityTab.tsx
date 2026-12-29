@@ -172,7 +172,7 @@ function CommunityContent(props: any) {
     view: communitySubView, connections: connectionView, recent: filter,
     history: communityHistoryFilter, prayers, shared
   }, layout => {
-    if (!checkinNote.trim() && !props.fromStudy && !props.fromPrayers) setCommunitySubView(layout.view);
+    if (!props.invitation && !checkinNote.trim() && !props.fromStudy && !props.fromPrayers) setCommunitySubView(layout.view);
     setConnectionView(layout.connections);
     setFilter(layout.recent);
     setCommunityHistoryFilter(layout.history);

@@ -460,13 +460,13 @@ export const helpGuides = defineGuides([
   {
     id: "community-circles",
     topic: "Community", title: "How do I manage or post to a private circle?", target: "accountability",
-    keywords: "group membership discussion invite code rename replace remove member leave delete circle",
+    keywords: "group membership discussion invite code QR scan invitation link rename replace remove member leave delete circle",
     steps: [
       "Open Community → Connections. Choose Create a circle, enter a name and choose Create circle. Share the invitation privately.",
       "Have a code? Choose Join a circle, enter the circle invite code and choose Join circle. Under My private circles, choose Open discussion or use the three dots for Settings.",
       "Discussion shows posts shared during your current membership. Reply or react under a post. Choose Write to circle to start an encouragement, check the audience and choose Post.",
       "If you already have a draft, Continue your draft keeps its audience. Select the circle yourself before posting.",
-      "In Settings, copy the invite privately or leave the circle. Anyone with the code can join after signing in. The owner can rename or delete the circle and replace its code.",
+      "In Settings, choose Copy link or Show QR code. Anyone with the link or code can join after signing in. Share privately. You can leave here. Owners can rename or delete the circle. Replace code invalidates the old code, link and QR code.",
       "Only the owner can open Members. Removing someone also replaces the code. Other members keep access and existing replies may remain visible."
     ]
   },
@@ -477,7 +477,8 @@ export const helpGuides = defineGuides([
     steps: [
       "Choose Save privately to keep an encouragement to yourself. Sign in to share with others and unlock your journal if prompted.",
       "In Connections, choose Add a friend. Enter their friend code or choose Email and enter their account email. Choose Send friend request.",
-      "To receive a request, choose Share my code and send it privately. Accept or decline under Pending friend requests. For a group, choose Create a circle or Join a circle.",
+      "Choose Share my code to copy a private link or show a QR code. Accept or decline under Pending friend requests. For a group, choose Create a circle or Join a circle.",
+      "Open an invitation link or scan the QR code with your camera. Use the same tab to sign in, then choose Send friend request or Join circle only if you trust the sender. If you refresh, reopen the original link.",
       "Return to Community and check who you selected before sharing. Open Shared with me to reply, or Prayer requests to build your prayer list.",
       "In History, tap your own entry to see its actions. Each shared copy has its own replies and reactions.",
       "Unread counts beside the collapsed sections reflect alerts in the bell. Open an alert there to mark it as read."

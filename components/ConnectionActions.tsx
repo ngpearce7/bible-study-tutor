@@ -1,6 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState, type Dispatch, type SetStateAction } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import type { CommunityInvitation } from "@/data/communityInvitation";
+import { ShareInvitation } from "./ShareInvitation";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { theme } from "./theme";
 import { AppButton } from "./ui";
 
@@ -15,6 +17,8 @@ type Action = keyof typeof actions;
 type Toggle = Dispatch<SetStateAction<boolean>>;
 type Props = {
   communityDarkMode: boolean;
+  invitation?: CommunityInvitation;
+  clearInvitation?: () => void;
   myFriendCode: string;
   acceptedCommunityFriends: unknown[];
   communityCircles?: { _id: string; inviteCode: string }[];
@@ -44,7 +48,7 @@ export function ConnectionActions(props: Props) {
   const [busy, setBusy] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [created, setCreated] = useState("");
-  const [feedback, setFeedback] = useState("");
+  const [fromLink, setFromLink] = useState(false);
   const friend = action === "friend";
   const create = action === "create";
   const ready = action === "ready";
@@ -58,7 +62,7 @@ export function ConnectionActions(props: Props) {
     setEmail(false);
     setInvalidEmail(false);
     setAttempted(false);
-    setFeedback("");
+    setFromLink(false);
     setAction(next);
   }
 
@@ -91,26 +95,13 @@ export function ConnectionActions(props: Props) {
     }
   }
 
-  const canShare = Platform.OS !== "web" || (typeof navigator !== "undefined" && !!navigator.share);
-  const invitation = ready
-    ? `Join my private circle on Bible Study Tutor. Sign in at https://biblestudytutor.org and open Community → Connections → Join a circle. Enter this invite code: ${code}`
-    : `I’d love to connect on Bible Study Tutor. Sign in at https://biblestudytutor.org and open Community → Connections → Add a friend. Enter my friend code: ${code}`;
-
-  async function share(message: string, copy: boolean) {
-    setFeedback("");
-    try {
-      if (Platform.OS !== "web") {
-        await Share.share({ message });
-      } else if (!copy && navigator.share) {
-        await navigator.share({ text: message });
-      } else {
-        await navigator.clipboard.writeText(message);
-        setFeedback(message === code ? "Code copied." : "Invitation copied. Paste it into a private message.");
-      }
-    } catch (error) {
-      if ((error as Error).name !== "AbortError") setFeedback("Select the code above and copy it manually.");
-    }
-  }
+  useEffect(() => {
+    if (!props.invitation || action) return;
+    open(props.invitation.kind === "friend" ? "friend" : "join");
+    setValue(props.invitation.code);
+    setFromLink(true);
+    props.clearInvitation?.();
+  }, [props.invitation, action]);
 
   function card(group: boolean) {
     const count = group ? props.communityCircles?.length ?? 0 : props.acceptedCommunityFriends.length;
@@ -153,23 +144,21 @@ export function ConnectionActions(props: Props) {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
             <Text accessibilityRole="header" style={heading}>{actions[action]}</Text>
             {action === "share" || ready ? <>
-              <Text style={muted}>{ready ? "Share this code privately. Anyone with this code can join your circle after signing in." : "Send this code privately to someone you know. You can accept or decline their request."}</Text>
+              <Text style={muted}>{ready ? "Keep the code, link and QR code private. Anyone with one can join after signing in." : "Share privately with someone you know. You can accept or decline their request."}</Text>
               {code ? <>
-                <Text selectable style={[s.code, { backgroundColor: palette.selected, color: palette.ink }]}>{code}</Text>
-                <AppButton label={canShare ? "Share invitation" : "Copy invitation"} onPress={() => share(invitation, false)} />
-                <View style={s.row}>
-                  <AppButton style={s.action} variant="secondary" label={Platform.OS === "web" ? "Copy code" : "Share code only"} onPress={() => share(code, true)} />
-                  {Platform.OS === "web" && canShare && <AppButton style={s.action} variant="secondary" label="Copy invitation" onPress={() => share(invitation, true)} />}
-                </View>
-                {!!feedback && <Text accessibilityLiveRegion="polite" style={muted}>{feedback}</Text>}
+                <Text selectable style={[s.code, ready && { fontSize: 16, letterSpacing: 0 }, { backgroundColor: palette.selected, color: palette.ink }]}>{code}</Text>
+                <ShareInvitation key={code} kind={ready ? "circle" : "friend"} code={code} dark={dark} />
               </> : <Text style={muted}>{ready ? "If the code doesn’t appear, open Settings in your circle." : "Waiting for your code. If it doesn’t appear, reopen Community."}</Text>}
             </> : <>
-              <Text style={muted}>{friend ? (email
+              <Text style={muted}>{fromLink ? (friend
+                ? "Only continue if you know who sent this link. Sending a request also accepts an existing request from them."
+                : "Only join if you trust the person who invited you. The circle owner can see your name in the member list.")
+                : friend ? (email
                 ? "Use the email they signed up with. The request appears in the app if they have an account."
                 : "Ask your friend to open Community → Connections → Share my code. You’ll connect once they accept.")
                 : create ? "Choose a name members will recognise. You’ll get an invite code to share next."
                 : "Ask a member for the code in their circle’s Settings. Other members will see your name when you participate."}</Text>
-              {friend && <View style={s.row}>
+              {friend && !fromLink && <View style={s.row}>
                 {["Friend code", "Email"].map((method, index) => {
                   const active = email === !!index;
                   return <Pressable key={method} accessibilityRole="button" accessibilityState={{ selected: active }} disabled={busy}
@@ -180,11 +169,12 @@ export function ConnectionActions(props: Props) {
                 })}
               </View>}
               <Text style={[s.link, { color: palette.ink }]}>{label}</Text>
-              <TextInput key={label} accessibilityLabel={label} value={value} editable={!busy} autoCorrect={false}
+              {fromLink ? <Text selectable style={[s.input, { backgroundColor: palette.selected, color: palette.ink, borderColor: palette.line }]}>{value}</Text>
+                : <TextInput key={label} accessibilityLabel={label} value={value} editable={!busy} autoCorrect={false}
                 keyboardType={email ? "email-address" : "default"} autoCapitalize={email ? "none" : create ? "words" : "characters"}
                 maxLength={create ? 80 : undefined} placeholder={create ? "e.g. Thursday Bible study" : undefined} placeholderTextColor={palette.muted}
                 style={[s.input, { color: palette.ink, borderColor: palette.muted }]}
-                onChangeText={text => { setAttempted(false); setInvalidEmail(false); setValue(email || create ? text : text.toUpperCase()); }} onSubmitEditing={submit} />
+                onChangeText={text => { setAttempted(false); setInvalidEmail(false); setValue(email || create ? text : text.toUpperCase()); }} onSubmitEditing={submit} />}
               {invalidEmail && <Text accessibilityRole="alert" style={muted}>Enter a complete email address.</Text>}
               {attempted && <Text accessibilityLiveRegion="polite" style={muted}>{friend ? props.friendStatus : props.circleStatus}</Text>}
               <AppButton disabled={busy || !value.trim()} label={friend ? "Send friend request" : create ? "Create circle" : "Join circle"} onPress={submit} />

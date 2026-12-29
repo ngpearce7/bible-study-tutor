@@ -1,3 +1,5 @@
+import { takeInvitation } from "@/data/initialInvitation";
+import type { CommunityInvitation } from "@/data/communityInvitation";
 import { ContextTip, TipContext } from "@/components/ContextTip";
 import type { HelpGuideId } from "@/data/helpGuides";
 import { planDayPage } from "@/data/planDayPage";
@@ -928,6 +930,24 @@ export default function Home() {
   const { component: JournalPrivacy, failed, retry } = useJournalPrivacy(!!pilot);
   const pending = auth.isLoading || (auth.isAuthenticated &&
     (pilot === undefined || userId === undefined || (!!pilot && !JournalPrivacy)));
+  // Hold the invitation only in this tab, across the guest-to-account remount.
+  const [invite, setInvite] = useState<CommunityInvitation | "invalid">();
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    function receive() {
+      const incoming = takeInvitation();
+      if (COMMUNITY_CIRCLES_ENABLED && incoming) setInvite(incoming);
+    }
+    receive();
+    window.addEventListener("hashchange", receive);
+    return () => window.removeEventListener("hashchange", receive);
+  }, []);
+  const inviteOwner = useRef<typeof userId>(undefined);
+  useEffect(() => {
+    if (pending) return;
+    if (inviteOwner.current && inviteOwner.current !== userId) setInvite(undefined);
+    inviteOwner.current = userId;
+  }, [userId, pending]);
   const [destination, queueTab] = useState<Tab | undefined>();
   const [drawerOpen, setDrawerOpen] = useState(false);
   useEffect(() => {
@@ -942,7 +962,7 @@ export default function Home() {
   if (pending) return <HomeScreen key="public-home" startup={{ destination, queueTab, drawerOpen, setDrawerOpen,
     retry: failed && pilot ? retry : undefined }} />;
   const screen = <HomeScreen key={userId || "guest"} initialTab={destination} initialDrawer={drawerOpen}
-    primaryPassword={pilot?.primaryPassword} />;
+    invite={invite} clearInvite={() => setInvite(undefined)} primaryPassword={pilot?.primaryPassword} />;
   if (!pilot) return screen;
   if (!JournalPrivacy) return null;
   return <JournalPrivacy key={pilot.profile} state={pilot}>{screen}</JournalPrivacy>;
@@ -956,7 +976,9 @@ type StartupNavigation = {
   retry?: () => void;
 };
 
-function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawer = false }: {
+function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawer = false, invite, clearInvite }: {
+  invite?: CommunityInvitation | "invalid";
+  clearInvite?: () => void;
   primaryPassword?: boolean;
   startup?: StartupNavigation;
   initialTab?: Tab;
@@ -1610,6 +1632,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
     hasReadInitialUrlRef.current = true;
   }, []);
+
+  useEffect(() => {
+    if (!invite || invite === "invalid") return;
+    if (isAuthenticated) {
+      setCommunitySubView("connections");
+      requestFullAccess(true);
+      selectTab("accountability");
+    } else selectTab("account");
+  }, [invite, isAuthenticated]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || !hasReadInitialUrlRef.current) return;
@@ -9191,6 +9222,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               Checking your account before opening {startup.destination === "accountability" ? "Community" : startup.destination.charAt(0).toUpperCase() + startup.destination.slice(1)}…
             </Text>
           ) : null}
+        {invite && (invite === "invalid" || !isAuthenticated || visibleTab !== "accountability") && (
+          <View style={[styles.connectionErrorBanner, accountDarkMode && styles.accountDarkInsetBox]}>
+            <Text style={[styles.connectionErrorCopy, styles.body, accountDarkMode && styles.accountDarkText]}>
+              {invite === "invalid" ? "This invitation link is incomplete. Ask the sender for a new link."
+                : (invite.kind === "friend" ? "Friend invitation. " : "Private circle invitation. ") +
+                  (isAuthenticated ? "Open Community to review it." : "Sign in or create an account here to review it. Nothing is accepted automatically.")}
+            </Text>
+            <AppButton label="Dismiss" variant="secondary" onPress={() => clearInvite?.()} />
+          </View>
+        )}
         {!startup && layoutReady && profileMatchesActiveState && activeProfileId && seasonPrefs.seasonalNotifications && (
           <SeasonalNotice key={activeProfileId} dark={accountDarkMode} canPresent={contentAtTop && !mobileMenuOpen}
             seen={profileSummary?.uiPreferences ?? {}}
@@ -11473,6 +11514,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.mainCard, communityDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, communityDarkMode && styles.accountDarkMutedText]}>Loading community...</Text></Card>}>
               <LazyCommunityTab
+              invitation={invite !== "invalid" && profileMatchesActiveState && activeProfileId ? invite : undefined}
+              clearInvitation={clearInvite}
               fromPrayers={openPrayerGuideTarget}
               fromStudy={shareInsightPostedReady}
               communityProfileId={profileMatchesActiveState && !journalLocked ? activeProfileId : null}

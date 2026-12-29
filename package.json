@@ -2,7 +2,7 @@
   "name": "bible-study-tutor-native",
   "version": "0.1.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "entry.js",
   "scripts": {
     "start": "HOME=$PWD/.local-home EXPO_NO_TELEMETRY=1 expo start",
     "ios": "HOME=$PWD/.local-home EXPO_NO_TELEMETRY=1 expo start --ios",
@@ -66,6 +66,7 @@
     "expo-secure-store": "~14.2.3",
     "expo-status-bar": "~2.2.3",
     "lucia": "^3.2.2",
+    "qrcode-generator": "^2.0.4",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-native": "0.79.5",

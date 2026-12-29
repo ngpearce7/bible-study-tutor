@@ -1,9 +1,10 @@
+import { ShareInvitation } from "./ShareInvitation";
 import { ConnectionMute } from "./CommunityPreferences";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePaginatedQuery } from "convex/react";
 import type { FunctionArgs } from "convex/server";
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useMutation } from "@/data/profileClient";
@@ -123,20 +124,21 @@ export function CommunityCircle({ profileId, circle, dark, initialSettings, hasD
       </>}
       <ConnectionMute profileId={profileId} target={{ circleId: circle._id }} muted={!!circle.alertsMuted} dark={dark} />
       <Text style={[s.link, ink]}>Private invite</Text>
-      <Text style={muted}>Anyone with the code can join after signing in. Share it privately.</Text>
+      <Text style={muted}>Anyone with a code, link or QR code can join after signing in. Share privately.</Text>
       {revealed && <Text selectable style={ink}>{circle.inviteCode}</Text>}
       <View style={s.row}>
         <Pressable accessibilityRole="button" aria-expanded={revealed} style={s.control} onPress={() => reveal(!revealed)}>
           <Text style={link}>{revealed ? "Hide code" : "Show code"}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" style={s.control} onPress={copy}><Text style={link}>Copy invite</Text></Pressable>
+        <Pressable accessibilityRole="button" style={s.control} onPress={copy}><Text style={link}>{Platform.OS === "web" ? "Copy code" : "Share code"}</Text></Pressable>
         {circle.canDelete && <Pressable accessibilityRole="button" disabled={busy} style={s.control}
           onPress={() => { report(""); confirm({ kind: "replaceInvite" }); }}>
           <Text style={link}>Replace code</Text>
         </Pressable>}
       </View>
+      {!pending && <ShareInvitation key={circle.inviteCode} kind="circle" code={circle.inviteCode} dark={dark} settings />}
       {pending?.kind === "replaceInvite" && confirmation(pending,
-        "The old code will stop working immediately. Current members will keep access.", "Confirm replacement")}
+        "The old code, link and QR code will stop working immediately. Current members will keep access.", "Confirm replacement")}
       {!pending && children}
     </>}
   </View>;

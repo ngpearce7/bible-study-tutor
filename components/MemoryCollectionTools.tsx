@@ -37,7 +37,7 @@ export function MemoryCollectionTools(p: Tools) {
       {chip("Latest", value === "newest", () => set("newest"), title + " latest first")}
     </View>;
   }
-  return <View style={{ gap: 10 }}>
+  return <View style={{ gap: p.phone ? 6 : 10 }}>
     <View style={s.row}>
       <View style={[s.row, s.search, control]}>
         <Ionicons name="search-outline" size={17} color={accent} />

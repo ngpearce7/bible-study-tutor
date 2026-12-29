@@ -2,11 +2,12 @@
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { COMMON_MEMORY_REVIEW_OPTIONS, MORE_MEMORY_REVIEW_OPTIONS, buildMemoryBrowseSections, buildMemoryCollectionCards, formatMemoryHistoryDate, getMemoryVerseCollections, isMemoryVerseDue, memoryHistoryEventIcon, memoryHistoryEventLabel, memoryPracticeLabel, memoryReviewDateLabel, memoryVerseProgressDetail, memoryVerseProgressMessage, normalizeMemoryAnswer, reviewPresetForStoredRhythm } from "@/data/memory";
 import { AppButton, Card, colors } from "@/components/ui";
 import { StableMemoryInput } from "./StableMemoryInput";
+import MemoryDialog from "./MemoryDialog";
 import { MemoryBlank } from "@/components/MemoryBlank";
 import { theme } from "./theme";
 import { SeasonalMemory } from "./SeasonalMemory";
@@ -14,7 +15,32 @@ import { CollectionVerseSummary, MemoryCollectionTools } from "./MemoryCollectio
 import { collectionProgress, orderCollection, type CollectionOrder } from "@/data/memoryCollectionView";
 import { MemoryHistoryPanel } from "@/components/MemoryHistoryPanel";
 
+// Keep the dialogs in the same lazy bundle as the Memory tab.
+export { default as MemoryDialog, MemoryVerseActionDialog } from "./MemoryDialog";
+
 export function MemoryTab(props: any) {
+  const previousPractice = useRef("");
+  const practiceTitle = useRef<Text>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const previous = previousPractice.current;
+    const id = props.activeMemoryVerseId;
+    previousPractice.current = id;
+    if (!id && !previous) return;
+    const frame = requestAnimationFrame(() => {
+      if (id) {
+        // Steps 2 and 3 already focus the first blank.
+        if (props.memoryPracticeLevel === 1) practiceTitle.current?.focus();
+        return;
+      }
+      const card = document.getElementById("memory-card-" + previous);
+      const target = card?.querySelector('[aria-label^="Practice "], [aria-label="Practice"], [aria-label="Review now"]') ??
+        card?.querySelector('[role="button"]') ?? document.getElementById("memory-navigation");
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [props.activeMemoryVerseId, props.memoryPracticeLevel]);
+
   const PracticeGrid = Platform.OS === "web" && props.phoneLayout ? StableMemoryInput : View;
   const [collectionMenuName, setCollectionMenuName] = useState("");
   const [renameCollectionFrom, setRenameCollectionFrom] = useState("");
@@ -392,6 +418,13 @@ export function MemoryTab(props: any) {
     getMemoryVerseCollections(verse).filter((name: string) => name !== deleteCollectionName).length === 0
   );
 
+  function closeCollectionDialog() {
+    if (renamingCollection || deletingCollection) return;
+    setCollectionMenuName("");
+    setRenameCollectionFrom("");
+    setDeleteCollectionName("");
+  }
+
   async function confirmCollectionDelete() {
     if (deleteCollectionMode === "delete-exclusive-verses" && exclusiveCollectionVerses.some((verse: any) => verse.hasPrivateNote)) {
       setDeleteCollectionName("");
@@ -465,7 +498,7 @@ export function MemoryTab(props: any) {
 
   return (
     <View style={[styles.layout, styles.memoryLayout, compactLayout && styles.stackedLayout, communitySubView === "history" && styles.focusLayout, memoryDarkMode && styles.accountDarkLayout]}>
-      <Card style={[styles.mainCard, styles.memoryMainCard, phoneLayout && { padding: 16 }, compactLayout && styles.fluidCard, communitySubView === "history" && styles.focusMainCard, memoryDarkMode && styles.accountDarkMainCard]}>
+      <Card style={[styles.mainCard, styles.memoryMainCard, phoneLayout && { padding: inCollection ? 12 : 16 }, compactLayout && styles.fluidCard, communitySubView === "history" && styles.focusMainCard, memoryDarkMode && styles.accountDarkMainCard]}>
         <View style={[styles.phoneMemoryHeaderRow, !phoneLayout && styles.memoryDesktopHeaderRow]}>
           <Text accessibilityRole="header" style={{ flex: 1, color: palette.ink, fontSize: 24, fontWeight: "700" }}>Memory</Text>
           {!activeMemoryVerseId && props.contextHelpControl}
@@ -473,7 +506,7 @@ export function MemoryTab(props: any) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={addMemoryPanelOpen ? "Hide add memory verse options" : "Add memory verses"}
-              accessibilityState={{ expanded: addMemoryPanelOpen }}
+              aria-expanded={addMemoryPanelOpen}
               onPress={() => { setMemoryToolbarMoreOpen(false); setAddMemoryPanelOpen(open => !open); }}
               style={[styles.phoneMemoryHeaderAddButton, !phoneLayout && styles.memoryHeaderAddButton, memoryDarkMode && styles.homeDarkIconBubble]}
             >
@@ -484,7 +517,7 @@ export function MemoryTab(props: any) {
           {!phoneMemoryFocusMode && hasLibrary && (
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ expanded: memoryToolbarMoreOpen }}
+              aria-expanded={memoryToolbarMoreOpen}
               accessibilityLabel={memoryToolbarMoreOpen ? "Hide memory options" : "Show memory options"}
               onPress={() => { setAddMemoryPanelOpen(false); setMemoryToolbarMoreOpen(open => !open); }}
               style={styles.phoneMemoryHeaderAddButton}
@@ -534,7 +567,7 @@ export function MemoryTab(props: any) {
             </View>
           </View>
         ) : (
-          <View style={styles.memoryList}>
+          <View style={[styles.memoryList, inCollection && phoneLayout && { gap: 10 }]}>
             {!phoneMemoryFocusMode && (
               <>
                 {memoryToolbarMoreOpen && (
@@ -582,7 +615,7 @@ export function MemoryTab(props: any) {
                     )}
                   </View>
                 )}
-                <View style={[styles.memoryModeToolbar, phoneLayout && styles.phoneMemoryModeToolbar]}>
+                <View style={[styles.memoryModeToolbar, phoneLayout && styles.phoneMemoryModeToolbar, inCollection && phoneLayout && { marginTop: 2 }]}>
                   <View style={[styles.memoryViewToggle, styles.memoryModeToggle, memoryDarkMode && styles.accountDarkSegmentedRow]}>
                     {[
                       ["browse", "Verses"],
@@ -592,7 +625,9 @@ export function MemoryTab(props: any) {
                       <Pressable
                         key={key}
                         accessibilityRole="button"
+                        nativeID={memoryView === key ? "memory-navigation" : undefined}
                         accessibilityState={{ selected: memoryView === key }}
+                        aria-pressed={memoryView === key}
                         onPress={() => {
                           setMemoryToolbarMoreOpen(false);
                           setAddMemoryPanelOpen(false);
@@ -680,18 +715,18 @@ export function MemoryTab(props: any) {
                   <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Drag a handle to reorder. All Verses stays first.</Text>
                 )}
                 {!memoryCollectionsHome && (
-                  <View style={{ gap: 6, marginTop: -8 }}>
+                  <View style={{ gap: phoneLayout ? 0 : 6, marginTop: phoneLayout ? -5 : -8 }}>
                     <Pressable accessibilityRole="button" accessibilityLabel="My collections" onPress={() => {
                       clearMemoryBrowseFilters();
                       setMemorySearch("");
                       setMemoryCollectionsHome(true);
-                    }} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 42 }}>
+                    }} style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 4, minHeight: 44 }}>
                       <Ionicons name="chevron-back" size={18} color={accent} />
                       <Text style={{ color: accent, fontWeight: "600" }}>My collections</Text>
                     </Pressable>
-                    <View style={[styles.memoryDailyReview, !phoneLayout && styles.memoryDailyReviewWide,
+                    <View style={[styles.memoryDailyReview, !phoneLayout && styles.memoryDailyReviewWide, phoneLayout && { padding: 10 },
                       { backgroundColor: memoryDarkMode ? theme.dark.raised : theme.light.soft }]}>
-                      <View style={[{ gap: 10 }, !phoneLayout && { flex: 1 }]}>
+                      <View style={[{ gap: phoneLayout ? 6 : 10 }, !phoneLayout && { flex: 1 }]}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                           <Ionicons name={memoryCollectionFilter === "all" ? "albums-outline" : "folder-outline"} size={23} color={bronze} />
                           <View style={{ flex: 1, gap: 4 }}>
@@ -725,7 +760,7 @@ export function MemoryTab(props: any) {
                       {collectionDueCount > 0 && <AppButton
                         label={"Review " + collectionDueCount + (collectionDueCount === 1 ? " due verse" : " due verses")}
                         onPress={() => startDueMemoryReviewQueue(memoryCollectionFilter)}
-                        style={phoneLayout && { width: "100%", marginTop: 10 }} />}
+                        style={phoneLayout && { width: "100%", marginTop: 6 }} />}
                     </View>
                   </View>
                 )}
@@ -1027,6 +1062,7 @@ export function MemoryTab(props: any) {
                     ].map(([key, label]) => (
                       <Pressable
                         key={key}
+                        accessibilityRole="button" aria-pressed={memoryBrowseStatusFilter === key}
                         onPress={() => {
                           setMemoryBrowseStatusFilter(key as MemoryBrowseStatusFilter);
                           setMemoryBrowseFiltersOpen(false);
@@ -1178,7 +1214,7 @@ export function MemoryTab(props: any) {
                     }
                   };
                   return (
-                    <View key={verse._id} style={[styles.memoryCard, memoryDarkMode && styles.accountDarkSection, !cardExpanded && styles.collapsedMemoryCard, phoneLayout && styles.phoneMemoryCard, (practicing || meditating) && styles.activeMemoryCard, memoryDarkMode && (practicing || meditating) && styles.memoryDarkActiveCard]}>
+                    <View key={verse._id} nativeID={"memory-card-" + verseId} style={[styles.memoryCard, memoryDarkMode && styles.accountDarkSection, !cardExpanded && styles.collapsedMemoryCard, phoneLayout && styles.phoneMemoryCard, (practicing || meditating) && styles.activeMemoryCard, memoryDarkMode && (practicing || meditating) && styles.memoryDarkActiveCard]}>
                       {inCollection && !practicing && !meditating ? (
                         <CollectionVerseSummary verse={verse} translation={shortBibleTranslationName(verse.translationName)}
                           phone={phoneLayout} dark={memoryDarkMode} expanded={cardExpanded}
@@ -1217,13 +1253,15 @@ export function MemoryTab(props: any) {
                       {practicing ? (
                         <View style={[styles.inlineMemoryPractice, phoneLayout && styles.phoneInlineMemoryPractice, memoryDarkMode && styles.accountDarkInsetBox]}>
                           <View style={[styles.memoryPracticeHeader, phoneLayout && styles.phoneMemoryPracticeHeader]}>
-                            <Text style={[styles.helpIntro, phoneLayout && styles.phoneMemoryPracticeTitle, memoryDarkMode && styles.accountDarkMutedText]}>Step {memoryPracticeLevel}: {memoryPracticeLabel(memoryPracticeLevel)}</Text>
+                            <Text ref={practiceTitle} accessibilityRole="header" {...(Platform.OS === "web" && { tabIndex: -1, "aria-level": 2 })} style={[styles.helpIntro, phoneLayout && styles.phoneMemoryPracticeTitle, memoryDarkMode && styles.accountDarkMutedText]}>Step {memoryPracticeLevel}: {memoryPracticeLabel(memoryPracticeLevel)}</Text>
                             <View style={[styles.contextHelpHeadingRow, phoneLayout && styles.phoneMemoryPracticeControls]}>
                             {props.contextHelpControl}
                             <View style={[styles.memoryStepRow, phoneLayout && styles.phoneMemoryStepRow, memoryDarkMode && styles.accountDarkSegmentedRow]}>
                               {[1, 2, 3].map((level) => (
                                 <Pressable
                                   key={level}
+                                  accessibilityRole="button" aria-pressed={memoryPracticeLevel === level}
+                                  accessibilityLabel={"Step " + level + ", " + memoryPracticeLabel(level)}
                                   onPress={() => moveMemoryPracticeStep(level)}
                                   style={[styles.memoryStepButton, phoneLayout && styles.phoneMemoryStepButton, memoryPracticeLevel === level && styles.activeMemoryStepButton]}
                                 >
@@ -1248,6 +1286,7 @@ export function MemoryTab(props: any) {
                                   <MemoryBlank
                                     key={token.index}
                                     token={token}
+                                    position={blankIndex + 1} total={memoryBlankTokens.length}
                                     value={memoryPracticeAnswers[token.index] || ""}
                                     checked={memoryPracticeChecked}
                                     hintsVisible={memoryHintsVisible}
@@ -1738,111 +1777,101 @@ export function MemoryTab(props: any) {
             }} />
         )}
       </Card>
-      <Modal transparent visible={!!(collectionMenuName || renameCollectionFrom || deleteCollectionName)} animationType="fade" onRequestClose={() => {
-        if (renamingCollection || deletingCollection) return;
-        setCollectionMenuName("");
-        setRenameCollectionFrom("");
-        setDeleteCollectionName("");
-      }}>
-        <View accessibilityLabel={deleteCollectionName ? "Delete collection" : renameCollectionFrom ? "Rename collection" : "Collection options"} accessibilityViewIsModal style={[styles.printOptionsOverlay, styles.editorDialogOverlay]}>
-          <Pressable accessibilityLabel="Close collection options" style={[styles.printOptionsScrim, memoryDarkMode && styles.printDarkOptionsScrim]} onPress={() => {
-            if (renamingCollection || deletingCollection) return;
-            setCollectionMenuName("");
-            setRenameCollectionFrom("");
-            setDeleteCollectionName("");
-          }} />
-          <View style={[styles.printOptionsCard, memoryDarkMode && styles.accountDarkMainCard]}>
-            {deleteCollectionName ? (
-              <>
-                <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>Delete “{deleteCollectionName}”?</Text>
-                <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>
-                  {collectionVersesToDelete.length} verse{collectionVersesToDelete.length === 1 ? "" : "s"} in this collection, including any archived verses. Choose what happens to them.
-                </Text>
-                <Pressable accessibilityRole="radio" accessibilityState={{ checked: deleteCollectionMode === "keep-verses" }} onPress={() => setDeleteCollectionMode("keep-verses")} style={[styles.memoryCollectionDeleteOption, deleteCollectionMode === "keep-verses" && styles.memoryCollectionDeleteOptionSelected, memoryDarkMode && styles.accountDarkInsetBox]}>
-                  <Ionicons name={deleteCollectionMode === "keep-verses" ? "radio-button-on" : "radio-button-off"} size={21} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
-                  <View style={styles.memoryCollectionDeleteOptionText}>
-                    <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>Keep all verses</Text>
-                    <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Remove this collection only. Every verse, note, and review history stays in Memory.</Text>
-                  </View>
-                </Pressable>
-                {exclusiveCollectionVerses.length > 0 && <Pressable accessibilityRole="radio" accessibilityState={{ checked: deleteCollectionMode === "delete-exclusive-verses" }} onPress={() => setDeleteCollectionMode("delete-exclusive-verses")} style={[styles.memoryCollectionDeleteOption, deleteCollectionMode === "delete-exclusive-verses" && styles.memoryCollectionDeleteOptionSelected, memoryDarkMode && styles.accountDarkInsetBox]}>
-                  <Ionicons name={deleteCollectionMode === "delete-exclusive-verses" ? "radio-button-on" : "radio-button-off"} size={21} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
-                  <View style={styles.memoryCollectionDeleteOptionText}>
-                    <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>Delete verses only in this collection</Text>
-                    <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>
-                      Permanently delete {exclusiveCollectionVerses.length} verse{exclusiveCollectionVerses.length === 1 ? "" : "s"} found nowhere else, with their notes and Memory history. {collectionVersesToDelete.length - exclusiveCollectionVerses.length} shared verse{collectionVersesToDelete.length - exclusiveCollectionVerses.length === 1 ? "" : "s"} will stay saved in other collections.
-                    </Text>
-                  </View>
-                </Pressable>}
-                {!!deleteCollectionError && <Text accessibilityRole="alert" style={styles.memoryCollectionFormError}>{deleteCollectionError}</Text>}
-                <View style={[styles.printOptionsActions, phoneLayout && styles.memoryRenamePhoneActions]}>
-                  <AppButton label="Cancel" variant="secondary" onPress={() => setDeleteCollectionName("")} disabled={deletingCollection} style={[phoneLayout && styles.memoryCollectionDeletePhoneButton, memoryDarkMode && styles.homeDarkResumeButton]} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
-                  <AppButton label={deletingCollection ? "Deleting..." : deleteCollectionMode === "keep-verses" ? "Delete collection" : "Delete collection and verses"} onPress={confirmCollectionDelete} disabled={deletingCollection} style={[styles.memoryCollectionDeleteButton, phoneLayout && styles.memoryCollectionDeletePhoneButton]} />
+      <MemoryDialog visible={!!(collectionMenuName || renameCollectionFrom || deleteCollectionName)}
+        label={deleteCollectionName ? "Delete collection" : renameCollectionFrom ? "Rename collection" : "Collection options"}
+        dark={memoryDarkMode} onClose={closeCollectionDialog}>
+        {deleteCollectionName ? (
+          <>
+            <ScrollView keyboardShouldPersistTaps="handled" style={styles.memoryBookCollectionScroll} contentContainerStyle={[styles.memoryBookCollectionContent, phoneLayout && { gap: 8 }]}>
+              <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>Delete “{deleteCollectionName}”?</Text>
+              <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>
+                {collectionVersesToDelete.length} verse{collectionVersesToDelete.length === 1 ? "" : "s"} in this collection, including any archived verses. Choose what happens to them.
+              </Text>
+              <Pressable accessibilityRole="radio" aria-checked={deleteCollectionMode === "keep-verses"} disabled={deletingCollection} onPress={() => setDeleteCollectionMode("keep-verses")} style={[styles.memoryCollectionDeleteOption, deleteCollectionMode === "keep-verses" && styles.memoryCollectionDeleteOptionSelected, memoryDarkMode && styles.accountDarkInsetBox]}>
+                <Ionicons name={deleteCollectionMode === "keep-verses" ? "radio-button-on" : "radio-button-off"} size={21} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
+                <View style={styles.memoryCollectionDeleteOptionText}>
+                  <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>Keep all verses</Text>
+                  <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Remove this collection only. Every verse, note, and review history stays in Memory.</Text>
                 </View>
-              </>
-            ) : renameCollectionFrom ? (
-              <>
-                <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>Rename collection</Text>
-                <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>This changes the collection name for all its verses, including any in Archive.</Text>
-                <TextInput
-                  accessibilityLabel="New collection name"
-                  autoFocus
-                  value={renameCollectionDraft}
-                  onChangeText={(value) => { setRenameCollectionDraft(value); setRenameCollectionError(""); }}
-                  maxLength={40}
-                  onSubmitEditing={confirmCollectionRename}
-                  style={[styles.input, memoryDarkMode && styles.accountDarkInput]}
-                />
-                {!!renameCollectionError && <Text accessibilityRole="alert" style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>{renameCollectionError}</Text>}
-                <View style={[styles.printOptionsActions, phoneLayout && styles.memoryRenamePhoneActions]}>
-                  <AppButton label="Cancel" variant="secondary" onPress={() => setRenameCollectionFrom("")} disabled={renamingCollection} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
-                  <AppButton label={renamingCollection ? "Saving..." : "Save name"} onPress={confirmCollectionRename} disabled={renamingCollection} />
+              </Pressable>
+              {exclusiveCollectionVerses.length > 0 && <Pressable accessibilityRole="radio" aria-checked={deleteCollectionMode === "delete-exclusive-verses"} disabled={deletingCollection} onPress={() => setDeleteCollectionMode("delete-exclusive-verses")} style={[styles.memoryCollectionDeleteOption, deleteCollectionMode === "delete-exclusive-verses" && styles.memoryCollectionDeleteOptionSelected, memoryDarkMode && styles.accountDarkInsetBox]}>
+                <Ionicons name={deleteCollectionMode === "delete-exclusive-verses" ? "radio-button-on" : "radio-button-off"} size={21} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
+                <View style={styles.memoryCollectionDeleteOptionText}>
+                  <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>Delete verses only in this collection</Text>
+                  <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>
+                    Permanently delete {exclusiveCollectionVerses.length} verse{exclusiveCollectionVerses.length === 1 ? "" : "s"} found nowhere else, with their notes and Memory history. {collectionVersesToDelete.length - exclusiveCollectionVerses.length} shared verse{collectionVersesToDelete.length - exclusiveCollectionVerses.length === 1 ? "" : "s"} will stay saved in other collections.
+                  </Text>
                 </View>
-              </>
-            ) : (
-              <>
-                <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>{collectionMenuName}</Text>
-                <AppButton label="Rename collection" onPress={() => {
-                  const name = collectionMenuName;
-                  setCollectionMenuName("");
-                  setRenameCollectionFrom(name);
-                  setRenameCollectionDraft(name);
-                  setRenameCollectionError("");
-                }} />
-                <AppButton label="Delete collection" variant="secondary" onPress={() => {
-                  const name = collectionMenuName;
-                  setCollectionMenuName("");
-                  setDeleteCollectionName(name);
-                  setDeleteCollectionMode("keep-verses");
-                  setDeleteCollectionError("");
-                }} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
-                <AppButton label="Cancel" variant="secondary" onPress={() => setCollectionMenuName("")} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-      <Modal transparent visible={!!pendingSharedReview} animationType="fade" onRequestClose={() => setPendingSharedReview(null)}>
-        <View accessibilityLabel="Shared memory verse review warning" accessibilityViewIsModal style={[styles.printOptionsOverlay, styles.editorDialogOverlay]}>
-          <Pressable accessibilityLabel="Cancel review change" style={[styles.printOptionsScrim, memoryDarkMode && styles.printDarkOptionsScrim]} onPress={() => setPendingSharedReview(null)} />
-          <View style={[styles.printOptionsCard, memoryDarkMode && styles.accountDarkMainCard]}>
-            <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>This changes the verse everywhere</Text>
-            <Text style={[styles.helpIntro, memoryDarkMode && styles.accountDarkMutedText]}>
-              {pendingSharedReview?.bulk
-                ? `${pendingSharedReview.verses.filter((verse: any) => getMemoryVerseCollections(verse).length > 1).length} of the selected verses belong to multiple collections. Their review dates will change in every collection where they appear.`
-                : `${pendingSharedReview?.verses[0]?.reference || "This verse"} belongs to ${getMemoryVerseCollections(pendingSharedReview?.verses[0]).join(", ")}. Changing its review date here changes it in those collections too.`}
-            </Text>
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: rememberSharedReviewWarning }} onPress={() => setRememberSharedReviewWarning((current) => !current)} style={styles.memorySharedReviewRememberRow}>
-              <Ionicons name={rememberSharedReviewWarning ? "checkbox-outline" : "square-outline"} size={23} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
-              <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>Don’t show this again</Text>
-            </Pressable>
-            <View style={styles.printOptionsActions}>
-              <AppButton label="Cancel" variant="secondary" onPress={() => setPendingSharedReview(null)} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
-              <AppButton label="Change review timing" onPress={confirmSharedReviewChange} />
+              </Pressable>}
+              {!!deleteCollectionError && <Text accessibilityRole="alert" style={styles.memoryCollectionFormError}>{deleteCollectionError}</Text>}
+            </ScrollView>
+            <View style={[styles.printOptionsActions, phoneLayout && styles.phoneMemoryVerseActionButtons]}>
+              <AppButton label="Cancel" variant="secondary" onPress={() => setDeleteCollectionName("")} disabled={deletingCollection} style={[phoneLayout && styles.memoryCollectionDeletePhoneButton, memoryDarkMode && styles.homeDarkResumeButton]} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+              <AppButton label={deletingCollection ? "Deleting..." : deleteCollectionMode === "keep-verses" ? "Delete collection" : "Delete collection and verses"} onPress={confirmCollectionDelete} disabled={deletingCollection} style={[styles.memoryCollectionDeleteButton, phoneLayout && styles.memoryCollectionDeletePhoneButton]} />
             </View>
-          </View>
+          </>
+        ) : renameCollectionFrom ? (
+          <>
+            <ScrollView keyboardShouldPersistTaps="handled" style={styles.memoryBookCollectionScroll} contentContainerStyle={styles.memoryBookCollectionContent}>
+              <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>Rename collection</Text>
+              <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>This changes the collection name for all its verses, including any in Archive.</Text>
+              <TextInput
+                accessibilityLabel="New collection name"
+                autoFocus
+                value={renameCollectionDraft}
+                onChangeText={(value) => { setRenameCollectionDraft(value); setRenameCollectionError(""); }}
+                maxLength={40}
+                onSubmitEditing={confirmCollectionRename}
+                style={[styles.input, memoryDarkMode && styles.accountDarkInput]}
+              />
+              {!!renameCollectionError && <Text accessibilityRole="alert" style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>{renameCollectionError}</Text>}
+            </ScrollView>
+            <View style={[styles.printOptionsActions, phoneLayout && styles.phoneMemoryVerseActionButtons]}>
+              <AppButton label="Cancel" variant="secondary" onPress={() => setRenameCollectionFrom("")} disabled={renamingCollection} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+              <AppButton label={renamingCollection ? "Saving..." : "Save name"} onPress={confirmCollectionRename} disabled={renamingCollection} />
+            </View>
+          </>
+        ) : (
+          <>
+            <ScrollView style={styles.memoryBookCollectionScroll} contentContainerStyle={styles.memoryBookCollectionContent}>
+              <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>{collectionMenuName}</Text>
+              <AppButton label="Rename collection" onPress={() => {
+                const name = collectionMenuName;
+                setCollectionMenuName("");
+                setRenameCollectionFrom(name);
+                setRenameCollectionDraft(name);
+                setRenameCollectionError("");
+              }} />
+              <AppButton label="Delete collection" variant="secondary" onPress={() => {
+                const name = collectionMenuName;
+                setCollectionMenuName("");
+                setDeleteCollectionName(name);
+                setDeleteCollectionMode("keep-verses");
+                setDeleteCollectionError("");
+              }} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+            </ScrollView>
+            <AppButton label="Cancel" variant="secondary" onPress={() => setCollectionMenuName("")} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+          </>
+        )}
+      </MemoryDialog>
+      <MemoryDialog label="Shared memory verse review warning" visible={!!pendingSharedReview} dark={memoryDarkMode} onClose={() => setPendingSharedReview(null)}>
+        <ScrollView style={styles.memoryBookCollectionScroll} contentContainerStyle={styles.memoryBookCollectionContent}>
+          <Text style={[styles.printOptionsTitle, memoryDarkMode && styles.accountDarkTitle]}>This changes the verse everywhere</Text>
+          <Text style={[styles.helpIntro, memoryDarkMode && styles.accountDarkMutedText]}>
+            {pendingSharedReview?.bulk
+              ? `${pendingSharedReview.verses.filter((verse: any) => getMemoryVerseCollections(verse).length > 1).length} of the selected verses belong to multiple collections. Their review dates will change in every collection where they appear.`
+              : `${pendingSharedReview?.verses[0]?.reference || "This verse"} belongs to ${getMemoryVerseCollections(pendingSharedReview?.verses[0]).join(", ")}. Changing its review date here changes it in those collections too.`}
+          </Text>
+          <Pressable accessibilityRole="checkbox" aria-checked={rememberSharedReviewWarning} onPress={() => setRememberSharedReviewWarning((current) => !current)} style={styles.memorySharedReviewRememberRow}>
+            <Ionicons name={rememberSharedReviewWarning ? "checkbox-outline" : "square-outline"} size={23} color={memoryDarkMode ? "#d4a768" : colors.oliveDark} />
+            <Text style={[styles.bodyStrong, memoryDarkMode && styles.accountDarkText]}>Don’t show this again</Text>
+          </Pressable>
+        </ScrollView>
+        <View style={styles.printOptionsActions}>
+          <AppButton label="Cancel" variant="secondary" onPress={() => setPendingSharedReview(null)} style={memoryDarkMode && styles.homeDarkResumeButton} labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+          <AppButton label="Change review timing" onPress={confirmSharedReviewChange} />
         </View>
-      </Modal>
+      </MemoryDialog>
     </View>
 
   );

@@ -6539,10 +6539,13 @@ export const styles = StyleSheet.create({
     height: 44,
     width: 44
   },
-  memoryRenamePhoneActions: {
-    alignItems: "stretch",
-    flexDirection: "column-reverse",
-    width: "100%"
+  memorySafeDialog: {
+    marginTop: 0,
+    maxHeight: "100%",
+    width: "100%",
+    flexShrink: 1,
+    gap: 10,
+    padding: 14
   },
   memoryCollectionEmpty: {
     backgroundColor: colors.panel,

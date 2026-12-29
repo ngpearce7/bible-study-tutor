@@ -13,6 +13,8 @@ import { colors } from "@/components/ui";
 
 type MemoryBlankProps = {
   token: { index: number; answer: string };
+  position?: number;
+  total?: number;
   value: string;
   checked: boolean;
   hintsVisible: boolean;
@@ -29,6 +31,8 @@ type MemoryBlankProps = {
 
 function MemoryBlankComponent({
   token,
+  position,
+  total,
   value,
   checked,
   hintsVisible,
@@ -42,6 +46,7 @@ function MemoryBlankComponent({
   darkMode = false,
   autoFocus = false
 }: MemoryBlankProps) {
+  const label = position && total ? `Blank ${position} of ${total}, word ${token.index + 1}` : `Word ${token.index + 1}`;
   const [attempted, setAttempted] = useState(false);
   const correct = !!value && normalizeMemoryAnswer(value) === normalizeMemoryAnswer(token.answer);
   const normalizedValue = normalizeMemoryAnswer(value);
@@ -52,7 +57,7 @@ function MemoryBlankComponent({
   return (
     <View style={[styles.wrap, { width: memoryBlankWidth(token.answer, compact) }]}>
       <StableMemoryInputSlot index={token.index} inputRef={inputRef} inputProps={{
-        accessibilityLabel: "Memory verse blank",
+        accessibilityLabel: label,
         autoFocus,
         value,
         onChangeText: (nextValue) => {
@@ -83,7 +88,7 @@ function MemoryBlankComponent({
         <View pointerEvents={correct ? "none" : "auto"} accessibilityElementsHidden={correct} importantForAccessibility={correct ? "no-hide-descendants" : "auto"} style={[styles.hintRow, correct && { opacity: 0 }]}>
           <Text style={[styles.hintText, compact && styles.compactHintText, darkMode && styles.darkHintText]}>{memoryHintText(token.answer, hintLevel)}</Text>
           {canShowMoreHint && (
-            <Pressable disabled={correct} onPress={onMoreHint} style={styles.moreHintButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel={"More hints for " + label} disabled={correct} onPress={onMoreHint} style={styles.moreHintButton}>
               <Text style={[styles.moreHintText, darkMode && styles.darkMutedText]}>Hint</Text>
             </Pressable>
           )}

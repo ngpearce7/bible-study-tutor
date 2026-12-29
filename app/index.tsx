@@ -124,6 +124,8 @@ const LazyContextHelpDialog = lazy(() => import("@/components/ContextHelpDialog"
 const LazyResourcesTab = lazy(() => import("@/components/ResourcesTab"));
 const LazyHelpTab = lazy(() => import("@/components/HelpTab").then((module) => ({ default: module.HelpTab })));
 const LazyJournalTab = lazy(() => import("@/components/JournalTab").then((module) => ({ default: module.JournalTab })));
+const MemoryVerseActionDialog = lazy(() => import("@/components/MemoryTab").then(module => ({ default: module.MemoryVerseActionDialog })));
+const MemoryDialog = lazy(() => import("@/components/MemoryTab").then(module => ({ default: module.MemoryDialog })));
 const LazyMemoryTab = lazy(() => import("@/components/MemoryTab").then((module) => ({ default: module.MemoryTab })));
 const LazyStudyNoteTiptapEditor = lazy(() => import("@/components/StudyNoteTiptapEditor").then((module) => ({ default: module.StudyNoteTiptapEditor })));
 
@@ -12726,248 +12728,250 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           </View>
         </View>
       )}
-      {memoryBookCollectionOpen && (
-        <View {...modalAccessibilityProps("Create Memory collection")} style={styles.printOptionsOverlay}>
-          <Pressable
-            style={[styles.printOptionsScrim, accountDarkMode && styles.printDarkOptionsScrim]}
-            onPress={() => !memoryBookCollectionSaving && setMemoryBookCollectionOpen(false)}
-          />
-          <View
-            style={[
-              styles.printOptionsCard,
-              styles.memoryBookCollectionCard,
-              phoneLayout && styles.phonePrintOptionsCard,
-              accountDarkMode && styles.accountDarkMainCard
-            ]}
-          >
-            <View style={styles.printOptionsHeader}>
-              <View style={styles.printOptionsTitleBlock}>
-                <Text style={[styles.printOptionsTitle, accountDarkMode && styles.accountDarkTitle]}>Create collection</Text>
-                <Text style={[styles.printOptionsSubtitle, accountDarkMode && styles.accountDarkMutedText]}>
-                  {memoryCollectionCreateMode === "folder" ? "Name a collection. You can add saved verses now or later." : "Choose a Bible book or chapter range. Each chapter becomes one saved Memory section."}
-                </Text>
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close collection creator" disabled={memoryBookCollectionSaving} onPress={() => setMemoryBookCollectionOpen(false)} style={styles.markupCloseButton}>
-                <Ionicons name="close-outline" size={19} color={accountDarkMode ? "#bbb8b4" : colors.muted} />
-              </Pressable>
-            </View>
-
-            <View style={[styles.printOptionChipRow, styles.printOptionGroup]}>
-              {([ ["folder", "Collection folder"], ["book", "From Bible book"] ] as const).map(([mode, label]) => (
-                <Pressable
-                  key={mode}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: memoryCollectionCreateMode === mode }}
-                  disabled={memoryBookCollectionSaving}
-                  onPress={() => { setMemoryCollectionCreateMode(mode); setMemoryBookCollectionStatus(""); setMemoryFolderNameError(""); }}
-                  style={[styles.printOptionChip, accountDarkMode && styles.printDarkOptionChip, memoryCollectionCreateMode === mode && styles.activePrintOptionChip]}
-                >
-                  <Text style={[styles.printOptionChipText, accountDarkMode && styles.accountDarkMutedText, memoryCollectionCreateMode === mode && styles.activePrintOptionChipText]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
-
-            {memoryCollectionCreateMode === "folder" ? (
-              <ScrollView style={styles.memoryBookCollectionScroll} contentContainerStyle={[styles.memoryBookCollectionContent, styles.memoryCollectionFolderContent]} keyboardShouldPersistTaps="handled">
-                <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Collection name</Text>
-                <TextInput
-                  value={memoryFolderName}
-                  onChangeText={(value) => { setMemoryFolderName(value); setMemoryFolderNameError(""); }}
-                  placeholder="For example, Promises"
-                  maxLength={40}
-                  placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
-                  style={[styles.input, styles.memoryCollectionNameInput, accountDarkMode && styles.accountDarkInput, !!memoryFolderNameError && styles.memoryCollectionNameInputError]}
-                />
-                {(memoryVerses || []).some((verse: any) => !verse.archivedAt) && (
-                  <>
-                    <Pressable
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: memoryFolderAddVersesOpen }}
-                      onPress={() => {
-                        if (memoryFolderAddVersesOpen) setMemoryFolderSelectedVerseIds([]);
-                        setMemoryFolderAddVersesOpen((open) => !open);
-                      }}
-                      style={[styles.memoryNewCollectionChoice, accountDarkMode && styles.accountDarkInsetBox]}
-                    >
-                      <Ionicons name={memoryFolderAddVersesOpen ? "checkbox-outline" : "square-outline"} size={22} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
-                      <Text style={[styles.bodyStrong, accountDarkMode && styles.accountDarkText, { flex: 1 }]}>Add saved verses now</Text>
-                      {!!memoryFolderSelectedVerseIds.length && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{memoryFolderSelectedVerseIds.length} selected</Text>}
-                    </Pressable>
-                    {memoryFolderAddVersesOpen && (
-                      <View style={styles.printOptionGroup}>
-                        <TextInput
-                          value={memoryFolderVerseSearch}
-                          onChangeText={setMemoryFolderVerseSearch}
-                          placeholder="Search All Verses"
-                          accessibilityLabel="Search saved memory verses"
-                          placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
-                          style={[styles.input, styles.memoryCollectionNameInput, accountDarkMode && styles.accountDarkInput]}
-                        />
-                        <ScrollView style={styles.memoryNewCollectionChoices} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                          {memoryFolderVerseChoices.map((verse: any) => {
-                            const selected = memoryFolderSelectedVerseIds.includes(verse._id);
-                            const existingCollections = getMemoryVerseCollections(verse);
-                            return <Pressable
-                              key={String(verse._id)}
-                              accessibilityRole="checkbox"
-                              accessibilityState={{ checked: selected }}
-                              accessibilityLabel={`${verse.reference}, ${selected ? "selected" : "not selected"}`}
-                              onPress={() => {
-                                if (!selected && memoryFolderSelectedVerseIds.length >= 50) {
-                                  setMemoryBookCollectionStatus("Choose up to 50 saved verses for one collection.");
-                                  return;
-                                }
-                                setMemoryBookCollectionStatus("");
-                                setMemoryFolderSelectedVerseIds((ids) => selected ? ids.filter((id) => id !== verse._id) : [...ids, verse._id]);
-                              }}
-                              style={[styles.memoryNewCollectionChoice, selected && styles.memoryNewCollectionChoiceSelected, accountDarkMode && styles.accountDarkInsetBox]}
-                            >
-                              <Ionicons name={selected ? "checkbox-outline" : "square-outline"} size={20} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
-                              <View style={{ flex: 1, minWidth: 0 }}>
-                                <View style={styles.memoryNewCollectionVerseHeading}>
-                                  <Text numberOfLines={1} style={[styles.bodyStrong, styles.memoryNewCollectionVerseReference, accountDarkMode && styles.accountDarkText]}>{verse.reference}</Text>
-                                  {existingCollections.map((collection: string, index: number) => (
-                                    <Text
-                                      key={`${collection}-${index}`}
-                                      accessibilityLabel={`Already in ${collection}`}
-                                      numberOfLines={1}
-                                      style={[styles.memoryNewCollectionMembership, accountDarkMode && styles.memoryDarkCollectionPill]}
-                                    >
-                                      {collection}
-                                    </Text>
-                                  ))}
-                                </View>
-                                <Text numberOfLines={1} style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{verse.verseText}</Text>
-                              </View>
-                            </Pressable>;
-                          })}
-                          {memoryFolderVerseChoices.length === 0 && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>No saved verses match that search.</Text>}
-                        </ScrollView>
-                        {memoryFolderVerseMatches.length > 100 && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Showing the first 100 matches. Search to find other verses.</Text>}
-                      </View>
-                    )}
-                  </>
-                )}
-                <Text style={[styles.printOptionsSubtitle, accountDarkMode && styles.accountDarkMutedText]}>You can add more later from the Bible reader or a verse’s Collections menu.</Text>
-              </ScrollView>
-            ) : (
-
+      <Suspense fallback={null}>
+        {memoryBookCollectionOpen && (
+          <MemoryDialog label="Create Memory collection" wide dark={accountDarkMode} onClose={() => !memoryBookCollectionSaving && setMemoryBookCollectionOpen(false)}>
             <ScrollView style={styles.memoryBookCollectionScroll} contentContainerStyle={styles.memoryBookCollectionContent} keyboardShouldPersistTaps="handled">
-              <View style={styles.printOptionGroup}>
-                <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Book</Text>
-                <View style={styles.memoryBookDropdownStack}>
-                  {[
-                    { id: "new" as const, label: "New Testament", books: NEW_TESTAMENT_BOOKS },
-                    { id: "old" as const, label: "Old Testament", books: OLD_TESTAMENT_BOOKS }
-                  ].map((section) => {
-                    const open = memoryBookCollectionTestamentOpen === section.id;
-                    const selectedInSection = section.books.includes(memoryBookCollectionDraft.book);
-                    return (
-                      <View key={section.id} style={[styles.memoryBookDropdown, accountDarkMode && styles.memoryDarkSoftPanel]}>
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => setMemoryBookCollectionTestamentOpen((current) => current === section.id ? null : section.id)}
-                          style={styles.memoryBookDropdownHeader}
-                        >
-                          <View style={styles.memoryBookDropdownTitleBlock}>
-                            <Text style={[styles.memoryBookDropdownTitle, accountDarkMode && styles.accountDarkTitle]}>{section.label}</Text>
-                            <Text style={[styles.memoryBookDropdownSubtitle, accountDarkMode && styles.accountDarkMutedText]}>
-                              {selectedInSection ? displayBibleBookName(memoryBookCollectionDraft.book) : `${section.books.length} books`}
-                            </Text>
-                          </View>
-                          <Ionicons name={open ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
-                        </Pressable>
-                        {open && (
-                          <View style={styles.memoryBookPickerGrid}>
-                            {section.books.map((book) => (
-                              <Pressable
-                                key={book}
+              <View style={styles.printOptionsHeader}>
+                <View style={styles.printOptionsTitleBlock}>
+                  <Text style={[styles.printOptionsTitle, accountDarkMode && styles.accountDarkTitle]}>Create collection</Text>
+                  <Text style={[styles.printOptionsSubtitle, accountDarkMode && styles.accountDarkMutedText]}>
+                    {memoryCollectionCreateMode === "folder" ? "Name a collection. You can add saved verses now or later." : "Choose a Bible book or chapter range. Each chapter becomes one saved Memory section."}
+                  </Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close collection creator" disabled={memoryBookCollectionSaving} onPress={() => setMemoryBookCollectionOpen(false)} style={styles.markupCloseButton}>
+                  <Ionicons name="close-outline" size={19} color={accountDarkMode ? "#bbb8b4" : colors.muted} />
+                </Pressable>
+              </View>
+
+              <View style={[styles.printOptionChipRow, styles.printOptionGroup]}>
+                {([ ["folder", "Collection folder"], ["book", "From Bible book"] ] as const).map(([mode, label]) => (
+                  <Pressable
+                    key={mode}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: memoryCollectionCreateMode === mode }}
+                    aria-pressed={memoryCollectionCreateMode === mode}
+                    disabled={memoryBookCollectionSaving}
+                    onPress={() => { setMemoryCollectionCreateMode(mode); setMemoryBookCollectionStatus(""); setMemoryFolderNameError(""); }}
+                    style={[styles.printOptionChip, accountDarkMode && styles.printDarkOptionChip, memoryCollectionCreateMode === mode && styles.activePrintOptionChip]}
+                  >
+                    <Text style={[styles.printOptionChipText, accountDarkMode && styles.accountDarkMutedText, memoryCollectionCreateMode === mode && styles.activePrintOptionChipText]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {memoryCollectionCreateMode === "folder" ? (
+                <View style={[styles.memoryBookCollectionContent, styles.memoryCollectionFolderContent]}>
+                  <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Collection name</Text>
+                  <TextInput
+                    accessibilityLabel="Collection name"
+                    value={memoryFolderName}
+                    onChangeText={(value) => { setMemoryFolderName(value); setMemoryFolderNameError(""); }}
+                    placeholder="For example, Promises"
+                    maxLength={40}
+                    placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
+                    style={[styles.input, styles.memoryCollectionNameInput, accountDarkMode && styles.accountDarkInput, !!memoryFolderNameError && styles.memoryCollectionNameInputError]}
+                  />
+                  {(memoryVerses || []).some((verse: any) => !verse.archivedAt) && (
+                    <>
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityLabel="Add saved verses now"
+                        aria-checked={memoryFolderAddVersesOpen}
+                        onPress={() => {
+                          if (memoryFolderAddVersesOpen) setMemoryFolderSelectedVerseIds([]);
+                          setMemoryFolderAddVersesOpen((open) => !open);
+                        }}
+                        style={[styles.memoryNewCollectionChoice, accountDarkMode && styles.accountDarkInsetBox]}
+                      >
+                        <Ionicons name={memoryFolderAddVersesOpen ? "checkbox-outline" : "square-outline"} size={22} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
+                        <Text style={[styles.bodyStrong, accountDarkMode && styles.accountDarkText, { flex: 1 }]}>Add saved verses now</Text>
+                        {!!memoryFolderSelectedVerseIds.length && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{memoryFolderSelectedVerseIds.length} selected</Text>}
+                      </Pressable>
+                      {memoryFolderAddVersesOpen && (
+                        <View style={styles.printOptionGroup}>
+                          <TextInput
+                            value={memoryFolderVerseSearch}
+                            onChangeText={setMemoryFolderVerseSearch}
+                            placeholder="Search All Verses"
+                            accessibilityLabel="Search saved memory verses"
+                            placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
+                            style={[styles.input, styles.memoryCollectionNameInput, accountDarkMode && styles.accountDarkInput]}
+                          />
+                          <ScrollView style={styles.memoryNewCollectionChoices} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                            {memoryFolderVerseChoices.map((verse: any) => {
+                              const selected = memoryFolderSelectedVerseIds.includes(verse._id);
+                              const existingCollections = getMemoryVerseCollections(verse);
+                              return <Pressable
+                                key={String(verse._id)}
+                                accessibilityRole="checkbox"
+                                aria-checked={selected}
+                                accessibilityLabel={`${verse.reference}, ${selected ? "selected" : "not selected"}`}
                                 onPress={() => {
-                                  updateMemoryBookCollectionBook(book);
-                                  setMemoryBookCollectionTestamentOpen(null);
+                                  if (!selected && memoryFolderSelectedVerseIds.length >= 50) {
+                                    setMemoryBookCollectionStatus("Choose up to 50 saved verses for one collection.");
+                                    return;
+                                  }
+                                  setMemoryBookCollectionStatus("");
+                                  setMemoryFolderSelectedVerseIds((ids) => selected ? ids.filter((id) => id !== verse._id) : [...ids, verse._id]);
                                 }}
-                                style={[styles.memoryBookPickerChip, accountDarkMode && styles.printDarkOptionChip, memoryBookCollectionDraft.book === book && styles.activePrintOptionChip]}
+                                style={[styles.memoryNewCollectionChoice, selected && styles.memoryNewCollectionChoiceSelected, accountDarkMode && styles.accountDarkInsetBox]}
                               >
-                                <Text style={[styles.memoryBookPickerChipText, accountDarkMode && styles.accountDarkMutedText, memoryBookCollectionDraft.book === book && styles.activePrintOptionChipText]}>{displayBibleBookName(book)}</Text>
-                              </Pressable>
-                            ))}
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })}
+                                <Ionicons name={selected ? "checkbox-outline" : "square-outline"} size={20} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
+                                <View style={{ flex: 1, minWidth: 0 }}>
+                                  <View style={styles.memoryNewCollectionVerseHeading}>
+                                    <Text numberOfLines={1} style={[styles.bodyStrong, styles.memoryNewCollectionVerseReference, accountDarkMode && styles.accountDarkText]}>{verse.reference}</Text>
+                                    {existingCollections.map((collection: string, index: number) => (
+                                      <Text
+                                        key={`${collection}-${index}`}
+                                        accessibilityLabel={`Already in ${collection}`}
+                                        numberOfLines={1}
+                                        style={[styles.memoryNewCollectionMembership, accountDarkMode && styles.memoryDarkCollectionPill]}
+                                      >
+                                        {collection}
+                                      </Text>
+                                    ))}
+                                  </View>
+                                  <Text numberOfLines={1} style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{verse.verseText}</Text>
+                                </View>
+                              </Pressable>;
+                            })}
+                            {memoryFolderVerseChoices.length === 0 && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>No saved verses match that search.</Text>}
+                          </ScrollView>
+                          {memoryFolderVerseMatches.length > 100 && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Showing the first 100 matches. Search to find other verses.</Text>}
+                        </View>
+                      )}
+                    </>
+                  )}
+                  <Text style={[styles.printOptionsSubtitle, accountDarkMode && styles.accountDarkMutedText]}>You can add more later from the Bible reader or a verse’s Collections menu.</Text>
                 </View>
-              </View>
+              ) : (
 
-              <View style={styles.printOptionGroup}>
-                <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Range</Text>
-                <View style={styles.printOptionChipRow}>
-                  {[
-                    ["whole", `Whole book (${BIBLE_CHAPTER_COUNTS[memoryBookCollectionDraft.book] || 1})`],
-                    ["range", "Chapter range"]
-                  ].map(([key, label]) => (
-                    <Pressable
-                      key={key}
-                      onPress={() => updateMemoryBookCollectionMode(key as "whole" | "range")}
-                      style={[styles.printOptionChip, accountDarkMode && styles.printDarkOptionChip, memoryBookCollectionDraft.mode === key && styles.activePrintOptionChip]}
-                    >
-                      <Text style={[styles.printOptionChipText, accountDarkMode && styles.accountDarkMutedText, memoryBookCollectionDraft.mode === key && styles.activePrintOptionChipText]}>{label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {memoryBookCollectionDraft.mode === "range" && (
-                  <View style={styles.memoryBookRangeRow}>
-                    <TextInput
-                      value={memoryBookCollectionDraft.startChapter}
-                      onChangeText={(startChapter) => setMemoryBookCollectionDraft((current) => ({ ...current, startChapter }))}
-                      keyboardType="number-pad"
-                      placeholder="Start"
-                      placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
-                      style={[styles.input, styles.memoryBookRangeInput, accountDarkMode && styles.accountDarkInput]}
-                    />
-                    <Text style={[styles.memoryBookRangeDash, accountDarkMode && styles.accountDarkMutedText]}>to</Text>
-                    <TextInput
-                      value={memoryBookCollectionDraft.endChapter}
-                      onChangeText={(endChapter) => setMemoryBookCollectionDraft((current) => ({ ...current, endChapter }))}
-                      keyboardType="number-pad"
-                      placeholder="End"
-                      placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
-                      style={[styles.input, styles.memoryBookRangeInput, accountDarkMode && styles.accountDarkInput]}
-                    />
+              <View style={styles.memoryBookCollectionContent}>
+                <View style={styles.printOptionGroup}>
+                  <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Book</Text>
+                  <View style={styles.memoryBookDropdownStack}>
+                    {[
+                      { id: "new" as const, label: "New Testament", books: NEW_TESTAMENT_BOOKS },
+                      { id: "old" as const, label: "Old Testament", books: OLD_TESTAMENT_BOOKS }
+                    ].map((section) => {
+                      const open = memoryBookCollectionTestamentOpen === section.id;
+                      const selectedInSection = section.books.includes(memoryBookCollectionDraft.book);
+                      return (
+                        <View key={section.id} style={[styles.memoryBookDropdown, accountDarkMode && styles.memoryDarkSoftPanel]}>
+                          <Pressable
+                            accessibilityRole="button"
+                            aria-expanded={open}
+                            onPress={() => setMemoryBookCollectionTestamentOpen((current) => current === section.id ? null : section.id)}
+                            style={styles.memoryBookDropdownHeader}
+                          >
+                            <View style={styles.memoryBookDropdownTitleBlock}>
+                              <Text style={[styles.memoryBookDropdownTitle, accountDarkMode && styles.accountDarkTitle]}>{section.label}</Text>
+                              <Text style={[styles.memoryBookDropdownSubtitle, accountDarkMode && styles.accountDarkMutedText]}>
+                                {selectedInSection ? displayBibleBookName(memoryBookCollectionDraft.book) : `${section.books.length} books`}
+                              </Text>
+                            </View>
+                            <Ionicons name={open ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
+                          </Pressable>
+                          {open && (
+                            <View style={styles.memoryBookPickerGrid}>
+                              {section.books.map((book) => (
+                                <Pressable
+                                  key={book}
+                                  accessibilityRole="button"
+                                  aria-pressed={memoryBookCollectionDraft.book === book}
+                                  onPress={() => {
+                                    updateMemoryBookCollectionBook(book);
+                                    setMemoryBookCollectionTestamentOpen(null);
+                                  }}
+                                  style={[styles.memoryBookPickerChip, accountDarkMode && styles.printDarkOptionChip, memoryBookCollectionDraft.book === book && styles.activePrintOptionChip]}
+                                >
+                                  <Text style={[styles.memoryBookPickerChipText, accountDarkMode && styles.accountDarkMutedText, memoryBookCollectionDraft.book === book && styles.activePrintOptionChipText]}>{displayBibleBookName(book)}</Text>
+                                </Pressable>
+                              ))}
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })}
                   </View>
-                )}
-              </View>
+                </View>
 
-              <View style={styles.printOptionGroup}>
-                <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Collection name</Text>
-                <TextInput
-                  value={memoryBookCollectionDraft.collectionName}
-                  onChangeText={(collectionName) => setMemoryBookCollectionDraft((current) => ({ ...current, collectionName }))}
-                  placeholder="Romans"
-                  maxLength={40}
-                  placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
-                  style={[styles.input, accountDarkMode && styles.accountDarkInput]}
-                />
-              </View>
+                <View style={styles.printOptionGroup}>
+                  <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Range</Text>
+                  <View style={styles.printOptionChipRow}>
+                    {[
+                      ["whole", `Whole book (${BIBLE_CHAPTER_COUNTS[memoryBookCollectionDraft.book] || 1})`],
+                      ["range", "Chapter range"]
+                    ].map(([key, label]) => (
+                      <Pressable
+                        key={key}
+                        accessibilityRole="button"
+                        aria-pressed={memoryBookCollectionDraft.mode === key}
+                        onPress={() => updateMemoryBookCollectionMode(key as "whole" | "range")}
+                        style={[styles.printOptionChip, accountDarkMode && styles.printDarkOptionChip, memoryBookCollectionDraft.mode === key && styles.activePrintOptionChip]}
+                      >
+                        <Text style={[styles.printOptionChipText, accountDarkMode && styles.accountDarkMutedText, memoryBookCollectionDraft.mode === key && styles.activePrintOptionChipText]}>{label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {memoryBookCollectionDraft.mode === "range" && (
+                    <View style={styles.memoryBookRangeRow}>
+                      <TextInput
+                        accessibilityLabel="Start chapter"
+                        value={memoryBookCollectionDraft.startChapter}
+                        onChangeText={(startChapter) => setMemoryBookCollectionDraft((current) => ({ ...current, startChapter }))}
+                        keyboardType="number-pad"
+                        placeholder="Start"
+                        placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
+                        style={[styles.input, styles.memoryBookRangeInput, accountDarkMode && styles.accountDarkInput]}
+                      />
+                      <Text style={[styles.memoryBookRangeDash, accountDarkMode && styles.accountDarkMutedText]}>to</Text>
+                      <TextInput
+                        accessibilityLabel="End chapter"
+                        value={memoryBookCollectionDraft.endChapter}
+                        onChangeText={(endChapter) => setMemoryBookCollectionDraft((current) => ({ ...current, endChapter }))}
+                        keyboardType="number-pad"
+                        placeholder="End"
+                        placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
+                        style={[styles.input, styles.memoryBookRangeInput, accountDarkMode && styles.accountDarkInput]}
+                      />
+                    </View>
+                  )}
+                </View>
 
-              <View style={[styles.memoryCollectionPromptSummary, accountDarkMode && styles.memoryDarkSoftPanel]}>
-                <Ionicons name="information-circle-outline" size={20} color={accountDarkMode ? "#d4a768" : colors.coral} />
-                <Text style={[styles.memoryCollectionPromptText, accountDarkMode && styles.accountDarkMutedText]}>
-                  Whole books over 40 chapters should be created in chapter ranges. This keeps the app responsive and avoids creating too much at once.
+                <View style={styles.printOptionGroup}>
+                  <Text style={[styles.printOptionLabel, accountDarkMode && styles.studyDarkAccentText]}>Collection name</Text>
+                  <TextInput
+                    accessibilityLabel="Collection name"
+                    value={memoryBookCollectionDraft.collectionName}
+                    onChangeText={(collectionName) => setMemoryBookCollectionDraft((current) => ({ ...current, collectionName }))}
+                    placeholder="Romans"
+                    maxLength={40}
+                    placeholderTextColor={accountDarkMode ? "#8f8678" : colors.muted}
+                    style={[styles.input, accountDarkMode && styles.accountDarkInput]}
+                  />
+                </View>
+
+                <View style={[styles.memoryCollectionPromptSummary, accountDarkMode && styles.memoryDarkSoftPanel]}>
+                  <Ionicons name="information-circle-outline" size={20} color={accountDarkMode ? "#d4a768" : colors.coral} />
+                  <Text style={[styles.memoryCollectionPromptText, accountDarkMode && styles.accountDarkMutedText]}>
+                    Whole books over 40 chapters should be created in chapter ranges. This keeps the app responsive and avoids creating too much at once.
+                  </Text>
+                </View>
+                {!!memoryBookCollectionStatus && <Text style={[styles.saveStatus, accountDarkMode && styles.accountDarkMutedText]}>{memoryBookCollectionStatus}</Text>}
+              </View>
+              )}
+
+              {memoryCollectionCreateMode === "folder" && !!(memoryFolderNameError || memoryBookCollectionStatus) && (
+                <Text style={[styles.memoryCollectionFormError, accountDarkMode && styles.memoryDarkCollectionFormError]} accessibilityRole="alert">
+                  {memoryFolderNameError || memoryBookCollectionStatus}
                 </Text>
-              </View>
-              {!!memoryBookCollectionStatus && <Text style={[styles.saveStatus, accountDarkMode && styles.accountDarkMutedText]}>{memoryBookCollectionStatus}</Text>}
+              )}
             </ScrollView>
-            )}
-
-            {memoryCollectionCreateMode === "folder" && !!(memoryFolderNameError || memoryBookCollectionStatus) && (
-              <Text style={[styles.memoryCollectionFormError, accountDarkMode && styles.memoryDarkCollectionFormError]} accessibilityRole="alert">
-                {memoryFolderNameError || memoryBookCollectionStatus}
-              </Text>
-            )}
-
             <View style={styles.printOptionsActions}>
               <Pressable
+                accessibilityRole="button"
                 disabled={memoryBookCollectionSaving}
                 onPress={() => setMemoryBookCollectionOpen(false)}
                 style={[styles.printOptionsCancelButton, accountDarkMode && styles.printDarkCancelButton]}
@@ -12975,6 +12979,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 <Text style={[styles.printOptionsCancelText, accountDarkMode && styles.homeDarkResumeButtonText]}>Cancel</Text>
               </Pressable>
               <Pressable
+                accessibilityRole="button"
                 disabled={memoryBookCollectionSaving}
                 onPress={memoryCollectionCreateMode === "folder" ? createEmptyMemoryCollection : createMemoryCollectionFromBible}
                 style={[styles.resumeButton, styles.primaryResumeButton, phoneLayout && styles.phonePrintOpenButton, memoryBookCollectionSaving && styles.disabledButton]}
@@ -12985,45 +12990,21 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 </Text>
               </Pressable>
             </View>
-          </View>
-        </View>
-      )}
-      {pendingMemoryVerseAction && (
-        <View {...modalAccessibilityProps(pendingMemoryVerseAction.type === "archive" ? "Archive memory verse" : "Remove memory verse")} style={styles.printOptionsOverlay}>
-          <Pressable accessibilityLabel="Cancel memory verse action" style={[styles.printOptionsScrim, accountDarkMode && styles.printDarkOptionsScrim]} onPress={() => !memoryVerseActionSaving && setPendingMemoryVerseAction(null)} />
-          <View style={[styles.printOptionsCard, phoneLayout && styles.phonePrintOptionsCard, accountDarkMode && styles.accountDarkMainCard]}>
-            <View style={styles.printOptionsHeader}>
-              <View style={styles.printOptionsTitleBlock}>
-                <Text style={[styles.printOptionsTitle, accountDarkMode && styles.accountDarkTitle]}>
-                  {pendingMemoryVerseAction.type === "archive" ? "Archive this verse?" : "Remove this verse permanently?"}
-                </Text>
-                <Text style={[styles.printOptionsSubtitle, accountDarkMode && styles.accountDarkMutedText]}>{pendingMemoryVerseAction.verse.reference}</Text>
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Cancel memory verse action" onPress={() => !memoryVerseActionSaving && setPendingMemoryVerseAction(null)} style={styles.markupCloseButton}>
-                <Ionicons name="close-outline" size={19} color={accountDarkMode ? "#bbb8b4" : colors.muted} />
-              </Pressable>
-            </View>
-            <Text style={[styles.helpIntro, accountDarkMode && styles.accountDarkMutedText]}>
-              {pendingMemoryVerseAction.type === "archive"
-                ? "This stops scheduled reviews and moves the verse to the Archive tab. Your verse, note, and Memory history stay saved. You can restore it whenever you wish."
-                : "This deletes the saved verse, its note, and its linked Memory history. You cannot undo this. If you only want to stop reviews, archive the verse instead."}
-            </Text>
-            {!!memoryVerseActionError && <Text accessibilityLiveRegion="assertive" style={styles.warningText}>{memoryVerseActionError}</Text>}
-            <View style={[styles.printOptionsActions, phoneLayout && styles.phoneMemoryVerseActionButtons]}>
-              <AppButton label="Cancel" variant="secondary" onPress={() => setPendingMemoryVerseAction(null)} disabled={memoryVerseActionSaving} style={[phoneLayout && styles.phoneMemoryVerseActionButton, accountDarkMode && styles.homeDarkResumeButton]} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
-              {pendingMemoryVerseAction.type === "remove" && (
-                <AppButton label="Archive instead" variant="secondary" onPress={() => void confirmMemoryVerseAction("archive")} disabled={memoryVerseActionSaving} style={[phoneLayout && styles.phoneMemoryVerseActionButton, accountDarkMode && styles.homeDarkResumeButton]} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
-              )}
-              <AppButton
-                label={memoryVerseActionSaving ? "Saving…" : pendingMemoryVerseAction.type === "archive" ? "Archive verse" : "Remove permanently"}
-                onPress={() => void confirmMemoryVerseAction()}
-                disabled={memoryVerseActionSaving}
-                style={[phoneLayout && styles.phoneMemoryVerseActionButton, pendingMemoryVerseAction.type === "remove" && styles.memoryRemoveConfirmButton]}
-              />
-            </View>
-          </View>
-        </View>
-      )}
+          </MemoryDialog>
+        )}
+        {pendingMemoryVerseAction && (
+          <MemoryVerseActionDialog
+            type={pendingMemoryVerseAction.type}
+            reference={pendingMemoryVerseAction.verse.reference}
+            dark={accountDarkMode}
+            phoneLayout={phoneLayout}
+            saving={memoryVerseActionSaving}
+            error={memoryVerseActionError}
+            onCancel={() => setPendingMemoryVerseAction(null)}
+            onConfirm={confirmMemoryVerseAction}
+          />
+        )}
+      </Suspense>
       {memoryPrintOptionsOpen && (
         <View {...modalAccessibilityProps("Memory card print options")} style={styles.printOptionsOverlay}>
           <Pressable style={[styles.printOptionsScrim, accountDarkMode && styles.printDarkOptionsScrim]} onPress={() => setMemoryPrintOptionsOpen(false)} />

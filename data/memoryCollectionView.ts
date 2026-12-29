@@ -1,5 +1,17 @@
 import { bibleBooks } from "./bibleBooks";
-import { isMemoryVerseDue, isMemoryVerseMemorized, parseMemoryReference } from "./memory";
+import { isMemoryVerseDue, isMemoryVerseMemorized, memoryVersesForCollectionFilters, parseMemoryReference } from "./memory";
+
+export function collectionProgress(verses: (Pick<Verse, "status" | "reviewCount"> & { collections?: string[]; archivedAt?: number })[], collection: string) {
+  const active = memoryVersesForCollectionFilters(verses, collection, "all");
+  const total = active.length;
+  const memorised = active.filter(isMemoryVerseMemorized).length;
+  const percent = total ? (100 * memorised) / total : 0;
+  // Reserve 0% and 100% for the actual endpoints, even in large collections.
+  const rounded = Math.round(percent);
+  const label = rounded === 100 && memorised < total ? ">99%" :
+    rounded === 0 && memorised > 0 ? "<1%" : rounded + "%";
+  return { total, memorised, percent, label };
+}
 
 export const collectionOrders = ["Review date", "Biblical order", "Recently added", "Least memorised"] as const;
 export type CollectionOrder = typeof collectionOrders[number];

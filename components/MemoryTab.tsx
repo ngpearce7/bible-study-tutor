@@ -11,7 +11,7 @@ import { MemoryBlank } from "@/components/MemoryBlank";
 import { theme } from "./theme";
 import { SeasonalMemory } from "./SeasonalMemory";
 import { CollectionVerseSummary, MemoryCollectionTools } from "./MemoryCollectionTools";
-import { orderCollection, type CollectionOrder } from "@/data/memoryCollectionView";
+import { collectionProgress, orderCollection, type CollectionOrder } from "@/data/memoryCollectionView";
 import { MemoryHistoryPanel } from "@/components/MemoryHistoryPanel";
 
 export function MemoryTab(props: any) {
@@ -196,9 +196,9 @@ export function MemoryTab(props: any) {
   const savedMemoryVerses = (memoryVerses || []).filter((verse: any) => !verse.archivedAt);
   const activeCollectionName = memoryCollectionFilter === "all" ? "All Verses" : memoryCollectionFilter;
   const collectionDueCount = activeMemoryCollectionDueCount;
-  const collectionSavedCount = memoryCollectionFilter === "all"
-    ? savedMemoryVerses.length
-    : (memoryCollectionOptions.find((option: any) => option.name === memoryCollectionFilter)?.count ?? 0);
+  const progress = useMemo(() => collectionProgress(memoryVerses || [], memoryCollectionFilter),
+    [memoryVerses, memoryCollectionFilter]);
+  const collectionSavedCount = progress.total;
   const collectionCards = buildMemoryCollectionCards(memoryVerses || [], reorderMode ? draftCollectionOrder : memoryCollectionOrder, memoryCollectionNames);
   const customCollectionNames = collectionCards.filter((collection) => collection.key.startsWith("custom:")).map((collection) => collection.name);
 
@@ -691,18 +691,36 @@ export function MemoryTab(props: any) {
                     </Pressable>
                     <View style={[styles.memoryDailyReview, !phoneLayout && styles.memoryDailyReviewWide,
                       { backgroundColor: memoryDarkMode ? theme.dark.raised : theme.light.soft }]}>
-                      <View style={[{ flexDirection: "row", alignItems: "center", gap: 10 }, !phoneLayout && { flex: 1 }]}>
-                        <Ionicons name={memoryCollectionFilter === "all" ? "albums-outline" : "folder-outline"} size={23} color={bronze} />
-                        <View style={{ flex: 1, gap: 4 }}>
-                          <Text accessibilityRole="header" style={{ fontSize: 21, fontWeight: "700", color: palette.ink }}>{activeCollectionName}</Text>
-                          <Text style={{ color: palette.muted }}>{collectionSavedCount} {collectionSavedCount === 1 ? "verse" : "verses"} · {collectionDueCount ? collectionDueCount + " due for review" : "None due"}</Text>
-                          {!!memoryStatus && memoryStatus !== "reviewed-today" && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>{memoryStatus}</Text>}
+                      <View style={[{ gap: 10 }, !phoneLayout && { flex: 1 }]}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                          <Ionicons name={memoryCollectionFilter === "all" ? "albums-outline" : "folder-outline"} size={23} color={bronze} />
+                          <View style={{ flex: 1, gap: 4 }}>
+                            <Text accessibilityRole="header" style={{ fontSize: 21, fontWeight: "700", color: palette.ink }}>{activeCollectionName}</Text>
+                            <Text style={{ color: palette.muted }}>{collectionSavedCount} {collectionSavedCount === 1 ? "verse" : "verses"} · {collectionDueCount ? collectionDueCount + " due for review" : "None due"}</Text>
+                            {!!memoryStatus && memoryStatus !== "reviewed-today" && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>{memoryStatus}</Text>}
+                          </View>
+                          {memoryCollectionFilter !== "all" && <Pressable accessibilityRole="button"
+                            accessibilityLabel={"Manage " + activeCollectionName} onPress={() => setCollectionMenuName(activeCollectionName)}
+                            style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                            <Ionicons name="ellipsis-horizontal" size={20} color={accent} />
+                          </Pressable>}
                         </View>
-                        {memoryCollectionFilter !== "all" && <Pressable accessibilityRole="button"
-                          accessibilityLabel={"Manage " + activeCollectionName} onPress={() => setCollectionMenuName(activeCollectionName)}
-                          style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-                          <Ionicons name="ellipsis-horizontal" size={20} color={accent} />
-                        </Pressable>}
+                        {progress.total > 0 && (
+                          <View style={{ gap: 6, maxWidth: 460, marginLeft: phoneLayout ? 0 : 33 }}>
+                            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                              <Text style={{ color: palette.ink, fontSize: 13, fontWeight: "600", flexShrink: 1 }}>
+                                {progress.memorised} of {progress.total} memorised
+                              </Text>
+                              <Text style={{ color: accent, fontSize: 13, fontWeight: "700" }}>{progress.label}</Text>
+                            </View>
+                            <View accessible accessibilityRole="progressbar" accessibilityLabel={activeCollectionName + " memorisation progress"}
+                              aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.memorised}
+                              aria-valuetext={progress.memorised + " of " + progress.total + " memorised"}
+                              style={{ height: 6, borderRadius: 3, backgroundColor: memoryDarkMode ? "#ffffff30" : "#10233b20" }}>
+                              <View style={{ height: 6, borderRadius: 3, width: `${progress.percent}%`, backgroundColor: accent }} />
+                            </View>
+                          </View>
+                        )}
                       </View>
                       {collectionDueCount > 0 && <AppButton
                         label={"Review " + collectionDueCount + (collectionDueCount === 1 ? " due verse" : " due verses")}

@@ -813,9 +813,6 @@ const STUDY_REVIEW_OPTIONS: { id: StudyReviewPreset; label: string }[] = [
   { id: "next-month", label: "In 1 month" }
 ];
 const APP_SHARE_URL = "https://biblestudytutor.org";
-const APP_SHARE_QR_TARGET_URL = `${APP_SHARE_URL}/?shared=qr`;
-const APP_SHARE_QR_URI = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=12&data=${encodeURIComponent(APP_SHARE_QR_TARGET_URL)}`;
-const APP_SHARE_QR_DARK_URI = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=12&color=E9B76A&bgcolor=1B211F&data=${encodeURIComponent(APP_SHARE_QR_TARGET_URL)}`;
 const COMMUNITY_STATUS_BUSY_PREFIXES = ["Posting", "Creating", "Looking", "Checking", "Accepting", "Joining", "Saving"];
 const USERNAME_AUTH_DOMAIN = "username.biblestudytutor.local";
 
@@ -12381,8 +12378,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               shareAppLink={shareAppLink}
               copyAppLink={copyAppLink}
               appShareStatus={appShareStatus}
-              appShareQrDarkUri={APP_SHARE_QR_DARK_URI}
-              appShareQrUri={APP_SHARE_QR_URI}
               ResumeButtonComponent={ResumeButton}
               linkedHelpId={linkedHelpId}
               clearLinkedHelp={() => setLinkedHelpId(undefined)}

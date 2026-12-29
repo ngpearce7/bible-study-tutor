@@ -224,7 +224,9 @@ function CommunityContent(props: any) {
 
   function segment(key: string, label: string, selected: boolean, onPress: () => void) {
     return (
-      <Pressable key={key} accessibilityRole="tab" aria-selected={selected} onPress={() => { setNoticeOwner(undefined); onPress(); }}
+      <Pressable key={key} accessibilityRole="tab" aria-selected={selected}
+        tabIndex={Platform.OS === "web" ? (selected ? 0 : -1) : undefined}
+        onPress={() => { setNoticeOwner(undefined); onPress(); }}
         style={[ui.segment, key === "history" && { flex: 0.76 }, selected && { backgroundColor: communityDarkMode ? theme.dark.selected : theme.brand.navy }]}>
         <Text style={[ui.segmentText, { color: selected ? (communityDarkMode ? accent : "#fff") : palette.muted }]}>{label}</Text>
       </Pressable>
@@ -733,7 +735,20 @@ function CommunityContent(props: any) {
       {showNotices && <CommunityNotifications device={device} key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
         data={notices} openScripture={setScripture} close={() => setNoticeOwner(undefined)}
         connections={() => { setNoticeOwner(undefined); connections("friends"); }} />}
-      <View accessibilityRole="tablist" style={[ui.segments, inset]}>
+      <View accessibilityRole="tablist" accessibilityLabel="Community sections" style={[ui.segments, inset]}
+        {...(Platform.OS === "web" && { onKeyDown: (event: KeyboardEvent) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          const tabs = Array.from((event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="tab"]'));
+          const index = tabs.indexOf(event.target as HTMLElement);
+          if (index < 0) return;
+          const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+            : event.key === "ArrowRight" ? (index + 1) % tabs.length
+            : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : -1;
+          if (next < 0) return;
+          event.preventDefault();
+          tabs[next].focus();
+          if (next !== index) tabs[next].click();
+        } })}>
         {segment("encourage", "Community", communitySubView === "encourage", () => setCommunitySubView("encourage"))}
         {COMMUNITY_CIRCLES_ENABLED && segment("connections", "Connections", communitySubView === "connections", () => setCommunitySubView("connections"))}
         {segment("history", "History", communitySubView === "history", () => setCommunitySubView("history"))}

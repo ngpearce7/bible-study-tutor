@@ -3,6 +3,9 @@ import { useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { HelpCategories } from "./HelpCategories";
+// Both static codes encode https://biblestudytutor.org/?shared=qr
+import shareQr from "../assets/help/share.png";
+import shareQrDark from "../assets/help/share-dark.png";
 import { HelpArticle } from "./HelpArticle";
 import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
 import { helpGuides, getHelpGuide, findHelpGuides, type HelpFilter } from "@/data/helpGuides";
@@ -36,8 +39,6 @@ export function HelpTab({
   shareAppLink,
   copyAppLink,
   appShareStatus,
-  appShareQrDarkUri,
-  appShareQrUri,
   ResumeButtonComponent,
   linkedHelpId,
   clearLinkedHelp,
@@ -275,7 +276,7 @@ export function HelpTab({
         </View>
         <View style={[styles.helpQrFrame, helpDarkMode && styles.helpDarkQrFrame]}>
           <Image
-            source={{ uri: helpDarkMode ? appShareQrDarkUri : appShareQrUri }}
+            source={helpDarkMode ? shareQrDark : shareQr}
             style={styles.helpQrImage}
             accessibilityLabel="QR code that opens Bible Study Tutor"
           />

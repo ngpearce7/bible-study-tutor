@@ -42,7 +42,9 @@ const links: [string, ContextHelpContext, HelpGuideId][] = [
   ["methods", {}, "methods"],
   ["memory", { memoryView: "browse", memoryCollectionsHome: false }, "collections"],
   ["memory", { memoryView: "history" }, "memory-history"],
-  ["memory", { memoryView: "archive" }, "find-verse"],
+  ["memory", { memoryView: "archive" }, "memory-archive"],
+  ["memory", { memoryView: "browse", memoryCollectionsHome: false, memoryFiltering: true }, "memory-filters"],
+  ["memory", { memoryPracticing: true, memoryPracticeAllCorrect: true, memoryPracticeLevel: 3, memorySaveFailed: true }, "memory-continue"],
   ["memory", { memoryView: "history", memoryPracticing: true }, "practice"],
   ["memory", { memoryMeditating: true, memoryPracticing: true }, "meditation"],
   ["journal", { journalFilter: "pinned" }, "pin-entry"],
@@ -73,5 +75,26 @@ test("Community help links to each feature from every view", () => {
       "community-privacy", "community-friends", "community-invites",
       "community-circles", "community-replies", "community-prayers", "community-notifications", "community-scripture", "share-insight"
     ]);
+  }
+});
+
+test("practice guidance matches the controls on the current device", () => {
+  const context = { memoryPracticing: true, memoryPracticeLevel: 2, memoryReviewSet: true };
+  const mobile = getContextHelp("memory", { ...context, phoneLayout: true });
+  const desktop = getContextHelp("memory", context);
+  expect(mobile.tips.join(" ")).toContain("Check answers");
+  expect(mobile.tips.join(" ")).toContain("End review");
+  expect(desktop.tips.join(" ")).not.toContain("Check answers");
+  expect(desktop.tips.join(" ")).toContain("Stop");
+});
+
+test("Memory shortcuts resolve to distinct articles for the current screen", () => {
+  for (const [tab, context] of links) {
+    if (tab !== "memory") continue;
+    const help = getContextHelp(tab, context);
+    for (const link of help.related ?? []) {
+      expect(link.id).not.toBe(help.guideId);
+      expect(getHelpGuide(link.id)?.target).toBe("memory");
+    }
   }
 });

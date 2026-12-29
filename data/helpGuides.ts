@@ -256,32 +256,82 @@ export const helpGuides = defineGuides([
   {
     id: "practice",
     topic: "Memory", title: "How do I memorise a passage?", target: "memory", preview: "memory",
-    keywords: "add verse save verse memory review due practise practice meditation hints schedule",
+    keywords: "add verse save verse memory review due practise practice hints read fill recall",
     steps: [
-      "In Bible, select John 3:16 and choose Memory to save the verse.",
-      "In Memory, open Verses, then All Verses. Open John 3:16 and choose Practice or Review now.",
-      "In Read, read the verse and its reference. Choose Ready for Step 2. In Fill, type every second word. Use Show hints if you get stuck. When every blank is correct, choose Continue.",
-      "In Recall, type the whole verse and its reference from memory. Once every word is correct, choose Finish verse to record your practice."
+      "In Bible, select John 3:16 and choose Memory. If you see Add to Memory, choose any collections you want and select Save to Memory. All Verses is included automatically.",
+      "In Memory → Verses, open All Verses and choose Practice beside John 3:16. If you have practised before, you may start on a later step.",
+      "In Read, read the verse and its reference aloud. Choose Ready for Step 2.",
+      "In Fill, type every second word. Choose Show hints for a clue. On a phone, Check answers takes you to the first missing or incorrect word. Choose Continue when every blank is correct.",
+      "In Recall, type the whole verse and its reference. Choose Finish verse to save the review. Repeat clears this attempt so you can try the step again."
+    ]
+  },
+  {
+    id: "memory-progress",
+    topic: "Memory", title: "Why is a memorised verse still due for review?", target: "memory",
+    keywords: "memory progress percentage memorisation memorization bar count due today overdue upcoming shared collections",
+    steps: [
+      "Open a collection in Memory → Verses. The bar counts memorised passages among the active passages in that collection. For example, 3 of 12 memorised is 25%. Archived passages are excluded.",
+      "A passage counts as memorised after a successful Recall with at least two recorded reviews in total. Completing Read or Fill alone does not count. A passage saved as one range counts once.",
+      "Due means the next review falls today or earlier, or the verse has no review date yet. Upcoming means the review falls after today. A memorised verse can still be due. Practising it again helps you retain it.",
+      "If Psalm 40:1 belongs to both Trust and Prayer, each collection counts it once. All Verses counts it once too. Finishing a review in either collection updates the same verse."
+    ]
+  },
+  {
+    id: "memory-filters",
+    topic: "Memory", title: "How do I search, sort and filter Memory verses?", target: "memory",
+    keywords: "find reference text search filters sorting reset clear due upcoming biblical order least memorised recently added review date",
+    steps: [
+      "Open All Verses to search across your library, or open a collection to search within it. Try Psalm 40:1 or a phrase such as waited patiently. Psalm and Psalms both work.",
+      "Choose All, Due or Upcoming. The counts reflect your search and book or chapter filters. All clears the status choice only. To see memorised verses, open Filters (sliders) and choose Memorised under Status.",
+      "For a specific chapter, open Filters and choose the book and chapter. On a phone, open the Old Testament or New Testament list first.",
+      "Open Sort (up and down arrows). Review date has separate Soonest and Latest choices for Due and Upcoming. Biblical order follows the books of the Bible. Recently added shows newest saves first. Least memorised puts unmemorised verses first, then fewer reviews and lower practice steps.",
+      "Use the × in the search box to clear the words. Reset filters keeps your search and sort order. If nothing matches, Clear search and filters shows the whole collection again. The × beside a custom sort restores Review date."
+    ]
+  },
+  {
+    id: "memory-review",
+    topic: "Memory", title: "How do I review a set or change review dates?", target: "memory",
+    keywords: "memory review all due schedule timing interval bulk shared collections stop end review",
+    steps: [
+      "Choose Review all due verses on the Memory dashboard to practise across collections. Inside Trust, Review all due in Trust includes every due verse in Trust, even when a search or Upcoming hides it. Choose Practice on a single card to review just that passage.",
+      "The verse number shows your place in the set. The bar advances as you finish verses. End review on a phone or Stop on desktop keeps completed reviews. Unfinished verses stay due.",
+      "To change one date, expand the verse and open More (…). Choose Change review date and select the timing.",
+      "To change several dates, narrow the list first. Open Filters, check the count under Change review schedule and choose a timing. This applies to the matching verses, unlike the collection review button.",
+      "A shared verse has one review date across all its collections. If a warning appears, check the affected collections before choosing Change review timing."
     ]
   },
   {
     id: "collections",
     topic: "Memory", title: "How do I group verses into collections?", target: "memory",
-    keywords: "book chapter range bulk review dates",
+    keywords: "memory folder organise organize new create book chapter range reorder shared rename",
     steps: [
-      "In Memory → Verses, open the three-dot menu and choose New collection. If you have no verses yet, choose Create collection.",
-      "For example, keep sections of Psalm 23 together so you can practise a few verses at a time.",
-      "Open a collection and use the filter beside search to narrow your verses before changing review dates together."
+      "In Memory → Verses, choose New collection beside My collections. If your library is empty, choose Create collection.",
+      "Choose Collection folder and enter a name such as Trust. To include verses you already saved, tick Add saved verses now and select them. Choose Create collection.",
+      "To practise whole chapters, choose From Bible book instead. Select a book and either Whole book or Chapter range. Check the collection name and choose Create from Bible.",
+      "To add a saved verse to another collection, expand its card, open More (…) and choose Collections. Select an existing name or enter a new name and choose Add. The same verse keeps its progress in every collection.",
+      "To reorder two or more collections, open the top … menu, choose Reorder collections, move the handles and choose Done. To rename one, open … beside its name and choose Rename collection."
+    ]
+  },
+  {
+    id: "memory-archive",
+    topic: "Memory", title: "Should I archive a verse, remove it from a collection or delete it?", target: "memory",
+    keywords: "memory archive restore reviews remove permanently delete collection keep notes history",
+    steps: [
+      "To take a verse out of just one collection, expand its card and choose More (…) → Collections. Tap the × beside the collection name. The verse stays in All Verses with its notes and progress.",
+      "To pause reviews, choose More (…) → Archive from reviews, then Archive verse. This pauses the verse in every collection and keeps its notes and history.",
+      "To bring it back, open Memory → Archive and expand the verse. Choose Restore on desktop or … → Restore to reviews on a phone. The verse is due again today.",
+      "To delete a collection, open … beside its name and choose Delete collection. Keep all verses removes only the collection. Delete verses only in this collection also permanently deletes its exclusive verses, including archived ones, with their notes and history.",
+      "Remove permanently deletes the saved verse, its note and its Memory history from every collection. This cannot be undone. Choose Cancel if you only meant to remove a collection link."
     ]
   },
   {
     id: "memory-history",
     topic: "Memory", title: "How do I check my memory review history?", target: "memory",
-    keywords: "practice progress milestones activity",
+    keywords: "practice progress milestones activity goals",
     steps: [
-      "Open Memory → History to see recent activity. Use the milestones section to choose which goals to track.",
-      "For the history of one verse, open Verses, find the verse in All Verses or its collection and choose History.",
-      "To practise a verse again, choose Practice or Review now. If it is archived, restore it from Archive first."
+      "Open Memory → History. Recent memory activity lists the latest events first. Repeating a step and finishing a review are different events.",
+      "Under Memory milestones, tap Choose goals. Select up to five goals to keep in view.",
+      "For one passage, open it in All Verses or a collection and choose More (…) → View history. Choose Practice to revisit it."
     ]
   },
   {
@@ -289,8 +339,9 @@ export const helpGuides = defineGuides([
     topic: "Memory", title: "Why can’t I find a saved verse?", target: "memory", fix: true,
     keywords: "find memory verse missing lost browse history archived restore",
     steps: [
-      "Choose Verses in Memory. Clear your search and filters, then narrow the list by collection, book, chapter or review status.",
-      "Check Archive if the verse is missing. Choose Restore to include it in reviews again. History shows previous practice."
+      "Open Memory → Verses → All Verses. If you are inside a collection, choose My collections first.",
+      "Clear the search with × and choose Reset filters if shown. Try the reference or a short phrase. If no results appear, choose Clear search and filters.",
+      "Check Archive. Clear any search there and expand the verse. Choose Restore on desktop or … → Restore to reviews on a phone."
     ]
   },
   {
@@ -603,7 +654,7 @@ export const helpGuides = defineGuides([
     topic: "Resources & printing", title: "How do I print memory cards?", target: "memory",
     keywords: "Word download collection pocket large",
     steps: [
-      "Open Memory and choose the three-dot menu beside Verses, History and Archive. Choose Print cards.",
+      "Open Memory and open the top three-dot menu beside Add verses (+). Choose Print cards.",
       "Select the verses or collection, card size and number of copies.",
       "Download the Word document and open it in Word, Pages or Google Docs to adjust and print. On a phone, check the document’s Share menu for printing options."
     ]
@@ -704,8 +755,8 @@ export const helpGuides = defineGuides([
     steps: [
       "In Step 2, fill in every second word. In Step 3, fill in the whole verse. Check each blank against the saved wording of the verse.",
       "Choose Show hints to check a word you can’t recall. Correct any remaining blanks. Continue appears when Step 2 is correct, and Finish verse appears when Step 3 is correct.",
-      "Choose Finish verse to save your review. If saving fails, choose Try again to keep your answers. Repeat starts the current step again.",
-      "In a review set, the top bar counts finished verses. The counter above the blanks counts correct answers on this step. Stop ends the set and keeps completed reviews. Unfinished verses stay due."
+      "Choose Finish verse to save your review. If saving fails, your answers stay in place. Choose Try again to retry the save. Repeat starts the current step again.",
+      "On a phone, use Check answers to jump to a missed word. If the keyboard covers the buttons, dismiss it and scroll below the blanks. End review on mobile or Stop on desktop keeps completed reviews. Unfinished verses stay due."
     ]
   },
   {

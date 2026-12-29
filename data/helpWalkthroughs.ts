@@ -74,8 +74,9 @@ export const walkthroughs = {
   memory: [
     { screen: "Bible · John 3:16", choices: ["Study", "Note", "Memory"], focus: "Memory" },
     { screen: "Memory · All Verses", sample: "John 3:16", focus: "Practice" },
-    { screen: "Memory · Step 2", sample: "John 3:16 · Every second word correct", focus: "Continue" },
-    { screen: "Memory · Step 3", sample: "Whole verse correct", choices: ["Repeat", "Finish verse"], focus: "Finish verse" }
+    { screen: "Memory · 1 Read", sample: "John 3:16", focus: "Ready for Step 2" },
+    { screen: "Memory · 2 Fill", sample: "Every blank correct", choices: ["Repeat", "Continue"], focus: "Continue" },
+    { screen: "Memory · 3 Recall", sample: "Verse and reference correct", choices: ["Repeat", "Finish verse"], focus: "Finish verse" }
   ],
   privacy: [
     { screen: "Privacy & data", kind: "menu", focus: "Browse while locked" },

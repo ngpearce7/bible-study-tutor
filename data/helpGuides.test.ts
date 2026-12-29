@@ -89,6 +89,12 @@ test.each([
 
 test.each([
   ["How do I turn these tips off?", "feature-tips"],
+  ["memorised verse still due", "memory-progress"],
+  ["memory progress percentage", "memory-progress"],
+  ["sort memory verses", "memory-filters"],
+  ["reset filters", "memory-filters"],
+  ["delete collection", "memory-archive"],
+  ["change review dates", "memory-review"],
   ["how to add a verse", "practice"],
   ["add seasonal verses", "seasonal-memory"],
   ["missing draft", "saved-studies"],

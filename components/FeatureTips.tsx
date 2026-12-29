@@ -10,7 +10,7 @@ const tips = {
   insert: "Type Psalm 1:1 and pause after the last digit. Choose Insert to add the verse to your answer.",
   highlight: "Press and hold H to choose a different highlight colour.",
   review: "Open Review later and choose Tomorrow to revisit this study in Journal.",
-  collection: "In Memory, open the verse and choose Collections to group it with related verses.",
+  collection: "In Memory, expand a verse and choose More (…) → Collections. Adding it to another collection keeps its review progress.",
   catchUp: "Catch me up moves your next unfinished reading to today and keeps the days you’ve completed.",
   passkey: "On a personal device, open Quick unlock on this device and choose Set up passkey unlock to use your device’s screen lock next time."
 } as const;

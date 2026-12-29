@@ -13,6 +13,10 @@ export type ContextHelpContext = {
   studyPhase?: string;
   studyMethodName?: string;
   studyStepDetails?: { title: string; action: string; prompt: string; checklist: string[]; output: string; responseType: string };
+  phoneLayout?: boolean;
+  memoryReviewSet?: boolean;
+  memorySaveFailed?: boolean;
+  memoryFiltering?: boolean;
   memoryPracticeLevel?: number;
   memoryPracticeAllCorrect?: boolean;
   planView?: "browse" | "current";
@@ -111,40 +115,79 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
   }
 
   if (tab === "memory" && context.memoryPracticing) {
+    const end = context.phoneLayout ? "End review" : "Stop";
+    const related: ContextHelp["related"] = [
+      { id: "memory-continue", label: "Trouble finishing a verse?" },
+      { id: "memory-review", label: "Review sets and schedules" }
+    ];
+    if (context.memorySaveFailed) return {
+      guideId: "memory-continue", title: "Retry this review", icon: "refresh-outline",
+      summary: "The save failed. Your answers are still in place.",
+      tips: ["Check your connection and choose Try again. Repeat clears your answers and starts the step over."]
+    };
     if (context.memoryPracticeAllCorrect && context.memoryPracticeLevel === 2) return {
-      guideId: "practice", title: "Continue to step 3", icon: "checkmark-circle-outline",
-      summary: "All the alternating blanks are correct. You are ready to recall the whole verse.",
-      tips: ["Choose Continue to move to step 3.", "Use Repeat if you would like another attempt at this step first."]
+      guideId: "practice", title: "Continue to step 3", icon: "checkmark-circle-outline", related,
+      summary: "Every blank is correct. Choose Continue to recall the whole passage and its reference.",
+      tips: ["For another attempt with different blanks, choose Repeat."]
     };
     if (context.memoryPracticeAllCorrect && context.memoryPracticeLevel === 3) return {
-      guideId: "practice", title: "Finish this verse", icon: "checkmark-circle-outline",
-      summary: "Every word is correct. Finish the verse to record this review.",
-      tips: ["Use Finish verse beneath the practice area.", "If the keyboard covers the action, dismiss it and scroll to the end.", "When reviewing a queue, the next due verse may open after you finish."]
+      guideId: "practice", title: "Finish this verse", icon: "checkmark-circle-outline", related,
+      summary: "Every word is correct. Choose Finish verse below your answers to save the review.",
+      tips: [context.memoryReviewSet ? "The next verse opens automatically if there are more in this set." : "You’ll return to your list after saving."]
     };
     const level = context.memoryPracticeLevel || 1;
+    const tips = level === 1
+      ? ["Read the verse aloud, including the reference. Choose Ready for Step 2 to practise with blanks."]
+      : ["Type in the highlighted blank. A correct answer moves you forward. Choose Show hints, then Hint beneath a word for another clue.",
+        ...(context.phoneLayout ? ["Check answers takes you to the first missed word without saving the review."] : []),
+        level === 2 ? "Choose Continue when every blank is correct." : "Choose Finish verse when every word is correct to record the review."];
+    if (context.memoryReviewSet) tips.push(`${end} keeps finished reviews. Unfinished verses stay due.`);
     return {
-      guideId: "practice", title: `Memory · step ${level}`, icon: "create-outline",
-      summary: level === 1 ? "Read the verse and its reference slowly before practising recall." : level === 2 ? "Fill the alternating blanks, using the visible words to help you recall the passage." : "Recall every word of the verse, including its reference.",
-      tips: level === 1 ? ["Read aloud if helpful and notice how the phrases connect.", "Move to step 2 when you are ready; this reading step has no blanks to fill."] : ["Type into the highlighted blank. A correct answer advances to the next word.", "Use Hint when you need a little more of the answer, or tap a blank to revisit it.", level === 2 ? "Complete the blanks, then choose Continue to move to step 3." : "Complete every blank, then use Finish verse to record your review."]
+      guideId: "practice", title: `Step ${level} of 3 · ${["Read", "Fill", "Recall"][level - 1]}`, icon: "create-outline", related,
+      summary: level === 1 ? "Read the whole passage before you try it from memory." : level === 2 ? "Fill the alternating blanks using the visible words as clues." : "Recall every word, including the reference.",
+      tips
     };
   }
 
   if (tab === "memory" && context.memoryView === "browse") {
+    if (context.memoryCollectionsHome === false) return {
+      guideId: context.memoryFiltering ? "memory-filters" : "collections",
+      title: context.memoryFiltering ? "Find a verse" : "Inside a collection", icon: "albums-outline",
+      summary: context.memoryFiltering ? "Search and filters narrow the list. The review button still starts every due verse in this collection." : "Choose Practice for one verse. The collection review button starts all due verses here.",
+      tips: context.memoryFiltering ? [
+        "Reset filters keeps the words you typed. Use × in the search box to clear those too.",
+        "Use the up and down arrows to change the order. Sorting leaves the review dates unchanged."
+      ] : [
+        "The progress bar counts memorised verses. A memorised verse can still be due for review.",
+        "Expand a verse and choose More (…) → Collections to change where it appears."
+      ],
+      related: [
+        context.memoryFiltering ? { id: "collections", label: "Organise collections" } : { id: "memory-filters", label: "Search, sort and filter" },
+        { id: "memory-progress", label: "How memorisation progress works" },
+        { id: "memory-review", label: "Change review dates" },
+        { id: "memory-archive", label: "Archive, remove or delete?" }
+      ]
+    };
     return {
-      guideId: context.memoryCollectionsHome === false ? "collections" : "practice",
-      title: "Memory verses help",
-      icon: "albums-outline",
-      summary: "Verses opens with All Verses and your optional collections. Due verses are available through the review button or filters.",
-      tips: ["Use Review all due verses to start a review session, or open All Verses and choose the Due filter to browse them.", "Create a collection from a saved verse, then use each verse’s options menu to add or remove it. With two or more collections, long press a collection or choose Reorder collections from the … menu beside the add button. Drag the handles, then choose Done to save the order.", "Inside a collection, tap the filter icon beside search for book, chapter, review status, and bulk review dates. Archived verses have their own tab."]
+      guideId: "practice", title: "Memory verses", icon: "albums-outline",
+      summary: "Open All Verses to see your active passages or choose a collection to focus on one theme.",
+      tips: ["To save a passage, select it in Bible and choose Memory.", "Review all due verses starts a set across your collections. To practise just one verse, choose Practice on its card."],
+      related: [
+        { id: "collections", label: "Create and organise collections" },
+        { id: "memory-progress", label: "Why a memorised verse can be due" },
+        { id: "find-verse", label: "Find a missing verse" },
+        { id: "memory-cards", label: "Print memory cards" }
+      ]
     };
   }
 
   if (tab === "memory" && context.memoryView === "archive") {
     return {
-      guideId: "find-verse", title: "Memory archive help",
-      icon: "archive-outline",
-      summary: "Archived verses stay saved without scheduled reviews.",
-      tips: ["Open a verse and choose Restore to return it to reviews.", "Notes and Memory history stay with an archived verse.", "Use search to find a verse in your archive."]
+      guideId: "memory-archive", title: "Archived verses", icon: "archive-outline",
+      summary: "Archiving pauses reviews across all collections. Your notes and Memory history stay with the verse.",
+      tips: [context.phoneLayout ? "Expand the verse and choose … → Restore to reviews. It will be due today." : "Expand the verse and choose Restore. It will be due today.",
+        "Permanent removal deletes the verse, note and history from every collection."],
+      related: [{ id: "find-verse", label: "Find a missing verse" }]
     };
   }
 
@@ -153,7 +196,8 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "memory-history", title: "Memory history help",
       icon: "time-outline",
       summary: "History shows your recent memory activity, milestones, and encouragement based on your review activity.",
-      tips: ["Use milestones to choose what you want to track.", "Open verse history when you want to see progress for one verse.", "Recent activity shows the newest memory events first."]
+      tips: ["Under Memory milestones, tap Choose goals to track up to five goals.", "For one passage, open its card in Verses and choose More (…) → View history."],
+      related: [{ id: "memory-progress", label: "How memorisation progress works" }]
     };
   }
 
@@ -298,7 +342,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       tips: [
         "Save verses from Bible or Study first.",
         "Use Review all due verses to practise today’s verses, or open All Verses and choose the Due filter to browse them.",
-        "Open a collection to filter by Testament, book, chapter, status, or review schedule.",
+        "Open a collection to filter by book, chapter or review status. Use Sort to change the order.",
         "Use Practice for the three-step review flow, or Meditate to slow down with one verse.",
         "Open the ⋯ menu for Print cards and the book collection builder."
       ]

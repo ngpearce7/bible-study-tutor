@@ -158,6 +158,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Reset filters keeps the words you typed. Use × in the search box to clear those too.",
         "Use the up and down arrows to change the order. Sorting leaves the review dates unchanged."
       ] : [
+        "Open Filters (sliders) to see only due, upcoming or memorised verses.",
         "The progress bar counts memorised verses. A memorised verse can still be due for review.",
         "Expand a verse and choose More (…) → Collections to change where it appears."
       ],

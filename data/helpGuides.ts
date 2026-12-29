@@ -282,7 +282,7 @@ export const helpGuides = defineGuides([
     keywords: "find reference text search filters sorting reset clear due upcoming biblical order least memorised recently added review date",
     steps: [
       "Open All Verses to search across your library, or open a collection to search within it. Try Psalm 40:1 or a phrase such as waited patiently. Psalm and Psalms both work.",
-      "Choose All, Due or Upcoming. The counts reflect your search and book or chapter filters. All clears the status choice only. To see memorised verses, open Filters (sliders) and choose Memorised under Status.",
+      "Open Filters (sliders). Under Status, choose Due, Upcoming or Memorised. The counts reflect your search and book or chapter filters. Choose All to clear only the status filter.",
       "For a specific chapter, open Filters and choose the book and chapter. On a phone, open the Old Testament or New Testament list first.",
       "Open Sort (up and down arrows). Review date has separate Soonest and Latest choices for Due and Upcoming. Biblical order follows the books of the Bible. Recently added shows newest saves first. Least memorised puts unmemorised verses first, then fewer reviews and lower practice steps.",
       "Use the × in the search box to clear the words. Reset filters keeps your search and sort order. If nothing matches, Clear search and filters shows the whole collection again. The × beside a custom sort restores Review date."

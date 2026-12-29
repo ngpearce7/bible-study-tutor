@@ -11,8 +11,7 @@ type Tools = {
   search: string; setSearch: (value: string) => void;
   filtersOpen: boolean; toggleFilters: () => void;
   filterSummary: string; filtersActive: boolean; resetFilters: () => void;
-  status: MemoryBrowseStatusFilter; setStatus: (value: MemoryBrowseStatusFilter) => void;
-  total: number; due: number;
+  status: MemoryBrowseStatusFilter;
   order: CollectionOrder; setOrder: (order: CollectionOrder) => void;
   dueSort: Direction; upcomingSort: Direction;
   setDueSort: (value: Direction) => void; setUpcomingSort: (value: Direction) => void;
@@ -42,7 +41,7 @@ export function MemoryCollectionTools(p: Tools) {
       {chip("Latest", value === "newest", () => set("newest"), title + " latest first")}
     </View>;
   }
-  return <View style={{ gap: p.phone ? 6 : 10 }}>
+  return <View style={{ gap: 10, marginVertical: 8 }}>
     <View style={s.row}>
       <View style={[s.row, s.search, control]}>
         <Ionicons name="search-outline" size={17} color={accent} />
@@ -73,14 +72,10 @@ export function MemoryCollectionTools(p: Tools) {
       {p.order === "Review date" && <>
         {direction("Due", p.dueSort, p.setDueSort)}
         {direction("Upcoming", p.upcomingSort, p.setUpcomingSort)}
+        <Text style={[s.small, { color: palette.muted }]}>Review date · {reviewOrder}</Text>
       </>}
       {p.order === "Least memorised" && <Text style={{ color: palette.muted }}>Unmemorised verses first, then fewest reviews and lowest practice step.</Text>}
     </View>}
-    <View style={[s.row, s.wrap]}>
-      {chip("All (" + p.total + ")", p.status === "all", () => p.setStatus("all"))}
-      {chip("Due (" + p.due + ")", p.status === "due", () => p.setStatus("due"))}
-      {chip("Upcoming (" + (p.total - p.due) + ")", p.status === "learning", () => p.setStatus("learning"))}
-    </View>
     {p.filtersActive && <View style={[s.row, s.wrap]}>
       <Text style={[s.small, { flex: 1, color: palette.muted }]}>
         {[p.filterSummary, p.status === "due" ? "Due" : p.status === "learning" ? "Upcoming" : ""].filter(Boolean).join(" · ")}
@@ -89,9 +84,7 @@ export function MemoryCollectionTools(p: Tools) {
         <Text style={[s.small, { color: accent }]}>Reset filters</Text>
       </Pressable>
     </View>}
-    {p.order === "Review date" ? (
-      <Text style={[s.small, { color: palette.muted }]}>Review date · {reviewOrder}</Text>
-    ) : (
+    {p.order !== "Review date" && (
       <Pressable accessibilityRole="button" accessibilityLabel={p.order + ", restore review date order"}
         onPress={() => p.setOrder("Review date")} style={[s.row, s.action, { alignSelf: "flex-start" }]}>
         <Text style={[s.small, { color: accent }]}>{p.order}</Text><Ionicons name="close-circle-outline" size={16} color={accent} />

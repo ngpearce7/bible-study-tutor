@@ -754,7 +754,7 @@ export function MemoryTab(props: any) {
                   <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Drag a handle to reorder. All Verses stays first.</Text>
                 )}
                 {!memoryCollectionsHome && (
-                  <View style={{ gap: phoneLayout ? 0 : 6, marginTop: phoneLayout ? -5 : -8 }}>
+                  <View style={{ gap: 6 }}>
                     <Pressable accessibilityRole="button" accessibilityLabel="My collections" onPress={() => {
                       clearMemoryBrowseFilters();
                       setMemorySearch("");
@@ -763,9 +763,9 @@ export function MemoryTab(props: any) {
                       <Ionicons name="chevron-back" size={18} color={accent} />
                       <Text style={{ color: accent, fontWeight: "600" }}>My collections</Text>
                     </Pressable>
-                    <View style={[styles.memoryDailyReview, !phoneLayout && styles.memoryDailyReviewWide, phoneLayout && { padding: 10 },
+                    <View style={[styles.memoryDailyReview, !phoneLayout && styles.memoryDailyReviewWide, phoneLayout && { padding: 14, gap: 14 },
                       { backgroundColor: memoryDarkMode ? theme.dark.raised : theme.light.soft }]}>
-                      <View style={[{ gap: phoneLayout ? 6 : 10 }, !phoneLayout && { flex: 1 }]}>
+                      <View style={[{ gap: 12 }, !phoneLayout && { flex: 1 }]}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                           <Ionicons name={memoryCollectionFilter === "all" ? "albums-outline" : "folder-outline"} size={23} color={bronze} />
                           <View style={{ flex: 1, gap: 4 }}>
@@ -920,8 +920,7 @@ export function MemoryTab(props: any) {
                   search={memorySearch} setSearch={setMemorySearch}
                   filtersOpen={memoryBrowseFiltersOpen} toggleFilters={() => setMemoryBrowseFiltersOpen(open => !open)}
                   filtersActive={filtersActive} resetFilters={resetCollectionFilters}
-                  filterSummary={memoryBrowseFilterSummary} status={memoryBrowseStatusFilter} setStatus={setMemoryBrowseStatusFilter}
-                  total={statusCounts.total} due={statusCounts.due}
+                  filterSummary={memoryBrowseFilterSummary} status={memoryBrowseStatusFilter}
                   order={collectionOrder} setOrder={setCollectionOrder}
                   dueSort={dueMemoryReviewSort} upcomingSort={reviewedMemoryReviewSort}
                   setDueSort={setDueMemoryReviewSort} setUpcomingSort={setReviewedMemoryReviewSort} />
@@ -932,6 +931,27 @@ export function MemoryTab(props: any) {
                     <Pressable accessibilityRole="button" onPress={() => setMemoryBrowseFiltersOpen(false)} style={{ minHeight: 44, justifyContent: "center" }}>
                       <Text style={[styles.memoryBrowseClearText, memoryDarkMode && styles.studyDarkAccentText]}>Done</Text>
                     </Pressable>
+                  </View>
+                  <Text style={[styles.memoryDiscoverLabel, memoryDarkMode && styles.studyDarkAccentText]}>Status</Text>
+                  <View style={styles.filterRow}>
+                    {[
+                      ["all", `All (${statusCounts.total})`],
+                      ["due", `Due (${statusCounts.due})`],
+                      ["learning", `Upcoming (${statusCounts.total - statusCounts.due})`],
+                      ["memorized", "Memorised"]
+                    ].map(([key, label]) => (
+                      <Pressable
+                        key={key}
+                        accessibilityRole="button" aria-pressed={memoryBrowseStatusFilter === key}
+                        onPress={() => {
+                          setMemoryBrowseStatusFilter(key as MemoryBrowseStatusFilter);
+                          setMemoryBrowseFiltersOpen(false);
+                        }}
+                        style={[styles.filterChip, { minHeight: 44, justifyContent: "center" }, memoryDarkMode && styles.printDarkOptionChip, memoryBrowseStatusFilter === key && styles.activeFilterChip]}
+                      >
+                        <Text style={[styles.filterText, memoryDarkMode && styles.accountDarkMutedText, memoryBrowseStatusFilter === key && styles.activeFilterText]}>{label}</Text>
+                      </Pressable>
+                    ))}
                   </View>
                   <Text style={[styles.memoryFilterByLabel, memoryDarkMode && styles.accountDarkMutedText]}>Filter by:</Text>
                   <Pressable
@@ -1100,27 +1120,6 @@ export function MemoryTab(props: any) {
                       ))}
                     </View>
                   )}
-                  <Text style={[styles.memoryDiscoverLabel, memoryDarkMode && styles.studyDarkAccentText]}>Status</Text>
-                  <View style={styles.filterRow}>
-                    {[
-                      ["all", "All"],
-                      ["due", "Due"],
-                      ["learning", "Upcoming"],
-                      ["memorized", "Memorised"]
-                    ].map(([key, label]) => (
-                      <Pressable
-                        key={key}
-                        accessibilityRole="button" aria-pressed={memoryBrowseStatusFilter === key}
-                        onPress={() => {
-                          setMemoryBrowseStatusFilter(key as MemoryBrowseStatusFilter);
-                          setMemoryBrowseFiltersOpen(false);
-                        }}
-                        style={[styles.filterChip, memoryDarkMode && styles.printDarkOptionChip, memoryBrowseStatusFilter === key && styles.activeFilterChip]}
-                      >
-                        <Text style={[styles.filterText, memoryDarkMode && styles.accountDarkMutedText, memoryBrowseStatusFilter === key && styles.activeFilterText]}>{label}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
                   {currentBrowseMemoryVerses.some((verse: any) => !verse.archivedAt) && (
                     <View style={[styles.memoryBulkReviewBox, memoryDarkMode && styles.accountDarkInsetBox]}>
                       <View style={styles.reviewScheduleHeader}>
@@ -1188,7 +1187,7 @@ export function MemoryTab(props: any) {
               const sectionSort = reviewedMemorySection ? reviewedMemoryReviewSort : dueMemoryReviewSort;
               const setSectionSort = reviewedMemorySection ? setReviewedMemoryReviewSort : setDueMemoryReviewSort;
               return (
-              <View key={section.title} style={[styles.memorySection, phoneLayout && !inCollection && !mobilePractice && styles.phoneMemorySection]}>
+              <View key={section.title} style={[styles.memorySection, inCollection && { gap: 14 }, phoneLayout && !inCollection && !mobilePractice && styles.phoneMemorySection]}>
                 {!inCollection && !phoneMemoryFocusMode && (
                   <>
                     {!highlightedMemorySection && (

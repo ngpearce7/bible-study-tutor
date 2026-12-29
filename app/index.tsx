@@ -908,11 +908,21 @@ function useJournalPrivacy(enabled: boolean) {
     setFailed(false);
     // Render immediately on arrival instead of waiting for Suspense's
     // minimum fallback time. Cache only the component, never account data.
-    import("@/components/JournalPrivacy").then(module => {
-      cachedPrivacy = module.default;
-      if (active) setComponent(() => module.default);
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function load(retrying = false) {
+      try {
+        const module = await import("@/components/JournalPrivacy");
+        cachedPrivacy = module.default;
+        if (active) setComponent(() => module.default);
+      } catch {
+        if (!active) return;
+        // Retry a transient failure once. A retired bundle needs fresh HTML.
+        if (!retrying) timer = setTimeout(() => load(true), 1000);
+        else setFailed(true);
+      }
+    }
+    void load();
+    return () => { active = false; clearTimeout(timer); };
   }, [enabled, component, attempt]);
   return { component, failed, retry: () => retry(value => value + 1) };
 }
@@ -960,7 +970,7 @@ export default function Home() {
   // Keep the public homepage mounted through both account checks. A separate
   // keyed screen owns profile data only after its privacy provider is known.
   if (pending) return <HomeScreen key="public-home" startup={{ destination, queueTab, drawerOpen, setDrawerOpen,
-    retry: failed && pilot ? retry : undefined }} />;
+    retry: failed && pilot ? retry : undefined, hasInvite: !!invite && invite !== "invalid" }} />;
   const screen = <HomeScreen key={userId || "guest"} initialTab={destination} initialDrawer={drawerOpen}
     invite={invite} clearInvite={() => setInvite(undefined)} primaryPassword={pilot?.primaryPassword} />;
   if (!pilot) return screen;
@@ -974,6 +984,7 @@ type StartupNavigation = {
   drawerOpen: boolean;
   setDrawerOpen: Dispatch<SetStateAction<boolean>>;
   retry?: () => void;
+  hasInvite: boolean;
 };
 
 function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawer = false, invite, clearInvite }: {
@@ -9216,7 +9227,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           showMobileReaderNoteEditor && styles.contentWithMobileReaderNoteDock
         ]}
       >
-        {startup?.retry ? <AppButton label="Retry loading journal privacy" onPress={startup.retry} />
+        {startup?.retry ? <Card style={[{ gap: 12, marginBottom: 16 }, accountDarkMode && styles.accountDarkMainCard]}>
+            <Text accessibilityRole="alert" style={[styles.bodyStrong, accountDarkMode && styles.accountDarkText]}>
+              Journal privacy couldn’t load. Your journal remains locked.
+            </Text>
+            <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>
+              Check your connection and try again.{Platform.OS === "web" && " If this continues after an update, reload the page to get the latest version."}{Platform.OS === "web" && startup.hasInvite && " After reloading, reopen the invitation link."}
+            </Text>
+            {Platform.OS === "web" && <AppButton label="Reload page" onPress={() => window.location.reload()} />}
+            <AppButton label="Try again" variant="secondary" onPress={startup.retry} />
+          </Card>
           : startup?.destination && startup.destination !== "home" ? (
             <Text accessibilityLiveRegion="polite" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>
               Checking your account before opening {startup.destination === "accountability" ? "Community" : startup.destination.charAt(0).toUpperCase() + startup.destination.slice(1)}…

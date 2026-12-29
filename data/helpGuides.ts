@@ -260,8 +260,8 @@ export const helpGuides = defineGuides([
     steps: [
       "In Bible, select John 3:16 and choose Memory to save the verse.",
       "In Memory, open Verses, then All Verses. Open John 3:16 and choose Practice or Review now.",
-      "Read the verse and choose Ready for Step 2. Fill in every second word. Use Show hints if you get stuck. When all the words are correct, choose Continue.",
-      "In Step 3, fill in the whole verse from memory. Once every word is correct, choose Finish verse to record your practice."
+      "In Read, read the verse and its reference. Choose Ready for Step 2. In Fill, type every second word. Use Show hints if you get stuck. When every blank is correct, choose Continue.",
+      "In Recall, type the whole verse and its reference from memory. Once every word is correct, choose Finish verse to record your practice."
     ]
   },
   {
@@ -704,7 +704,8 @@ export const helpGuides = defineGuides([
     steps: [
       "In Step 2, fill in every second word. In Step 3, fill in the whole verse. Check each blank against the saved wording of the verse.",
       "Choose Show hints to check a word you can’t recall. Correct any remaining blanks. Continue appears when Step 2 is correct, and Finish verse appears when Step 3 is correct.",
-      "Choose Finish verse to record the practice. Repeat starts the current step again."
+      "Choose Finish verse to save your review. If saving fails, choose Try again to keep your answers. Repeat starts the current step again.",
+      "In a review set, the top bar counts finished verses. The counter above the blanks counts correct answers on this step. Stop ends the set and keeps completed reviews. Unfinished verses stay due."
     ]
   },
   {

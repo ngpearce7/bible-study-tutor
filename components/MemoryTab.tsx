@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { COMMON_MEMORY_REVIEW_OPTIONS, MORE_MEMORY_REVIEW_OPTIONS, buildMemoryBrowseSections, buildMemoryCollectionCards, formatMemoryHistoryDate, getMemoryVerseCollections, isMemoryVerseDue, memoryHistoryEventIcon, memoryHistoryEventLabel, memoryPracticeLabel, memoryReviewDateLabel, memoryVerseProgressDetail, memoryVerseProgressMessage, normalizeMemoryAnswer, reviewPresetForStoredRhythm } from "@/data/memory";
+import { COMMON_MEMORY_REVIEW_OPTIONS, MORE_MEMORY_REVIEW_OPTIONS, buildMemoryBrowseSections, buildMemoryCollectionCards, formatMemoryHistoryDate, getMemoryVerseCollections, isMemoryVerseDue, memoryHistoryEventIcon, memoryHistoryEventLabel, memoryPracticeLabel, memoryReviewDateLabel, memoryVerseProgressDetail, memoryVerseProgressMessage, memoryPracticeProgress, reviewPresetForStoredRhythm } from "@/data/memory";
 import { AppButton, Card, colors } from "@/components/ui";
 import { StableMemoryInput } from "./StableMemoryInput";
 import MemoryDialog from "./MemoryDialog";
@@ -138,9 +138,10 @@ export function MemoryTab(props: any) {
     memoryMilestoneStatus,
     memoryMilestones,
     memoryMoreVerseId,
+    correctBlanks,
     memoryPracticeAllCorrect,
     memoryPracticeAnswers,
-    memoryPracticeChecked,
+    memorySaving,
     memoryPracticeLevel,
     memoryPracticeResult,
     memoryPracticeText,
@@ -212,7 +213,6 @@ export function MemoryTab(props: any) {
     startMemoryPractice,
     stopMemoryReviewQueue,
     styles,
-    submitMemoryPractice,
     toggleMemoryMilestoneGoal,
     updateMemoryPracticeAnswer,
     visibleMemoryHistoryItems,
@@ -466,6 +466,23 @@ export function MemoryTab(props: any) {
   const displaySections = inCollection && visibleMemorySections.length ? [{
     title: "Collection", verses: orderCollection(visibleMemorySections.flatMap(section => section.verses), collectionOrder)
   }] : visibleMemorySections;
+  const reviewingSet = activeMemoryReviewQueueCount > 0 && activeMemoryReviewQueueIndex >= 0;
+  const saveFailed = memoryPracticeResult === "save-error";
+  const toggleHints = () => setMemoryHintsVisible(visible => !visible);
+
+  // Inputs submit themselves. Leave Enter on buttons, links and dialogs alone.
+  useEffect(() => {
+    if (Platform.OS !== "web" || !activeMemoryVerseId || !memoryPracticeAllCorrect || memorySaving) return;
+    function advance(event: KeyboardEvent) {
+      if (event.target !== document.body || event.defaultPrevented || event.key !== "Enter" ||
+          event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      continueMemoryPractice();
+    }
+    window.addEventListener("keydown", advance);
+    return () => window.removeEventListener("keydown", advance);
+  }, [activeMemoryVerseId, memoryPracticeAllCorrect, memorySaving, continueMemoryPractice]);
+
   const hasLibrary = !!memoryVerses?.length || memoryCollectionOptions.length > 0;
   const caughtUp = savedMemoryVerses.length > 0 && !dueMemoryCount;
   const draggedCollection = dragPreview && collectionCards.find(item => item.name === dragPreview.name);
@@ -498,7 +515,7 @@ export function MemoryTab(props: any) {
 
   return (
     <View style={[styles.layout, styles.memoryLayout, compactLayout && styles.stackedLayout, communitySubView === "history" && styles.focusLayout, memoryDarkMode && styles.accountDarkLayout]}>
-      <Card style={[styles.mainCard, styles.memoryMainCard, phoneLayout && { padding: inCollection ? 12 : 16 }, compactLayout && styles.fluidCard, communitySubView === "history" && styles.focusMainCard, memoryDarkMode && styles.accountDarkMainCard]}>
+      <Card style={[styles.mainCard, styles.memoryMainCard, phoneLayout && { padding: inCollection || phoneMemoryFocusMode ? 12 : 16 }, compactLayout && styles.fluidCard, communitySubView === "history" && styles.focusMainCard, memoryDarkMode && styles.accountDarkMainCard]}>
         <View style={[styles.phoneMemoryHeaderRow, !phoneLayout && styles.memoryDesktopHeaderRow]}>
           <Text accessibilityRole="header" style={{ flex: 1, color: palette.ink, fontSize: 24, fontWeight: "700" }}>Memory</Text>
           {!activeMemoryVerseId && props.contextHelpControl}
@@ -534,25 +551,24 @@ export function MemoryTab(props: any) {
             </View>
           </View>
         )}
-        {phoneMemoryFocusMode && (
-          <View style={[styles.memoryFocusBanner, memoryDarkMode && styles.memoryDarkFocusBanner]}>
-            <Ionicons name={activeMemoryMeditationVerseId ? "leaf-outline" : "school-outline"} size={18} color={memoryDarkMode ? "#d4a768" : colors.coral} />
-            <Text style={[styles.memoryFocusBannerText, memoryDarkMode && styles.accountDarkText]}>
-              {activeMemoryMeditationVerseId
-                ? "Meditation mode. Save or close this reflection to return to your saved list."
-                : activeMemoryReviewQueueCount > 1 && activeMemoryReviewQueueIndex >= 0
-                  ? `Review set ${activeMemoryReviewQueueIndex + 1} of ${activeMemoryReviewQueueCount}. ${activeMemoryReviewQueueIndex + 1 === activeMemoryReviewQueueCount ? "Finish this verse to complete the set." : "Finish this verse to open the next one."}`
-                  : "Practice mode. Close or finish this verse to return to your saved list."}
-            </Text>
-            {activeMemoryReviewQueueCount > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={stopMemoryReviewQueue}
-                style={[styles.memoryReviewQueueStopButton, memoryDarkMode && styles.homeDarkResumeButton]}
-              >
-                <Text style={[styles.memoryReviewQueueStopText, memoryDarkMode && styles.homeDarkResumeButtonText]}>Stop</Text>
-              </Pressable>
-            )}
+        {phoneMemoryFocusMode && reviewingSet && (
+          <View style={[styles.memoryFocusBanner, !phoneLayout && { marginBottom: 12 }, memoryDarkMode && styles.memoryDarkFocusBanner]}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text accessibilityLiveRegion="polite" style={{ color: palette.ink, fontWeight: "700" }}>
+                Verse {activeMemoryReviewQueueIndex + 1} of {activeMemoryReviewQueueCount}
+              </Text>
+              <Text style={{ color: palette.muted, fontSize: 13 }} numberOfLines={2}>{activeCollectionName} · {activeMemoryReviewQueueIndex} reviewed</Text>
+              <View accessible accessibilityRole="progressbar" accessibilityLabel="Verses reviewed in this set"
+                aria-valuemin={0} aria-valuemax={activeMemoryReviewQueueCount} aria-valuenow={activeMemoryReviewQueueIndex}
+                accessibilityValue={{ min: 0, max: activeMemoryReviewQueueCount, now: activeMemoryReviewQueueIndex }}
+                style={{ backgroundColor: palette.line, height: 5, borderRadius: 4, overflow: "hidden" }}>
+                <View style={{ height: 5, backgroundColor: accent, width: (100 * activeMemoryReviewQueueIndex / activeMemoryReviewQueueCount) + "%" }} />
+              </View>
+            </View>
+            <Pressable accessibilityRole="button" disabled={memorySaving} onPress={stopMemoryReviewQueue}
+              style={[styles.memoryReviewQueueStopButton, memoryDarkMode && styles.homeDarkResumeButton]}>
+              <Text style={[styles.memoryReviewQueueStopText, memoryDarkMode && styles.homeDarkResumeButtonText]}>Stop</Text>
+            </Pressable>
           </View>
         )}
         {!hasLibrary ? (
@@ -661,7 +677,7 @@ export function MemoryTab(props: any) {
                   <Text style={{ fontSize: 14, color: palette.muted }}>{savedMemoryVerses.length} saved · {reviewedTodayCount} reviewed today</Text>
                   {!!memoryStatus && (
                     <Text accessibilityLiveRegion="polite" style={{ color: palette.ink }}>
-                      {memoryStatus === "reviewed-today" ? `Well done${firstName ? `, ${firstName}` : ""}!` : memoryStatus}
+                      {memoryStatus}
                     </Text>
                   )}
                 </View>
@@ -732,7 +748,7 @@ export function MemoryTab(props: any) {
                           <View style={{ flex: 1, gap: 4 }}>
                             <Text accessibilityRole="header" style={{ fontSize: 21, fontWeight: "700", color: palette.ink }}>{activeCollectionName}</Text>
                             <Text style={{ color: palette.muted }}>{collectionSavedCount} {collectionSavedCount === 1 ? "verse" : "verses"} · {collectionDueCount ? collectionDueCount + " due for review" : "None due"}</Text>
-                            {!!memoryStatus && memoryStatus !== "reviewed-today" && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>{memoryStatus}</Text>}
+                            {!!memoryStatus && <Text accessibilityLiveRegion="polite" style={{ color: palette.muted }}>{memoryStatus}</Text>}
                           </View>
                           {memoryCollectionFilter !== "all" && <Pressable accessibilityRole="button"
                             accessibilityLabel={"Manage " + activeCollectionName} onPress={() => setCollectionMenuName(activeCollectionName)}
@@ -1215,7 +1231,17 @@ export function MemoryTab(props: any) {
                   };
                   return (
                     <View key={verse._id} nativeID={"memory-card-" + verseId} style={[styles.memoryCard, memoryDarkMode && styles.accountDarkSection, !cardExpanded && styles.collapsedMemoryCard, phoneLayout && styles.phoneMemoryCard, (practicing || meditating) && styles.activeMemoryCard, memoryDarkMode && (practicing || meditating) && styles.memoryDarkActiveCard]}>
-                      {inCollection && !practicing && !meditating ? (
+                      {practicing ? (
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                          <View style={{ flex: 1 }}>
+                            <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: "700", color: palette.ink }}>{verse.reference}</Text>
+                            <Text style={{ color: palette.muted, fontSize: 13 }}>
+                              {phoneLayout ? shortBibleTranslationName(verse.translationName) : verse.translationName} · {verse.archivedAt ? "Archived" : memoryReviewDateLabel(verse.nextReviewAt)}
+                            </Text>
+                          </View>
+                          {props.contextHelpControl}
+                        </View>
+                      ) : inCollection && !meditating ? (
                         <CollectionVerseSummary verse={verse} translation={shortBibleTranslationName(verse.translationName)}
                           phone={phoneLayout} dark={memoryDarkMode} expanded={cardExpanded}
                           practice={() => startMemoryPractice(verse)} toggle={toggleVerse} />
@@ -1252,30 +1278,38 @@ export function MemoryTab(props: any) {
                         <>
                       {practicing ? (
                         <View style={[styles.inlineMemoryPractice, phoneLayout && styles.phoneInlineMemoryPractice, memoryDarkMode && styles.accountDarkInsetBox]}>
-                          <View style={[styles.memoryPracticeHeader, phoneLayout && styles.phoneMemoryPracticeHeader]}>
-                            <Text ref={practiceTitle} accessibilityRole="header" {...(Platform.OS === "web" && { tabIndex: -1, "aria-level": 2 })} style={[styles.helpIntro, phoneLayout && styles.phoneMemoryPracticeTitle, memoryDarkMode && styles.accountDarkMutedText]}>Step {memoryPracticeLevel}: {memoryPracticeLabel(memoryPracticeLevel)}</Text>
-                            <View style={[styles.contextHelpHeadingRow, phoneLayout && styles.phoneMemoryPracticeControls]}>
-                            {props.contextHelpControl}
-                            <View style={[styles.memoryStepRow, phoneLayout && styles.phoneMemoryStepRow, memoryDarkMode && styles.accountDarkSegmentedRow]}>
-                              {[1, 2, 3].map((level) => (
-                                <Pressable
-                                  key={level}
-                                  accessibilityRole="button" aria-pressed={memoryPracticeLevel === level}
-                                  accessibilityLabel={"Step " + level + ", " + memoryPracticeLabel(level)}
-                                  onPress={() => moveMemoryPracticeStep(level)}
-                                  style={[styles.memoryStepButton, phoneLayout && styles.phoneMemoryStepButton, memoryPracticeLevel === level && styles.activeMemoryStepButton]}
-                                >
-                                  <Text
-                                    numberOfLines={1}
-                                    style={[styles.memoryStepText, memoryDarkMode && styles.accountDarkMutedText, phoneLayout && styles.phoneMemoryStepText, memoryPracticeLevel === level && styles.activeMemoryStepText]}
-                                  >
-                                    {phoneLayout ? level : `Step ${level}`}
+                          <View style={[styles.memoryStepRow, memoryDarkMode && styles.accountDarkSegmentedRow]}>
+                            {["Read", "Fill", "Recall"].map((name, index) => {
+                              const level = index + 1;
+                              const current = level === memoryPracticeLevel;
+                              return (
+                                <Pressable key={level} accessibilityRole="button" aria-pressed={current}
+                                  accessibilityState={{ selected: current }} disabled={memorySaving}
+                                  accessibilityLabel={`${level} ${name}, ${memoryPracticeLabel(level)}`}
+                                  onPress={() => !current && moveMemoryPracticeStep(level)}
+                                  style={[styles.memoryStepButton, current && styles.activeMemoryStepButton]}>
+                                  <Text style={[styles.memoryStepText, memoryDarkMode && styles.accountDarkMutedText, current && styles.activeMemoryStepText]}>
+                                    {level} {name}
                                   </Text>
                                 </Pressable>
-                              ))}
-                            </View>
-                            </View>
+                              );
+                            })}
                           </View>
+                          <Text ref={practiceTitle} accessibilityRole="header" {...(Platform.OS === "web" && { tabIndex: -1, "aria-level": 2 })}
+                            style={{ fontWeight: "600", fontSize: 14, color: palette.ink }}>
+                            {memoryPracticeLevel === 1 ? "Read the verse and its reference." : memoryPracticeLevel === 2 ? "Fill in every second word." : "Recall the whole verse and its reference."}
+                          </Text>
+                          {memoryPracticeLevel > 1 && (
+                            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                              <Text style={{ flex: 1, color: palette.muted, fontSize: 13 }}>{correctBlanks} of {memoryBlankTokens.length} correct</Text>
+                              {!memoryPracticeAllCorrect && (
+                                <Pressable accessibilityRole="button" aria-pressed={memoryHintsVisible} onPress={toggleHints}
+                                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}>
+                                  <Text style={{ color: accent, fontWeight: "700" }}>{memoryHintsVisible ? "Hide hints" : "Show hints"}</Text>
+                                </Pressable>
+                              )}
+                            </View>
+                          )}
                           {memoryPracticeLevel === 1 ? (
                             <Text style={[styles.memoryPracticeText, phoneLayout && styles.phoneMemoryPracticeText, memoryDarkMode && styles.memoryDarkPracticeText]}>{memoryPracticeText}</Text>
                           ) : (
@@ -1288,7 +1322,7 @@ export function MemoryTab(props: any) {
                                     token={token}
                                     position={blankIndex + 1} total={memoryBlankTokens.length}
                                     value={memoryPracticeAnswers[token.index] || ""}
-                                    checked={memoryPracticeChecked}
+                                    editable={!memorySaving}
                                     hintsVisible={memoryHintsVisible}
                                     hintLevel={memoryHintLevels[token.index] || 1}
                                     inputRef={(input) => {
@@ -1297,11 +1331,7 @@ export function MemoryTab(props: any) {
                                     onChange={(value) => updateMemoryPracticeAnswer(token.index, value)}
                                     onSubmit={(submittedValue) => {
                                       const nextAnswers = { ...memoryPracticeAnswers, [token.index]: submittedValue || memoryPracticeAnswers[token.index] || "" };
-                                      const allAnswersCorrect =
-                                        memoryBlankTokens.length > 0 &&
-                                        memoryBlankTokens.every((blank) => normalizeMemoryAnswer(nextAnswers[blank.index] || "") === normalizeMemoryAnswer(blank.answer));
-
-                                      if (blankIndex === memoryBlankTokens.length - 1 && allAnswersCorrect && memoryPracticeLevel > 1) {
+                                      if (memoryPracticeLevel > 1 && memoryPracticeProgress(memoryBlankTokens, nextAnswers).complete) {
                                         continueMemoryPractice(true);
                                         return;
                                       }
@@ -1320,38 +1350,43 @@ export function MemoryTab(props: any) {
                               })}
                             </PracticeGrid>
                           )}
-                          {(memoryPracticeAllCorrect && memoryPracticeLevel > 1) ? (
-                            <Text style={[styles.saveStatus, memoryDarkMode && styles.accountDarkText]}>{`Well done${firstName ? `, ${firstName}` : ""}. Every word is correct.`}</Text>
-                          ) : (
-                            !!memoryPracticeResult && <Text style={[styles.saveStatus, memoryDarkMode && styles.accountDarkText]}>{memoryPracticeResult}</Text>
+                          {(memoryPracticeAllCorrect || !!memoryPracticeResult || memorySaving) && (
+                            <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, memoryDarkMode && styles.accountDarkText]}>
+                              {memorySaving ? "Saving review…" : saveFailed ? "Couldn’t save this review. Your answers are still here. Try again."
+                                : memoryPracticeAllCorrect ? `Well done${firstName ? `, ${firstName}` : ""}. Every word is correct.`
+                                : memoryPracticeResult}
+                            </Text>
                           )}
-                          <View ref={memoryPracticeAllCorrect ? memoryFinishRef : undefined} collapsable={false} style={[styles.journalActions, phoneLayout && styles.phoneMemoryActions]}>
-                            {memoryPracticeAllCorrect && memoryPracticeLevel > 1 ? (
-                              <ResumeButton
-                                label={memoryPracticeLevel >= 3 ? "Finish verse" : "Continue"}
-                                icon="arrow-forward-circle-outline"
-                                onPress={continueMemoryPractice}
-                                variant="primary"
-                                style={phoneLayout && styles.phoneMemoryActionButton}
-                                labelStyle={phoneLayout && styles.phoneMemoryActionText}
-                              />
-                            ) : memoryPracticeLevel === 1 ? (
-                              <ResumeButton label="Ready for Step 2" icon="checkmark-circle-outline" onPress={submitMemoryPractice} style={[phoneLayout && styles.phoneMemoryActionButton, memoryDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneMemoryActionText, memoryDarkMode && styles.homeDarkResumeButtonText]} iconColor={memoryDarkMode ? "#d4a768" : undefined} />
-                            ) : null}
-                            {memoryPracticeLevel > 1 && (
-                              <ResumeButton label="Repeat" icon="refresh-outline" onPress={repeatMemoryPracticeStep} style={[phoneLayout && styles.phoneMemoryActionButton, memoryDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneMemoryActionText, memoryDarkMode && styles.homeDarkResumeButtonText]} iconColor={memoryDarkMode ? "#d4a768" : undefined} />
+                          <View ref={memoryPracticeAllCorrect ? memoryFinishRef : undefined} collapsable={false} style={{ gap: 8 }}>
+                            {memoryPracticeLevel === 1 ? (
+                              <AppButton label="Ready for Step 2" onPress={() => moveMemoryPracticeStep(2)} />
+                            ) : memoryPracticeAllCorrect && (
+                              <AppButton label={memorySaving ? "Saving…" : saveFailed ? "Try again" : memoryPracticeLevel === 3 ? "Finish verse" : "Continue"}
+                                disabled={memorySaving} onPress={() => continueMemoryPractice()} />
                             )}
-                            {memoryPracticeLevel > 1 && !memoryPracticeAllCorrect && (
-                              <ResumeButton
-                                label={memoryHintsVisible ? "Hide hints" : "Show hints"}
-                                icon="bulb-outline"
-                                onPress={() => setMemoryHintsVisible((visible) => !visible)}
+                            {reviewingSet && memoryPracticeLevel === 3 && memoryPracticeAllCorrect && !memorySaving && !saveFailed && (
+                              <Text style={{ fontSize: 13, color: palette.muted, textAlign: "center" }}>
+                                {activeMemoryReviewQueueIndex + 1 < activeMemoryReviewQueueCount
+                                  ? "Finish to save your review and open the next verse."
+                                  : "Finish to save your review and complete this set."}
+                              </Text>
+                            )}
+                            <View style={[styles.journalActions, phoneLayout && styles.phoneMemoryActions]}>
+                              {memoryPracticeLevel > 1 && (
+                                <AppButton label="Repeat" variant="secondary" disabled={memorySaving} onPress={repeatMemoryPracticeStep}
+                                  style={[phoneLayout && styles.phoneMemoryActionButton, memoryDarkMode && styles.homeDarkResumeButton]}
+                                  labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+                              )}
+                              {memoryPracticeLevel > 1 && !memoryPracticeAllCorrect && (
+                                <AppButton label={memoryHintsVisible ? "Hide hints" : "Show hints"} variant="secondary" onPress={toggleHints}
+                                  style={[phoneLayout && styles.phoneMemoryActionButton, memoryDarkMode && styles.homeDarkResumeButton]}
+                                  labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+                              )}
+                              <AppButton label="Close" variant="secondary" disabled={memorySaving}
+                                onPress={reviewingSet ? stopMemoryReviewQueue : () => setActiveMemoryVerseId("")}
                                 style={[phoneLayout && styles.phoneMemoryActionButton, memoryDarkMode && styles.homeDarkResumeButton]}
-                                labelStyle={[phoneLayout && styles.phoneMemoryActionText, memoryDarkMode && styles.homeDarkResumeButtonText]}
-                                iconColor={memoryDarkMode ? "#d4a768" : undefined}
-                              />
-                            )}
-                            <ResumeButton label="Close" icon="close-outline" onPress={activeMemoryReviewQueueCount > 0 ? stopMemoryReviewQueue : () => setActiveMemoryVerseId("")} style={[phoneLayout && styles.phoneMemoryActionButton, memoryDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneMemoryActionText, memoryDarkMode && styles.homeDarkResumeButtonText]} iconColor={memoryDarkMode ? "#d4a768" : undefined} />
+                                labelStyle={memoryDarkMode && styles.homeDarkResumeButtonText} />
+                            </View>
                           </View>
                         </View>
                       ) : meditating ? (

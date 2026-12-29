@@ -6951,15 +6951,8 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: "row",
     gap: 8,
-    marginBottom: 12,
+    marginTop: 8,
     padding: 10
-  },
-  memoryFocusBannerText: {
-    color: colors.oliveDark,
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17
   },
   memoryReviewQueueStopButton: {
     alignItems: "center",
@@ -6968,7 +6961,7 @@ export const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     justifyContent: "center",
-    minHeight: 32,
+    minHeight: 44,
     paddingHorizontal: 11
   },
   memoryReviewQueueStopText: {
@@ -7297,11 +7290,8 @@ export const styles = StyleSheet.create({
     gap: 10
   },
   phoneInlineMemoryPractice: {
-    backgroundColor: colors.panel,
-    borderColor: "rgba(16, 35, 59, 0.14)",
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 10
+    gap: 6,
+    borderRadius: 12
   },
   memoryMeditationBox: {
     backgroundColor: colors.panel,
@@ -7416,28 +7406,6 @@ export const styles = StyleSheet.create({
     lineHeight: 26,
     padding: 12
   },
-  memoryPracticeHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    justifyContent: "space-between"
-  },
-  phoneMemoryPracticeHeader: {
-    alignItems: "stretch",
-    flexDirection: "column"
-  },
-  phoneMemoryPracticeControls: {
-    width: "100%",
-    minWidth: 0
-  },
-  phoneMemoryPracticeTitle: {
-    flexShrink: 1,
-    fontSize: 12,
-    lineHeight: 16,
-    marginBottom: 0,
-    minWidth: 0
-  },
   memoryStepRow: {
     backgroundColor: colors.soft,
     borderRadius: 999,
@@ -7446,29 +7414,13 @@ export const styles = StyleSheet.create({
     gap: 5,
     padding: 4
   },
-  phoneMemoryStepRow: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    flexShrink: 0,
-    gap: 3,
-    padding: 3
-  },
   memoryStepButton: {
     alignItems: "center",
     borderRadius: 999,
     flex: 1,
-    minHeight: 34,
-    minWidth: 74,
+    minHeight: 44,
     justifyContent: "center",
-    paddingHorizontal: 8
-  },
-  phoneMemoryStepButton: {
-    flex: 0,
-    height: 28,
-    minHeight: 28,
-    minWidth: 28,
-    paddingHorizontal: 0,
-    width: 28
+    paddingHorizontal: 3
   },
   activeMemoryStepButton: {
     backgroundColor: theme.brand.navy
@@ -7478,9 +7430,6 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 15
-  },
-  phoneMemoryStepText: {
-    fontSize: 11
   },
   activeMemoryStepText: {
     color: "white"
@@ -7497,8 +7446,8 @@ export const styles = StyleSheet.create({
   },
   phoneMemoryFillBox: {
     columnGap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 12,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
     rowGap: 6
   },
   memoryPracticeWord: {

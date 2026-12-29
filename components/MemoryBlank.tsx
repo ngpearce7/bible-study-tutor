@@ -16,7 +16,8 @@ type MemoryBlankProps = {
   position?: number;
   total?: number;
   value: string;
-  checked: boolean;
+  checked?: boolean;
+  editable?: boolean;
   hintsVisible: boolean;
   hintLevel: number;
   inputRef?: (input: TextInputType | null) => void;
@@ -34,7 +35,8 @@ function MemoryBlankComponent({
   position,
   total,
   value,
-  checked,
+  checked = false,
+  editable = true,
   hintsVisible,
   hintLevel,
   inputRef,
@@ -59,6 +61,7 @@ function MemoryBlankComponent({
       <StableMemoryInputSlot index={token.index} inputRef={inputRef} inputProps={{
         accessibilityLabel: label,
         autoFocus,
+        editable,
         value,
         onChangeText: (nextValue) => {
           setAttempted(false);

@@ -45,7 +45,7 @@ import { CURRENT_TERMS_VERSION } from "@/data/accountTerms";
 import { getActiveCheckinPartnerId, getPinnedJournalEntries, getStoredAppearanceMode, getStoredBibleBookmarks, getStoredBibleReadChapters, getStoredBibleReaderHistory, getStoredBibleReaderPosition, getStoredBibleReadingPlanProgress, getStoredBibleTranslation, getStoredCheckinPartners, getStoredCollapsedStudyPanels, getStoredCustomWritingPrompts, getStoredDevotionalTextSize, getStoredMemoryReviewSorts, getStoredStudyFocusMode, getStoredTutorCoachingEnabled, saveActiveCheckinPartnerId, savePinnedJournalEntries, saveStoredAppearanceMode, saveStoredBibleBookmarks, saveStoredBibleReadChapters, saveStoredBibleReaderHistory, saveStoredBibleReaderPosition, saveStoredBibleReadingPlanProgress, saveStoredBibleTranslation, saveStoredCheckinPartners, saveStoredCollapsedStudyPanels, saveStoredCustomWritingPrompts, saveStoredDevotionalTextSize, saveStoredMemoryReviewSorts, saveStoredStudyFocusMode, saveStoredTutorCoachingEnabled, type StoredAppearanceMode, type StoredBibleBookmark, type StoredBibleReadChapters, type StoredBibleReaderHistoryItem, type StoredCheckinPartner, type StoredDevotionalTextSize, type StoredMemoryReviewSort } from "@/data/feedbackPreferences";
 import { DEVOTIONAL_TEXT_SIZE_OPTIONS, DEVOTIONAL_TEXT_SIZE_STYLES } from "@/data/devotionalTypography";
 
-import { DEFAULT_MEMORY_MILESTONE_IDS, buildMemoryBookOptions, buildMemoryBrowseSections, buildMemoryChapterOptions, buildMemoryCollectionOptions, buildMemoryHistoryEncouragement, buildMemoryHistorySummary, buildMemoryMilestones, buildMemoryPracticeText, buildMemoryPracticeTokens, buildMemoryQueueSections, buildMemoryReference, buildMemoryVerseKeySet, buildMemoryWeeklyScripture, buildMemoryWeeklySummary, buildNeglectedMemoryVerses, clampMemoryPracticeLevel, dueMemoryVersesForCollection, getMemoryVerseCollections, includeActiveMemoryPracticeVerse, isMemoryVerseDue, isMemoryVerseMemorized, isTodayLocal, memoryProgressLabel, memoryVersesForCollectionFilters, neglectedMemoryVerseLabel, normalizeMemoryAnswer, normalizeMemoryMilestoneIds, parseMemoryReference, reviewPresetForStoredRhythm, reviewPresetLabel, type MemoryBrowseStatusFilter, type MemoryMilestoneGoalId, type MemoryReviewPreset } from "@/data/memory";
+import { DEFAULT_MEMORY_MILESTONE_IDS, buildMemoryBookOptions, buildMemoryBrowseSections, buildMemoryChapterOptions, buildMemoryCollectionOptions, buildMemoryHistoryEncouragement, buildMemoryHistorySummary, buildMemoryMilestones, buildMemoryPracticeText, buildMemoryPracticeTokens, memoryPracticeProgress, buildMemoryQueueSections, buildMemoryReference, buildMemoryVerseKeySet, buildMemoryWeeklyScripture, buildMemoryWeeklySummary, buildNeglectedMemoryVerses, clampMemoryPracticeLevel, dueMemoryVersesForCollection, getMemoryVerseCollections, includeActiveMemoryPracticeVerse, isMemoryVerseDue, isMemoryVerseMemorized, isTodayLocal, memoryProgressLabel, memoryVersesForCollectionFilters, neglectedMemoryVerseLabel, normalizeMemoryAnswer, normalizeMemoryMilestoneIds, parseMemoryReference, reviewPresetForStoredRhythm, reviewPresetLabel, type MemoryBrowseStatusFilter, type MemoryMilestoneGoalId, type MemoryReviewPreset } from "@/data/memory";
 import { methods } from "@/data/methods";
 import { buildReaderLoadRequest, buildReaderPlanReading, getReaderPlanDayForChapter, getReaderPlanReadingChunk, isReaderPlanReadingActive, type ReaderPlanReading } from "@/data/biblePlanReader";
 import type { MemoryCardLayout, WorksheetWritingSpace } from "@/data/printableWorksheet";
@@ -1313,7 +1313,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [memoryPracticeLevel, setMemoryPracticeLevel] = useState(1);
   const [memoryPracticeAnswers, setMemoryPracticeAnswers] = useState<Record<number, string>>({});
   const [memoryPracticeResult, setMemoryPracticeResult] = useState("");
-  const [memoryPracticeChecked, setMemoryPracticeChecked] = useState(false);
+  const memorySavePending = useRef(false);
+  const [memorySaving, setMemorySaving] = useState(false);
   const [memoryHintsVisible, setMemoryHintsVisible] = useState(false);
   const [memoryHintLevels, setMemoryHintLevels] = useState<Record<number, number>>({});
   const [memoryStepTwoOffset, setMemoryStepTwoOffset] = useState(0);
@@ -2945,9 +2946,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   );
   const memoryBlankTokens = memoryPracticeTokens.filter((token) => token.blank);
   const firstMemoryBlankIndex = memoryBlankTokens[0]?.index ?? -1;
-  const memoryPracticeAllCorrect =
-    memoryBlankTokens.length > 0 &&
-    memoryBlankTokens.every((token) => normalizeMemoryAnswer(memoryPracticeAnswers[token.index] || "") === normalizeMemoryAnswer(token.answer));
+  const { correct: correctBlanks, complete: memoryPracticeAllCorrect } = memoryPracticeProgress(memoryBlankTokens, memoryPracticeAnswers);
   const layoutWidth = Platform.OS === "web" && !layoutReady ? 800 : width;
   const layoutHeight = Platform.OS === "web" && !layoutReady ? 844 : height;
   const compactLayout = layoutWidth < 900;
@@ -3049,20 +3048,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     viewport?.addEventListener("resize", revealFocusedWord);
     return () => viewport?.removeEventListener("resize", revealFocusedWord);
   }, [phoneMemoryFocusMode, activeMemoryVerseId, memoryPracticeLevel]);
-
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined") return;
-    if (tab !== "memory" || !activeMemoryVerseId || memoryPracticeLevel <= 1 || !memoryPracticeAllCorrect) return;
-
-    const handleMemoryPracticeEnter = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      event.preventDefault();
-      continueMemoryPractice();
-    };
-
-    window.addEventListener("keydown", handleMemoryPracticeEnter);
-    return () => window.removeEventListener("keydown", handleMemoryPracticeEnter);
-  }, [activeMemoryVerseId, memoryPracticeAllCorrect, memoryPracticeLevel, tab]);
 
   useEffect(() => {
     if (!phoneLayout || !phoneMemoryFocusMode || !memoryPracticeAllCorrect) return;
@@ -6445,7 +6430,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setMemoryStepTwoOffset((verse.reviewCount || 0) % 2);
     setMemoryPracticeAnswers({});
     setMemoryPracticeResult("");
-    setMemoryPracticeChecked(false);
     setMemoryHintsVisible(false);
     setMemoryHintLevels({});
     setMemoryStatus("");
@@ -6535,10 +6519,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setActiveMemoryVerseId("");
     setMemoryPracticeAnswers({});
     setMemoryPracticeResult("");
-    setMemoryPracticeChecked(false);
     setMemoryHintsVisible(false);
     setMemoryHintLevels({});
-    setMemoryStatus("Review set stopped. You can continue any due verse when you are ready.");
+    setMemoryStatus(`Review stopped. ${Math.max(0, activeMemoryReviewQueueIndex)} of ${activeMemoryReviewQueueCount} reviewed. Unfinished verses stay due.`);
     setMemoryCollectionsHome(true);
     scrollMemoryToTop();
   }
@@ -6615,7 +6598,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (nextLevel === 2) setMemoryStepTwoOffset((current) => (current === 0 ? 1 : 0));
     setMemoryPracticeAnswers({});
     setMemoryPracticeResult("");
-    setMemoryPracticeChecked(false);
     setMemoryHintsVisible(false);
     setMemoryHintLevels({});
     setMemoryPracticeFocusKey((current) => current + 1);
@@ -6626,36 +6608,36 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setMemoryHintLevels((current) => ({ ...current, [index]: Math.min(8, (current[index] || 1) + 1) }));
   }
 
-  async function submitMemoryPractice() {
-    if (!activeMemoryVerse) return;
-
-    if (memoryPracticeLevel === 1) {
-      moveMemoryPracticeStep(2);
-      setMemoryPracticeResult(`Nice${firstName ? `, ${firstName}` : ""}. Now try every second word from memory.`);
-      return;
-    }
-
-    const filledCount = memoryBlankTokens.filter((token) => (memoryPracticeAnswers[token.index] || "").trim()).length;
-    setMemoryPracticeChecked(true);
-    setMemoryPracticeResult(
-      memoryPracticeAllCorrect
-        ? memoryPracticeLevel >= 3
-          ? "Correct. Finish this verse when you are ready."
-          : "Correct. Move to the final step when you are ready."
-        : filledCount === memoryBlankTokens.length
-        ? "A few words need another look. Check the verse, then try again."
-        : "Fill in each blank, then check your answer."
-    );
-  }
-
   async function continueMemoryPractice(forceCorrect = false) {
-    if (!activeMemoryVerse || (!memoryPracticeAllCorrect && !forceCorrect)) return;
+    if (!activeMemoryVerse || memorySavePending.current || (!memoryPracticeAllCorrect && !forceCorrect)) return;
     if (memoryPracticeLevel < 3) {
       moveMemoryPracticeStep(3);
-      setMemoryPracticeResult("Great. Now try the full verse from blanks.");
       return;
     }
-    await markMemoryPractice("got-it");
+
+    // Enter and the final input can both submit before React renders the busy state.
+    memorySavePending.current = true;
+    setMemorySaving(true);
+    try {
+      if (!activeProfileId) throw new Error();
+      await recordMemoryPractice({
+        profileId: activeProfileId,
+        memoryVerseId: activeMemoryVerse._id,
+        result: "got-it",
+        practiceLevel: memoryPracticeLevel,
+        localDayKey: localDayKey()
+      });
+    } catch {
+      setMemoryPracticeResult("save-error");
+      return;
+    } finally {
+      memorySavePending.current = false;
+      setMemorySaving(false);
+    }
+    setMemoryPracticeAnswers({});
+    setMemoryPracticeResult("");
+    setMemoryHintsVisible(false);
+    setMemoryHintLevels({});
     const completedVerseId = String(activeMemoryVerse._id);
     const queueIndex = memoryReviewQueueIds.findIndex((id) => id === completedVerseId);
     const nextQueueId = queueIndex >= 0 ? memoryReviewQueueIds[queueIndex + 1] : "";
@@ -6668,7 +6650,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
     setMemoryReviewQueueIds([]);
-    setMemoryStatus("reviewed-today");
+    setMemoryStatus(queueIndex < 0 ? `${activeMemoryVerse.reference} reviewed.` : `Review complete. ${queueIndex + 1} of ${memoryReviewQueueIds.length} reviewed.`);
     if (memoryReviewQueueIds.length > 0) setMemoryCollectionsHome(true);
     if (practiceReturnY.current === null) scrollMemoryToTop();
   }
@@ -6686,30 +6668,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
     if (memoryPracticeLevel === 2) setMemoryStepTwoOffset((current) => (current === 0 ? 1 : 0));
     setMemoryPracticeAnswers({});
-    setMemoryPracticeChecked(false);
     setMemoryHintsVisible(false);
     setMemoryHintLevels({});
     setMemoryPracticeResult(memoryPracticeLevel === 2 ? "Repeat step 2 with a fresh set of blanks." : "Repeat step 3 from the beginning.");
     setMemoryPracticeFocusKey((current) => current + 1);
-  }
-
-  async function markMemoryPractice(result: "got-it") {
-    if (!activeProfileId || !activeMemoryVerse) return;
-
-    await recordMemoryPractice({
-      profileId: activeProfileId,
-      memoryVerseId: activeMemoryVerse._id,
-      result,
-      practiceLevel: memoryPracticeLevel,
-      localDayKey: localDayKey()
-    });
-    setMemoryPracticeLevel((current) => Math.min(3, current + 1));
-    setMemoryPracticeAnswers({});
-    setMemoryPracticeResult("");
-    setMemoryPracticeChecked(false);
-    setMemoryHintsVisible(false);
-    setMemoryHintLevels({});
-    setMemoryStatus(`Nice${firstName ? `, ${firstName}` : ""}. Review scheduled.`);
   }
 
   async function saveMemoryMeditation(verse: any) {
@@ -11446,9 +11408,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               memoryMilestones={memoryMilestones}
               memoryMoreVerseId={memoryMoreVerseId}
               memoryFinishRef={memoryFinishRef}
+              correctBlanks={correctBlanks}
               memoryPracticeAllCorrect={memoryPracticeAllCorrect}
               memoryPracticeAnswers={memoryPracticeAnswers}
-              memoryPracticeChecked={memoryPracticeChecked}
+              memorySaving={memorySaving}
               memoryPracticeLevel={memoryPracticeLevel}
               memoryPracticeResult={memoryPracticeResult}
               memoryPracticeText={memoryPracticeText}
@@ -11521,7 +11484,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               startMemoryPractice={startMemoryPractice}
               stopMemoryReviewQueue={stopMemoryReviewQueue}
               styles={styles}
-              submitMemoryPractice={submitMemoryPractice}
               toggleMemoryMilestoneGoal={toggleMemoryMilestoneGoal}
               updateMemoryPracticeAnswer={updateMemoryPracticeAnswer}
               visibleMemoryHistoryItems={visibleMemoryHistoryItems}

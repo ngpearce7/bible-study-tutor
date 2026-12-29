@@ -182,6 +182,15 @@ export function memoryStatusLabel(verse: { status: string; practiceLevel?: numbe
   return "New";
 }
 
+// Use the same answer rules for the visible counter and the completion action.
+export function memoryPracticeProgress(blanks: readonly { index: number; answer: string }[], answers: Record<number, string>) {
+  let correct = 0;
+  for (const blank of blanks) {
+    if (normalizeMemoryAnswer(answers[blank.index] || "") === normalizeMemoryAnswer(blank.answer)) correct++;
+  }
+  return { correct, complete: blanks.length > 0 && correct === blanks.length };
+}
+
 export function memoryPracticeLabel(level: number) {
   if (level >= 3) return "fill every word";
   if (level === 2) return "fill every second word";

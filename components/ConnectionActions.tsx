@@ -1,3 +1,4 @@
+import { CommunityQuickActions, type QuickActions } from "./CommunityQuickActions";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { CommunityInvitation } from "@/data/communityInvitation";
 import { ShareInvitation } from "./ShareInvitation";
@@ -7,6 +8,9 @@ import { theme } from "./theme";
 import { AppButton } from "./ui";
 
 const actions = {
+  menu: "Community quick actions",
+  requested: "Friend request",
+  joined: "Circle joined",
   friend: "Add a friend",
   share: "Share my code",
   create: "Create a circle",
@@ -17,6 +21,7 @@ type Action = keyof typeof actions;
 type Toggle = Dispatch<SetStateAction<boolean>>;
 type Props = {
   communityDarkMode: boolean;
+  quick?: QuickActions;
   invitation?: CommunityInvitation;
   clearInvitation?: () => void;
   myFriendCode: string;
@@ -41,7 +46,7 @@ export function ConnectionActions(props: Props) {
   const dark = props.communityDarkMode;
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
-  const [action, setAction] = useState<Action>();
+  const [action, setAction] = useState<Action | undefined>(props.quick ? "menu" : undefined);
   const [value, setValue] = useState("");
   const [email, setEmail] = useState(false);
   const [invalidEmail, setInvalidEmail] = useState(false);
@@ -64,6 +69,7 @@ export function ConnectionActions(props: Props) {
     setAttempted(false);
     setFromLink(false);
     setAction(next);
+    if (!next) props.quick?.close();
   }
 
   async function submit() {
@@ -78,16 +84,16 @@ export function ConnectionActions(props: Props) {
       if (friend) {
         const sent = await (email ? props.inviteFriend : props.inviteFriendWithCode)(value.trim());
         if (sent) {
-          props.onSelect("friends");
-          open();
+          if (!props.quick) props.onSelect("friends");
+          open(props.quick ? "requested" : undefined);
         }
       } else {
         const id = await (create ? props.createCircle : props.joinCircle)(value.trim());
         if (id) {
-          props.onSelect("circles");
+          if (!props.quick) props.onSelect("circles");
           if (create) setCreated(id);
-          else props.revealCircle();
-          open(create ? "ready" : undefined);
+          else if (!props.quick) props.revealCircle();
+          open(create ? "ready" : props.quick ? "joined" : undefined);
         }
       }
     } finally {
@@ -133,17 +139,23 @@ export function ConnectionActions(props: Props) {
   }
 
   return <>
+    {!props.quick && <>
     <View style={s.row}>{card(false)}{card(true)}</View>
     <View style={s.row}>
       <Ionicons name="lock-closed-outline" color={palette.muted} size={16} />
       <Text style={[muted, { flex: 1 }]}>Your journal stays private. Only the entries you choose to share are copied to Community.</Text>
     </View>
+    </>}
     {action && <Modal transparent animationType="fade" onRequestClose={() => !busy && open()}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.overlay}>
         <View style={[s.dialog, { backgroundColor: palette.surface }]}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
             <Text accessibilityRole="header" style={heading}>{actions[action]}</Text>
-            {action === "share" || ready ? <>
+            {action === "menu" && props.quick ? (
+              <CommunityQuickActions dark={dark} actions={props.quick} open={open} />
+            ) : action === "requested" || action === "joined" ? (
+              <Text accessibilityLiveRegion="polite" style={muted}>{action === "requested" ? props.friendStatus : props.circleStatus}</Text>
+            ) : action === "share" || ready ? <>
               <Text style={muted}>{ready ? "Keep the code, link and QR code private. Anyone with one can join after signing in." : "Share privately with someone you know. You can accept or decline their request."}</Text>
               {code ? <>
                 <Text selectable style={[s.code, ready && { fontSize: 16, letterSpacing: 0 }, { backgroundColor: palette.selected, color: palette.ink }]}>{code}</Text>
@@ -179,7 +191,13 @@ export function ConnectionActions(props: Props) {
               {attempted && <Text accessibilityLiveRegion="polite" style={muted}>{friend ? props.friendStatus : props.circleStatus}</Text>}
               <AppButton disabled={busy || !value.trim()} label={friend ? "Send friend request" : create ? "Create circle" : "Join circle"} onPress={submit} />
             </>}
-            <AppButton variant="secondary" disabled={busy} label={ready ? "Open circle" : action === "share" ? "Done" : "Cancel"} onPress={() => { open(); if (ready) props.revealCircle(); }} />
+            {(ready || action === "joined") && <AppButton variant="secondary" label="Open circle" onPress={() => {
+              open();
+              props.revealCircle();
+            }} />}
+            {(!ready || props.quick) && <AppButton variant="secondary" disabled={busy}
+              label={action === "menu" ? "Close" : ready || action === "share" || action === "requested" || action === "joined" ? "Done" : "Cancel"}
+              onPress={() => open()} />}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

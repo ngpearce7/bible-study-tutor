@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { usePaginatedQuery } from "convex/react";
-import { useContext, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { CommunityReference } from "@/data/communityScripture";
@@ -25,6 +25,8 @@ type RequestId = Id<"prayerRequests">;
 type Props = {
   device?: CommunityDevice; expanded?: boolean; expand?: (value: boolean) => void;
   unread?: number;
+  startRequest?: boolean;
+  onRequestOpened?: () => void;
   focusId?: Id<"prayerRequests">;
   profileId: Id<"profiles">;
   friends: { _id: FriendId; name: string; email?: string }[];
@@ -34,7 +36,7 @@ type Props = {
   connections: () => void;
 };
 
-export function CommunityPrayers({ device, expanded, expand, unread = 0, profileId, focusId, friends, circles, dark, openScripture, connections }: Props) {
+export function CommunityPrayers({ device, startRequest, onRequestOpened, expanded, expand, unread = 0, profileId, focusId, friends, circles, dark, openScripture, connections }: Props) {
   const palette = dark ? theme.dark : theme.light;
   const accent = dark ? theme.dark.bronze : theme.brand.navy;
   const title = [s.title, { color: palette.ink }];
@@ -65,6 +67,23 @@ export function CommunityPrayers({ device, expanded, expand, unread = 0, profile
       ? friend.name + " (" + friend.email + ")" : friend.name;
   const recipients = friends.filter(f => friendIds.includes(f._id));
   const ready = circleId ? !!circle : !!friendIds.length && recipients.length === friendIds.length;
+
+  const panel = useRef<View>(null);
+  useEffect(() => {
+    if (!startRequest || !open) return;
+    // Resume any unfinished request or update without changing its audience.
+    if (!draft && !busy) {
+      setView("Requests");
+      showHelp(false);
+      setMessage("");
+      if (canSend) setDraft("new");
+    }
+    onRequestOpened?.();
+    if (Platform.OS === "web") requestAnimationFrame(() => {
+      const element = panel.current as unknown as HTMLElement | null;
+      element?.scrollIntoView?.({ block: "center" });
+    });
+  }, [startRequest, open, draft, busy, canSend, onRequestOpened]);
 
   function reset() {
     setDraft(null);
@@ -100,7 +119,7 @@ export function CommunityPrayers({ device, expanded, expand, unread = 0, profile
     setView(next);
     if (next === "My list" && due) void device?.markPrayer(true);
   }
-  return <View style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>
+  return <View ref={panel} style={[s.panel, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>
     {!focusId && <Pressable accessibilityRole="button" accessibilityLabel={"Prayer requests" + (unread ? ", " + unread + " unread" : "")} aria-expanded={open} style={s.header} onPress={() => {
       if (!open && due && !draft) { setView("My list"); void device?.markPrayer(true); }
       expand?.(!open);

@@ -148,6 +148,10 @@ function CommunityContent(props: any) {
   } = props;
   const [connectionView, setConnectionView] = useState<"friends" | "circles">("friends");
 
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [startPrayer, setStartPrayer] = useState(false);
+  const encouragement = useRef<TextInput>(null);
+  const shortcutUsed = useRef(false);
   const [writing, setWriting] = useState(!!checkinNote.trim());
   const [filter, setFilter] = useState("All");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -172,12 +176,12 @@ function CommunityContent(props: any) {
     view: communitySubView, connections: connectionView, recent: filter,
     history: communityHistoryFilter, prayers, shared
   }, layout => {
-    if (!props.invitation && !checkinNote.trim() && !props.fromStudy && !props.fromPrayers) setCommunitySubView(layout.view);
+    if (!shortcutUsed.current && !props.invitation && !checkinNote.trim() && !props.fromStudy && !props.fromPrayers) setCommunitySubView(layout.view);
     setConnectionView(layout.connections);
     setFilter(layout.recent);
     setCommunityHistoryFilter(layout.history);
     setCommunityHistoryCircleId("all");
-    expandPrayers(!!props.fromPrayers || layout.prayers);
+    if (!shortcutUsed.current) expandPrayers(!!props.fromPrayers || layout.prayers);
     expandShared(layout.shared);
   });
   const alerts = noticeProfile ? notices?.recent.filter(n => !n.read) ?? [] : [];
@@ -200,6 +204,20 @@ function CommunityContent(props: any) {
   function connections(view: "friends" | "circles") {
     setConnectionView(view);
     setCommunitySubView("connections");
+  }
+
+  function compose(prayer: boolean) {
+    shortcutUsed.current = true;
+    setQuickOpen(false);
+    setNoticeOwner(undefined);
+    setCommunitySubView("encourage");
+    if (prayer) {
+      expandPrayers(true);
+      setStartPrayer(true);
+    } else {
+      setWriting(true);
+      requestAnimationFrame(() => encouragement.current?.focus());
+    }
   }
 
   function segment(key: string, label: string, selected: boolean, onPress: () => void) {
@@ -623,7 +641,7 @@ function CommunityContent(props: any) {
             </View>
           )}
           {canShare && checkinNote.startsWith("Please pray for ") && <Text style={muted}>This is an encouragement. To let others add it to their prayer list, use Prayer requests below instead.</Text>}
-          <TextInput multiline accessibilityLabel="Encouragement" editable={!isSavingCheckin}
+          <TextInput ref={encouragement} multiline accessibilityLabel="Encouragement" editable={!isSavingCheckin}
             value={checkinNote} onChangeText={setCheckinNote}
             placeholder="Write an encouragement or a thought from your study…"
             placeholderTextColor={palette.muted}
@@ -691,11 +709,23 @@ function CommunityContent(props: any) {
             <Text style={{ fontSize: 11, fontWeight: "700", color: palette.surface }}>{unread}</Text>
           </View>}
         </Pressable>}
-        <Pressable accessibilityRole="button" accessibilityLabel="Write an encouragement" style={ui.add}
-          onPress={() => { setNoticeOwner(undefined); setCommunitySubView("encourage"); setWriting(true); }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={COMMUNITY_CIRCLES_ENABLED ? "Community quick actions" : "Write an encouragement"}
+          aria-expanded={COMMUNITY_CIRCLES_ENABLED ? quickOpen : undefined} style={ui.add}
+          onPress={() => COMMUNITY_CIRCLES_ENABLED ? setQuickOpen(true) : compose(false)}>
           <Ionicons name="add-circle-outline" size={24} color={communityDarkMode ? accent : colors.coral} />
         </Pressable>
       </View>
+      {quickOpen && <ConnectionActions {...props} invitation={undefined} onSelect={setConnectionView}
+        revealCircle={() => {
+          setNoticeOwner(undefined);
+          connections("circles");
+          revealCircle();
+        }}
+        quick={{
+          signedIn: isAuthenticated, ready: !!noticeProfile, hasDraft: !!checkinNote.trim(),
+          close: () => setQuickOpen(false), write: () => compose(false), pray: () => compose(true),
+          signIn: () => { setQuickOpen(false); setTab("account"); }
+        }} />}
       {!!device.error && <Text accessibilityRole="alert" style={muted}>{device.error}</Text>}
       {showNotices && <CommunityNotifications device={device} key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
         data={notices} openScripture={setScripture} close={() => setNoticeOwner(undefined)}
@@ -793,7 +823,8 @@ function CommunityContent(props: any) {
             {status}
             {compactLayout && invitation}
             {canShare && props.communityProfileId && (
-              <CommunityPrayers device={device} expanded={prayers} expand={expandPrayers} unread={alerts.filter(n => n.requestId).length} key={props.communityProfileId} profileId={props.communityProfileId}
+              <CommunityPrayers device={device} startRequest={startPrayer} onRequestOpened={() => setStartPrayer(false)}
+                expanded={prayers} expand={expandPrayers} unread={alerts.filter(n => n.requestId).length} key={props.communityProfileId} profileId={props.communityProfileId}
                 friends={acceptedCommunityFriends} circles={circles} dark={communityDarkMode}
                 openScripture={setScripture} connections={() => connections("friends")} />
             )}

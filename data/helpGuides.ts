@@ -473,8 +473,9 @@ export const helpGuides = defineGuides([
   {
     id: "community-overview",
     topic: "Community", title: "How do I get started in Community?", target: "accountability",
-    keywords: "connections friends invite code circles encouragement history private",
+    keywords: "connections friends invite code circles encouragement history private plus quick actions menu",
     steps: [
+      "Select the plus button at the top of Community to write an encouragement. When signed in, you can also share a prayer request, add a friend, create a circle or join one from any Community tab.",
       "Choose Save privately to keep an encouragement to yourself. Sign in to share with others and unlock your journal if prompted.",
       "In Connections, choose Add a friend. Enter their friend code or choose Email and enter their account email. Choose Send friend request.",
       "Choose Share my code to copy a private link or show a QR code. Accept or decline under Pending friend requests. For a group, choose Create a circle or Join a circle.",

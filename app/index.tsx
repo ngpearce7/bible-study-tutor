@@ -121,6 +121,7 @@ const LazyBibleTab = lazy(() => import("@/components/BibleTab").then((module) =>
 const LazyCommunityTab = lazy(() => import("@/components/CommunityTab").then((module) => ({ default: module.CommunityTab })));
 const LazyEditorTipsDialog = lazy(() => import("@/components/EditorTipsDialog"));
 const LazyContextHelpDialog = lazy(() => import("@/components/ContextHelpDialog"));
+const LazyMethodsTab = lazy(() => import("@/components/MethodsTab"));
 const LazyResourcesTab = lazy(() => import("@/components/ResourcesTab"));
 const LazyHelpTab = lazy(() => import("@/components/HelpTab").then((module) => ({ default: module.HelpTab })));
 const LazyJournalTab = lazy(() => import("@/components/JournalTab").then((module) => ({ default: module.JournalTab })));
@@ -507,7 +508,6 @@ type BibleTranslationId = "bsb" | "web" | "kjv";
 type AuthFlow = "signIn" | "signUp" | "verifyEmail";
 type LegalSection = "privacy" | "terms" | "";
 type PassageMarkupKind = "notice" | "question" | "truth" | "apply";
-type MethodRecommendationId = "quick" | "pray" | "deep" | "reflect" | "group";
 type PassageMarkupMap = Record<string, PassageMarkupKind>;
 type PassageMarkupNoteMap = Record<string, string>;
 type PassageMarkupRecord = {
@@ -1166,9 +1166,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [methodId, setMethodId] = useState(methods[0].id);
   const [activeMethodInfoId, setActiveMethodInfoId] = useState("");
   const [methodFilter, setMethodFilter] = useState("All");
-  const [methodRecommendationId, setMethodRecommendationId] = useState<MethodRecommendationId>("quick");
-  const [methodFilterOpen, setMethodFilterOpen] = useState(false);
-  const [methodChooserOpen, setMethodChooserOpen] = useState(false);
+  const methodLibraryY = useRef(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [studyPhase, setStudyPhase] = useState<StudyPhase>("study");
   const [instructionsCollapsed, setInstructionsCollapsed] = useState(true);
@@ -2396,23 +2394,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [bibleSearchActiveQuery, bibleSearchDuration, bibleSearchResults.length, bibleSearchStatus, tab]);
   const method = useMemo(() => methods.find((item) => item.id === methodId) || methods[0], [methodId]);
   const activeMethodInfo = useMemo(() => methods.find((item) => item.id === activeMethodInfoId) || null, [activeMethodInfoId]);
-  const methodFilters = useMemo(() => ["All", ...Array.from(new Set(methods.flatMap((item) => item.labels || [])))], []);
-  const visibleMethods = useMemo(
-    () => (methodFilter === "All" ? methods : methods.filter((item) => item.labels?.includes(methodFilter))),
-    [methodFilter]
-  );
-  const methodRecommendations = useMemo(
-    () => [
-      { id: "quick" as const, label: "10 minutes", methodId: "read", reason: "READ keeps the flow simple and ends with one concrete action." },
-      { id: "pray" as const, label: "I want to pray", methodId: "lectio", reason: "Lectio slows the passage into meditation, prayer, and rest." },
-      { id: "deep" as const, label: "Go deeper", methodId: "inductive", reason: "Inductive gives more room for structure, questions, and summary." },
-      { id: "reflect" as const, label: "Reflect", methodId: "hear", reason: "HEAR starts with a phrase that stands out and turns it into response." },
-      { id: "group" as const, label: "Group study", methodId: "coma", reason: "COMA is easy to discuss because it separates context, meaning, and application." }
-    ],
-    []
-  );
-  const selectedMethodRecommendation = methodRecommendations.find((item) => item.id === methodRecommendationId) || methodRecommendations[0];
-  const recommendedMethod = methods.find((item) => item.id === selectedMethodRecommendation.methodId) || methods[0];
   const step = method.steps[stepIndex];
   const answerKey = studyStepKey(method.id, step.id);
   const currentStudyKey = studyKey(passage, method.id);
@@ -2966,7 +2947,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const studyDarkMode = accountDarkMode;
   const bibleDarkMode = accountDarkMode;
   const plansDarkMode = accountDarkMode;
-  const methodsDarkMode = accountDarkMode;
   const memoryDarkMode = accountDarkMode;
   const journalDarkMode = accountDarkMode;
   const communityDarkMode = accountDarkMode;
@@ -4214,8 +4194,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     resetPassageMarkup();
   }
 
-  function switchMethod(nextMethodId: string) {
-    if (nextMethodId === method.id) return;
+  function switchMethod(nextMethodId: string, onSelected?: () => void) {
+    if (nextMethodId === method.id) return onSelected?.();
     const nextMethod = methods.find((item) => item.id === nextMethodId) || methods[0];
     requestStudyTransition(`switch to ${nextMethod.name}`, () => {
       trackPublicAnalytics({ eventType: "method_selected", source: "study_method_switcher", ctaTarget: `/?tab=study&method=${nextMethodId}`, methodId: nextMethodId });
@@ -4225,6 +4205,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       clearStudyWorkspace();
       setLoadedDraftKey("");
       setSaveStatus(pilot ? "Local recovery may save as you type. Journal drafts require writing sync." : "Drafts save automatically once you begin writing.");
+      onSelected?.();
     });
   }
 
@@ -9254,7 +9235,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <AppButton label="Retry saving" variant="secondary" onPress={() => setProfileInitializationAttempt((attempt) => attempt + 1)} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
           </View>
         )}
-        {!["home", "study", "memory", "plans", "help", "bible", "accountability"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
+        {!["home", "study", "memory", "plans", "help", "bible", "accountability", "methods"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {(browseTab === "bible" || browseTab === "memory") && (
           <Pressable accessibilityRole="button" onPress={() => setUnlockRequest({ action: "unlock" })}
             style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 6, minHeight: 44, paddingHorizontal: 10 }}>
@@ -11143,198 +11124,29 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           </TabErrorBoundary>
         )}
         {tab === "methods" && (
-          <View style={methodsDarkMode && styles.accountDarkLayout}>
-            <Eyebrow>Practice library</Eyebrow>
-            <Text style={[styles.title, methodsDarkMode && styles.accountDarkTitle]}>Choose how you want to learn</Text>
-            <Text style={[styles.titleSupport, methodsDarkMode && styles.accountDarkMutedText]}>Tap the info button to see when to use a method, how it works, and a worked example.</Text>
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => Linking.openURL("https://biblestudytutor.org/bible-study-methods/compare")}
-              style={[styles.methodToolbarButton, methodsDarkMode && styles.homeDarkResumeButton, { alignSelf: "flex-start", marginBottom: 16 }]}
-            >
-              <Ionicons name="git-compare-outline" size={16} color={methodsDarkMode ? "#d4a768" : colors.oliveDark} />
-              <Text style={[styles.methodToolbarButtonText, methodsDarkMode && styles.homeDarkResumeButtonText]}>Compare all methods</Text>
-              <Ionicons name="open-outline" size={14} color={methodsDarkMode ? "#d4a768" : colors.oliveDark} />
-            </Pressable>
-            <View style={[styles.currentMethodStrip, methodsDarkMode && styles.accountDarkSection]}>
-              <View style={styles.currentMethodCopy}>
-                <Text style={[styles.methodInfoLabel, methodsDarkMode && styles.studyDarkAccentText]}>Current method</Text>
-                <Text style={[styles.currentMethodTitle, methodsDarkMode && styles.accountDarkTitle]}>{method.short} · {method.name}</Text>
-              </View>
-              <View style={styles.currentMethodActions}>
-                <AppButton label="Continue study" onPress={() => setTab("study")} style={styles.currentMethodButton} labelStyle={styles.currentMethodButtonLabel} />
-                <AppButton label="Details" variant="secondary" onPress={() => setActiveMethodInfoId(method.id)} style={[styles.currentMethodButton, methodsDarkMode && styles.homeDarkResumeButton]} labelStyle={[styles.currentMethodButtonLabel, methodsDarkMode && styles.homeDarkResumeButtonText]} />
-              </View>
-            </View>
-            <View style={styles.methodLibraryToolbar}>
-              <Pressable accessibilityRole="button" onPress={() => setMethodChooserOpen((value) => !value)} style={[styles.methodToolbarButton, methodsDarkMode && styles.homeDarkResumeButton]}>
-                <Ionicons name="sparkles-outline" size={16} color={methodsDarkMode ? "#d4a768" : colors.oliveDark} />
-                <Text style={[styles.methodToolbarButtonText, methodsDarkMode && styles.homeDarkResumeButtonText]}>Help me choose</Text>
-                <Text style={[styles.methodToolbarBadge, methodsDarkMode && styles.methodsDarkBadge]}>{recommendedMethod.short}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => setMethodFilterOpen((value) => !value)} style={[styles.methodToolbarButton, methodsDarkMode && styles.homeDarkResumeButton]}>
-                <Ionicons name="filter-outline" size={16} color={methodsDarkMode ? "#d4a768" : colors.oliveDark} />
-                <Text style={[styles.methodToolbarButtonText, methodsDarkMode && styles.homeDarkResumeButtonText]}>{`Filter: ${methodFilter}`}</Text>
-              </Pressable>
-            </View>
-            {methodFilterOpen && (
-              <View style={styles.methodFilterSection}>
-                <View style={styles.methodFilterRow}>
-                  {methodFilters.map((filter) => (
-                    <Pressable
-                      key={filter}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        setMethodFilter(filter);
-                        setMethodFilterOpen(false);
-                      }}
-                      style={[styles.methodFilterChip, methodsDarkMode && styles.printDarkOptionChip, methodFilter === filter && styles.activeMethodFilterChip]}
-                    >
-                      <Text style={[styles.methodFilterText, methodsDarkMode && styles.accountDarkMutedText, methodFilter === filter && styles.activeMethodFilterText]}>{filter}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            )}
-            {methodChooserOpen && (
-              <Card style={[styles.methodRecommendPanel, methodsDarkMode && styles.accountDarkMainCard]}>
-                <View style={styles.methodRecommendHeader}>
-                  <View style={styles.methodRecommendTitleBlock}>
-                    <Text style={[styles.methodInfoLabel, methodsDarkMode && styles.studyDarkAccentText]}>Help me choose</Text>
-                    <Text style={[styles.methodRecommendTitle, methodsDarkMode && styles.accountDarkTitle]}>{recommendedMethod.name}</Text>
-                    <Text style={[styles.methodRecommendReason, methodsDarkMode && styles.accountDarkMutedText]}>{selectedMethodRecommendation.reason}</Text>
-                  </View>
-                  <Text style={[styles.badge, methodsDarkMode && styles.methodsDarkBadge]}>{recommendedMethod.short}</Text>
-                </View>
-                <View style={styles.methodRecommendChoices}>
-                  {methodRecommendations.map((item) => (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    onPress={() => setMethodRecommendationId(item.id)}
-                    style={[styles.methodRecommendChoice, methodsDarkMode && styles.printDarkOptionChip, methodRecommendationId === item.id && styles.activeMethodRecommendChoice]}
-                  >
-                    <Text style={[styles.methodRecommendChoiceText, methodsDarkMode && styles.accountDarkMutedText, methodRecommendationId === item.id && styles.activeMethodRecommendChoiceText]}>{item.label}</Text>
-                  </Pressable>
-                  ))}
-                </View>
-                <View style={styles.methodInfoActions}>
-                  <AppButton
-                    label="Start recommended"
-                    onPress={() => {
-                      switchMethod(recommendedMethod.id);
-                      setTab("study");
-                    }}
-                  />
-                  <AppButton label="View details" variant="secondary" onPress={() => setActiveMethodInfoId(recommendedMethod.id)} style={methodsDarkMode && styles.homeDarkResumeButton} labelStyle={methodsDarkMode && styles.homeDarkResumeButtonText} />
-                  <AppButton label="Hide" variant="secondary" onPress={() => setMethodChooserOpen(false)} style={methodsDarkMode && styles.homeDarkResumeButton} labelStyle={methodsDarkMode && styles.homeDarkResumeButtonText} />
-                </View>
-              </Card>
-            )}
-            {activeMethodInfo && (
-              <Card style={[styles.methodInfoPanel, methodsDarkMode && styles.accountDarkMainCard]}>
-                <View style={styles.methodInfoHeader}>
-                  <View style={styles.methodInfoTitleBlock}>
-                    <Text style={[styles.badge, methodsDarkMode && styles.methodsDarkBadge]}>{activeMethodInfo.short}</Text>
-                    <Text style={[styles.cardTitle, methodsDarkMode && styles.accountDarkTitle]}>{activeMethodInfo.name}</Text>
-                    <Text style={[styles.muted, methodsDarkMode && styles.accountDarkMutedText]}>{activeMethodInfo.tone}</Text>
-                  </View>
-                  <Pressable accessibilityRole="button" onPress={() => setActiveMethodInfoId("")} style={[styles.methodIconButton, methodsDarkMode && styles.homeDarkIconBubble]}>
-                    <Ionicons name="close-outline" size={18} color={methodsDarkMode ? "#d4a768" : colors.oliveDark} />
-                  </Pressable>
-                </View>
-                <Text style={[styles.body, methodsDarkMode && styles.accountDarkText]}>{activeMethodInfo.detail?.purpose || activeMethodInfo.description}</Text>
-                <Text style={[styles.methodDurationText, methodsDarkMode && styles.accountDarkMutedText]}>{`Typical pace: ${activeMethodInfo.detail?.duration || "Take the time you need"}`}</Text>
-                <View style={styles.methodInfoSection}>
-                  <Text style={[styles.methodInfoLabel, methodsDarkMode && styles.studyDarkAccentText]}>Best for</Text>
-                  <View style={styles.methodFitRow}>
-                    {Array.from(new Set([...(activeMethodInfo.detail?.bestFor || []), ...(activeMethodInfo.labels || []), activeMethodInfo.tone])).map((fit) => (
-                      <Text key={fit} style={[styles.methodFitPill, methodsDarkMode && styles.methodsDarkPill]}>{fit}</Text>
-                    ))}
-                  </View>
-                </View>
-                <View style={styles.methodInfoSection}>
-                  <Text style={[styles.methodInfoLabel, methodsDarkMode && styles.studyDarkAccentText]}>How it works</Text>
-                  {activeMethodInfo.steps.map((methodStep, index) => (
-                    <View key={`${activeMethodInfo.id}-${methodStep.id}`} style={[styles.methodStepPreview, methodsDarkMode && styles.accountDarkInsetBox]}>
-                      <Text style={styles.methodStepNumber}>{index + 1}</Text>
-                      <View style={styles.methodStepCopy}>
-                        <Text style={[styles.methodStepTitle, methodsDarkMode && styles.accountDarkTitle]}>{methodStep.title}</Text>
-                        <Text style={[styles.methodStepText, methodsDarkMode && styles.accountDarkMutedText]}>{methodStep.action}</Text>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-                <View style={styles.methodInfoSection}>
-                  <Text style={[styles.methodInfoLabel, methodsDarkMode && styles.studyDarkAccentText]}>Example</Text>
-                  <Text style={styles.methodExamplePassage}>{activeMethodInfo.detail?.examplePassage || "Psalm 23"}</Text>
-                  {(activeMethodInfo.detail?.exampleWalkthrough || activeMethodInfo.steps.map((methodStep) => `${methodStep.title}: ${methodStep.example}`)).map((line) => (
-                    <Text key={line} style={[styles.methodExampleLine, methodsDarkMode && styles.accountDarkText]}>{line}</Text>
-                  ))}
-                </View>
-                {!!activeMethodInfo.detail?.watchFor && (
-                  <View style={[styles.methodWatchBox, methodsDarkMode && styles.methodsDarkWatchBox]}>
-                    <Ionicons name="alert-circle-outline" size={17} color={methodsDarkMode ? "#d4a768" : colors.coral} />
-                    <Text style={[styles.methodWatchText, methodsDarkMode && styles.accountDarkText]}>{activeMethodInfo.detail.watchFor}</Text>
-                  </View>
-                )}
-                <View style={styles.methodInfoActions}>
-                  <AppButton
-                    label="Start with this method"
-                    onPress={() => {
-                      switchMethod(activeMethodInfo.id);
-                      setActiveMethodInfoId("");
-                      setTab("study");
-                    }}
-                  />
-                  <AppButton label="Try example" variant="secondary" onPress={() => startMethodExample(activeMethodInfo.id)} style={methodsDarkMode && styles.homeDarkResumeButton} labelStyle={methodsDarkMode && styles.homeDarkResumeButtonText} />
-                  <AppButton label="Close" variant="secondary" onPress={() => setActiveMethodInfoId("")} style={methodsDarkMode && styles.homeDarkResumeButton} labelStyle={methodsDarkMode && styles.homeDarkResumeButtonText} />
-                </View>
-              </Card>
-            )}
-            <View style={styles.methodGrid}>
-              {visibleMethods.map((item) => (
-                <Card key={item.id} style={[styles.methodCard, phoneLayout && styles.phoneMethodCard, methodsDarkMode && styles.accountDarkMainCard]}>
-                  <View style={styles.methodCardHeader}>
-                    <Text style={[styles.badge, methodsDarkMode && styles.methodsDarkBadge]}>{item.short}</Text>
-                    <Pressable accessibilityRole="button" accessibilityLabel={`About ${item.short}`} onPress={() => setActiveMethodInfoId(item.id)} style={[styles.methodIconButton, methodsDarkMode && styles.homeDarkIconBubble]}>
-                      <Ionicons name="information-circle-outline" size={18} color={methodsDarkMode ? "#d4a768" : colors.oliveDark} />
-                    </Pressable>
-                  </View>
-                  <Text style={[styles.cardTitle, methodsDarkMode && styles.accountDarkTitle]}>{item.name}</Text>
-                  <Text style={[styles.muted, methodsDarkMode && styles.accountDarkMutedText]}>{item.tone}</Text>
-                  <View style={styles.methodLabelRow}>
-                    {(item.labels || [item.tone]).slice(0, 3).map((label) => (
-                      <Text key={`${item.id}-${label}`} style={[styles.methodLabelPill, methodsDarkMode && styles.methodsDarkPill]}>{label}</Text>
-                    ))}
-                  </View>
-                  <Text style={[styles.body, methodsDarkMode && styles.accountDarkText]}>{item.description}</Text>
-                  <View style={styles.methodStepCountRow}>
-                    <Ionicons name="list-outline" size={15} color={methodsDarkMode ? "#d4a768" : colors.coral} />
-                    <Text style={[styles.methodStepCountText, methodsDarkMode && styles.accountDarkMutedText]}>{`${item.steps.length} guided steps · ${item.detail?.duration || item.tone}`}</Text>
-                  </View>
-                  <View style={styles.methodCardAction}>
-                    <AppButton
-                      label="Practice"
-                      variant="secondary"
-                      onPress={() => {
-                        switchMethod(item.id);
-                        setTab("study");
-                      }}
-                      style={methodsDarkMode && styles.homeDarkResumeButton}
-                      labelStyle={methodsDarkMode && styles.homeDarkResumeButtonText}
-                    />
-                  </View>
-                </Card>
-              ))}
-              {!visibleMethods.length && (
-                <Card style={[styles.emptyMethodCard, methodsDarkMode && styles.accountDarkMainCard]}>
-                  <Text style={[styles.emptyJournalTitle, methodsDarkMode && styles.accountDarkTitle]}>No methods match this filter</Text>
-                  <Text style={[styles.emptyJournalText, methodsDarkMode && styles.accountDarkMutedText]}>Choose another focus to keep browsing.</Text>
-                </Card>
-              )}
-            </View>
-          </View>
+          <TabErrorBoundary resetKey="methods" fallback={
+            <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Methods could not load. Try another tab, then return to Methods.</Text>
+          }>
+            <Suspense fallback={<Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Loading methods…</Text>}>
+              <LazyMethodsTab
+                dark={accountDarkMode} navVisible={showQuickNav && !autoNav.hidden} help={renderContextHelpButton()}
+                current={method} active={activeMethodInfo}
+                progress={!journalLocked && studyPhase !== "saved" && (hasStudyContent || stepIndex > 0 || !!loadedDraftKey || !!methodExampleModeId)
+                  ? { passage, index: stepIndex, reviewing: studyPhase === "review" } : undefined}
+                filter={methodFilter} setFilter={setMethodFilter}
+                onDetails={id => {
+                  if (id) methodLibraryY.current = appScrollYRef.current;
+                  setActiveMethodInfoId(id);
+                }}
+                positionView={restore => appScrollRef.current?.scrollTo({ y: restore ? methodLibraryY.current : 0, animated: false })}
+                onStart={id => switchMethod(id, () => {
+                  setActiveMethodInfoId("");
+                  setTab("study");
+                })}
+                onExample={startMethodExample}
+              />
+            </Suspense>
+          </TabErrorBoundary>
         )}
 
         {tab === "memory" && (

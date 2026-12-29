@@ -44,8 +44,8 @@ export const methods: StudyMethod[] = [
       examplePassage: "Mark 1:35",
       exampleWalkthrough: [
         "Read Slowly: Read Mark 1:29-39 so verse 35 remains connected to Jesus’ ministry and mission.",
-        "Observe: Jesus rises very early, goes to a solitary place, and prays. The disciples search for him.",
-        "Interpret: Jesus’ prayer belongs within faithful dependence on the Father and his mission to preach; the verse is more than a general productivity habit.",
+        "Observe: Jesus rises very early, goes to a solitary place, and prays. The disciples search for Him.",
+        "Interpret: Jesus’ prayer belongs within faithful dependence on the Father and His mission to preach; the verse is more than a general productivity habit.",
         "Apply: Before beginning tomorrow’s work, I will make unhurried room to pray and submit the day to God."
       ]
     },
@@ -78,7 +78,7 @@ export const methods: StudyMethod[] = [
         prompt: "Use your observations to explain what the passage teaches. Keep your answer tied to the words in the passage.",
         checklist: ["Use at least one observation as evidence", "Say what this shows about God, people, faith, sin, wisdom, or obedience", "Avoid application until the next step"],
         output: "Write 1-2 sentences beginning with “This passage teaches...”",
-        example: "This passage teaches that God guides and cares for his people even when the path is difficult.",
+        example: "This passage teaches that God guides and cares for His people even when the path is difficult.",
         responseType: "text"
       },
       {
@@ -108,9 +108,9 @@ export const methods: StudyMethod[] = [
       examplePassage: "Psalm 23:1",
       exampleWalkthrough: [
         "Scripture: ‘The Lord is my shepherd; I shall not want.’ Read the whole psalm before focusing on verse 1.",
-        "Observation: The Lord is described personally as shepherd; David connects his care with provision.",
+        "Observation: The Lord is described personally as shepherd; David connects His care with provision.",
         "Application: I am tempted to treat control as my security. Today I can entrust one concrete worry to God’s care.",
-        "Prayer: Lord, shepherd me in this worry. Help me receive your care and act faithfully without grasping for control."
+        "Prayer: Lord, shepherd me in this worry. Help me receive Your care and act faithfully without grasping for control."
       ]
     },
     steps: [
@@ -152,7 +152,7 @@ export const methods: StudyMethod[] = [
         prompt: "Speak directly to God. Use your observations and application as the content of your prayer.",
         checklist: ["Thank God for something shown in the passage", "Ask for help with your application", "Be honest and specific"],
         output: "Write a short prayer of 2-5 sentences.",
-        example: "Lord, help me trust your care today. Guide my next step and teach me to respond with faith instead of fear.",
+        example: "Lord, help me trust Your care today. Guide my next step and teach me to respond with faith instead of fear.",
         responseType: "text"
       }
     ]
@@ -174,9 +174,9 @@ export const methods: StudyMethod[] = [
         "Context: Romans 7 describes the conflict with sin; Romans 8 begins with what God has done in Christ and by the Spirit.",
         "Divide: Verse 1 states the verdict; verses 2-3 explain God’s action; verse 4 names its purpose.",
         "Details: ‘No condemnation,’ ‘in Christ Jesus,’ and ‘God has done’ carry the argument.",
-        "Questions: Why is there no condemnation? Because God condemned sin in the flesh through his Son, not because believers became flawless.",
-        "Summary: God has acted in Christ to free his people from condemnation and enable Spirit-shaped life.",
-        "Respond: Because assurance rests in God’s action in Christ, I will confess today’s sin without hiding and trust his verdict rather than self-condemnation."
+        "Questions: Why is there no condemnation? Because God condemned sin in the flesh through His Son, not because believers became flawless.",
+        "Summary: God has acted in Christ to free His people from condemnation and enable Spirit-shaped life.",
+        "Respond: Because assurance rests in God’s action in Christ, I will confess today’s sin without hiding and trust His verdict rather than self-condemnation."
       ]
     },
     steps: [
@@ -228,7 +228,7 @@ export const methods: StudyMethod[] = [
         prompt: "Use your sections, key details, and questions to explain the passage in plain language.",
         checklist: ["Name the main subject", "Name the main action or claim", "Use “because” or “therefore” if helpful"],
         output: "Write a 1-2 sentence summary of what the passage teaches.",
-        example: "Because the Lord shepherds his people, they can trust him in need, danger, and uncertainty.",
+        example: "Because the Lord shepherds His people, they can trust Him in need, danger, and uncertainty.",
         responseType: "text"
       },
       {
@@ -238,7 +238,7 @@ export const methods: StudyMethod[] = [
         prompt: "Keep the passage’s original meaning distinct from your present response. Then name one fitting act of trust, obedience, repentance, prayer, encouragement, or further study.",
         checklist: ["Begin from your summary, not an isolated phrase", "Name the present situation where the passage matters", "Choose a response that fits what the passage actually teaches"],
         output: "Write 1-2 sentences beginning with “Because this passage teaches..., I will...”",
-        example: "Because this passage teaches that the Lord remains present with his people in danger, I will bring today’s fear to him in prayer rather than pretending it is not there.",
+        example: "Because this passage teaches that the Lord remains present with His people in danger, I will bring today’s fear to Him in prayer rather than pretending it is not there.",
         responseType: "text"
       }
     ]
@@ -259,7 +259,7 @@ export const methods: StudyMethod[] = [
       exampleWalkthrough: [
         "Read: Read the whole psalm slowly and notice ‘like a weaned child with its mother.’",
         "Meditate: The image names quiet trust rather than demanding that every desire be met immediately.",
-        "Pray: Lord, quiet the pride and restless striving in me; teach me to hope in you.",
+        "Pray: Lord, quiet the pride and restless striving in me; teach me to hope in You.",
         "Rest: I can be quiet before God without needing to control the outcome."
       ]
     },
@@ -302,7 +302,7 @@ export const methods: StudyMethod[] = [
         prompt: "Sit with the passage without adding more analysis. Name the simple truth you want to carry today.",
         checklist: ["Keep it to one sentence", "Make it memorable", "Let it be received, not forced"],
         output: "Write one sentence to carry through the day.",
-        example: "I can be led by God without earning his care.",
+        example: "I can be led by God without earning His care.",
         responseType: "text"
       }
     ]
@@ -388,7 +388,7 @@ export const methods: StudyMethod[] = [
         "Highlight: 'I shall not want.'",
         "Explain: David connects the Lord’s shepherding care with deep provision.",
         "Apply: I often act as though I must secure everything myself.",
-        "Respond: Lord, teach me to receive your care before I grasp for control."
+        "Respond: Lord, teach me to receive Your care before I grasp for control."
       ]
     },
     steps: [
@@ -410,7 +410,7 @@ export const methods: StudyMethod[] = [
         prompt: "Use the surrounding passage to explain what the phrase means. Keep it simple and grounded.",
         checklist: ["Write the phrase", "Explain it in plain language", "Use one clue from the passage"],
         output: "Write 2-3 sentences beginning with “This means...”",
-        example: "This means God personally cares for and guides his people.",
+        example: "This means God personally cares for and guides His people.",
         responseType: "text"
       },
       {
@@ -430,7 +430,7 @@ export const methods: StudyMethod[] = [
         prompt: "Turn your application into a short prayer, confession, thanksgiving, or action.",
         checklist: ["Address God honestly", "Name the help you need", "Choose one response if action is needed"],
         output: "Write a short response to God.",
-        example: "Lord, help me trust your shepherding care before I try to control everything.",
+        example: "Lord, help me trust Your shepherding care before I try to control everything.",
         responseType: "text"
       }
     ]
@@ -451,7 +451,7 @@ export const methods: StudyMethod[] = [
       exampleWalkthrough: [
         "Context: Paul writes about steady joy and peace in the Lord.",
         "Observation: The passage contrasts anxiety with prayer, petition, thanksgiving, and peace.",
-        "Meaning: God invites anxious believers to bring their needs to him, and his peace guards them.",
+        "Meaning: God invites anxious believers to bring their needs to Him, and His peace guards them.",
         "Application: I can turn a specific worry into prayer with thanksgiving instead of rehearsing it alone."
       ]
     },
@@ -483,7 +483,7 @@ export const methods: StudyMethod[] = [
         prompt: "Use the context and observations to state the main meaning. Focus on what the passage teaches before deciding what you will do.",
         checklist: ["Use at least one observation", "Name the main claim or invitation", "Keep it tied to the passage"],
         output: "Write 1-2 sentences beginning with “This passage means...”",
-        example: "This passage means believers can bring anxiety to God in prayer and receive his guarding peace.",
+        example: "This passage means believers can bring anxiety to God in prayer and receive His guarding peace.",
         responseType: "text"
       },
       {

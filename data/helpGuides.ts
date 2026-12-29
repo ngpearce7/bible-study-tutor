@@ -138,9 +138,9 @@ export const helpGuides = defineGuides([
     topic: "Study", title: "How do I choose a study method?", target: "methods",
     keywords: "SOAP OIA inductive lectio divina READ verse mapping word study",
     steps: [
-      "Open Methods to compare the steps. A reading plan tells you what to read each day. A method helps you examine what you read.",
+      "Open Methods and choose Compare to see the time and steps for each method. A reading plan tells you what to read each day. A method helps you examine what you read.",
       "Try SOAP for Scripture, Observation, Application and Prayer. Try OIA to focus on Observation, Interpretation and Application.",
-      "In Study, choose your passage and method. Read the surrounding verses before deciding what the passage means for you."
+      "Choose Explore method and open a step to see its prompt. Try example opens the sample passage in Study. Choose Start study to use your own passage. Read the surrounding verses before deciding how to respond."
     ]
   },
   {

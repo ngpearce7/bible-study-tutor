@@ -1291,6 +1291,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [memoryMilestoneStatus, setMemoryMilestoneStatus] = useState("");
   const [addMemoryPanelOpen, setAddMemoryPanelOpen] = useState(false);
   const [activeMemoryVerseId, setActiveMemoryVerseId] = useState("");
+  const practiceReturnY = useRef<number | null>(null);
   const [activeMemoryMeditationVerseId, setActiveMemoryMeditationVerseId] = useState("");
   const [memoryReviewQueueIds, setMemoryReviewQueueIds] = useState<string[]>([]);
   const [pendingHomeMemoryReviewProfileId, setPendingHomeMemoryReviewProfileId] = useState("");
@@ -2860,22 +2861,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return chapters;
   }, [memoryBookOptions, memoryFilterVerses]);
   const activeMemoryChapterLabel = memoryChapterOptions.find((chapter) => chapter.key === memoryChapterFilter)?.label || "";
-  const memoryBrowseStatusLabel =
-    memoryBrowseStatusFilter === "due"
-      ? "Due"
-      : memoryBrowseStatusFilter === "learning"
-        ? "Reviewed"
-        : memoryBrowseStatusFilter === "memorized"
-          ? "Memorized"
-          : memoryBrowseStatusFilter === "archived"
-            ? "Archived"
-          : "";
   const memoryBrowseFilterSummary = [
-    memoryCollectionFilter !== "all" ? memoryCollectionFilter : "",
-    memoryBookFilter !== "all" ? memoryBookFilter : "",
-    memoryChapterFilter !== "all" ? activeMemoryChapterLabel : "",
-    memoryBrowseStatusLabel
-  ].filter(Boolean).join(" · ") || "All saved verses";
+    activeMemoryChapterLabel || (memoryBookFilter !== "all" ? memoryBookFilter : ""),
+    memoryBrowseStatusFilter === "memorized" ? "Memorised" : ""
+  ].filter(Boolean).join(" · ");
   const memoryBrowseSections = useMemo(
     () => shouldPrepareMemoryUi ? buildMemoryBrowseSections(
       (memoryVerses || []).filter((verse: any) => !verse.archivedAt),
@@ -3107,6 +3096,20 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (tab !== "memory") return;
     setTimeout(() => appScrollRef.current?.scrollTo?.({ y: 0, animated: true }), delay);
   }
+
+  useEffect(() => {
+    if (tab !== "memory" || memoryView !== "browse" || memoryCollectionsHome) {
+      practiceReturnY.current = null;
+      return;
+    }
+    if (activeMemoryVerseId || practiceReturnY.current === null) return;
+    const y = practiceReturnY.current;
+    const frame = requestAnimationFrame(() => {
+      appScrollRef.current?.scrollTo({ y, animated: false });
+      practiceReturnY.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tab, memoryView, memoryCollectionsHome, activeMemoryVerseId]);
 
   function scrollBiblePlanDayPickerIntoView(planId: string, day: number, animated: boolean, delay: number, firstVisibleDay: number, lastVisibleDay: number) {
     if (tab !== "plans" || !planId || day < 1) return;
@@ -6425,6 +6428,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function startMemoryPractice(verse: any, options?: { preserveReviewQueue?: boolean }) {
+    practiceReturnY.current = !options?.preserveReviewQueue && tab === "memory" && memoryView === "browse" && !memoryCollectionsHome
+      ? appScrollYRef.current : null;
     if (!options?.preserveReviewQueue) setMemoryReviewQueueIds([]);
     if (!options?.preserveReviewQueue && !currentBrowseMemoryVerses.some((item: any) => String(item._id) === String(verse._id))) {
       clearMemoryBrowseFilters();
@@ -6663,7 +6668,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setMemoryReviewQueueIds([]);
     setMemoryStatus("reviewed-today");
     if (memoryReviewQueueIds.length > 0) setMemoryCollectionsHome(true);
-    scrollMemoryToTop();
+    if (practiceReturnY.current === null) scrollMemoryToTop();
   }
 
   function repeatMemoryPracticeStep() {

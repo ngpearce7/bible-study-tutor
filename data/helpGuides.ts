@@ -195,7 +195,7 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "Where are my bookmarks, notes and recent chapters?", target: "bible", preview: "readerActivity",
     keywords: "my bible activity saved recent history private notes locked",
     steps: [
-      "Open Reader actions (…) and choose My Bible activity. The summary shows your chapter, bookmark and note counts when notes are unlocked.",
+      "Open Reader actions (…) and choose My Bible activity. Choose Manage bookmarks, notes, progress & plans to edit notes, manage chapter marks or open a plan reading.",
       "Choose Saved for bookmarks and notes. If notes are locked, unlock private notes before looking for them. Select a reference to reopen the passage.",
       "Choose Recent to revisit a chapter you opened. Opening a chapter is different from marking it as read."
     ]

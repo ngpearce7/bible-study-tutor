@@ -4,7 +4,7 @@ import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { Card } from "@/components/ui";
 import { BibleReaderControls } from "@/components/BibleReaderControls";
-import { BibleReaderNavigator } from "@/components/BibleReaderNavigator";
+import { ReaderManagement } from "@/components/BibleReaderNavigator";
 import { BibleReaderPassage } from "@/components/BibleReaderPassage";
 import { BibleSearchPanel } from "@/components/BibleSearchPanel";
 import { expandPlanReadingReferences } from "@/data/biblePassage";
@@ -22,7 +22,6 @@ export function BibleTab({
   relatedPassageFocused,
   onToggleRelatedPassage,
   onReturnToPlan,
-  readerNavCollapsed,
   translations,
   bibleTranslation,
   readBibleChapterCount,
@@ -54,7 +53,6 @@ export function BibleTab({
   onOpenPlansTab,
   onOpenActivePlanReading,
   onOpenFollowedPlanReading,
-  onToggleReaderNavCollapsed,
   onSelectTranslation,
   onToggleHistoryCollapsed,
   onClearHistory,
@@ -220,7 +218,10 @@ export function BibleTab({
           selection={selectedReaderVerses}
           limited={!!(planReadingMode || relatedPassageFocused)}
           compare={selectionActions.compare}
-          close={() => setPanel("")}
+          close={() => {
+            if (panel === "Verse note") onCancelBookmarkNote();
+            setPanel("");
+          }}
           reading={reading}
           book={readerBook}
           chapter={readerChapter}
@@ -230,65 +231,63 @@ export function BibleTab({
           selectTranslation={onSelectTranslation}
           history={bibleReaderHistory}
           openRecent={onOpenHistoryItem}
-          openLibrary={() => {
-            if (readerNavCollapsed) onToggleReaderNavCollapsed();
-          }}
           onKeyword={onKeyword}
-        />
+        >
+          {(panel === "Manage reading" || panel === "Verse note") && <ReaderManagement
+            locked={notesLocked}
+            noteOnly={panel === "Verse note"}
+            status={readerMemoryStatus}
+            styles={styles}
+            darkMode={bibleDarkMode}
+            phoneLayout={phoneLayout}
+            readChapterCount={readBibleChapterCount}
+            readChapters={readBibleChapters}
+            bookmarks={notesLocked ? bibleBookmarks.filter((item: { bookmarked?: boolean }) => item.bookmarked !== false) : bibleBookmarks}
+            history={bibleReaderHistory}
+            historyCollapsed={readerHistoryCollapsed}
+            bookmarksCollapsed={bookmarksCollapsed}
+            bookmarksExpanded={bookmarksExpanded}
+            bookmarkNotesOnly={!notesLocked && bookmarkNotesOnly}
+            bookmarkSearch={bookmarkSearch}
+            visibleBookmarks={visibleBibleBookmarks}
+            filteredBookmarksCount={filteredBibleBookmarks.length}
+            activeBookmarkNoteId={activeBookmarkNoteId}
+            bookmarkNoteDraft={bookmarkNoteDraft}
+            readerBook={readerBook}
+            readerChapter={readerChapter}
+            activeBibleReadingPlan={activeBibleReadingPlan}
+            activeBibleReadingPlanToday={activeBibleReadingPlanToday}
+            activeBibleReadingPlanTodayLabel={activeBibleReadingPlanTodayLabel}
+            activeBibleReadingPlanDoneToday={activeBibleReadingPlanDoneToday}
+            activeBibleReadingPlanDoneTodayLabel={activeBibleReadingPlanDoneTodayLabel}
+            activeBibleReadingPlanCompletedCount={activeBibleReadingPlanCompletedCount}
+            activeBibleReadingPlanComplete={activeBibleReadingPlanComplete}
+            activeBibleReadingPlanOpen={activeBibleReadingPlanOpen}
+            biblePlanStatus={biblePlanStatus}
+            otherActiveBibleReadingPlans={otherActiveBibleReadingPlans}
+            onOpenPlansTab={() => { setPanel(""); onOpenPlansTab(); }}
+            onOpenActivePlanReading={() => { setPanel(""); onOpenActivePlanReading(); }}
+            onOpenFollowedPlanReading={(id) => { setPanel(""); onOpenFollowedPlanReading(id); }}
+            onToggleHistoryCollapsed={onToggleHistoryCollapsed}
+            onClearHistory={()=>{trail.current={items:[location],index:0};destinations.current=[location];onClearHistory()}}
+            onOpenHistoryItem={(item) => { setPanel(""); onOpenHistoryItem(item); }}
+            onToggleBookmarksCollapsed={onToggleBookmarksCollapsed}
+            onBookmarkSearchChange={onBookmarkSearchChange}
+            onToggleBookmarkNotesOnly={() => { if (notesLocked) setPanel(""); onToggleBookmarkNotesOnly(); }}
+            onOpenBookmark={(bookmark) => { setPanel(""); onOpenBookmark(bookmark); }}
+            onOpenBookmarkNote={(bookmark) => { if (notesLocked) setPanel(""); onOpenBookmarkNote(bookmark); }}
+            onRemoveBookmark={onRemoveBookmark}
+            onBookmarkNoteDraftChange={onBookmarkNoteDraftChange}
+            onSaveBookmarkNote={onSaveBookmarkNote}
+            onDeleteBookmarkNote={onDeleteBookmarkNote}
+            onCancelBookmarkNote={onCancelBookmarkNote}
+            onToggleBookmarksExpanded={onToggleBookmarksExpanded}
+            onSelectChapter={(chapter, book) => { setPanel(""); onSelectChapter(chapter, book); }}
+            onClearReadBook={onClearReadBook}
+            onClearReadingProgress={onClearReadingProgress}
+          />}
+        </ReaderPanels>
       )}
-      {!focus && !readerNavCollapsed && <BibleReaderNavigator
-        styles={styles}
-        darkMode={bibleDarkMode}
-        phoneLayout={phoneLayout}
-        compactLayout={compactLayout}
-        collapsed={readerNavCollapsed}
-        readChapterCount={readBibleChapterCount}
-        readChapters={readBibleChapters}
-        bookmarks={bibleBookmarks}
-        history={bibleReaderHistory}
-        historyCollapsed={readerHistoryCollapsed}
-        bookmarksCollapsed={bookmarksCollapsed}
-        bookmarksExpanded={bookmarksExpanded}
-        bookmarkNotesOnly={bookmarkNotesOnly}
-        bookmarkSearch={bookmarkSearch}
-        visibleBookmarks={visibleBibleBookmarks}
-        filteredBookmarksCount={filteredBibleBookmarks.length}
-        activeBookmarkNoteId={activeBookmarkNoteId}
-        bookmarkNoteDraft={bookmarkNoteDraft}
-        readerBook={readerBook}
-        readerChapter={readerChapter}
-        activeBibleReadingPlan={activeBibleReadingPlan}
-        activeBibleReadingPlanToday={activeBibleReadingPlanToday}
-        activeBibleReadingPlanTodayLabel={activeBibleReadingPlanTodayLabel}
-        activeBibleReadingPlanDoneToday={activeBibleReadingPlanDoneToday}
-        activeBibleReadingPlanDoneTodayLabel={activeBibleReadingPlanDoneTodayLabel}
-        activeBibleReadingPlanCompletedCount={activeBibleReadingPlanCompletedCount}
-        activeBibleReadingPlanComplete={activeBibleReadingPlanComplete}
-        activeBibleReadingPlanOpen={activeBibleReadingPlanOpen}
-        biblePlanStatus={biblePlanStatus}
-        otherActiveBibleReadingPlans={otherActiveBibleReadingPlans}
-        onOpenPlansTab={onOpenPlansTab}
-        onOpenActivePlanReading={onOpenActivePlanReading}
-        onOpenFollowedPlanReading={onOpenFollowedPlanReading}
-        onToggleCollapsed={onToggleReaderNavCollapsed}
-        onToggleHistoryCollapsed={onToggleHistoryCollapsed}
-        onClearHistory={()=>{trail.current={items:[location],index:0};destinations.current=[location];onClearHistory()}}
-        onOpenHistoryItem={onOpenHistoryItem}
-        onToggleBookmarksCollapsed={onToggleBookmarksCollapsed}
-        onBookmarkSearchChange={onBookmarkSearchChange}
-        onToggleBookmarkNotesOnly={onToggleBookmarkNotesOnly}
-        onOpenBookmark={onOpenBookmark}
-        onOpenBookmarkNote={onOpenBookmarkNote}
-        onRemoveBookmark={onRemoveBookmark}
-        onBookmarkNoteDraftChange={onBookmarkNoteDraftChange}
-        onSaveBookmarkNote={onSaveBookmarkNote}
-        onDeleteBookmarkNote={onDeleteBookmarkNote}
-        onCancelBookmarkNote={onCancelBookmarkNote}
-        onToggleBookmarksExpanded={onToggleBookmarksExpanded}
-        onSelectChapter={onSelectChapter}
-        onClearReadBook={onClearReadBook}
-        onClearReadingProgress={onClearReadingProgress}
-      />}
 
       <Card style={[styles.bibleReaderContentCard, compactLayout && styles.fluidCard, bibleDarkMode && styles.accountDarkMainCard,{backgroundColor:reading.palette.surface,borderColor:reading.palette.line,paddingHorizontal:phoneLayout?14:30,paddingTop:phoneLayout?8:16,gap:phoneLayout?10:16},focus&&{borderRadius:0,borderWidth:0,minHeight:height}]}>
         {!!relatedPassageReference && (

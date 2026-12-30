@@ -19,6 +19,8 @@ import { theme } from "./theme";
 
 export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
 export type Panel =
+  | "Manage reading"
+  | "Verse note"
   | "Passage history"
   | "Reader actions"
   | "My Bible activity"
@@ -133,7 +135,7 @@ type Props = {
   selectTranslation: (value: string) => void;
   history: Recent[];
   openRecent: (item: Recent) => void;
-  openLibrary: () => void;
+  children?: React.ReactNode;
   onKeyword: (s: string) => void;
 };
 export function ReaderPanels({
@@ -155,7 +157,7 @@ export function ReaderPanels({
   selectTranslation,
   history,
   openRecent,
-  openLibrary,
+  children,
   onKeyword,
 }: Props) {
   const { prefs, change, size, phone, dark, accent, blue, palette: c } = reading;
@@ -289,7 +291,7 @@ export function ReaderPanels({
   }
   const title = intro ? "Introduction to " + (selected || book) : selected ? selected + (number ? " " + number : "") : panel;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
+    <Modal visible transparent accessibilityLabel={title} animationType="fade" onRequestClose={close}>
       <View
         style={{
           flex: 1,
@@ -299,10 +301,10 @@ export function ReaderPanels({
           paddingHorizontal: phone ? 0 : 32,
         }}
       >
-        <Pressable style={{ position: "absolute", inset: 0 }} accessible={false} onPress={close} />
         <View
           accessibilityViewIsModal
           style={{
+            zIndex: 1,
             width: "100%",
             maxWidth: comparing ? 1140 : settings || menu ? 405 : 620,
             maxHeight: "92%",
@@ -367,7 +369,7 @@ export function ReaderPanels({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
             >
-              {menu && actions ? (
+              {panel === "Manage reading" || panel === "Verse note" ? children : menu && actions ? (
                 <View>
                   {action("book-outline", "Introduction to " + book, () => actions.show("Book introduction"))}
                   {!selection.length && (
@@ -403,8 +405,8 @@ export function ReaderPanels({
               ) : panel === "My Bible activity" && activity ? (
                 <>
                   {actions && action("albums-outline", "Passage history", () => actions.show("Passage history"))}
+                  {actions && action("settings-outline", "Manage bookmarks, notes, progress & plans", () => actions.show("Manage reading"))}
                   <ReaderActivity {...activity} reading={reading} history={history} open={open} button={button} segments={segments} />
-                  {button("Manage bookmarks, notes, progress & plans", () => { close(); openLibrary(); })}
                 </>
               ) : intro ? (
                 <>
@@ -569,10 +571,6 @@ export function ReaderPanels({
                               </View>
                             </>
                           )}
-                          {button("History, bookmarks, notes & plans", () => {
-                            close();
-                            openLibrary();
-                          })}
                           {label("Choose a book")}
                           {segments(["Old Testament", "New Testament"], testament, setTestament)}
                         </>
@@ -587,6 +585,7 @@ export function ReaderPanels({
             </ScrollView>
           )}
         </View>
+        <Pressable style={{ position: "absolute", inset: 0 }} accessible={false} tabIndex={-1} onPress={close} />
       </View>
     </Modal>
   );

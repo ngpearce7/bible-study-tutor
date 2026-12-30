@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { PanResponder, Pressable, Text, TextInput, View } from "react-native";
 
 import { BIBLE_CHAPTER_COUNTS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from "@/data/bibleLibrary";
-import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
+import { AppButton, Eyebrow, colors } from "@/components/ui";
 
 type ReaderQuickListView = "recent" | "read";
 
@@ -25,12 +25,13 @@ type FollowedReadingPlanSummary = {
   complete: boolean;
 };
 
-type BibleReaderNavigatorProps = {
+type ReaderManagementProps = {
   styles: any;
   darkMode: boolean;
   phoneLayout: boolean;
-  compactLayout: boolean;
-  collapsed: boolean;
+  noteOnly: boolean;
+  status?: string;
+  locked: boolean;
   readChapterCount: number;
   readChapters: Record<string, number[]>;
   bookmarks: any[];
@@ -57,7 +58,6 @@ type BibleReaderNavigatorProps = {
   activeBibleReadingPlanOpen?: boolean;
   biblePlanStatus?: string;
   otherActiveBibleReadingPlans?: FollowedReadingPlanSummary[];
-  onToggleCollapsed: () => void;
   onOpenPlansTab: () => void;
   onOpenActivePlanReading: () => void;
   onOpenFollowedPlanReading: (planId: string) => void;
@@ -80,12 +80,13 @@ type BibleReaderNavigatorProps = {
   onClearReadingProgress: () => void;
 };
 
-export function BibleReaderNavigator({
+export function ReaderManagement({
   styles,
   darkMode,
   phoneLayout,
-  compactLayout,
-  collapsed,
+  noteOnly,
+  status,
+  locked,
   readChapterCount,
   readChapters,
   bookmarks,
@@ -112,7 +113,6 @@ export function BibleReaderNavigator({
   activeBibleReadingPlanOpen,
   biblePlanStatus,
   otherActiveBibleReadingPlans = [],
-  onToggleCollapsed,
   onOpenPlansTab,
   onOpenActivePlanReading,
   onOpenFollowedPlanReading,
@@ -133,7 +133,7 @@ export function BibleReaderNavigator({
   onSelectChapter,
   onClearReadingProgress,
   onClearReadBook
-}: BibleReaderNavigatorProps) {
+}: ReaderManagementProps) {
   const [quickListView, setQuickListView] = useState<ReaderQuickListView>("recent");
   const activePlanDayCount = Array.isArray(activeBibleReadingPlan?.days) ? activeBibleReadingPlan.days.length : 0;
   const activePlanCompletedCount = Math.min(activeBibleReadingPlanCompletedCount, activePlanDayCount);
@@ -164,35 +164,56 @@ export function BibleReaderNavigator({
     }))
     .filter((section) => section.chapters.length > 0);
   const quickListCount = quickListView === "read" ? readChapterCount : Math.max(0, history.length - 1);
+  function renderEditor(bookmark: { id: string; reference: string; note?: string }) {
+    return (
+      <View style={styles.readerBookmarkNoteEditor}>
+        {!!status && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, darkMode && styles.accountDarkMutedText]}>{status}</Text>}
+        <EncryptionBadge mode="editor" dark={darkMode} />
+        <TextInput
+          accessibilityLabel={`Note for ${bookmark.reference}`}
+          value={bookmarkNoteDraft}
+          onChangeText={onBookmarkNoteDraftChange}
+          placeholder="Add a note"
+          multiline
+          placeholderTextColor={darkMode ? "#8f8678" : undefined}
+          style={[styles.input, styles.readerBookmarkNoteInput, phoneLayout && styles.mobileReaderBookmarkNoteInput, darkMode && styles.accountDarkInput]}
+        />
+        <View style={styles.readerBookmarkNoteActions}>
+          <Pressable accessibilityRole="button" onPress={() => onSaveBookmarkNote(bookmark.id)} style={[styles.inlineReaderBookmarkButton, darkMode && styles.homeDarkResumeButton]}>
+            <Text style={[styles.inlineReaderBookmarkText, darkMode && styles.homeDarkResumeButtonText]}>Save note</Text>
+          </Pressable>
+          {!!bookmark.note?.trim() && (
+            <Pressable accessibilityRole="button" onPress={() => onDeleteBookmarkNote(bookmark.id)} style={[styles.clearMarkupButton, darkMode && styles.homeDarkResumeButton]}>
+              <Text style={[styles.clearMarkupText, darkMode && styles.homeDarkResumeButtonText]}>Delete note</Text>
+            </Pressable>
+          )}
+          <Pressable
+            accessibilityRole="button" onPress={onCancelBookmarkNote}
+            style={[styles.clearMarkupButton, darkMode && styles.homeDarkResumeButton]}
+          >
+            <Text style={[styles.clearMarkupText, darkMode && styles.homeDarkResumeButtonText]}>Cancel</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+  if (noteOnly) {
+    const bookmark = bookmarks.find(item => item.id === activeBookmarkNoteId);
+    return !locked && bookmark ? (
+      <>
+        <Text style={[styles.readerSelectionText, darkMode && styles.accountDarkTitle]}>{bookmark.reference}</Text>
+        {renderEditor(bookmark)}
+      </>
+    ) : null;
+  }
   return (
-    <Card
-      style={[
-        styles.bibleReaderNavCard,
-        collapsed && styles.collapsedBibleReaderNavCard,
-        compactLayout && styles.fluidCard,
-        compactLayout && collapsed && styles.compactCollapsedBibleReaderNavCard,
-        darkMode && styles.accountDarkMainCard
-      ]}
-    >
-      <Pressable
-        accessibilityRole="button" accessibilityLabel="Close reading history, bookmarks and plans" onPress={onToggleCollapsed}
-        style={[styles.readerNavHeader, compactLayout && collapsed && styles.compactCollapsedReaderNavHeader]}
-      >
-            <View style={styles.readerNavTitleBlock}>
-              <Eyebrow>Read Scripture</Eyebrow>
-              <Text style={[styles.title, darkMode && styles.accountDarkTitle]}>Bible reader</Text>
-            </View>
-            <Ionicons name="chevron-back-outline" size={18} color={darkMode ? "#bbb8b4" : colors.muted} />
-      </Pressable>
-
-      {!collapsed && (
-        <>
-          <Text style={[styles.titleSupport, darkMode && styles.accountDarkMutedText]}>Reading history, bookmarks, notes and plans</Text>
+    <>
           {(history.length > 1 || readChapterCount > 0) && (
             <View style={[styles.readerHistorySection, darkMode && styles.bibleDarkDividerSection]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={historyCollapsed ? "Show Bible reading quick lists" : "Hide Bible reading quick lists"}
+                accessibilityState={{ expanded: !historyCollapsed }}
                 onPress={onToggleHistoryCollapsed}
                 style={[styles.readerBookmarkHeader, darkMode && styles.accountDarkInsetBox]}
               >
@@ -216,6 +237,7 @@ export function BibleReaderNavigator({
                         key={option.id}
                         accessibilityRole="button"
                         accessibilityLabel={`Show ${option.label.toLowerCase()}`}
+                        accessibilityState={{ selected: quickListView === option.id }}
                         onPress={() => setQuickListView(option.id)}
                         style={[styles.readerQuickListToggleButton, quickListView === option.id && styles.activeTranslationOption]}
                       >
@@ -280,6 +302,7 @@ export function BibleReaderNavigator({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={bookmarksCollapsed ? "Show bookmarks and notes" : "Hide bookmarks and notes"}
+                accessibilityState={{ expanded: !bookmarksCollapsed }}
                 onPress={onToggleBookmarksCollapsed}
                 style={[styles.readerBookmarkHeader, darkMode && styles.accountDarkInsetBox]}
               >
@@ -295,10 +318,10 @@ export function BibleReaderNavigator({
               {!bookmarksCollapsed && (
                 <>
                   <TextInput
-                    accessibilityLabel="Search bookmarks or notes"
+                    accessibilityLabel={locked ? "Search bookmarks" : "Search bookmarks or notes"}
                     value={bookmarkSearch}
                     onChangeText={onBookmarkSearchChange}
-                    placeholder="Search bookmarks or notes"
+                    placeholder={locked ? "Search bookmarks" : "Search bookmarks or notes"}
                     placeholderTextColor={darkMode ? "#8f8678" : undefined}
                     style={[styles.input, styles.readerBookmarkSearchInput, darkMode && styles.accountDarkInput]}
                   />
@@ -318,47 +341,18 @@ export function BibleReaderNavigator({
                           <Ionicons name={bookmark.bookmarked === false ? "document-text-outline" : "bookmark-outline"} size={14} color={bookmark.bookmarked === false ? (darkMode ? "#d4a768" : colors.oliveDark) : (darkMode ? "#d4a768" : colors.coral)} />
                           <Text style={[styles.readerBookmarkText, darkMode && styles.accountDarkTitle]}>{bookmark.reference}</Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" accessibilityLabel={`Edit note for ${bookmark.reference}`} onPress={() => onOpenBookmarkNote(bookmark)} style={[styles.readerBookmarkIconButton, darkMode && styles.homeDarkIconBubble, bookmark.note?.trim() && styles.activeBookmarkNoteButton]}>
-                          <Ionicons name={bookmark.note?.trim() ? "document-text" : "document-text-outline"} size={15} color={bookmark.note?.trim() ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Edit note for ${bookmark.reference}`} onPress={() => onOpenBookmarkNote(bookmark)} style={[styles.readerBookmarkIconButton, darkMode && styles.homeDarkIconBubble, !locked && bookmark.note?.trim() && styles.activeBookmarkNoteButton]}>
+                          <Ionicons name={!locked && bookmark.note?.trim() ? "document-text" : "document-text-outline"} size={15} color={!locked && bookmark.note?.trim() ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
                         </Pressable>
                         <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${bookmark.reference}`} onPress={() => onRemoveBookmark(bookmark.id)} style={styles.readerBookmarkRemove}>
                           <Ionicons name="close-outline" size={15} color={colors.muted} />
                         </Pressable>
                       </View>
-                      {activeBookmarkNoteId === bookmark.id && (
-                        <View style={styles.readerBookmarkNoteEditor}>
-                          <EncryptionBadge mode="editor" dark={darkMode} />
-                          <TextInput
-                            accessibilityLabel={`Note for ${bookmark.reference}`}
-                            value={bookmarkNoteDraft}
-                            onChangeText={onBookmarkNoteDraftChange}
-                            placeholder="Add a note"
-                            multiline
-                            placeholderTextColor={darkMode ? "#8f8678" : undefined}
-                            style={[styles.input, styles.readerBookmarkNoteInput, phoneLayout && styles.mobileReaderBookmarkNoteInput, darkMode && styles.accountDarkInput]}
-                          />
-                          <View style={styles.readerBookmarkNoteActions}>
-                            <Pressable onPress={() => onSaveBookmarkNote(bookmark.id)} style={[styles.inlineReaderBookmarkButton, darkMode && styles.homeDarkResumeButton]}>
-                              <Text style={[styles.inlineReaderBookmarkText, darkMode && styles.homeDarkResumeButtonText]}>Save note</Text>
-                            </Pressable>
-                            {!!bookmark.note?.trim() && (
-                              <Pressable onPress={() => onDeleteBookmarkNote(bookmark.id)} style={[styles.clearMarkupButton, darkMode && styles.homeDarkResumeButton]}>
-                                <Text style={[styles.clearMarkupText, darkMode && styles.homeDarkResumeButtonText]}>Delete note</Text>
-                              </Pressable>
-                            )}
-                            <Pressable
-                              onPress={onCancelBookmarkNote}
-                              style={[styles.clearMarkupButton, darkMode && styles.homeDarkResumeButton]}
-                            >
-                              <Text style={[styles.clearMarkupText, darkMode && styles.homeDarkResumeButtonText]}>Cancel</Text>
-                            </Pressable>
-                          </View>
-                        </View>
-                      )}
+                      {!locked && activeBookmarkNoteId === bookmark.id && renderEditor(bookmark)}
                     </View>
                   ))}
                   {filteredBookmarksCount > 3 && (
-                    <Pressable onPress={onToggleBookmarksExpanded} style={styles.readerBookmarkExpandButton}>
+                    <Pressable accessibilityRole="button" accessibilityState={{ expanded: bookmarksExpanded }} onPress={onToggleBookmarksExpanded} style={styles.readerBookmarkExpandButton}>
                       <Text style={[styles.readerBookmarkExpandText, darkMode && styles.studyDarkAccentText]}>
                         {bookmarksExpanded ? "Show latest 3" : `Show all ${filteredBookmarksCount}`}
                       </Text>
@@ -493,9 +487,7 @@ export function BibleReaderNavigator({
               <AppButton label="Browse plans" variant="secondary" onPress={onOpenPlansTab} style={darkMode && styles.homeDarkResumeButton} labelStyle={darkMode && styles.homeDarkResumeButtonText} />
             </View>
           )}
-        </>
-      )}
-    </Card>
+    </>
   );
 }
 

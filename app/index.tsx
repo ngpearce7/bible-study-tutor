@@ -1420,7 +1420,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (tab !== "bible") setReaderFocus(false);
     setReaderPanel("");
   }, [tab, activeProfileId]);
-  const [readerNavCollapsed, setReaderNavCollapsed] = useState(true);
   const [activeBibleReadingPlanId, setActiveBibleReadingPlanId] = useState("");
   const [followedBibleReadingPlanIds, setFollowedBibleReadingPlanIds] = useState<string[]>([]);
   const [completedBibleReadingPlanDays, setCompletedBibleReadingPlanDays] = useState<string[]>([]);
@@ -2669,6 +2668,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     selectedReaderVerses.length > 0 && !!currentSelectionBookmark && currentSelectionBookmark.bookmarked !== false;
   const filteredBibleBookmarks = shouldPrepareBibleUi ? bibleBookmarks
     .filter((bookmark) => {
+      if (journalLocked) return bookmark.bookmarked !== false && bookmark.reference.toLowerCase().includes(bookmarkSearch.trim().toLowerCase());
       const query = bookmarkSearch.trim().toLowerCase();
       const matchesSearch = !query || `${bookmark.reference} ${bookmark.note || ""}`.toLowerCase().includes(query);
       const matchesNoteFilter = !bookmarkNotesOnly || !!bookmark.note?.trim();
@@ -3001,10 +3001,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     const selectedIds = new Set(memoryPrintSelectedVerseIds);
     return memoryPrintCandidateVerses.filter((verse: any) => selectedIds.has(String(verse._id)));
   }, [memoryPrintCandidateVerses, memoryPrintSelectedVerseIds]);
-
-  useEffect(() => {
-    if (tab === "bible") setReaderNavCollapsed(true);
-  }, [tab]);
 
   useEffect(() => {
     if (tab !== "memory" || !activeMemoryVerseId || memoryPracticeLevel <= 1 || firstMemoryBlankIndex < 0) return;
@@ -6862,7 +6858,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setReaderBook(book);
     setReaderChapter(chapter);
     scrollReaderToTop();
-    setRememberedPanel(setReaderNavCollapsed, "bibleReaderNavCollapsed", true);
   }
 
   function openBibleReaderHistoryItem(item: StoredBibleReaderHistoryItem) {
@@ -6874,7 +6869,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setBibleTranslation(item.translation);
       saveStoredBibleTranslation(item.translation).catch(() => undefined);
     }
-    setReaderNavCollapsed(true);
     scrollReaderToTop();
   }
 
@@ -7187,9 +7181,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setSelectedReaderVerses([]);
     setReaderActionVerse(0);
     setReaderPlanReading(nextPlanReading);
-    if (phoneLayout) {
-      setRememberedPanel(setReaderNavCollapsed, "bibleReaderNavCollapsed", true);
-    }
     scrollReaderToTop();
     trackUsage("bible_reading_plan_opened", { reference: nextPlanReading?.reference || planDay.reference, tab: "bible", book: nextBook, chapter: nextChapter });
     return true;
@@ -7220,9 +7211,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setReaderChapter(firstChunk.chapter);
     clearReaderSelection();
     setPendingReaderFocusVerse(0);
-    if (phoneLayout) {
-      setRememberedPanel(setReaderNavCollapsed, "bibleReaderNavCollapsed", true);
-    }
     setTab("bible");
     scrollReaderToTop();
   }
@@ -7724,7 +7712,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setSelectedReaderVerses(ref.start ? verses.map(verse => verse.verse) : []);
     setReaderActionVerse(ref.start || 0);
     setPendingReaderFocusVerse(ref.start || 0);
-    setReaderNavCollapsed(true);
     setBibleSearchCollapsed(true);
     setReaderMemoryStatus("");
     setTab("bible");
@@ -7742,7 +7729,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setReaderChapter(result.chapter);
     setSelectedReaderVerses([result.verse]);
     setReaderActionVerse(result.verse);
-    setReaderNavCollapsed(true);
     clearBibleSearch();
     scrollReaderToVerse(result.verse);
   }
@@ -7830,12 +7816,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       });
     }
 
-    if (!phoneLayout) {
-      setBookmarksCollapsed(false);
-      setBookmarkNotesOnly(false);
-      setBookmarkSearch("");
-      setReaderNavCollapsed(false);
-    }
+    if (!phoneLayout) setReaderPanel("Verse note");
     setActiveBookmarkNoteId(bookmark.id);
     setBookmarkNoteDraft(bookmark.note || "");
   }
@@ -8363,11 +8344,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     });
   }
 
-  function setRememberedPanel(setter: Dispatch<SetStateAction<boolean>>, key: UiPreferenceKey, value: boolean) {
-    setter(value);
-    persistUiPreference(key, value);
-  }
-
   const studyInstructionPanel = studyPhase === "study" ? (
     <View style={[styles.instructionBox, styles.openSection]}>
       <View style={[styles.instructionHeader, phoneLayout && styles.phoneInstructionHeader]}>
@@ -8427,7 +8403,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     memory: saveSelectedReaderVersesToMemory,
     highlight: anonymous || highlightServiceReadyProfileId === String(activeProfileId) ? highlightSelectedReaderVerses : undefined
   };
-  const showMobileReaderSelectionDock = phoneLayout && tab === "bible" && selectedReaderVerses.length > 0;
+  useEffect(() => {
+    if (readerPanel === "Verse note" && (!activeBookmarkNoteId || journalLocked)) setReaderPanel("");
+  }, [readerPanel, activeBookmarkNoteId, journalLocked]);
+  const showMobileReaderSelectionDock = phoneLayout && readerPanel !== "Verse note" && tab === "bible" && selectedReaderVerses.length > 0;
   const showMobileReaderNoteEditor = showMobileReaderSelectionDock && !!currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id;
   const contextHelp = {
     methodsView,
@@ -9015,10 +8994,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
     setUnlockRequest(null);
     if (action === "selection" && id === readerStudyReference) openSelectedReaderNote();
-    if (action === "filter") setBookmarkNotesOnly(true);
+    if (action === "filter") {
+      setBookmarkNotesOnly(true);
+      setReaderPanel("Manage reading");
+    }
     if (action === "bookmark") {
       const bookmark = bibleBookmarks.find(item => item.id === id);
-      if (bookmark) openBookmarkNote(bookmark);
+      if (bookmark) {
+        openBookmarkNote(bookmark);
+        setReaderPanel("Manage reading");
+      }
     }
     if (action === "memory" && id === readerStudyReference) void saveSelectedReaderVersesToMemory();
     if (action === "meditate") {
@@ -10609,7 +10594,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               setFocus={setReaderFocus}
               readerProfile={String(activeProfileId || "local")}
               onKeyword={(value: string) => {
-                setReaderNavCollapsed(true);
                 setBibleSearchCollapsed(false);
                 setBibleSearchQuery(value);
                 runBibleSearch({ query: value }).catch(() => undefined);
@@ -10625,7 +10609,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               relatedPassageFocused={readerLoadRequest.mode === "related"}
               onToggleRelatedPassage={toggleGoDeeperWholeChapter}
               onReturnToPlan={returnFromGoDeeperPassage}
-              readerNavCollapsed={readerNavCollapsed}
               translations={BIBLE_TRANSLATIONS}
               bibleTranslation={bibleTranslation}
               readBibleChapterCount={readBibleChapterCount}
@@ -10660,7 +10643,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 openBibleReadingPlanDay(activeBibleReadingPlanToday);
               }}
               onOpenFollowedPlanReading={openFollowedBibleReadingPlan}
-              onToggleReaderNavCollapsed={() => setReaderNavCollapsed(collapsed => !collapsed)}
               onSelectTranslation={(nextTranslationId: string) => {
                 const normalizedTranslation = nextTranslationId as BibleTranslationId;
                 setBibleTranslation(normalizedTranslation);

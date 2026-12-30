@@ -594,35 +594,6 @@ export const styles = StyleSheet.create({
     maxWidth: "100%",
     minWidth: 0
   },
-  bibleReaderNavCard: {
-    gap: 12,
-    width: 330
-  },
-  collapsedBibleReaderNavCard: {
-    alignItems: "center",
-    paddingHorizontal: 10,
-    width: 68
-  },
-  compactCollapsedBibleReaderNavCard: {
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    width: "100%"
-  },
-  readerNavHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    justifyContent: "space-between"
-  },
-  compactCollapsedReaderNavHeader: {
-    justifyContent: "center",
-    width: "100%"
-  },
-  readerNavTitleBlock: {
-    flex: 1,
-    minWidth: 0
-  },
   inactiveCollapsedReaderIconButton: {
     opacity: 0.62
   },

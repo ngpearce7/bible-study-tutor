@@ -105,6 +105,7 @@ export function BibleReaderControls({
       {focus ? (
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Exit focus mode"
           onPress={() => setFocus(false)}
           style={[row, { alignSelf: "flex-end", gap: 8, minHeight: 44 }]}
         >

@@ -66,7 +66,6 @@ test("browsing another book and previewing its passage preserves the active read
           passage: null,
           limited: false,
           close,
-          openLibrary: navigate,
           openRecent: navigate,
           selectTranslation: navigate,
           onKeyword: navigate,

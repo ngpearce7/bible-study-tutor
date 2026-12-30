@@ -10,6 +10,7 @@ import {
   View,
   type ImageSourcePropType,
 } from "react-native";
+import { findMethods, questions } from "@/data/methodFinder";
 import { methods, type StudyMethod } from "@/data/methods";
 import { theme } from "./theme";
 
@@ -51,13 +52,6 @@ const groups: Record<string, string[]> = {
 };
 const quick = ["All", ...Object.keys(groups)];
 const labels = Array.from(new Set(methods.flatMap((m) => m.labels || [])));
-const goals = [
-  ["10 minutes", "read"],
-  ["I want to pray", "lectio"],
-  ["Go deeper", "inductive"],
-  ["Reflect", "hear"],
-  ["Group study", "coma"],
-];
 const title = (m: StudyMethod) => (m.id === "inductive" || m.id === "lectio" ? m.name : m.short);
 type Props = {
   dark: boolean;
@@ -90,7 +84,12 @@ export default function MethodsTab({
 }: Props) {
   const [width, setWidth] = useState(0);
   const [panel, setPanel] = useState("");
-  const [goal, setGoal] = useState("");
+  const [finderStep, setFinderStep] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const finding = panel === "choose";
+  const question = questions[finderStep];
+  const suggestions = finding && !question ? findMethods(answers) : [];
+  const finderButton = useRef<View | null>(null);
   const [expanded, setExpanded] = useState<number[]>([0]);
   const origin = useRef("");
   const trigger = useRef<View | null>(null);
@@ -105,7 +104,6 @@ export default function MethodsTab({
   const border = { backgroundColor: c.surface, borderColor: c.line };
   const columns = width >= 960 ? 3 : width >= 630 ? 2 : 1;
   const compact = width < 630;
-  const selected = methods.find((m) => m.id === goal);
   const visible = methods.filter(
     (m) => filter === "All" || (groups[filter]?.includes(m.id) ?? m.labels?.includes(filter.slice(4))),
   );
@@ -157,7 +155,13 @@ export default function MethodsTab({
           compact && { paddingHorizontal: width >= 350 ? 7 : 9 },
         ]}
       >
-        <Text style={{ color: checked ? "white" : blue, fontSize: compact ? 12 : 13, fontWeight: "600" }}>
+        <Text
+          style={{
+            color: checked ? "white" : blue,
+            fontSize: compact ? 12 : 13,
+            fontWeight: "600",
+          }}
+        >
           {text}
         </Text>
       </Pressable>
@@ -211,7 +215,7 @@ export default function MethodsTab({
       </Pressable>
     );
   }
-  const viewId = active?.id || "library";
+  const viewId = active?.id || (finding ? "finder-" + finderStep : "library");
   return (
     <View
       style={[s.shell, border, compact && { padding: 14 }]}
@@ -219,23 +223,28 @@ export default function MethodsTab({
     >
       <View
         key={viewId}
-        style={[s.stack, active && s.detail]}
+        style={[s.stack, (active || finding) && s.detail]}
         onLayout={() => {
           if (lastLayout.current === viewId) return;
-          const returning = !!lastLayout.current;
+          const previous = lastLayout.current;
+          const returningFromDetails =
+            !!previous && previous !== "library" && !previous.startsWith("finder-");
           lastLayout.current = viewId;
-          if (Platform.OS === "web" && returning) {
-            if (active) back.current?.focus();
-            else trigger.current?.focus();
+          if (Platform.OS === "web" && previous) {
+            if (returningFromDetails) trigger.current?.focus();
+            else if (active || finding) back.current?.focus();
+            else finderButton.current?.focus();
           }
-          positionView(!active && returning);
+          positionView(returningFromDetails);
         }}
       >
         {active ? (
           <>
             <View style={s.between}>
               <Pressable ref={back} accessibilityRole="button" onPress={() => onDetails("")} style={s.btn}>
-                <Text style={[s.btnText, { color: blue }]}>‹ All methods</Text>
+                <Text style={[s.btnText, { color: blue }]}>
+                  {finding ? "‹ Suggestions" : "‹ All methods"}
+                </Text>
               </Pressable>
               {help}
             </View>
@@ -266,7 +275,14 @@ export default function MethodsTab({
                         setExpanded((prev) => (prev.includes(i) ? prev.filter((n) => n !== i) : [...prev, i]))
                       }
                     >
-                      <Text style={{ color: blue, fontWeight: "700", fontSize: 16, flex: 1 }}>
+                      <Text
+                        style={{
+                          color: blue,
+                          fontWeight: "700",
+                          fontSize: 16,
+                          flex: 1,
+                        }}
+                      >
                         {i + 1}. {step.title}
                       </Text>
                       <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={blue} />
@@ -316,6 +332,145 @@ export default function MethodsTab({
               {action("Try example", () => onExample(active.id), "outline")}
               {action("Start study →", () => onStart(active.id), "primary")}
             </View>
+          </>
+        ) : finding ? (
+          <>
+            <View style={s.between}>
+              <Pressable ref={back} accessibilityRole="button" onPress={() => setPanel("")} style={s.btn}>
+                <Text style={[s.btnText, { color: blue }]}>‹ All methods</Text>
+              </Pressable>
+              {help}
+            </View>
+            {question ? (
+              <>
+                <View style={s.section}>
+                  {label("Method finder · " + (finderStep + 1) + " of " + questions.length)}
+                  <View style={s.bar}>
+                    {questions.map((q, i) => (
+                      <View
+                        key={q.title}
+                        style={{
+                          flex: 1,
+                          height: 5,
+                          borderRadius: 4,
+                          backgroundColor: i <= finderStep ? blue : c.line,
+                        }}
+                      />
+                    ))}
+                  </View>
+                  <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[s.title, ink]}>
+                    {question.title}
+                  </Text>
+                  {finderStep === 0 &&
+                    paragraph("Choose one goal. You’ll get two suggestions without changing your study.")}
+                </View>
+                <View style={s.section} accessibilityRole="radiogroup" accessibilityLabel={question.title}>
+                  {question.options.map(({ label: option }, i) => {
+                    const checked = answers[finderStep] === i;
+                    return (
+                      <Pressable
+                        key={option}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked }}
+                        onPress={() =>
+                          setAnswers((prev) => {
+                            const next = [...prev];
+                            next[finderStep] = i;
+                            return next;
+                          })
+                        }
+                        style={[
+                          s.option,
+                          {
+                            backgroundColor: checked ? soft : c.surface,
+                            borderColor: checked ? blue : c.line,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name={checked ? "radio-button-on" : "radio-button-off"}
+                          size={20}
+                          color={checked ? blue : c.muted}
+                        />
+                        <Text style={[s.body, ink, { flex: 1, fontWeight: checked ? "700" : "500" }]}>
+                          {option}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={s.actions}>
+                  {finderStep > 0 && action("Back", () => setFinderStep(finderStep - 1), "outline")}
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={answers[finderStep] === undefined}
+                    accessibilityState={{
+                      disabled: answers[finderStep] === undefined,
+                    }}
+                    onPress={() => setFinderStep(finderStep + 1)}
+                    style={[
+                      s.btn,
+                      s.boxBtn,
+                      {
+                        backgroundColor: answers[finderStep] === undefined ? soft : theme.brand.navy,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        s.btnText,
+                        {
+                          color: answers[finderStep] === undefined ? c.muted : "white",
+                        },
+                      ]}
+                    >
+                      {finderStep === questions.length - 1 ? "See suggestions" : "Next"}
+                    </Text>
+                  </Pressable>
+                </View>
+                {paragraph("Your answers stay in this tab and clear when you leave Methods.")}
+              </>
+            ) : (
+              <>
+                <View style={s.section}>
+                  {label("Method finder")}
+                  <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[s.title, ink]}>
+                    Your suggestions
+                  </Text>
+                  {paragraph(questions.map((q, i) => q.options[answers[i]].label).join(" · "))}
+                  <View style={s.between}>
+                    {action("Edit answers", () => setFinderStep(0))}
+                    {action("Start over", () => {
+                      setAnswers([]);
+                      setFinderStep(0);
+                    })}
+                  </View>
+                </View>
+                <View style={[s.intro, !compact && { flexDirection: "row" }]}>
+                  {suggestions.map(({ method: m, reason }, i) => (
+                    <View key={m.id} style={[s.card, border, !compact && { flex: 1 }]}>
+                      {artwork(m)}
+                      <View style={s.copy}>
+                        {label(i ? "Another option" : "Recommended")}
+                        {heading(title(m))}
+                        {meta(m)}
+                        {paragraph(reason)}
+                        <View style={[s.actions, { marginTop: "auto", paddingTop: 6 }]}>
+                          {explore(m)}
+                          {action(
+                            progress && current.id === m.id ? "Continue →" : "Start →",
+                            () => onStart(m.id),
+                            "primary",
+                            (progress && current.id === m.id ? "Continue " : "Start ") + title(m),
+                          )}
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+                {paragraph("Times are approximate. Choose a shorter passage if you’re short on time.")}
+              </>
+            )}
           </>
         ) : (
           <>
@@ -392,32 +547,17 @@ export default function MethodsTab({
                   </Text>
                   {columns === 3 && paragraph("Choose a method that fits your goal.")}
                 </View>
-                {action(
-                  "✧  Help me choose",
-                  () => toggle("choose"),
-                  "plain",
-                  "Help me choose",
-                  panel === "choose",
-                )}
+                <Pressable
+                  ref={finderButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Help me choose"
+                  onPress={() => setPanel("choose")}
+                  style={s.btn}
+                >
+                  <Text style={[s.btnText, { color: blue }]}>✧ Help me choose</Text>
+                </Pressable>
               </View>
             </View>
-            {panel === "choose" && (
-              <View style={[s.panel, { borderColor: c.line, borderWidth: 1 }]}>
-                {heading("What would you like to do?")}
-                <View style={s.wrap}>{goals.map(([text, id]) => chip(text, goal === id, () => setGoal(id)))}</View>
-                {selected && (
-                  <>
-                    <Text accessibilityLiveRegion="polite" style={[s.body, ink]}>
-                      {title(selected)} · {cards[selected.id][1]}
-                    </Text>
-                    <View style={s.actions}>
-                      {explore(selected, "suggestion")}
-                      {action("Start →", () => onStart(selected.id), "primary")}
-                    </View>
-                  </>
-                )}
-              </View>
-            )}
             <View style={s.section}>
               <View style={s.between}>
                 {heading("Explore methods")}
@@ -481,7 +621,9 @@ export default function MethodsTab({
                   style={[
                     s.card,
                     border,
-                    { width: columns === 1 ? "100%" : (width - 58 - 16 * (columns - 1)) / columns },
+                    {
+                      width: columns === 1 ? "100%" : (width - 58 - 16 * (columns - 1)) / columns,
+                    },
                   ]}
                 >
                   {artwork(m)}
@@ -513,18 +655,40 @@ export default function MethodsTab({
   );
 }
 const s = StyleSheet.create({
-  shell: { borderRadius: 18, borderWidth: 1, padding: 28, width: "100%", maxWidth: 1190, alignSelf: "center" },
+  shell: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 28,
+    width: "100%",
+    maxWidth: 1190,
+    alignSelf: "center",
+  },
   stack: { gap: 18 },
   detail: { width: "100%", maxWidth: 760, alignSelf: "center" },
   title: { fontSize: 25, fontWeight: "800", letterSpacing: -0.6 },
-  heading: { fontSize: 20, fontWeight: "700", letterSpacing: -0.4, flexShrink: 1 },
-  label: { fontSize: 12, textTransform: "uppercase", letterSpacing: 0.8, fontWeight: "700" },
+  heading: {
+    fontSize: 20,
+    fontWeight: "700",
+    letterSpacing: -0.4,
+    flexShrink: 1,
+  },
+  label: {
+    fontSize: 12,
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    fontWeight: "700",
+  },
   body: { fontSize: 15, lineHeight: 22 },
   intro: { gap: 14 },
   horizontal: { flexDirection: "row", alignItems: "center" },
   panel: { padding: 16, borderRadius: 15, gap: 10, justifyContent: "center" },
   section: { gap: 9 },
-  between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  between: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
   bar: { gap: 5, flexDirection: "row" },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   art: { width: "100%", aspectRatio: 2.6, overflow: "hidden" },
@@ -534,7 +698,27 @@ const s = StyleSheet.create({
   metaText: { fontSize: 13, fontWeight: "600" },
   actions: { flexDirection: "row", gap: 10, flexWrap: "wrap" },
   btn: { minHeight: 44, justifyContent: "center", alignItems: "center" },
-  boxBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, flexGrow: 1 },
+  boxBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 12,
+    flexGrow: 1,
+  },
   btnText: { fontSize: 14, fontWeight: "700", textAlign: "center" },
-  chip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 15, borderRadius: 22 },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  chip: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 15,
+    borderRadius: 22,
+  },
 });

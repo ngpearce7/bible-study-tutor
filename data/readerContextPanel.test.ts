@@ -63,10 +63,23 @@ test("explores only selected anchors, retries a failed preview and returns to th
         }),
       );
     });
+    const anchors = () => Array.from(host.querySelectorAll("a"));
+    expect(anchors()).toHaveLength(0);
+    await click("Original language");
+    expect(anchors().map(a => a.href)).toEqual([
+      "https://biblehub.com/interlinear/psalms/23-1.htm",
+      "https://biblehub.com/lexicon/psalms/23-1.htm",
+    ]);
+    for (const a of anchors()) {
+      expect(a.target).toBe("_blank");
+      expect(a.rel).toContain("noreferrer");
+      expect(a.rel).toContain("noopener");
+    }
     await click("Choose verse");
     expect(host.querySelectorAll("button,[role=button]").length).toBe(3);
     await click("3");
     expect(host.textContent).toContain("Psalm 23:3");
+    expect(anchors()).toHaveLength(0);
     await click("John 10:11-15");
     await click("Couldn’t load passage. Retry");
     expect(request.mock.calls.at(-1)?.[0]).toContain("John%2010?translation=web");
@@ -76,7 +89,14 @@ test("explores only selected anchors, retries a failed preview and returns to th
     expect(host.textContent).toContain("Related 10.");
     expect(host.textContent).toContain("Related 17.");
     expect(host.textContent).not.toContain("Related 8.");
+    await click("Original language");
+    expect(host.textContent).toContain("John 10:11 · Greek");
+    await click("Verse 14");
+    expect(anchors()[0].href).toBe("https://biblehub.com/interlinear/john/10-14.htm");
+    expect(request.mock.calls.some(([url]) => url.includes("biblehub.com"))).toBe(false);
     await click("‹ Psalm 23:3");
+    await click("Original language");
+    expect(anchors()[1].href).toBe("https://biblehub.com/lexicon/psalms/23-3.htm");
     expect(host.textContent).toContain("Source 3");
     expect(selection).toEqual([1, 3]);
   } finally {

@@ -135,10 +135,11 @@ export const helpGuides = defineGuides([
   {
     id: "passage-context",
     topic: "Bible", title: "How do I explore a verse in context?", target: "bible",
-    keywords: "cross-references cross references related passages surrounding verses",
+    keywords: "cross-references cross references related passages surrounding verses original language Hebrew Aramaic Greek interlinear lexicon Bible Hub",
     steps: [
       "Select a verse in Bible and choose Context. For a range, choose the verse you want to explore.",
       "Read the surrounding verses. Who is speaking, to whom, and how does the verse fit the passage?",
+      "Expand Original language to open Bible Hub. Use the interlinear to find a word, then the lexicon to explore its meanings. Check which meaning fits the sentence.",
       "Choose a cross-reference and read it in its own setting. A shared word or theme can suggest a connection without proving the passages mean the same thing.",
       "Close the panel to return to your original selection."
     ]

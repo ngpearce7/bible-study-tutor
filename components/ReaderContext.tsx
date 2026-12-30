@@ -8,6 +8,8 @@ import {
   fetchStudyCrossReferences,
   type StudyCrossReference,
 } from "@/data/studyContext";
+import { originalLanguage } from "@/data/originalLanguage";
+import { resourceLinkProps } from "./resourceLink";
 import type { Reading } from "./ReaderPanels";
 
 type Props = {
@@ -169,6 +171,15 @@ export function ReaderContext({ book, chapter, translation, verses, reading, sel
                   })}
                 {current.some((v) => v.verse < start || v.verse > end) &&
                   button(expanded ? "Show fewer verses" : "Read surrounding verses", () => expand(!expanded))}
+                {ref?.valid && (
+                  <OriginalLanguage
+                    key={reference}
+                    book={ref.book}
+                    chapter={ref.chapter}
+                    reading={reading}
+                    numbers={current.filter((v) => v.verse >= start && v.verse <= end).map((v) => v.verse)}
+                  />
+                )}
               </>
             )}
             {!target && (
@@ -210,5 +221,93 @@ export function ReaderContext({ book, chapter, translation, verses, reading, sel
         )}
       </ScrollView>
     </>
+  );
+}
+
+function OriginalLanguage({
+  book,
+  chapter,
+  reading,
+  numbers,
+}: Pick<Props, "book" | "chapter" | "reading"> & { numbers: number[] }) {
+  const [open, toggle] = useState(false);
+  const [choice, choose] = useState(numbers[0]);
+  const verse = numbers.includes(choice) ? choice : numbers[0];
+  const resource = originalLanguage(book, chapter, verse);
+  if (!resource) return null;
+  const { palette: c, blue } = reading;
+  return (
+    <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Original language"
+        accessibilityState={{ expanded: open }}
+        onPress={() => toggle(!open)}
+        style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 8 }}
+      >
+        <Text style={{ flex: 1, color: blue, fontWeight: "700", fontSize: 16 }}>Original language</Text>
+        <Text style={{ color: blue, fontSize: 20 }}>{open ? "−" : "+"}</Text>
+      </Pressable>
+      {open && (
+        <View style={{ gap: 10, paddingBottom: 12 }}>
+          {numbers.length > 1 && (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {numbers.map((n) => (
+                <Pressable
+                  key={n}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Verse " + n}
+                  accessibilityState={{ selected: n === verse }}
+                  onPress={() => choose(n)}
+                  style={{
+                    minWidth: 44,
+                    minHeight: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: 10,
+                    backgroundColor: n === verse ? blue : c.page,
+                  }}
+                >
+                  <Text style={{ color: n === verse ? c.surface : blue, fontWeight: "700" }}>{n}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <Text accessibilityLiveRegion="polite" style={{ color: reading.accent, fontWeight: "700" }}>
+            {resource.reference} · {resource.language}
+          </Text>
+          <Text style={{ color: c.muted, lineHeight: 20 }}>
+            Bible Hub opens externally. The link includes the verse reference only.
+          </Text>
+          {(
+            [
+              [
+                "Interlinear",
+                resource.interlinear,
+                "See each word alongside its English gloss and grammatical form.",
+              ],
+              [
+                "Lexicon",
+                resource.lexicon,
+                "Follow a Strong’s number to explore a word’s meanings and other uses.",
+              ],
+            ] as const
+          ).map(([title, url, description]) => (
+            <Pressable
+              key={title}
+              accessibilityRole="link"
+              {...resourceLinkProps(url)}
+              style={{ backgroundColor: c.page, borderRadius: 10, padding: 12, gap: 4 }}
+            >
+              <Text style={{ color: blue, fontSize: 16, fontWeight: "700" }}>{title} ↗</Text>
+              <Text style={{ color: c.ink, lineHeight: 20 }}>{description}</Text>
+            </Pressable>
+          ))}
+          <Text style={{ color: c.muted, lineHeight: 20 }}>
+            Read the whole sentence again. Which meaning fits the grammar and the author’s point here?
+          </Text>
+        </View>
+      )}
+    </View>
   );
 }

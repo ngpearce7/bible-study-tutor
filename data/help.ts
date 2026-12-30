@@ -318,7 +318,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Use Bookmark or Mark as read at the end of a chapter. Open Reader actions (…) and choose My Bible activity for highlights, saved passages and recent reading.",
         "If the passage belongs to your active reading plan, choose Mark complete for that day in Plans.",
         "Use Search Scripture to find exact words, phrases, themes, or questions.",
-        "Select verses when you want to Study, Memory, Print, Note, or Bookmark them."
+        "Select verses to study, memorise, print, annotate or bookmark them. Choose Context, then Original language to explore words on Bible Hub."
       ]
     },
     plans: {

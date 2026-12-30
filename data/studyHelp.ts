@@ -97,7 +97,8 @@ function getStudyHelpReferenceParts(reference: string) {
   };
 }
 
-function bibleHubBookSlug(book: string) {
+export function bibleHubBookSlug(book: string) {
+  if (/^Song of Solomon$/i.test(book.trim())) return "songs";
   const normalized = book.trim().replace(/^Psalm$/i, "Psalms");
   return normalized.toLowerCase().replace(/\s+/g, "_");
 }

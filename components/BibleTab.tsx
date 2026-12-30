@@ -14,7 +14,7 @@ export function BibleTab({
   onHelp,
   compactLayout,
   phoneLayout,
-  panel, setPanel,
+  panel, setPanel, activityProfile, activityBoundary, notesLocked,
   bibleDarkMode: appDark, readerProfile, focus, setFocus, onKeyword,
   relatedPassageReference,
   relatedPlanDay,
@@ -209,7 +209,8 @@ export function BibleTab({
     <View style={[styles.bibleReaderLayout, compactLayout && styles.stackedLayout]}>
       {panel && (
         <ReaderPanels
-          key={panel}
+          key={panel + readerProfile}
+          activity={{ profile: activityProfile, Boundary: activityBoundary, locked: notesLocked, bookmarks: bibleBookmarks, count: readBibleChapterCount }}
           panel={panel}
           passage={readerPassage}
           selection={selectedReaderVerses}

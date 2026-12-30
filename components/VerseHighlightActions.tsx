@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 export type VerseHighlightColor = "gold" | "blue" | "green";
 
-const choices: { color: VerseHighlightColor; label: string; light: string; dark: string }[] = [
+export const highlightChoices: { color: VerseHighlightColor; label: string; light: string; dark: string }[] = [
   { color: "gold", label: "Gold", light: "#f5dc9d", dark: "#795b2f" },
   { color: "blue", label: "Blue", light: "#c8e4f4", dark: "#315a72" },
   { color: "green", label: "Green", light: "#d6e9cb", dark: "#436549" },
@@ -17,7 +17,7 @@ export function VerseHighlightActions({
 }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 7 }}>
-      {choices.map(({ color, label, light, dark }) => (
+      {highlightChoices.map(({ color, label, light, dark }) => (
         <Pressable
           key={color}
           accessibilityRole="button"

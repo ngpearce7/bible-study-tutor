@@ -10619,6 +10619,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <Suspense fallback={<Card style={[styles.bibleReaderContentCard, compactLayout && styles.fluidCard, bibleDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, bibleDarkMode && styles.accountDarkMutedText]}>Loading Bible reader...</Text></Card>}>
               <LazyBibleTab
               panel={readerPanel}
+              activityProfile={activeProfileId && deviceClientKey ? { profileId: activeProfileId, clientKey: isAuthenticated ? undefined : deviceClientKey } : undefined}
+              activityBoundary={TabErrorBoundary}
+              notesLocked={journalLocked}
               setPanel={setReaderPanel}
               focus={focusedReader}
               setFocus={setReaderFocus}

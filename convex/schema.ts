@@ -499,6 +499,7 @@ export default defineSchema({
     updatedAt: v.number()
   })
     .index("by_profile", ["profileId"])
+    .index("by_profileId_and_color", ["profileId", "color"])
     .index("by_profile_and_book_and_chapter_and_verse", ["profileId", "book", "chapter", "verse"]),
   customBibleReadingPlans: defineTable({
     profileId: v.id("profiles"),

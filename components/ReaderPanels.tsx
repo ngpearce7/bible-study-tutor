@@ -1,3 +1,4 @@
+import { ReaderActivity, type ActivityData } from "./ReaderActivity";
 import { BookIntroduction } from "./BookIntroduction";
 import { ReaderContext } from "./ReaderContext";
 import { ReaderComparison } from "./ReaderComparison";
@@ -17,6 +18,7 @@ import { theme } from "./theme";
 
 export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
 export type Panel =
+  | "My Bible activity"
   | "Book introduction"
   | "Passage context"
   | "Compare translations"
@@ -103,6 +105,7 @@ export type Reading = ReturnType<typeof useReading>;
 
 type Recent = { book: string; chapter: number; reference: string };
 type Props = {
+  activity?: ActivityData;
   panel: Exclude<Panel, "">;
   passage: BiblePassage | null;
   selection: number[];
@@ -122,6 +125,7 @@ type Props = {
   onKeyword: (s: string) => void;
 };
 export function ReaderPanels({
+  activity,
   panel,
   passage,
   selection,
@@ -336,7 +340,9 @@ export function ReaderPanels({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
             >
-              {intro ? (
+              {panel === "My Bible activity" && activity ? (
+                <ReaderActivity {...activity} reading={reading} history={history} open={open} button={button} segments={segments} />
+              ) : intro ? (
                 <>
                   {selected && button("‹ Back to chapters", () => setIntro(false))}
                   <BookIntroduction key={(selected || book) + translation} book={selected || book} reading={reading} translation={translation} label={label} button={button} />

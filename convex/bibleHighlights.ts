@@ -1,3 +1,4 @@
+import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { authorizeProfileAccess } from "./profileAccess";
@@ -8,6 +9,24 @@ const color = v.union(v.literal("gold"), v.literal("blue"), v.literal("green"));
 function validLocation(book: string, chapter: number) {
   return book.length > 0 && book.length <= 40 && Number.isInteger(chapter) && chapter >= 1 && chapter <= 150;
 }
+
+export const myHighlights = query({
+  args: {
+    profileId: v.id("profiles"), clientKey: v.optional(v.string()),
+    color: v.optional(color), paginationOpts: paginationOptsValidator
+  },
+  returns: paginationResultValidator(v.object({ book: v.string(), chapter: v.number(), verse: v.number(), color })),
+  handler: async (ctx, args) => {
+    await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    const highlights = ctx.db.query("bibleVerseHighlights");
+    const filter = args.color;
+    const rows = filter
+      ? highlights.withIndex("by_profileId_and_color", q => q.eq("profileId", args.profileId).eq("color", filter))
+      : highlights.withIndex("by_profile", q => q.eq("profileId", args.profileId));
+    const result = await rows.order("desc").paginate(args.paginationOpts);
+    return { ...result, page: result.page.map(({ book, chapter, verse, color }) => ({ book, chapter, verse, color })) };
+  }
+});
 
 export const chapterHighlights = query({
   args: { profileId: v.id("profiles"), clientKey: v.optional(v.string()), book: v.string(), chapter: v.number() },

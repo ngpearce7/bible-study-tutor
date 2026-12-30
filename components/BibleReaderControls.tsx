@@ -245,6 +245,13 @@ export function BibleReaderControls({
             </View>
           )}
           <AppButton
+            label="My Bible activity"
+            variant="secondary"
+            onPress={() => openPanel("My Bible activity")}
+            style={darkMode && styles.homeDarkResumeButton}
+            labelStyle={darkMode && styles.homeDarkResumeButtonText}
+          />
+          <AppButton
             label="History, bookmarks, notes & plans"
             variant="secondary"
             onPress={() => {

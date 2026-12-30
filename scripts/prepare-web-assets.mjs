@@ -36,20 +36,6 @@ export async function prepareWebAssets(root, plans) {
   // Unlisted dynamic glyphs fall back to the original public font in CSS.
   const vendor = join(root, "node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons");
   const glyphs = JSON.parse(readFileSync(join(vendor, "glyphmaps/Ionicons.json"), "utf8"));
-  // Ionicons assigns consecutive code points. Ship the names and the first
-  // point, retaining the full map if a future font has gaps or aliases.
-  const names = Object.keys(glyphs);
-  const first = glyphs[names[0]];
-  // Store each family once. Only use this representation when it rebuilds
-  // the exact original ordering, including the single-variant logo glyphs.
-  const families = names.filter(name => !/-(outline|sharp)$/.test(name));
-  const variants = name => name.startsWith("logo-") ? [name] : [name, name+"-outline", name+"-sharp"];
-  const rebuilt = families.flatMap(variants).sort();
-  const iconMap = rebuilt.length === names.length &&
-    rebuilt.every((name,i)=>name === names[i] && glyphs[name] === first + i)
-    ? `Object.fromEntries(${JSON.stringify(families.join(" "))}.split(" ").flatMap(${variants.toString()}).sort().map((name,i)=>[name,${first}+i]))`
-    : JSON.stringify(glyphs);
-  writeFileSync(join(modules, "glyphs.js"), "export default " + iconMap + ";");
   const points = new Set();
   for (const dir of ["app", "components", "data"]) {
     for (const file of readdirSync(join(root, dir), { recursive: true })) {
@@ -60,6 +46,12 @@ export async function prepareWebAssets(root, plans) {
       }
     }
   }
+  // Keep names for the bundled font in the startup script. Resolve any
+  // dynamically composed names against the full map only when needed.
+  const bundled = Object.fromEntries(Object.entries(glyphs).filter(([, point]) => points.has(point)));
+  const fallback = asset("glyphs", "json", JSON.stringify(glyphs));
+  writeFileSync(join(modules, "glyphs.js"),
+    "export default " + JSON.stringify(bundled) + "; export const fallback = " + JSON.stringify(fallback) + ";");
   const icons = await subsetFont(readFileSync(join(vendor, "Fonts/Ionicons.ttf")),
     String.fromCodePoint(...[...points].sort((a, b) => a - b)), { targetFormat: "woff2" });
   const hero = (width, quality) => sharp(join(root, "assets/home-hero.jpg"))

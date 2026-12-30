@@ -8438,6 +8438,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     memorised: selectedReaderVersesAlreadyInMemory,
     clear: clearReaderSelection,
     compare: () => setReaderPanel("Compare translations"),
+    context: () => setReaderPanel("Passage context"),
     undo: selectionUndo?.result === selectedReaderVerses && selectionUndo.previous.length ? () => {
       setSelectedReaderVerses(selectionUndo.previous);
       setReaderActionVerse(selectionUndo.anchor);

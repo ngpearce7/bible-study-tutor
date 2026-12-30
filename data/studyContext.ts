@@ -110,42 +110,40 @@ export function getStudyCrossReferences(reference: string): StudyCrossReference[
 }
 
 export async function loadStudyCrossReferences(reference: string, limit = 12): Promise<StudyCrossReference[]> {
+  return fetchStudyCrossReferences(reference, limit).catch(() => getStudyCrossReferences(reference));
+}
+
+// The reader distinguishes failed requests from verses with no links so it can offer Retry.
+export async function fetchStudyCrossReferences(reference: string, limit: number, signal?: AbortSignal): Promise<StudyCrossReference[]> {
   const parsed = parseBsbPassageReference(reference);
   if (!parsed) return getStudyCrossReferences(reference);
 
-  try {
-    const response = await fetchWithTimeout(`${Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_SITE_URL || "https://biblestudytutor.org").replace(/\/$/, "")}/cross-references/bsb/${assetBookName(parsed.bookName)}.json?v=${CROSS_REFERENCE_ASSET_VERSION}`, {}, 8_000, { provider: "cross-reference-assets", operation: "asset" });
-    if (!response.ok) return getStudyCrossReferences(reference);
-
-    const data = await response.json();
-    const sourceKeys = parsed.startVerse
-      ? verseKeysForRange(parsed.chapter, parsed.startVerse, parsed.endVerse || parsed.startVerse)
-      : Object.keys(data?.references || {}).filter((key) => key.startsWith(`${parsed.chapter}:`));
-    const seen = new Set<string>();
-    const references: StudyCrossReference[] = [];
-
-    for (const key of sourceKeys) {
-      const entries = Array.isArray(data?.references?.[key]) ? data.references[key] : [];
-      for (const entry of entries) {
-        const target = typeof entry?.r === "string" ? entry.r : "";
-        if (!target || seen.has(target)) continue;
-        seen.add(target);
-        references.push({
-          reference: target,
-          title: "Related passage",
-          reason: typeof entry?.a === "string" && entry.a.trim()
-            ? `Connected through “${entry.a.trim()}”.`
-            : "A related passage from the Treasury of Scripture Knowledge tradition.",
-          source: "crossreferences.org",
-          anchor: typeof entry?.a === "string" ? entry.a.trim() : ""
-        });
-      }
+  const response = await fetchWithTimeout(`${Platform.OS === "web" ? "" : (process.env.EXPO_PUBLIC_SITE_URL || "https://biblestudytutor.org").replace(/\/$/, "")}/cross-references/bsb/${assetBookName(parsed.bookName)}.json?v=${CROSS_REFERENCE_ASSET_VERSION}`, { signal }, 8_000, { provider: "cross-reference-assets", operation: "asset" });
+  if (!response.ok) throw new Error("Cross-references unavailable");
+  const data = await response.json();
+  const sourceKeys = parsed.startVerse
+    ? verseKeysForRange(parsed.chapter, parsed.startVerse, parsed.endVerse || parsed.startVerse)
+    : Object.keys(data?.references || {}).filter((key) => key.startsWith(`${parsed.chapter}:`));
+  const seen = new Set<string>();
+  const references: StudyCrossReference[] = [];
+  for (const key of sourceKeys) {
+    const entries = Array.isArray(data?.references?.[key]) ? data.references[key] : [];
+    for (const entry of entries) {
+      const target = typeof entry?.r === "string" ? entry.r : "";
+      if (!target || seen.has(target)) continue;
+      seen.add(target);
+      references.push({
+        reference: target,
+        title: "Related passage",
+        reason: typeof entry?.a === "string" && entry.a.trim()
+          ? `Connected through “${entry.a.trim()}”.`
+          : "A related passage from the Treasury of Scripture Knowledge tradition.",
+        source: "crossreferences.org",
+        anchor: typeof entry?.a === "string" ? entry.a.trim() : ""
+      });
     }
-
-    return mergeCrossReferences(getStudyCrossReferences(reference), references).slice(0, limit);
-  } catch (error) {
-    return getStudyCrossReferences(reference);
   }
+  return mergeCrossReferences(getStudyCrossReferences(reference), references).slice(0, limit);
 }
 
 export function isVerseWithinReference(verse: BibleVerse, reference: string) {
@@ -185,8 +183,9 @@ function mergeCrossReferences(primary: StudyCrossReference[], secondary: StudyCr
   const seen = new Set<string>();
   const merged: StudyCrossReference[] = [];
   [...primary, ...secondary].forEach((item) => {
-    if (seen.has(item.reference)) return;
-    seen.add(item.reference);
+    const key = item.reference.replace(/^Psalms /, "Psalm ");
+    if (seen.has(key)) return;
+    seen.add(key);
     merged.push(item);
   });
   return merged;

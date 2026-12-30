@@ -11,6 +11,7 @@ export type ReaderSelectionActions = {
   memorised: boolean;
   clear: () => void;
   compare: () => void;
+  context: () => void;
   undo?: () => void;
   study: () => void;
   bookmark: () => void;
@@ -73,6 +74,32 @@ export function ReaderVerseActions({ actions: a, dark }: { actions: ReaderSelect
         </View>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Cancel Bible verse selection"
+          onPress={a.clear}
+          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name="close-outline" size={23} color={ink} />
+        </Pressable>
+      </View>
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 8,
+          justifyContent: "space-evenly",
+          borderTopWidth: 1,
+          borderTopColor: dark ? "#514b42" : "#dce4ea",
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Passage context and cross-references"
+          onPress={a.context}
+          style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}
+        >
+          <Text style={{ color: ink, fontWeight: "700", fontSize: 13 }}>Context</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Compare selected verses"
           onPress={a.compare}
           style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}
@@ -89,14 +116,6 @@ export function ReaderVerseActions({ actions: a, dark }: { actions: ReaderSelect
             <Text style={{ fontWeight: "600", color: ink }}>Undo</Text>
           </Pressable>
         )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cancel Bible verse selection"
-          onPress={a.clear}
-          style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <Ionicons name="close-outline" size={23} color={ink} />
-        </Pressable>
       </View>
       {split && (
         <Text style={{ fontSize: 13, color: muted }}>

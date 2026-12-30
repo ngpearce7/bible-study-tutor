@@ -1,3 +1,4 @@
+import { ReaderContext } from "./ReaderContext";
 import { ReaderComparison } from "./ReaderComparison";
 import type { BiblePassage } from "@/data/biblePassage";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -14,7 +15,13 @@ import { parseReaderJump, readerChapterVerses } from "@/data/readerNavigation";
 import { theme } from "./theme";
 
 export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
-export type Panel = "Compare translations" | "Browse Bible" | "Translation" | "Reading preferences" | "";
+export type Panel =
+  | "Passage context"
+  | "Compare translations"
+  | "Browse Bible"
+  | "Translation"
+  | "Reading preferences"
+  | "";
 const choices = {
   font: ["Serif", "Modern"],
   spacing: ["Compact", "Regular", "Relaxed"],
@@ -288,7 +295,22 @@ export function ReaderPanels({
               <Ionicons name="close-outline" size={22} color={blue} />
             </Pressable>
           </View>
-          {comparing ? (
+          {panel === "Passage context" ? (
+            passage?.verses?.length ? (
+              <ReaderContext
+                key={book + chapter + translation + passage.reference}
+                book={book}
+                chapter={chapter}
+                reading={reading}
+                translation={translation}
+                verses={passage.verses}
+                selection={selection}
+                limited={limited}
+              />
+            ) : (
+              <Text style={{ color: c.muted }}>Open a passage to explore its context.</Text>
+            )
+          ) : comparing ? (
             passage?.verses?.length ? (
               <ReaderComparison
                 key={book + chapter + translation + passage.reference}

@@ -206,6 +206,13 @@ export function BibleReaderControls({
       {toolsOpen && (
         <View style={{ gap: 8 }}>
           <AppButton
+            label="Passage context and cross-references"
+            variant="secondary"
+            onPress={() => openPanel("Passage context")}
+            style={darkMode && styles.homeDarkResumeButton}
+            labelStyle={darkMode && styles.homeDarkResumeButtonText}
+          />
+          <AppButton
             label="Compare translations"
             variant="secondary"
             onPress={() => openPanel("Compare translations")}

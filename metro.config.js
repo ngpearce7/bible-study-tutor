@@ -2,6 +2,10 @@ const path = require("node:path");
 const { getDefaultConfig } = require("expo/metro-config");
 
 const config = getDefaultConfig(__dirname);
+// Give the production web minifier a second pass to fold code exposed by the first.
+if (process.env.BST_WEB_EXPORT === "1") {
+  config.transformer.minifierConfig.compress.passes = 2;
+}
 const resolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {
   if (platform === "web" && process.env.BST_WEB_EXPORT === "1") {

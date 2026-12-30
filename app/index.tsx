@@ -2395,6 +2395,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const method = useMemo(() => methods.find((item) => item.id === methodId) || methods[0], [methodId]);
   const activeMethodInfo = useMemo(() => methods.find((item) => item.id === activeMethodInfoId) || null, [activeMethodInfoId]);
   const step = method.steps[stepIndex];
+  const guidedExample = methodExampleModeId === method.id && passage === method.detail?.examplePassage
+    ? method.detail : undefined;
   const answerKey = studyStepKey(method.id, step.id);
   const currentStudyKey = studyKey(passage, method.id);
   const sessionAnswers = method.steps.map((item, index) => ({
@@ -9595,6 +9597,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     {passageText.verses?.length ? (
                       <>
                         <Text style={[styles.markupHelp, studyDarkMode && styles.accountDarkMutedText]}>Tap one or more verses, then choose an action below.</Text>
+                        {guidedExample && (
+                          <Text style={[styles.bodyStrong, studyDarkMode && styles.accountDarkText]}>
+                            Focus on {guidedExample.exampleFocus} · {guidedExample.exampleQuestion}
+                          </Text>
+                        )}
                         <View style={styles.verseList}>
                           {passageText.verses.map((verse) => {
                             const key = verseMarkupKey(verse);
@@ -9604,6 +9611,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             const savedToMemory = memoryVerseKeys.has(key);
                             const isFocusVerse = studyMethodState.focusVerseKeys.includes(key);
                             const isEvidenceVerse = studyMethodState.evidenceVerseKeys.includes(key);
+                            const exampleFocus = guidedExample && isVerseWithinReference(
+                              { ...verse, book_name: normalizeBibleBookName(verse.book_name) }, guidedExample.exampleFocus
+                            );
 
                             return (
                               <View key={key}>
@@ -9616,6 +9626,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                                     styles.verseRow,
                                     phoneLayout && styles.phoneVerseRow,
                                     !markupOption && studyDarkMode && styles.studyDarkVerseRow,
+                                    exampleFocus && !markupOption && { borderLeftColor: studyDarkMode ? "#d4a768" : "#855120" },
                                     markupOption && { backgroundColor: markupOption.background, borderColor: markupOption.background },
                                     selected && styles.selectedVerseRow
                                   ]}
@@ -10127,19 +10138,21 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       )}
                     </View>
                   )}
-                  {methodExampleModeId === method.id && method.detail?.exampleWalkthrough?.[stepIndex] && (
+                  {guidedExample && step?.example && (
                     <View style={[styles.methodGuidedExampleBox, studyDarkMode && styles.accountDarkSection]}>
                       <View style={styles.methodGuidedExampleHeader}>
-                        <View style={styles.feedbackHeader}>
+                        <View style={[styles.feedbackHeader, { flex: 1 }]}>
                           <Ionicons name="school-outline" size={18} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                          <Text style={[styles.feedbackTitle, studyDarkMode && styles.studyDarkAccentText]}>Worked example · not your response</Text>
+                          <Text style={[styles.feedbackTitle, { flexShrink: 1 }, studyDarkMode && styles.studyDarkAccentText]}>Worked example · not your response</Text>
                         </View>
                         <Pressable accessibilityRole="button" accessibilityLabel="Hide worked example" onPress={() => setMethodExampleModeId("")} style={styles.methodSupportClear}>
                           <Text style={styles.methodSupportClearText}>Hide</Text>
                         </Pressable>
                       </View>
-                      <Text style={[styles.methodGuidedExampleText, studyDarkMode && styles.accountDarkText]}>{method.detail.exampleWalkthrough[stepIndex]}</Text>
-                      <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Use this to understand the step, then write your own response in the blank editor below.</Text>
+                      <Text style={[styles.methodGuidedExampleText, studyDarkMode && styles.accountDarkText]}>{step.example}</Text>
+                      <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>
+                        {stepIndex === 0 ? guidedExample.watchFor : "Check the example against the passage before writing your own response."}
+                      </Text>
                     </View>
                   )}
                   {stepIndex > 0 && ["soap", "lectio", "hear"].includes(method.id) && (studyMethodState.focusText || focusVerses.length > 0) && (
@@ -15197,18 +15210,19 @@ function buildStudyWritingPrompts(methodId: string, stepTitle: string, customPro
       apply: ["Today I will...", "I need to trust God with...", "One practical response is..."]
     },
     soap: {
-      observation: ["I notice...", "The phrase that stands out is...", "This shows..."],
-      application: ["I can apply this by...", "This speaks to my...", "Today I need to..."],
+      observation: ["I notice...", "The phrase that stands out is...", "In verse ... I notice..."],
+      application: ["Taken together, these observations show...", "I can apply this by...", "This speaks to my...", "Today I need to..."],
       prayer: ["Lord, thank You for...", "Please help me...", "Teach me to..."]
     },
     inductive: {
       divide: ["Verses ... focus on...", "This section changes when...", "A good section label is..."],
       mark: ["A key detail is...", "This matters because...", "I see a contrast between..."],
       ask: ["Why does the passage...?", "How does this show...?", "A first answer might be..."],
-      summarize: ["The main point is...", "This passage teaches that...", "Because..., therefore..."]
+      summarize: ["The main point is...", "This passage teaches that...", "Because..., therefore..."],
+      respond: ["Because this passage teaches...", "I will respond by..."]
     },
     lectio: {
-      meditate: ["The phrase I am holding is...", "This brings up...", "I sense God inviting me to..."],
+      meditate: ["The phrase I am holding is...", "The surrounding verses show...", "In light of these verses, I want to pray..."],
       pray: ["God, I bring You...", "Help me receive...", "I ask for grace to..."],
       rest: ["Today I will carry...", "The truth I want to remember is...", "I can rest in..."]
     },

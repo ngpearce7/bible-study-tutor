@@ -284,25 +284,20 @@ export default function MethodsTab({
             <View style={[s.panel, { backgroundColor: soft }]}>
               {label("Worked example")}
               {heading(active.detail?.examplePassage || "Psalm 23")}
-              {(active.detail?.exampleWalkthrough || active.steps.map((step) => step.example)).map((line) => {
-                const split = line.indexOf(": ");
-                return (
-                  <Text key={line} style={[s.body, muted]}>
-                    {split < 0 ? (
-                      line
-                    ) : (
-                      <>
-                        <Text style={[ink, { fontWeight: "700" }]}>{line.slice(0, split)}. </Text>
-                        {line.slice(split + 2)}
-                      </>
-                    )}
-                  </Text>
-                );
-              })}
+              {active.detail &&
+                active.detail.exampleFocus !== active.detail.examplePassage &&
+                paragraph("Focus on " + active.detail.exampleFocus)}
+              <Text style={[s.body, ink, { fontWeight: "600" }]}>{active.detail?.exampleQuestion}</Text>
+              {active.steps.map((step) => (
+                <Text key={step.id} style={[s.body, muted]}>
+                  <Text style={[ink, { fontWeight: "700" }]}>{step.title}. </Text>
+                  {step.example}
+                </Text>
+              ))}
             </View>
             {active.detail?.watchFor && (
               <View style={s.section}>
-                {label("Watch for")}
+                {label("Handle Scripture carefully")}
                 {paragraph(active.detail.watchFor)}
               </View>
             )}

@@ -140,7 +140,9 @@ export const helpGuides = defineGuides([
     steps: [
       "Open Methods and choose Compare to see the time and steps for each method. A reading plan tells you what to read each day. A method helps you examine what you read.",
       "Try SOAP for Scripture, Observation, Application and Prayer. Try OIA to focus on Observation, Interpretation and Application.",
-      "Choose Explore method and open a step to see its prompt. Try example opens the sample passage in Study. Choose Start study to use your own passage. Read the surrounding verses before deciding how to respond."
+      "Choose Explore method and open a step to see its prompt. Read the worked question and the guidance under Handle Scripture carefully.",
+      "Try example opens the full reading in Study. Read the whole passage, then look at the marked verses. Check each sample answer against the text. The example is separate from your writing.",
+      "Choose Start study to use your own passage. Consider the original setting before deciding how to respond."
     ]
   },
   {

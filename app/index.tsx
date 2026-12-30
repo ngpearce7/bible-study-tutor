@@ -1413,6 +1413,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [relatedPlanReturn, setRelatedPlanReturn] = useState<({
     sourceTab: "plans" | "bible"; planId: string; day: number;
   } | { sourceTab: "home" }) & { reference: string; scrollY: number; wholeChapter: boolean } | null>(null);
+  const [readerDockHeight, setReaderDockHeight] = useState(112);
+  const readerDockRef = useRef<View>(null);
+  const selectedVerseRef = useRef<View>(null);
+  const [readerDockDark, setReaderDockDark] = useState(false);
   const [readerPanel, setReaderPanel] = useState<ReaderPanel>("");
   const [readerFocus, setReaderFocus] = useState(false);
   const focusedReader = tab === "bible" && readerFocus;
@@ -8408,6 +8412,31 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [readerPanel, activeBookmarkNoteId, journalLocked]);
   const showMobileReaderSelectionDock = phoneLayout && readerPanel !== "Verse note" && tab === "bible" && selectedReaderVerses.length > 0;
   const showMobileReaderNoteEditor = showMobileReaderSelectionDock && !!currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id;
+  // Only reveal a newly tapped verse. Opening a menu or restoring a reading
+  // position should never pull the reader back to an earlier selection.
+  useEffect(() => {
+    if (!showMobileReaderSelectionDock || selectionUndo?.result !== selectedReaderVerses ||
+        selectionUndo.previous.length >= selectedReaderVerses.length) return;
+    const verse = selectedVerseRef.current;
+    const dock = readerDockRef.current;
+    if (!verse || !dock) return;
+    let cancelled = false;
+    const frame = requestAnimationFrame(() => {
+      dock.measureInWindow((_x, top) => {
+        if (cancelled || top <= 0) return;
+        verse.measureInWindow((_left, y, _width, h) => {
+          if (cancelled || verse !== selectedVerseRef.current || h <= 0) return;
+          // Keep the start of a long verse below the app header.
+          const delta = Math.min(y + h + 10 - top, y - 82);
+          if (delta > 0) appScrollRef.current?.scrollTo({ y: appScrollYRef.current + delta, animated: false });
+        });
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [selectedReaderVerses, selectionUndo, showMobileReaderSelectionDock]);
   const contextHelp = {
     methodsView,
     studyMethodName: method.short,
@@ -9174,8 +9203,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           focusedReader && {paddingHorizontal:0, paddingTop:0},
           showQuickNav && tab !== "help" && { paddingBottom: 100 },
           phoneLayout && phoneMemoryFocusMode && memoryPracticeLevel > 1 && styles.phoneMemoryPracticeScrollContent,
-          showMobileReaderSelectionDock && styles.contentWithMobileReaderDock,
-          showMobileReaderNoteEditor && styles.contentWithMobileReaderNoteDock
+          showMobileReaderSelectionDock && { paddingBottom: readerDockHeight + 24 }
         ]}
       >
         {startup?.retry ? <Card style={[{ gap: 12, marginBottom: 16 }, accountDarkMode && styles.accountDarkMainCard]}>
@@ -10578,6 +10606,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.bibleReaderContentCard, compactLayout && styles.fluidCard, bibleDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, bibleDarkMode && styles.accountDarkMutedText]}>Loading Bible reader...</Text></Card>}>
               <LazyBibleTab
+              selectedVerseRef={selectedVerseRef}
+              onReaderDarkChange={setReaderDockDark}
               panel={readerPanel}
               activityProfile={activeProfileId && deviceClientKey ? { profileId: activeProfileId, clientKey: isAuthenticated ? undefined : deviceClientKey } : undefined}
               activityBoundary={TabErrorBoundary}
@@ -12232,40 +12262,43 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       )}
 
       {showMobileReaderSelectionDock && (
-        <View style={[styles.mobileReaderSelectionDock, bibleDarkMode && styles.bibleDarkMobileSelectionDock]}>
+        <View ref={readerDockRef} onLayout={(event) => setReaderDockHeight(Math.ceil(event.nativeEvent.layout.height))}
+          style={[styles.mobileReaderSelectionDock, readerDockDark && styles.bibleDarkMobileSelectionDock]}>
           <ScrollView style={{ maxHeight: height * 0.6 }} keyboardShouldPersistTaps="handled">
-            {!showMobileReaderNoteEditor && <ReaderVerseActions actions={readerSelectionActions} dark={bibleDarkMode} />}
-            {!!readerMemoryStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, bibleDarkMode && styles.accountDarkMutedText]}>{readerMemoryStatus}</Text>}
+            {!showMobileReaderNoteEditor && <ReaderVerseActions mobile actions={readerSelectionActions} dark={readerDockDark} />}
+            {!!readerMemoryStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, readerDockDark && styles.accountDarkMutedText]}>{readerMemoryStatus}</Text>}
             {currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id && (
-              <View style={[styles.mobileReaderNoteEditor, bibleDarkMode && styles.bibleDarkMobileNoteEditor]}>
-                <Text style={[styles.readerSelectionText, bibleDarkMode && styles.accountDarkTitle]}>{readerStudyReference}</Text>
-                <EncryptionBadge mode="editor" dark={bibleDarkMode} />
+              <View style={[styles.mobileReaderNoteEditor, readerDockDark && styles.bibleDarkMobileNoteEditor]}>
+                <Text style={[styles.readerSelectionText, readerDockDark && styles.accountDarkTitle]}>{readerStudyReference}</Text>
+                <EncryptionBadge mode="editor" dark={readerDockDark} />
                 <TextInput
+                  accessibilityLabel={`Note for ${readerStudyReference}`}
                   multiline
                   value={bookmarkNoteDraft}
                   onChangeText={setBookmarkNoteDraft}
                   placeholder="Add a note for these verses"
-                  placeholderTextColor={bibleDarkMode ? "#8f8678" : undefined}
-                  style={[styles.input, styles.readerBookmarkNoteInput, styles.mobileReaderBookmarkNoteInput, bibleDarkMode && styles.accountDarkInput]}
+                  placeholderTextColor={readerDockDark ? "#8f8678" : undefined}
+                  style={[styles.input, styles.readerBookmarkNoteInput, styles.mobileReaderBookmarkNoteInput, readerDockDark && styles.accountDarkInput]}
                 />
                 <View style={styles.readerBookmarkNoteActions}>
-                  <Pressable onPress={() => saveBookmarkNote(currentSelectionBookmark.id)} style={[styles.inlineReaderBookmarkButton, bibleDarkMode && styles.homeDarkResumeButton]}>
-                    <Text style={[styles.inlineReaderBookmarkText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Save note</Text>
+                  <Pressable accessibilityRole="button" onPress={() => saveBookmarkNote(currentSelectionBookmark.id)} style={[styles.inlineReaderBookmarkButton, readerDockDark && styles.homeDarkResumeButton]}>
+                    <Text style={[styles.inlineReaderBookmarkText, readerDockDark && styles.homeDarkResumeButtonText]}>Save note</Text>
                   </Pressable>
                   {!!currentSelectionBookmark.note?.trim() && (
-                    <Pressable onPress={() => deleteBookmarkNote(currentSelectionBookmark.id)} style={[styles.clearMarkupButton, bibleDarkMode && styles.homeDarkResumeButton]}>
-                      <Text style={[styles.clearMarkupText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Delete note</Text>
+                    <Pressable accessibilityRole="button" onPress={() => deleteBookmarkNote(currentSelectionBookmark.id)} style={[styles.clearMarkupButton, readerDockDark && styles.homeDarkResumeButton]}>
+                      <Text style={[styles.clearMarkupText, readerDockDark && styles.homeDarkResumeButtonText]}>Delete note</Text>
                     </Pressable>
                   )}
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => {
                       setActiveBookmarkNoteId("");
                       setBookmarkNoteDraft("");
                       dismissMobileInputFocus();
                     }}
-                    style={[styles.clearMarkupButton, bibleDarkMode && styles.homeDarkResumeButton]}
+                    style={[styles.clearMarkupButton, readerDockDark && styles.homeDarkResumeButton]}
                   >
-                    <Text style={[styles.clearMarkupText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Close</Text>
+                    <Text style={[styles.clearMarkupText, readerDockDark && styles.homeDarkResumeButtonText]}>Close</Text>
                   </Pressable>
                 </View>
               </View>

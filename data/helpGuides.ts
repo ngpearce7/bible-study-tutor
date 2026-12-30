@@ -153,9 +153,9 @@ export const helpGuides = defineGuides([
     keywords: "select range save passage verse icon undo print worksheet toolbar",
     steps: [
       "Tap verse 16, then 20. Check that Mark 1:16–20 is selected. Tap a selected verse to remove it or use Undo when available.",
-      "Choose Bookmark to save a place, or Note to write an observation. A note and a bookmark have separate icons. Choose Edit note to revise an existing note.",
+      "Choose Bookmark to save a place. On a phone, tap More first. Choose Note to write an observation or Edit note to revise it.",
       "To mark the text, choose Highlight and a colour. To clear the colour, select the same verses and choose Highlight, then Remove.",
-      "Choose Study for guided questions, Memory to save the passage for practice or Print for a worksheet. The × closes the selection toolbar."
+      "Choose Study for guided questions. On a phone, More also reveals Memory for practice and Print for worksheets. Choose Less to hide the extra actions. The × closes the selection toolbar."
     ]
   },
   {
@@ -163,7 +163,7 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "How do I compare Bible translations?", target: "bible", preview: "readerCompare",
     keywords: "compare versions parallel BSB WEB KJV verse translations",
     steps: [
-      "Select Psalm 23:1 and choose Compare. For a whole chapter, clear the selection, tap the translation initials beside the book name and choose Compare translations.",
+      "Select Psalm 23:1 and choose Compare. On a phone, tap More first. For a whole chapter, clear the selection, tap the translation initials beside the book name and choose Compare translations.",
       "Choose a second translation or Both for all three. Match verse numbers across columns on a wide screen or down the page on a phone.",
       "How does each translation express what the shepherd provides? Check nearby verses if numbering differs. Choose × to return to your selection. Comparing leaves your preferred translation unchanged."
     ]
@@ -173,7 +173,7 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "How do I explore a verse in context?", target: "bible", preview: "readerContext",
     keywords: "cross-references cross references related passages surrounding verses",
     steps: [
-      "Select Psalm 23:3 and choose Context. For a range, use Choose verse to focus on one verse.",
+      "Select Psalm 23:3 and choose Context. On a phone, tap More first. For a range, use Choose verse to focus on one verse.",
       "Choose Read surrounding verses. What does the shepherd do in verses 1–3? How does that help explain the speaker’s confidence in verse 4?",
       "Choose John 10:11-15. What does Jesus say the good shepherd does for the sheep? Compare the two passages while keeping each speaker and setting in view.",
       "Choose the back link labelled ‹ Psalm 23:3 to return to the first passage. Close the panel to return to the reader."
@@ -184,7 +184,7 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "How do I explore Hebrew, Aramaic or Greek words?", target: "bible", preview: "readerWords",
     keywords: "original language interlinear lexicon Bible Hub Strong’s numbers dictionary word study",
     steps: [
-      "Select John 10:11 and choose Context. Read the surrounding verses. How does Jesus contrast the shepherd with the hired hand?",
+      "Select John 10:11 and choose Context. On a phone, tap More first. Read the surrounding verses. How does Jesus contrast the shepherd with the hired hand?",
       "Expand Original language. Check the reference and language. If several verse numbers appear, choose the one you want.",
       "Choose Interlinear to see the Greek words alongside English equivalents. Find the word translated “shepherd”. This opens Bible Hub externally. The link contains the reference only.",
       "Return to the panel and choose Lexicon to open Bible Hub’s word list. Follow the Strong’s number for “shepherd”. Which meaning fits what Jesus says in verses 11–15? A word rarely carries every dictionary meaning at once."
@@ -379,7 +379,7 @@ export const helpGuides = defineGuides([
     topic: "Memory", title: "How do I memorise a passage?", target: "memory", preview: "memory",
     keywords: "add verse save verse memory review due practise practice hints read fill recall",
     steps: [
-      "In Bible, select John 3:16 and choose Memory. If you see Add to Memory, choose any collections you want and select Save to Memory. All Verses is included automatically.",
+      "In Bible, select John 3:16 and choose Memory. On a phone, tap More first. If you see Add to Memory, choose any collections you want and select Save to Memory. All Verses is included automatically.",
       "In Memory → Verses, open All Verses and choose Practice beside John 3:16. If you have practised before, you may start on a later step.",
       "In Read, read the verse and its reference aloud. Choose Ready for Step 2.",
       "In Fill, type every second word. Choose Show hints for a clue. On a phone, Check answers takes you to the first missing or incorrect word. Choose Continue when every blank is correct.",
@@ -765,7 +765,7 @@ export const helpGuides = defineGuides([
     topic: "Resources & printing", title: "How do I print a worksheet for my passage?", target: "bible",
     keywords: "study phone mobile save files",
     steps: [
-      "Select verses in Bible and choose Print. In Study, choose Print worksheet for the passage or Print selected worksheet for just the selected verses.",
+      "Select verses in Bible and choose Print. On a phone, tap More first. In Study, choose Print worksheet for the passage or Print selected worksheet for just the selected verses.",
       "Choose the method and worksheet options. Open the sheet and check the reference before printing.",
       "On a phone, use the browser menu or Share to find Print or Save to Files, depending on your device."
     ]

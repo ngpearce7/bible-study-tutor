@@ -252,12 +252,6 @@ export const styles = StyleSheet.create({
   phoneMemoryPracticeScrollContent: {
     paddingBottom: Platform.OS === "web" ? 32 : 220
   },
-  contentWithMobileReaderDock: {
-    paddingBottom: 230
-  },
-  contentWithMobileReaderNoteDock: {
-    paddingBottom: 350
-  },
   layout: {
     flexDirection: "row",
     gap: 18,
@@ -1588,9 +1582,6 @@ export const styles = StyleSheet.create({
     maxWidth: "100%",
     minWidth: 0,
     padding: 14
-  },
-  phoneReaderPassageWithSelectionDock: {
-    paddingBottom: 200
   },
   readerBottomNav: {
     borderTopColor: colors.line,

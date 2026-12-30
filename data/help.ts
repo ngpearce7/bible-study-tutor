@@ -88,6 +88,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       icon: "checkbox-outline",
       summary: `${context.selectedBibleVerseCount} verse${context.selectedBibleVerseCount === 1 ? " is" : "s are"} selected. Use the floating action bar to decide what to do with the selection.`,
       tips: [
+        ...(context.phoneLayout ? ["Tap More for Context, Compare, Bookmark, Memory and Print. Tap Less to return to the compact toolbar."] : []),
         "Tap Study to open the selected verses in Guided Study.",
         "Tap Memory to save the selection for review.",
         "Tap Print to make a worksheet for pen-and-paper study.",
@@ -182,7 +183,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     return {
       guideId: "practice", title: "Memory verses", icon: "albums-outline",
       summary: "Open All Verses to see your active passages or choose a collection to focus on one theme.",
-      tips: ["To save a passage, select it in Bible and choose Memory.", "Review all due verses starts a set across your collections. To practise just one verse, choose Practice on its card."],
+      tips: ["To save a passage, select it in Bible and choose Memory. On a phone, tap More first.", "Review all due verses starts a set across your collections. To practise just one verse, choose Practice on its card."],
       related: [
         { id: "collections", label: "Create and organise collections" },
         { id: "memory-progress", label: "Why a memorised verse can be due" },
@@ -332,7 +333,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Use Bookmark or Mark as read at the end of a chapter. Open Reader actions (…) and choose My Bible activity for highlights, saved passages and recent reading.",
         "If the passage belongs to your active reading plan, choose Mark complete for that day in Plans.",
         "Use Search Scripture to find exact words, phrases, themes, or questions.",
-        "Select verses to study, memorise, print, annotate or bookmark them. Choose Context, then Original language to explore words on Bible Hub."
+        "Select verses to study, memorise, print, annotate or bookmark them. Choose Context (under More on a phone), then Original language to explore words on Bible Hub."
       ]
     },
     plans: {

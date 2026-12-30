@@ -28,7 +28,7 @@ export const walkthroughs = {
   journal: [
     { screen: "Journal", sample: "Mark 1", choices: ["Filter"], focus: "Filter" },
     { screen: "Journal", choices: ["List", "Calendar", "Scripture"], focus: "Scripture" },
-    { screen: "Bible · Mark 1:16", choices: ["Study", "Note", "Memory"], focus: "Note" }
+    { screen: "Bible · Mark 1:16", choices: ["Study", "Highlight", "Note", "More"], focus: "Note" }
   ],
   plans: [
     { screen: "Plans", kind: "menu", choices: ["Active plans", "Browse plans"], focus: "Browse plans" },
@@ -46,7 +46,7 @@ export const walkthroughs = {
   ],
   first: [
     { screen: "Bible · Mark", choices: ["1", "2", "3", "4", "5"], focus: "1" },
-    { screen: "Mark 1:16–20", choices: ["Study", "Note", "Memory"], focus: "Study" },
+    { screen: "Mark 1:16–20", choices: ["Study", "Highlight", "Note", "More"], focus: "Study" },
     { screen: "Study · Observe", kind: "field", focus: "Simon and Andrew leave their nets and follow Jesus." },
     { screen: "Review study", focus: "Save study" }
   ],
@@ -75,23 +75,23 @@ export const walkthroughs = {
   ],
   readerSelection: [
     { screen: "Bible · Mark 1", focus: "20", choices: ["16", "17", "18", "19", "20"] },
-    { screen: "Mark 1:16–20", focus: "Bookmark", choices: ["Bookmark", "Note"] },
-    { screen: "Verse toolbar", focus: "Highlight", choices: ["Highlight", "Memory", "Print"] },
-    { screen: "Verse toolbar", focus: "Study", choices: ["Study", "Memory", "Print"] }
+    { screen: "Mark 1:16–20", focus: "Bookmark", sample: "Phone · More", choices: ["Context", "Compare", "Bookmark"] },
+    { screen: "Verse toolbar", focus: "Highlight", choices: ["Study", "Highlight", "Note", "More"] },
+    { screen: "Verse toolbar", focus: "Study", choices: ["Study", "Highlight", "Note", "More"] }
   ],
   readerCompare: [
-    { screen: "Bible · Psalm 23:1", focus: "Compare", choices: ["Context", "Compare"] },
+    { screen: "Bible · Psalm 23:1", focus: "Compare", sample: "Phone · More", choices: ["Context", "Compare"] },
     { screen: "Compare with · BSB open", focus: "Both", choices: ["WEB", "KJV", "Both"] },
     { screen: "Compare translations", focus: "×" }
   ],
   readerContext: [
-    { screen: "Bible · Psalm 23:3", focus: "Context", choices: ["Context", "Compare"] },
+    { screen: "Bible · Psalm 23:3", focus: "Context", sample: "Phone · More", choices: ["Context", "Compare"] },
     { screen: "Passage context", focus: "Read surrounding verses" },
     { screen: "Cross-references", focus: "John 10:11-15" },
     { screen: "Passage context · John 10", focus: "‹ Psalm 23:3" }
   ],
   readerWords: [
-    { screen: "Bible · John 10:11", focus: "Context", choices: ["Context", "Compare"] },
+    { screen: "Bible · John 10:11", focus: "Context", sample: "Phone · More", choices: ["Context", "Compare"] },
     { screen: "Passage context", focus: "Original language", sample: "John 10:11 · Greek" },
     { screen: "Original language · Greek", focus: "Interlinear", choices: ["Interlinear", "Lexicon"] },
     { screen: "Original language · Greek", focus: "Lexicon", choices: ["Interlinear", "Lexicon"] }
@@ -113,7 +113,7 @@ export const walkthroughs = {
     { screen: "Passage history", focus: "Memory", choices: ["Journal", "Study", "Memory"] }
   ],
   study: [
-    { screen: "Bible · Mark 1:16–20", choices: ["Study", "Note", "Print"], focus: "Study" },
+    { screen: "Bible · Mark 1:16–20", choices: ["Study", "Highlight", "Note", "More"], focus: "Study" },
     { screen: "OIA · Read Slowly", sample: "Mark 1:16–20", focus: "Next: Observe" },
     { screen: "OIA · Observe · Mark 1:16–20", sample: "Simon and Andrew leave their nets at once and follow Jesus (v. 18).", choices: ["Back", "Next: Interpret"], focus: "Next: Interpret" },
     { screen: "OIA · Apply", choices: ["Back", "Review study"], focus: "Review study" },
@@ -135,7 +135,7 @@ export const walkthroughs = {
     { screen: "Note starters", choices: ["I notice that Jesus…", "×"], focus: "×" }
   ],
   memory: [
-    { screen: "Bible · John 3:16", choices: ["Study", "Note", "Memory"], focus: "Memory" },
+    { screen: "Bible · John 3:16", sample: "Phone · More", choices: ["Memory", "Print"], focus: "Memory" },
     { screen: "Memory · All Verses", sample: "John 3:16", focus: "Practice" },
     { screen: "Memory · 1 Read", sample: "John 3:16", focus: "Ready for Step 2" },
     { screen: "Memory · 2 Fill", sample: "Every blank correct", choices: ["Repeat", "Continue"], focus: "Continue" },

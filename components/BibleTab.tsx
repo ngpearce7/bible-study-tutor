@@ -14,7 +14,7 @@ export function BibleTab({
   onHelp,
   compactLayout,
   phoneLayout,
-  panel, setPanel, activityProfile, activityBoundary, notesLocked, passageHistory,
+  panel, setPanel, onReaderDarkChange, activityProfile, activityBoundary, notesLocked, passageHistory,
   bibleDarkMode: appDark, readerProfile, focus, setFocus, onKeyword,
   relatedPassageReference,
   relatedPlanDay,
@@ -138,6 +138,7 @@ export function BibleTab({
   onExitPlanReading,
   onOpenRelatedPassage,
   onPassageLayout,
+  selectedVerseRef,
   onVerseLayout,
   onToggleVerse,
   isVerseBookmarked,
@@ -186,6 +187,9 @@ export function BibleTab({
   }
   const reading = useReading(readerProfile, phoneLayout, appDark);
   const bibleDarkMode = reading.dark;
+  useEffect(() => {
+    onReaderDarkChange(bibleDarkMode);
+  }, [bibleDarkMode, onReaderDarkChange]);
   useEffect(() => {
     if (!focus || typeof document === "undefined") return;
     const exit = (e: KeyboardEvent) => {
@@ -391,6 +395,7 @@ export function BibleTab({
               planReadingFullChapter={planReadingFullChapter}
           currentChapterRead={currentChapterRead}
           onPassageLayout={onPassageLayout}
+          selectedVerseRef={selectedVerseRef}
           onVerseLayout={onVerseLayout}
           onToggleVerse={onToggleVerse}
           onMoveChapter={onMoveReaderChapter}

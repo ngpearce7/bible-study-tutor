@@ -1,7 +1,7 @@
 import type { Reading } from "./ReaderPanels";
 import { ContextTip } from "./ContextTip";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { type BiblePassage, type BibleVerse } from "@/data/biblePassage";
 import { type BibleReadingPlanDay } from "@/data/bibleReadingPlanTypes";
@@ -48,6 +48,7 @@ type BibleReaderPassageProps = {
   currentSelectionBookmark?: { note?: string } | null;
   currentChapterRead: boolean;
   onPassageLayout: (event: any) => void;
+  selectedVerseRef?: React.RefObject<View | null>;
   onVerseLayout: (verseNumber: number, event: any) => void;
   onToggleVerse: (verseNumber: number) => void;
   onMoveChapter: (direction: -1 | 1) => void;
@@ -97,6 +98,7 @@ export function BibleReaderPassage({
   planReadingFullChapter,
   currentChapterRead,
   onPassageLayout,
+  selectedVerseRef,
   onVerseLayout,
   onToggleVerse,
   onMoveChapter,
@@ -108,6 +110,12 @@ export function BibleReaderPassage({
   isVerseNoted
 }: BibleReaderPassageProps) {
   const { prefs, text, accent, blue } = reading;
+  // Paragraph spans are replaced with verse buttons when a selection begins.
+  const keyboardVerse = useRef<number | null>(null);
+  useEffect(() => {
+    if (keyboardVerse.current === activeActionVerse && phoneLayout) selectedVerseRef?.current?.focus();
+    keyboardVerse.current = null;
+  }, [selectedVerses, phoneLayout, activeActionVerse, selectedVerseRef]);
   const paragraph = !!prefs.layout && !selectedVerses.length;
   function highlight(n: number) {
     const color = prefs.marks && verseHighlightColors[n];
@@ -225,7 +233,6 @@ export function BibleReaderPassage({
           styles.readerPassageBox,
           styles.openSection,
           {width:"100%",alignSelf:"center",maxWidth:reading.maxWidth,paddingHorizontal:0,paddingVertical:phoneLayout?4:10,gap:phoneLayout?6:9},
-          phoneLayout && selectedVerses.length > 0 && styles.phoneReaderPassageWithSelectionDock,
         ]}
       >
         {paragraph ? (
@@ -254,6 +261,7 @@ export function BibleReaderPassage({
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
+                      if (phoneLayout) keyboardVerse.current = v.verse;
                       select(v);
                     }
                   }}
@@ -283,6 +291,7 @@ export function BibleReaderPassage({
             >
               <Pressable
                 accessibilityRole="button"
+                ref={phoneLayout && selected && activeActionVerse === verse.verse ? selectedVerseRef : undefined}
                 accessibilityState={{ selected }}
                 accessibilityLabel={verse.verse + " " + verse.text}
                 onPress={() => select(verse)}

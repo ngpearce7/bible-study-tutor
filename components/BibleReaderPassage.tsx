@@ -1,7 +1,8 @@
+import type { Reading } from "./ReaderPanels";
 import { ContextTip } from "./ContextTip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { type BiblePassage, type BibleVerse } from "@/data/biblePassage";
 import { type BibleReadingPlanDay } from "@/data/bibleReadingPlanTypes";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
@@ -12,6 +13,7 @@ import { VerseHighlightActions, type VerseHighlightColor } from "@/components/Ve
 import { colors } from "@/components/ui";
 
 type BibleReaderPassageProps = {
+  reading:Reading;focus:boolean;currentChapterBookmarked:boolean;onBookmarkChapter:()=>void;
   styles: any;
   darkMode: boolean;
   phoneLayout: boolean;
@@ -71,6 +73,7 @@ function verseKey(verse: BibleVerse) {
 }
 
 export function BibleReaderPassage({
+  reading,focus,currentChapterBookmarked,onBookmarkChapter,
   styles,
   darkMode,
   phoneLayout,
@@ -124,6 +127,29 @@ export function BibleReaderPassage({
   isVerseBookmarked,
   isVerseNoted
 }: BibleReaderPassageProps) {
+  const { prefs, text, accent, blue } = reading;
+  const paragraph = !!prefs.layout && !selectedVerses.length;
+  function highlight(n: number) {
+    const color = prefs.marks && verseHighlightColors[n];
+    return color
+      ? (darkMode
+          ? { gold: "#4d3e29", blue: "#253f4d", green: "#2d4534" }
+          : { gold: "#fff0c7", blue: "#e4f2fb", green: "#e6f2df" })[color]
+      : undefined;
+  }
+  function indicators(v: BibleVerse) {
+    if (!prefs.marks) return null;
+    const icons = [
+      memoryVerseKeys.has(verseKey(v)) && "sparkles",
+      isVerseBookmarked(v.verse) && "bookmark",
+      isVerseNoted(v.verse) && "document-text",
+    ] as const;
+    return icons.map((name) => (name ? <Ionicons key={name} name={name} size={15} color={accent} /> : null));
+  }
+  function select(v: BibleVerse) {
+    setTappedVerse(v);
+    onToggleVerse(v.verse);
+  }
   const [tappedVerse, setTappedVerse] = useState<BibleVerse>();
   const [devotionalTextSizeOptionsOpen, setDevotionalTextSizeOptionsOpen] = useState(false);
 
@@ -218,46 +244,89 @@ export function BibleReaderPassage({
         style={[
           styles.readerPassageBox,
           styles.openSection,
-          phoneLayout && styles.phoneReaderPassageBox,
+          {width:"100%",alignSelf:"center",maxWidth:reading.maxWidth,paddingHorizontal:0,paddingVertical:phoneLayout?4:10,gap:phoneLayout?6:9},
           phoneLayout && selectedVerses.length > 0 && styles.phoneReaderPassageWithSelectionDock,
         ]}
       >
-        {passage.verses.map((verse) => {
+        {paragraph ? (
+          <Text style={text}>
+            {passage.verses.map((v) => {
+              const content = (
+                <>
+                  {prefs.numbers && (
+                    <Text style={{ color: accent, fontWeight: "700", fontSize: reading.size * 0.65 }}>{v.verse} </Text>
+                  )}
+                  {v.text}
+                  {indicators(v)}{" "}
+                </>
+              );
+              const style = { backgroundColor: highlight(v.verse) };
+              const label = v.verse + " " + v.text;
+              // A native web button would wrap each verse as an indivisible block.
+              return Platform.OS === "web" ? (
+                <span
+                  key={v.verse}
+                  role="button"
+                  aria-label={label}
+                  tabIndex={0}
+                  style={{ ...style, cursor: "pointer" }}
+                  onClick={() => select(v)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      select(v);
+                    }
+                  }}
+                >
+                  {content}
+                </span>
+              ) : (
+                <Text
+                  key={v.verse}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  onPress={() => select(v)}
+                  style={style}
+                >
+                  {content}
+                </Text>
+              );
+            })}
+          </Text>
+        ) : passage.verses.map((verse) => {
           const selected = selectedVerses.includes(verse.verse);
-          const highlightColor = verseHighlightColors[verse.verse];
+          const icons=indicators(verse);
           return (
             <View
               key={`${verse.chapter}-${verse.verse}`}
               onLayout={(event) => onVerseLayout(verse.verse, event)}
             >
               <Pressable
-                onPress={() => {
-                  setTappedVerse(verse);
-                  onToggleVerse(verse.verse);
-                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={verse.verse + " " + verse.text}
+                onPress={() => select(verse)}
                 style={[
                   styles.readerVerseRow,
-                  phoneLayout && styles.phoneReaderVerseRow,
-                  darkMode && styles.bibleDarkVerseRow,
-                  highlightColor && { backgroundColor: darkMode
-                    ? { gold: "#4d3e29", blue: "#253f4d", green: "#2d4534" }[highlightColor]
-                    : { gold: "#fff0c7", blue: "#e4f2fb", green: "#e6f2df" }[highlightColor] },
-                  selected && styles.selectedReaderVerseRow
+                  { paddingHorizontal: 0, gap: 6, backgroundColor: highlight(verse.verse) },
+                  selected && { backgroundColor: darkMode ? "#634721" : "#f4dfb6" },
                 ]}
               >
-                <Text style={[styles.readerVerseNumber, darkMode && styles.studyDarkAccentText, phoneLayout && styles.phoneReaderVerseNumber]}>{verse.verse}</Text>
-                <Text style={[styles.readerVerseText, phoneLayout && styles.phoneReaderVerseText, darkMode && !selected && styles.accountDarkText]}>{verse.text}</Text>
-                <View style={[styles.readerVerseIconRow, phoneLayout && styles.phoneReaderVerseIconRow]}>
-                  {memoryVerseKeys.has(verseKey(verse)) && (
-                    <Ionicons name="sparkles" size={15} color={darkMode ? "#d4a768" : colors.coral} />
-                  )}
-                  {isVerseBookmarked(verse.verse) && (
-                    <Ionicons name="bookmark" size={15} color={darkMode ? "#d4a768" : colors.coral} />
-                  )}
-                  {isVerseNoted(verse.verse) && (
-                    <Ionicons name="document-text" size={15} color={darkMode ? "#d4a768" : colors.oliveDark} />
-                  )}
-                </View>
+                {prefs.numbers && (
+                  <Text
+                    style={{
+                      color: accent,
+                      fontWeight: "700",
+                      fontSize: reading.size * 0.58,
+                      minWidth: reading.size,
+                      lineHeight: text.lineHeight - 4,
+                    }}
+                  >
+                    {verse.verse}
+                  </Text>
+                )}
+                <Text style={[text, { flex: 1 }]}>{verse.text}</Text>
+                {icons?.some(Boolean) && <View style={styles.readerVerseIconRow}>{icons}</View>}
               </Pressable>
 
               {!phoneLayout && selectedVerses.length > 0 && verse.verse === activeActionVerse && (
@@ -333,28 +402,73 @@ export function BibleReaderPassage({
               <Ionicons name="chevron-forward-outline" size={15} color={darkMode ? "#d4a768" : colors.oliveDark} />
             </Pressable>
           </View>
-        ) : !planReadingMode && !relatedPassageMode ? (
-        <View style={[styles.readerBottomNav, darkMode && styles.bibleDarkDividerSection]}>
-          <Pressable onPress={() => onMoveChapter(-1)} style={[styles.readerBottomNavButton, darkMode && styles.homeDarkResumeButton]}>
-            <Ionicons name="chevron-back-outline" size={15} color={darkMode ? "#d4a768" : colors.oliveDark} />
-            <Text style={[styles.readerBottomNavText, darkMode && styles.homeDarkResumeButtonText]}>Previous</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={currentChapterRead ? "Mark current Bible chapter unread" : "Mark current Bible chapter read"}
-            onPress={onToggleChapterRead}
-            style={[styles.readerBottomNavButton, styles.readerBottomReadButton, darkMode && styles.homeDarkResumeButton, currentChapterRead && styles.activeReaderReadButton]}
+        ) : !focus && !planReadingMode && !relatedPassageMode ? (
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 6,
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderTopWidth: 1,
+              borderColor: reading.palette.line,
+              marginTop: 10,
+              paddingTop: 14,
+            }}
           >
-            <Ionicons name={currentChapterRead ? "checkmark-circle" : "checkmark-circle-outline"} size={15} color={currentChapterRead ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
-            <Text style={[styles.readerBottomNavText, darkMode && styles.homeDarkResumeButtonText, currentChapterRead && styles.activeReaderReadButtonText]}>
-              {currentChapterRead ? "Mark Unread" : "Mark Chapter Read"}
-            </Text>
-          </Pressable>
-          <Pressable onPress={() => onMoveChapter(1)} style={[styles.readerBottomNavButton, darkMode && styles.homeDarkResumeButton]}>
-            <Text style={[styles.readerBottomNavText, darkMode && styles.homeDarkResumeButtonText]}>Next</Text>
-            <Ionicons name="chevron-forward-outline" size={15} color={darkMode ? "#d4a768" : colors.oliveDark} />
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous chapter at end"
+              onPress={() => onMoveChapter(-1)}
+              style={{ alignItems: "center", justifyContent: "center", height: 44, width: 36 }}
+            >
+              <Ionicons name="chevron-back" size={18} color={blue} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={currentChapterBookmarked ? "Chapter bookmarked" : "Bookmark chapter"}
+              onPress={onBookmarkChapter}
+              style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 5 }}
+            >
+              <Ionicons name={currentChapterBookmarked ? "bookmark" : "bookmark-outline"} size={18} color={blue} />
+              <Text style={{ fontWeight: "600", color: blue, fontSize: 13 }}>
+                {currentChapterBookmarked ? "Saved" : "Bookmark"}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                currentChapterRead ? "Mark current Bible chapter unread" : "Mark current Bible chapter read"
+              }
+              onPress={onToggleChapterRead}
+              style={{
+                backgroundColor: "#244a70",
+                borderRadius: 11,
+                minHeight: 44,
+                paddingHorizontal: 9,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 5,
+              }}
+            >
+              <Ionicons
+                name={currentChapterRead ? "checkmark-circle" : "checkmark-circle-outline"}
+                size={17}
+                color="white"
+              />
+              <Text style={{ fontSize: 13, color: "white", fontWeight: "600" }}>
+                {currentChapterRead ? "Mark unread" : "Mark as read"}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next chapter at end"
+              onPress={() => onMoveChapter(1)}
+              style={{ alignItems: "center", justifyContent: "center", height: 44, width: 36 }}
+            >
+              <Ionicons name="chevron-forward" size={18} color={blue} />
+            </Pressable>
+          </View>
         ) : null}
         <Text style={[styles.translationNote, darkMode && styles.accountDarkMutedText]}>
           {passage.translation_name} · {passage.translation_note || "Public Domain"}

@@ -40,8 +40,14 @@ export async function prepareWebAssets(root, plans) {
   // point, retaining the full map if a future font has gaps or aliases.
   const names = Object.keys(glyphs);
   const first = glyphs[names[0]];
-  const iconMap = names.every((name, i) => glyphs[name] === first + i)
-    ? `Object.fromEntries(${JSON.stringify(names)}.map((name,i)=>[name,${first}+i]))`
+  // Store each family once. Only use this representation when it rebuilds
+  // the exact original ordering, including the single-variant logo glyphs.
+  const families = names.filter(name => !/-(outline|sharp)$/.test(name));
+  const variants = name => name.startsWith("logo-") ? [name] : [name, name+"-outline", name+"-sharp"];
+  const rebuilt = families.flatMap(variants).sort();
+  const iconMap = rebuilt.length === names.length &&
+    rebuilt.every((name,i)=>name === names[i] && glyphs[name] === first + i)
+    ? `Object.fromEntries(${JSON.stringify(families.join(" "))}.split(" ").flatMap(${variants.toString()}).sort().map((name,i)=>[name,${first}+i]))`
     : JSON.stringify(glyphs);
   writeFileSync(join(modules, "glyphs.js"), "export default " + iconMap + ";");
   const points = new Set();

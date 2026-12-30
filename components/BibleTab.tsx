@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from "react-native";
+import {useState, useEffect, useRef} from "react";
+import {ReaderPanels,useReading,type Panel} from "./ReaderPanels";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { Card } from "@/components/ui";
 import { BibleReaderControls } from "@/components/BibleReaderControls";
@@ -12,7 +14,7 @@ export function BibleTab({
   onHelp,
   compactLayout,
   phoneLayout,
-  bibleDarkMode,
+  bibleDarkMode: appDark, readerProfile, focus, setFocus, onKeyword,
   relatedPassageReference,
   relatedPlanDay,
   relatedFromHome,
@@ -32,16 +34,12 @@ export function BibleTab({
   bookmarksExpanded,
   bookmarkNotesOnly,
   bookmarkSearch,
-  readerBookSearch,
   visibleBibleBookmarks,
   filteredBibleBookmarks,
   activeBookmarkNoteId,
   bookmarkNoteDraft,
-  readerMobileMenu,
-  expandedMobileReaderBook,
   readerBook,
   readerChapter,
-  readerBookSections,
   readerMatchesActiveBibleReadingPlanDay,
   activeBibleReadingPlan,
   activeBibleReadingPlanToday,
@@ -58,7 +56,6 @@ export function BibleTab({
   onOpenFollowedPlanReading,
   onToggleReaderNavCollapsed,
   onSelectTranslation,
-  onBookSearchChange,
   onToggleHistoryCollapsed,
   onClearHistory,
   onOpenHistoryItem,
@@ -73,9 +70,6 @@ export function BibleTab({
   onDeleteBookmarkNote,
   onCancelBookmarkNote,
   onToggleBookmarksExpanded,
-  onToggleMobileMenu,
-  onSelectMobileBook,
-  onSelectBook,
   onSelectChapter,
   onClearReadBook,
   bibleSearchCollapsed,
@@ -164,20 +158,90 @@ export function BibleTab({
   isVerseBookmarked,
   isVerseNoted
 }: any) {
+  const { height } = useWindowDimensions();
+  // Navigation is session-only. Never copy the visit stack into synced history.
+  const trail = useRef({ items: [] as string[], index: -1 });
+  const destinations = useRef<string[]>([]);
+  const location = readerBook + " " + readerChapter;
+  useEffect(() => {
+    destinations.current = [];
+    trail.current = { items: [], index: -1 };
+  }, [readerProfile]);
+  useEffect(() => {
+    if (planReadingMode || relatedPassageReference) return;
+    const route = trail.current;
+    if (route.items[route.index] === location) return;
+    route.items.splice(route.index + 1, route.items.length, location);
+    destinations.current.splice(route.index + 1, destinations.current.length, location);
+    if (route.items.length > 50) {
+      route.items.shift();
+      destinations.current.shift();
+    }
+    route.index = route.items.length - 1;
+  }, [location, planReadingMode, relatedPassageReference, readerProfile]);
+  useEffect(() => {
+    const route = trail.current;
+    if (!planReadingMode && !relatedPassageReference && route.items[route.index] === location) {
+      const first = selectedReaderVerses[0],
+        last = selectedReaderVerses.at(-1);
+      destinations.current[route.index] = first
+        ? location +
+          ":" +
+          first +
+          (last > first && last - first + 1 === selectedReaderVerses.length ? "-" + last : "")
+        : location;
+    }
+  }, [location, selectedReaderVerses, planReadingMode, relatedPassageReference]);
+  function travel(direction: number) {
+    const route = trail.current;
+    const target = route.index + direction;
+    if (!route.items[target]) return;
+    route.index = target;
+    onKeyword(destinations.current[target] || route.items[target]);
+  }
+  const [panel, setPanel] = useState<Panel>("");
+  const reading = useReading(readerProfile, phoneLayout, appDark);
+  const bibleDarkMode = reading.dark;
+  useEffect(() => {
+    if (!focus || typeof document === "undefined") return;
+    const exit = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocus(false);
+    };
+    document.addEventListener("keydown", exit);
+    return () => document.removeEventListener("keydown", exit);
+  }, [focus, setFocus]);
   const displayedReaderReference = (planReadingMode || relatedPassageFocused) && readerPassage?.reference ? readerPassage.reference : readerStudyReference;
   const linkedChunk = relatedPassageReference ? expandPlanReadingReferences(relatedPassageReference)[0] : undefined;
   const linkedVerseRange = !!(linkedChunk?.startVerse || linkedChunk?.endVerse);
 
   return (
-    <View style={[styles.bibleReaderLayout, compactLayout && styles.stackedLayout, bibleDarkMode && styles.accountDarkLayout]}>
-      {!readerNavCollapsed && <BibleReaderNavigator
+    <View style={[styles.bibleReaderLayout, compactLayout && styles.stackedLayout]}>
+      {panel && (
+        <ReaderPanels
+          key={panel}
+          panel={panel}
+          close={() => setPanel("")}
+          reading={reading}
+          book={readerBook}
+          chapter={readerChapter}
+          read={readBibleChapters}
+          translation={bibleTranslation}
+          translations={translations}
+          selectTranslation={onSelectTranslation}
+          history={bibleReaderHistory}
+          openRecent={onOpenHistoryItem}
+          openLibrary={() => {
+            if (readerNavCollapsed) onToggleReaderNavCollapsed();
+          }}
+          onKeyword={onKeyword}
+        />
+      )}
+      {!focus && !readerNavCollapsed && <BibleReaderNavigator
         styles={styles}
         darkMode={bibleDarkMode}
         phoneLayout={phoneLayout}
         compactLayout={compactLayout}
         collapsed={readerNavCollapsed}
-        translations={translations}
-        translationId={bibleTranslation}
         readChapterCount={readBibleChapterCount}
         readChapters={readBibleChapters}
         bookmarks={bibleBookmarks}
@@ -187,16 +251,12 @@ export function BibleTab({
         bookmarksExpanded={bookmarksExpanded}
         bookmarkNotesOnly={bookmarkNotesOnly}
         bookmarkSearch={bookmarkSearch}
-        bookSearch={readerBookSearch}
         visibleBookmarks={visibleBibleBookmarks}
         filteredBookmarksCount={filteredBibleBookmarks.length}
         activeBookmarkNoteId={activeBookmarkNoteId}
         bookmarkNoteDraft={bookmarkNoteDraft}
-        mobileMenu={readerMobileMenu}
-        expandedBook={expandedMobileReaderBook}
         readerBook={readerBook}
         readerChapter={readerChapter}
-        readerBookSections={readerBookSections}
         activeBibleReadingPlan={activeBibleReadingPlan}
         activeBibleReadingPlanToday={activeBibleReadingPlanToday}
         activeBibleReadingPlanTodayLabel={activeBibleReadingPlanTodayLabel}
@@ -211,10 +271,8 @@ export function BibleTab({
         onOpenActivePlanReading={onOpenActivePlanReading}
         onOpenFollowedPlanReading={onOpenFollowedPlanReading}
         onToggleCollapsed={onToggleReaderNavCollapsed}
-        onSelectTranslation={onSelectTranslation}
-        onBookSearchChange={onBookSearchChange}
         onToggleHistoryCollapsed={onToggleHistoryCollapsed}
-        onClearHistory={onClearHistory}
+        onClearHistory={()=>{trail.current={items:[location],index:0};destinations.current=[location];onClearHistory()}}
         onOpenHistoryItem={onOpenHistoryItem}
         onToggleBookmarksCollapsed={onToggleBookmarksCollapsed}
         onBookmarkSearchChange={onBookmarkSearchChange}
@@ -227,13 +285,11 @@ export function BibleTab({
         onDeleteBookmarkNote={onDeleteBookmarkNote}
         onCancelBookmarkNote={onCancelBookmarkNote}
         onToggleBookmarksExpanded={onToggleBookmarksExpanded}
-        onToggleMobileMenu={onToggleMobileMenu}
-        onSelectMobileBook={onSelectMobileBook}
         onSelectChapter={onSelectChapter}
         onClearReadBook={onClearReadBook}
       />}
 
-      <Card style={[styles.bibleReaderContentCard, compactLayout && styles.fluidCard, bibleDarkMode && styles.accountDarkMainCard]}>
+      <Card style={[styles.bibleReaderContentCard, compactLayout && styles.fluidCard, bibleDarkMode && styles.accountDarkMainCard,{backgroundColor:reading.palette.surface,borderColor:reading.palette.line,paddingHorizontal:phoneLayout?14:30,paddingTop:phoneLayout?8:16,gap:phoneLayout?10:16},focus&&{borderRadius:0,borderWidth:0,minHeight:height}]}>
         {!!relatedPassageReference && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 14, marginBottom: 14, borderWidth: 1, borderRadius: 12, borderColor: bibleDarkMode ? "#735a3a" : "#c7d8e3", backgroundColor: bibleDarkMode ? "#292727" : "#f7f9fb" }}>
             <View style={{ flex: 1, minWidth: 180 }}>
@@ -250,7 +306,7 @@ export function BibleTab({
             </View>
           </View>
         )}
-        {!bibleSearchCollapsed && <BibleSearchPanel
+        {!focus && !bibleSearchCollapsed && <BibleSearchPanel
           styles={styles}
           darkMode={bibleDarkMode}
           phoneLayout={phoneLayout}
@@ -285,6 +341,7 @@ export function BibleTab({
         />}
 
         <BibleReaderControls
+          navigation={trail.current} travel={travel} reading={reading} book={readerBook} chapter={readerChapter} openPanel={setPanel} focus={focus} setFocus={setFocus}
           styles={styles}
           onHelp={onHelp}
           darkMode={bibleDarkMode}
@@ -317,6 +374,7 @@ export function BibleTab({
           hideReaderTooltip={hideReaderTooltip}
         />
         <BibleReaderPassage
+          reading={reading} focus={focus} currentChapterBookmarked={currentChapterBookmarked} onBookmarkChapter={onBookmarkChapter}
           styles={styles}
           darkMode={bibleDarkMode}
           phoneLayout={phoneLayout}

@@ -1,0 +1,459 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useEffect, useRef, useState } from "react";
+import { Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import storage from "@/data/deviceStorage";
+import {
+  BIBLE_CHAPTER_COUNTS,
+  NEW_TESTAMENT_BOOKS,
+  OLD_TESTAMENT_BOOKS,
+  bibleBooks,
+} from "@/data/bibleLibrary";
+import { parseReaderJump, readerChapterVerses } from "@/data/readerNavigation";
+import { theme } from "./theme";
+
+export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
+export type Panel = "Browse Bible" | "Translation" | "Reading preferences" | "";
+const choices = {
+  font: ["Serif", "Modern"],
+  spacing: ["Compact", "Regular", "Relaxed"],
+  layout: ["Verses", "Paragraph"],
+  width: ["Standard", "Wide"],
+  appearance: ["Auto", "Light", "Warm", "Dark"],
+};
+const defaults = {
+  size: 0,
+  font: 0,
+  spacing: 1,
+  layout: 0,
+  width: 0,
+  appearance: 0,
+  numbers: true,
+  marks: true,
+};
+type Prefs = typeof defaults;
+export function useReading(profile: string, phone: boolean, appDark: boolean) {
+  const key = "bible-study-tutor-reader-style-" + profile;
+  const [saved, setSaved] = useState({ key: "", value: defaults });
+  const prefs = saved.key === key ? saved.value : defaults;
+  useEffect(() => {
+    let stale = false;
+    storage
+      .getItem(key)
+      .then((raw) => {
+        if (!raw || stale) return;
+        const obj = JSON.parse(raw);
+        const value = { ...defaults };
+        for (const k of Object.keys(choices) as (keyof typeof choices)[]) {
+          if (Number.isInteger(obj[k]) && choices[k][obj[k]]) value[k] = obj[k];
+        }
+        if (Number.isInteger(obj.size) && obj.size >= 15 && obj.size <= 32) value.size = obj.size;
+        value.numbers = obj.numbers !== false;
+        value.marks = obj.marks !== false;
+        setSaved((prev) => (prev.key === key ? prev : { key, value }));
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [key]);
+  function change(update: Partial<Prefs>) {
+    const value = { ...prefs, ...update };
+    setSaved({ key, value });
+    storage.setItem(key, JSON.stringify(value)).catch(() => {});
+  }
+  const dark = prefs.appearance === 3 || (!prefs.appearance && appDark);
+  const warm = prefs.appearance === 2;
+  const palette = dark
+    ? theme.dark
+    : warm
+      ? { ...theme.light, surface: "#fff8e9", line: "#dfd1ba", ink: "#352817", muted: "#705c43" }
+      : theme.light;
+  const size = prefs.size || (phone ? 18 : 22);
+  return {
+    prefs,
+    change,
+    dark,
+    warm,
+    palette,
+    size,
+    phone,
+    blue: dark ? palette.ink : theme.brand.navy,
+    accent: dark ? theme.dark.bronze : theme.light.bronzeText,
+    maxWidth: prefs.width ? 970 : 735,
+    text: {
+      fontSize: size,
+      lineHeight: Math.round(size * [1.38, 1.62, 1.92][prefs.spacing]),
+      fontFamily: prefs.font ? undefined : serif,
+      color: palette.ink,
+    },
+  };
+}
+export type Reading = ReturnType<typeof useReading>;
+
+type Recent = { book: string; chapter: number; reference: string };
+type Props = {
+  panel: Exclude<Panel, "">;
+  close: () => void;
+  reading: Reading;
+  book: string;
+  chapter: number;
+  read: Record<string, number[]>;
+  translation: "bsb" | "web" | "kjv";
+  translations: { id: string; name: string; label: string }[];
+  selectTranslation: (value: string) => void;
+  history: Recent[];
+  openRecent: (item: Recent) => void;
+  openLibrary: () => void;
+  onKeyword: (s: string) => void;
+};
+export function ReaderPanels({
+  panel,
+  close,
+  reading,
+  book,
+  chapter,
+  read,
+  translation,
+  translations,
+  selectTranslation,
+  history,
+  openRecent,
+  openLibrary,
+  onKeyword,
+}: Props) {
+  const { prefs, change, size, phone, dark, accent, blue, palette: c } = reading;
+  const [query, setQuery] = useState("");
+  const [testament, setTestament] = useState(Number(NEW_TESTAMENT_BOOKS.includes(book)));
+  const [selected, setSelected] = useState("");
+  const [number, setNumber] = useState(0);
+  const [verses, setVerses] = useState<number[]>([]);
+  const [error, setError] = useState(false);
+  const scroll = useRef<ScrollView>(null);
+  const settings = panel === "Reading preferences";
+  const q = query.trim();
+  const jump = parseReaderJump(q);
+  const books = q
+    ? bibleBooks.filter((b) => b.toLowerCase().includes(q.toLowerCase()))
+    : testament
+      ? NEW_TESTAMENT_BOOKS
+      : OLD_TESTAMENT_BOOKS;
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    if (!number) return;
+    const controller = new AbortController();
+    setError(false);
+    setVerses([]);
+    readerChapterVerses(selected, number, translation, controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted) setVerses(rows.map((v) => v.verse));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      });
+    return () => controller.abort();
+  }, [selected, number, translation]);
+  function open(text: string) {
+    close();
+    onKeyword(text);
+  }
+  function chooseBook(name: string) {
+    setQuery("");
+    setSelected(name);
+    setTestament(Number(NEW_TESTAMENT_BOOKS.includes(name)));
+  }
+  function submit() {
+    if (!q) return;
+    if (!jump && books.length === 1) chooseBook(books[0]);
+    else open(q);
+  }
+  function label(t: string) {
+    return (
+      <Text style={{ fontWeight: "700", fontSize: 12, letterSpacing: 1, color: accent, marginTop: 6 }}>
+        {t.toUpperCase()}
+      </Text>
+    );
+  }
+  function button(
+    t: string,
+    fn: () => void,
+    chosen = false,
+    kind: "book" | "num" | "segment" | "full" = "full",
+    name = t,
+  ) {
+    return (
+      <Pressable
+        key={t}
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        accessibilityState={{ selected: chosen }}
+        onPress={fn}
+        style={{
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: kind === "segment" ? 37 : 44,
+          paddingHorizontal: 4,
+          borderRadius: 10,
+          backgroundColor: chosen ? theme.brand.navy : undefined,
+          borderWidth: kind === "segment" ? 0 : 1,
+          borderColor: c.line,
+          width:
+            kind === "book" ? (phone ? "48%" : "32%") : kind === "num" ? (phone ? "14%" : "9%") : undefined,
+          flex: kind === "segment" ? 1 : undefined,
+        }}
+      >
+        <Text
+          style={{
+            fontWeight: "600",
+            fontSize: kind === "segment" ? 13 : 14,
+            color: chosen ? "white" : blue,
+            textAlign: "center",
+          }}
+        >
+          {t}
+        </Text>
+      </Pressable>
+    );
+  }
+  const row = { flexDirection: "row", gap: 6, flexWrap: "wrap" } as const;
+  function segments(items: string[], index: number, fn: (i: number) => void) {
+    return (
+      <View
+        style={{
+          flexDirection: "row",
+          padding: 4,
+          borderRadius: 13,
+          backgroundColor: dark ? theme.dark.raised : theme.light.soft,
+        }}
+      >
+        {items.map((t, i) => button(t, () => fn(i), i === index, "segment"))}
+      </View>
+    );
+  }
+  const line = {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 44,
+  } as const;
+  const title = selected ? selected + (number ? " " + number : "") : panel;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={close}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#10233b44",
+          justifyContent: phone ? "flex-end" : "center",
+          alignItems: !phone && settings ? "flex-end" : "center",
+          paddingHorizontal: phone ? 0 : 32,
+        }}
+      >
+        <Pressable style={{ position: "absolute", inset: 0 }} accessible={false} onPress={close} />
+        <View
+          accessibilityViewIsModal
+          style={{
+            width: "100%",
+            maxWidth: settings ? 405 : 620,
+            maxHeight: "92%",
+            backgroundColor: c.surface,
+            borderRadius: 20,
+            paddingHorizontal: phone ? 17 : 24,
+            paddingTop: 10,
+            paddingBottom: phone ? 32 : 18,
+          }}
+        >
+          <View style={line}>
+            <Text
+              accessibilityRole="header"
+              style={{ flex: 1, fontSize: 21, fontWeight: "700", color: c.ink }}
+            >
+              {title}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close reader panel"
+              onPress={close}
+              style={{ padding: 12 }}
+            >
+              <Ionicons name="close-outline" size={22} color={blue} />
+            </Pressable>
+          </View>
+          <ScrollView
+            ref={scroll}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
+          >
+            {settings ? (
+              <>
+                {label("Text size")}
+                <View style={line}>
+                  {Platform.OS === "web" ? (
+                    <input
+                      type="range"
+                      aria-label="Text size"
+                      style={{ width: "80%", accentColor: theme.brand.navy }}
+                      min={15}
+                      max={32}
+                      value={size}
+                      onChange={(e) => change({ size: +e.target.value })}
+                    />
+                  ) : (
+                    <View style={row}>
+                      {button(" A− ", () => change({ size: Math.max(15, size - 1) }))}
+                      {button(" A+ ", () => change({ size: Math.min(32, size + 1) }))}
+                    </View>
+                  )}
+                  <Text style={{ color: c.ink }}>{size} px</Text>
+                </View>
+                {(Object.keys(choices) as (keyof typeof choices)[]).map((k, i) =>
+                  phone && k === "width" ? null : (
+                    <View key={k} style={{ gap: 8 }}>
+                      {label(
+                        ["Typeface", "Line spacing", "Reading layout", "Reading width", "Appearance"][i],
+                      )}
+                      {segments(choices[k], prefs[k], (n) => change({ [k]: n }))}
+                    </View>
+                  ),
+                )}
+                {(["numbers", "marks"] as const).map((k, i) => {
+                  const name = i ? "Highlights & annotations" : "Verse numbers";
+                  return (
+                    <View key={k} style={line}>
+                      <Text style={{ color: c.ink, fontWeight: "600" }}>{name}</Text>
+                      <Switch
+                        accessibilityLabel={name}
+                        trackColor={{ true: theme.brand.navy }}
+                        thumbColor="white"
+                        value={prefs[k]}
+                        onValueChange={(v) => change({ [k]: v })}
+                      />
+                    </View>
+                  );
+                })}
+                <View style={line}>
+                  {button("  Reset  ", () => change(defaults))}
+                  {button("  Done  ", close, true)}
+                </View>
+              </>
+            ) : panel === "Translation" ? (
+              translations.map((t) =>
+                button(
+                  t.label + " · " + t.name,
+                  () => {
+                    selectTranslation(t.id);
+                    close();
+                  },
+                  translation === t.id,
+                ),
+              )
+            ) : (
+              <>
+                <TextInput
+                  accessibilityLabel="Find a Bible book, reference or words"
+                  placeholder="Book, reference or words"
+                  placeholderTextColor={c.muted}
+                  autoCorrect={false}
+                  value={query}
+                  onChangeText={(v) => {
+                    setNumber(0);
+                    setSelected("");
+                    setQuery(v);
+                  }}
+                  onSubmitEditing={submit}
+                  returnKeyType="search"
+                  style={{
+                    fontSize: 16,
+                    minHeight: 48,
+                    padding: 12,
+                    color: c.ink,
+                    borderWidth: 1,
+                    borderColor: c.line,
+                    borderRadius: 12,
+                  }}
+                />
+                {q
+                  ? button(jump ? "Open " + q : "Search Scripture for “" + q + "”", () => open(q), true)
+                  : null}
+                {selected ? (
+                  <>
+                    {button(number ? "‹ Chapters" : "‹ Books", () =>
+                      number ? setNumber(0) : setSelected(""),
+                    )}
+                    {number ? (
+                      <>
+                        {button("Read whole chapter", () => open(title), true)}
+                        {label("Jump to verse")}
+                        {error || !verses.length ? (
+                          <Text style={{ color: c.muted }}>
+                            {error
+                              ? "Couldn’t load the verse list. Open the chapter to retry."
+                              : "Loading verses…"}
+                          </Text>
+                        ) : (
+                          <View style={row}>
+                            {verses.map((v) =>
+                              button(String(v), () => open(title + ":" + v), false, "num", "Verse " + v),
+                            )}
+                          </View>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {label("Choose a chapter")}
+                        <Text style={{ color: c.muted }}>
+                          {read[selected]?.length || 0} of {BIBLE_CHAPTER_COUNTS[selected]} read · ✓ marks a
+                          read chapter
+                        </Text>
+                        <View style={row}>
+                          {Array.from({ length: BIBLE_CHAPTER_COUNTS[selected] }, (_, i) => {
+                            const n = i + 1,
+                              done = read[selected]?.includes(n);
+                            return button(
+                              n + (done ? "✓" : ""),
+                              () => setNumber(n),
+                              selected === book && chapter === n,
+                              "num",
+                              selected + " chapter " + n + (done ? ", read" : ""),
+                            );
+                          })}
+                        </View>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {!q && (
+                      <>
+                        {history.length > 1 && (
+                          <>
+                            {label("Recent passages")}
+                            <View style={row}>
+                              {history.slice(1, 4).map((item) =>
+                                button(item.reference, () => {
+                                  close();
+                                  openRecent(item);
+                                }),
+                              )}
+                            </View>
+                          </>
+                        )}
+                        {button("History, bookmarks, notes & plans", () => {
+                          close();
+                          openLibrary();
+                        })}
+                        {label("Choose a book")}
+                        {segments(["Old Testament", "New Testament"], testament, setTestament)}
+                      </>
+                    )}
+                    <View style={row}>
+                      {books.map((b) => button(b, () => chooseBook(b), b === book, "book"))}
+                    </View>
+                  </>
+                )}
+              </>
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}

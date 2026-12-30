@@ -6,18 +6,7 @@ import { PanResponder, Pressable, Text, TextInput, View } from "react-native";
 import { BIBLE_CHAPTER_COUNTS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from "@/data/bibleLibrary";
 import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
 
-type ReaderMobileMenu = "old" | "new" | null;
 type ReaderQuickListView = "recent" | "read";
-
-type BibleTranslationOption = {
-  id: string;
-  label: string;
-};
-
-type ReaderBookSection = {
-  title: string;
-  books: string[];
-};
 
 type FollowedReadingPlanSummary = {
   id: string;
@@ -42,8 +31,6 @@ type BibleReaderNavigatorProps = {
   phoneLayout: boolean;
   compactLayout: boolean;
   collapsed: boolean;
-  translations: BibleTranslationOption[];
-  translationId: string;
   readChapterCount: number;
   readChapters: Record<string, number[]>;
   bookmarks: any[];
@@ -53,16 +40,12 @@ type BibleReaderNavigatorProps = {
   bookmarksExpanded: boolean;
   bookmarkNotesOnly: boolean;
   bookmarkSearch: string;
-  bookSearch: string;
   visibleBookmarks: any[];
   filteredBookmarksCount: number;
   activeBookmarkNoteId: string;
   bookmarkNoteDraft: string;
-  mobileMenu: ReaderMobileMenu;
-  expandedBook: string;
   readerBook: string;
   readerChapter: number;
-  readerBookSections: ReaderBookSection[];
   activeBibleReadingPlan?: any;
   activeBibleReadingPlanToday?: any;
   activeBibleReadingPlanTodayLabel?: string;
@@ -78,8 +61,6 @@ type BibleReaderNavigatorProps = {
   onOpenPlansTab: () => void;
   onOpenActivePlanReading: () => void;
   onOpenFollowedPlanReading: (planId: string) => void;
-  onSelectTranslation: (translationId: string) => void;
-  onBookSearchChange: (value: string) => void;
   onToggleHistoryCollapsed: () => void;
   onClearHistory: () => void;
   onOpenHistoryItem: (item: any) => void;
@@ -94,8 +75,6 @@ type BibleReaderNavigatorProps = {
   onDeleteBookmarkNote: (bookmarkId: string) => void;
   onCancelBookmarkNote: () => void;
   onToggleBookmarksExpanded: () => void;
-  onToggleMobileMenu: (menu: ReaderMobileMenu) => void;
-  onSelectMobileBook: (book: string) => void;
   onSelectChapter: (chapter: number, book: string) => void;
   onClearReadBook: (book: string) => void;
 };
@@ -106,8 +85,6 @@ export function BibleReaderNavigator({
   phoneLayout,
   compactLayout,
   collapsed,
-  translations,
-  translationId,
   readChapterCount,
   readChapters,
   bookmarks,
@@ -117,16 +94,12 @@ export function BibleReaderNavigator({
   bookmarksExpanded,
   bookmarkNotesOnly,
   bookmarkSearch,
-  bookSearch,
   visibleBookmarks,
   filteredBookmarksCount,
   activeBookmarkNoteId,
   bookmarkNoteDraft,
-  mobileMenu,
-  expandedBook,
   readerBook,
   readerChapter,
-  readerBookSections,
   activeBibleReadingPlan,
   activeBibleReadingPlanToday,
   activeBibleReadingPlanTodayLabel,
@@ -142,8 +115,6 @@ export function BibleReaderNavigator({
   onOpenPlansTab,
   onOpenActivePlanReading,
   onOpenFollowedPlanReading,
-  onSelectTranslation,
-  onBookSearchChange,
   onToggleHistoryCollapsed,
   onClearHistory,
   onOpenHistoryItem,
@@ -158,8 +129,6 @@ export function BibleReaderNavigator({
   onDeleteBookmarkNote,
   onCancelBookmarkNote,
   onToggleBookmarksExpanded,
-  onToggleMobileMenu,
-  onSelectMobileBook,
   onSelectChapter,
   onClearReadBook
 }: BibleReaderNavigatorProps) {
@@ -186,12 +155,6 @@ export function BibleReaderNavigator({
       </View>
     </View>
   );
-  const getReadChapterSet = (book: string) => new Set(readChapters[book] || []);
-  const getReadProgressLabel = (book: string) => {
-    const total = BIBLE_CHAPTER_COUNTS[book] || 1;
-    const read = readChapters[book]?.length || 0;
-    return `${read} of ${total} read`;
-  };
   const readChapterSections = [...OLD_TESTAMENT_BOOKS, ...NEW_TESTAMENT_BOOKS]
     .map((book) => ({
       book,
@@ -199,16 +162,6 @@ export function BibleReaderNavigator({
     }))
     .filter((section) => section.chapters.length > 0);
   const quickListCount = quickListView === "read" ? readChapterCount : Math.max(0, history.length - 1);
-  const bookPickerSections = phoneLayout
-    ? [
-        { id: "old" as ReaderMobileMenu, title: "Old Testament", books: OLD_TESTAMENT_BOOKS },
-        { id: "new" as ReaderMobileMenu, title: "New Testament", books: NEW_TESTAMENT_BOOKS }
-      ]
-    : readerBookSections.map((section) => ({
-        id: section.title === "Old Testament" ? "old" as ReaderMobileMenu : "new" as ReaderMobileMenu,
-        title: section.title,
-        books: section.books
-      }));
   return (
     <Card
       style={[
@@ -220,65 +173,19 @@ export function BibleReaderNavigator({
       ]}
     >
       <Pressable
-        onPress={onToggleCollapsed}
+        accessibilityRole="button" accessibilityLabel="Close reading history, bookmarks and plans" onPress={onToggleCollapsed}
         style={[styles.readerNavHeader, compactLayout && collapsed && styles.compactCollapsedReaderNavHeader]}
       >
-        {collapsed ? (
-          <View style={[styles.collapsedReaderIconStack, compactLayout && styles.compactCollapsedReaderIconStack]}>
-            <View style={[styles.collapsedReaderIconButton, darkMode && styles.homeDarkIconBubble]}>
-              <Ionicons name="book-outline" size={19} color={darkMode ? "#d4a768" : colors.oliveDark} />
-            </View>
-            <View style={[styles.collapsedReaderIconButton, darkMode && styles.homeDarkIconBubble, !bookmarks.length && styles.inactiveCollapsedReaderIconButton]}>
-              <Ionicons name={bookmarks.length ? "bookmark" : "bookmark-outline"} size={18} color={bookmarks.length ? (darkMode ? "#d4a768" : colors.coral) : (darkMode ? "#bbb8b4" : colors.muted)} />
-            </View>
-            <View style={[styles.collapsedReaderIconButton, darkMode && styles.homeDarkIconBubble, !readChapterCount && styles.inactiveCollapsedReaderIconButton]}>
-              <Ionicons name={readChapterCount ? "checkmark-circle" : "checkmark-circle-outline"} size={18} color={readChapterCount ? (darkMode ? "#d4a768" : colors.oliveDark) : (darkMode ? "#bbb8b4" : colors.muted)} />
-            </View>
-            <View style={[styles.collapsedReaderIconButton, darkMode && styles.homeDarkIconBubble]}>
-              <Ionicons name="chevron-forward-outline" size={18} color={darkMode ? "#bbb8b4" : colors.muted} />
-            </View>
-          </View>
-        ) : (
-          <>
             <View style={styles.readerNavTitleBlock}>
               <Eyebrow>Read Scripture</Eyebrow>
               <Text style={[styles.title, darkMode && styles.accountDarkTitle]}>Bible reader</Text>
             </View>
             <Ionicons name="chevron-back-outline" size={18} color={darkMode ? "#bbb8b4" : colors.muted} />
-          </>
-        )}
       </Pressable>
 
       {!collapsed && (
         <>
-          <Text style={[styles.titleSupport, darkMode && styles.accountDarkMutedText]}>Navigate by book and chapter, then send any chapter into Study when you want to slow down.</Text>
-          <View style={[styles.translationRow, darkMode && styles.accountDarkSegmentedRow]}>
-            {translations.map((translation) => (
-              <Pressable
-                key={translation.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Use ${translation.label} translation`}
-                onPress={() => onSelectTranslation(translation.id)}
-                style={[styles.translationOption, translationId === translation.id && styles.activeTranslationOption]}
-              >
-                <Text style={[styles.translationOptionText, darkMode && styles.accountDarkMutedText, translationId === translation.id && styles.activeTranslationOptionText]}>
-                  {translation.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          {!phoneLayout && (
-            <TextInput
-              accessibilityLabel="Find a Bible book"
-              value={bookSearch}
-              onChangeText={onBookSearchChange}
-              placeholder="Find a book"
-              placeholderTextColor={darkMode ? "#8f8678" : undefined}
-              style={[styles.input, darkMode && styles.accountDarkInput]}
-            />
-          )}
-
+          <Text style={[styles.titleSupport, darkMode && styles.accountDarkMutedText]}>Reading history, bookmarks, notes and plans</Text>
           {(history.length > 1 || readChapterCount > 0) && (
             <View style={[styles.readerHistorySection, darkMode && styles.bibleDarkDividerSection]}>
               <Pressable
@@ -460,75 +367,6 @@ export function BibleReaderNavigator({
               )}
             </View>
           )}
-
-          <View style={styles.mobileReaderPicker}>
-            {bookPickerSections.map((section) => (
-              <View key={section.id || section.title} style={styles.mobileReaderDropdown}>
-                <Pressable
-                  onPress={() => onToggleMobileMenu(mobileMenu === section.id ? null : section.id)}
-                  style={[styles.mobileReaderDropdownButton, darkMode && styles.accountDarkInsetBox]}
-                >
-                  <Text style={[styles.mobileReaderDropdownText, darkMode && styles.accountDarkTitle]}>{section.title}</Text>
-                  <Ionicons name={mobileMenu === section.id ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={darkMode ? "#bbb8b4" : colors.muted} />
-                </Pressable>
-                {mobileMenu === section.id && (
-                  <View style={styles.mobileReaderBookList}>
-                    {section.books.map((book) => (
-                      <View key={book} style={[styles.mobileReaderBookBlock, expandedBook === book && styles.expandedMobileReaderBookBlock]}>
-                        <Pressable
-                          onPress={() => onSelectMobileBook(book)}
-                          style={[styles.mobileReaderBookOption, darkMode && styles.printDarkOptionChip, readerBook === book && styles.activeMobileReaderBookOption]}
-                        >
-                          <Text style={[styles.mobileReaderBookText, darkMode && styles.accountDarkMutedText, readerBook === book && styles.activeMobileReaderBookText]}>{book}</Text>
-                        </Pressable>
-                        {expandedBook === book && (
-                          <View style={[styles.mobileReaderChapterPanel, darkMode && styles.accountDarkSection]}>
-                            <View style={styles.readerChapterPanelHeader}>
-                              <Text style={[styles.readerBookSectionTitle, darkMode && styles.studyDarkAccentText]}>{book}</Text>
-                              <Text style={[styles.readerChapterReadCountText, darkMode && styles.accountDarkMutedText]}>{getReadProgressLabel(book)}</Text>
-                            </View>
-                            <View style={styles.mobileReaderChapterGrid}>
-                              {Array.from({ length: BIBLE_CHAPTER_COUNTS[book] || 1 }, (_, index) => index + 1).map((chapter) => {
-                                const chapterRead = getReadChapterSet(book).has(chapter);
-                                const chapterActive = readerBook === book && readerChapter === chapter;
-                                return (
-                                  <Pressable
-                                    key={chapter}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`${book} chapter ${chapter}${chapterRead ? ", read" : ""}`}
-                                    onPress={() => onSelectChapter(chapter, book)}
-                                    style={[
-                                      styles.mobileReaderChapterSquare,
-                                      darkMode && styles.printDarkOptionChip,
-                                      chapterRead && styles.readMobileReaderChapterSquare,
-                                      darkMode && chapterRead && styles.darkReadMobileReaderChapterSquare,
-                                      chapterActive && styles.activeMobileReaderChapterSquare
-                                    ]}
-                                  >
-                                    <Text style={[
-                                      styles.mobileReaderChapterText,
-                                      darkMode && styles.accountDarkMutedText,
-                                      chapterRead && styles.readMobileReaderChapterText,
-                                      darkMode && chapterRead && styles.darkReadMobileReaderChapterText,
-                                      chapterActive && styles.activeMobileReaderChapterText
-                                    ]}>{chapter}</Text>
-                                    {chapterRead && (
-                                      <Ionicons name="checkmark" size={10} color={chapterActive ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
-                                    )}
-                                  </Pressable>
-                                );
-                              })}
-                            </View>
-                          </View>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-            ))}
-            {!bookPickerSections.length && <Text style={[styles.muted, darkMode && styles.accountDarkMutedText]}>No matching books found.</Text>}
-          </View>
 
           {activeBibleReadingPlan ? (
             <View style={styles.bibleReadingPlanStack}>

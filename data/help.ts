@@ -314,8 +314,8 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       icon: "reader-outline",
       summary: "Bible lets you read by book and chapter, follow today’s reading plan passage, search Scripture, select verses, add notes, bookmark passages, and launch a study.",
       tips: [
-        "Choose a book and chapter from the reader panel; it collapses after selection so the passage has room.",
-        "Use Mark Chapter Read for normal chapter tracking.",
+        "Select the book name to browse or enter a reference such as John 3:16. Choose Aa to adjust the text and colours on this device.",
+        "Use Mark as read at the end of a chapter. Open Reader actions (…) for history, bookmarks, notes and plans.",
         "If the passage belongs to your active reading plan, choose Mark complete for that day in Plans.",
         "Use Search Scripture to find exact words, phrases, themes, or questions.",
         "Select verses when you want to Study, Memory, Print, Note, or Bookmark them."

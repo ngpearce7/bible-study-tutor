@@ -52,7 +52,7 @@ export const walkthroughs = {
   ],
   bible: [
     { screen: "Old Testament · Psalms", choices: ["21", "22", "23", "24"], focus: "23" },
-    { screen: "Bible · Psalm 23", choices: ["Previous", "Mark Chapter Read", "Next"], focus: "Mark Chapter Read" },
+    { screen: "Bible · Psalm 23", choices: ["Bookmark", "Mark as read"], focus: "Mark as read" },
     { screen: "Plans · Active plans", choices: ["Open in Bible", "Study", "Mark complete"], focus: "Mark complete" }
   ],
   search: [

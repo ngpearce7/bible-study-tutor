@@ -623,24 +623,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0
   },
-  collapsedReaderIconStack: {
-    alignItems: "center",
-    gap: 9
-  },
-  compactCollapsedReaderIconStack: {
-    flexDirection: "row",
-    justifyContent: "center"
-  },
-  collapsedReaderIconButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    height: 36,
-    justifyContent: "center",
-    width: 36
-  },
   inactiveCollapsedReaderIconButton: {
     opacity: 0.62
   },
@@ -999,23 +981,6 @@ export const styles = StyleSheet.create({
     maxWidth: "100%",
     minWidth: 0
   },
-  readerHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    justifyContent: "space-between",
-    maxWidth: "100%",
-    minWidth: 0
-  },
-  readerTitleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    maxWidth: "100%",
-    minWidth: 0
-  },
   readerBookSections: {
     gap: 14
   },
@@ -1102,14 +1067,6 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     width: 38
   },
-  readMobileReaderChapterSquare: {
-    backgroundColor: theme.light.selected,
-    borderColor: "rgba(16, 35, 59, 0.38)"
-  },
-  darkReadMobileReaderChapterSquare: {
-    backgroundColor: "rgba(212, 167, 104, 0.14)",
-    borderColor: "rgba(212, 167, 104, 0.38)"
-  },
   activeMobileReaderChapterSquare: {
     backgroundColor: colors.coral,
     borderColor: colors.coral
@@ -1119,25 +1076,8 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700"
   },
-  readMobileReaderChapterText: {
-    color: colors.oliveDark
-  },
-  darkReadMobileReaderChapterText: {
-    color: theme.dark.bronze
-  },
   activeMobileReaderChapterText: {
     color: "white"
-  },
-  readerChapterPanelHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between"
-  },
-  readerChapterReadCountText: {
-    color: colors.muted,
-    fontSize: 11,
-    fontWeight: "700"
   },
   memoryBookFilterOption: {
     alignItems: "center",
@@ -1609,34 +1549,6 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 7
   },
-  readerNavigationRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "nowrap",
-    gap: 7,
-    justifyContent: "space-between",
-    maxWidth: "100%",
-    minWidth: 0
-  },
-  phoneReaderNavigationRow: {
-    gap: 4,
-    maxWidth: "100%",
-    width: "100%"
-  },
-  readerNavIconButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    height: 38,
-    justifyContent: "center",
-    width: 38
-  },
-  phoneReaderNavIconButton: {
-    height: 34,
-    width: 34
-  },
   readerIconTooltip: {
     alignSelf: "flex-start",
     backgroundColor: colors.oliveDark,
@@ -1707,10 +1619,6 @@ export const styles = StyleSheet.create({
   phoneReaderChapterCountText: {
     flexShrink: 1,
     fontSize: 11
-  },
-  activeReaderReadButton: {
-    backgroundColor: theme.brand.navy,
-    borderColor: theme.brand.navy
   },
   activeReaderBookmarkButton: {
     backgroundColor: colors.coral,
@@ -1822,17 +1730,6 @@ export const styles = StyleSheet.create({
   primaryMobileReaderSelectionButtonText: {
     color: "white"
   },
-  mobileReaderSelectionIconButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    height: 34,
-    justifyContent: "center",
-    marginLeft: "auto",
-    width: 34
-  },
   mobileReaderNoteEditor: {
     backgroundColor: colors.panel,
     borderColor: colors.line,
@@ -1850,10 +1747,6 @@ export const styles = StyleSheet.create({
     maxWidth: "100%",
     minWidth: 0,
     padding: 14
-  },
-  phoneReaderPassageBox: {
-    paddingHorizontal: 8,
-    paddingVertical: 10
   },
   phoneReaderPassageWithSelectionDock: {
     paddingBottom: 200
@@ -1946,10 +1839,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7
   },
-  readerBottomReadButton: {
-    backgroundColor: colors.sage,
-    borderColor: "rgba(16, 35, 59, 0.24)"
-  },
   readerBottomNavText: {
     color: colors.oliveDark,
     fontSize: 12,
@@ -1967,23 +1856,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4
   },
-  phoneReaderVerseRow: {
-    gap: 5,
-    paddingHorizontal: 2,
-    paddingVertical: 4
-  },
   readerVerseIconRow: {
     alignItems: "center",
     flexDirection: "column",
     gap: 4,
     paddingTop: 3,
     width: 17
-  },
-  phoneReaderVerseIconRow: {
-    width: 16
-  },
-  selectedReaderVerseRow: {
-    backgroundColor: "#f4dfb6"
   },
   inlineReaderActionBar: {
     alignItems: "center",
@@ -2116,28 +1994,6 @@ export const styles = StyleSheet.create({
   },
   readerDarkPlanModeName: {
     color: "#e17d67"
-  },
-  readerVerseNumber: {
-    color: colors.coral,
-    fontSize: 12,
-    fontWeight: "900",
-    lineHeight: 22,
-    minWidth: 24,
-    textAlign: "right"
-  },
-  phoneReaderVerseNumber: {
-    minWidth: 18
-  },
-  readerVerseText: {
-    color: colors.ink,
-    flex: 1,
-    fontSize: 17,
-    lineHeight: 27,
-    minWidth: 0
-  },
-  phoneReaderVerseText: {
-    fontSize: 16,
-    lineHeight: 25
   },
   stackedLayout: {
     flexDirection: "column"
@@ -2985,16 +2841,6 @@ export const styles = StyleSheet.create({
     gap: 8,
     padding: 14
   },
-  phonePlanPrimaryButton: {
-    flex: 1.35,
-    minHeight: 42,
-    paddingHorizontal: 8
-  },
-  phonePlanSecondaryButton: {
-    flex: 1,
-    minHeight: 42,
-    paddingHorizontal: 8
-  },
   completedPlanDayRow: {
     backgroundColor: "#fff",
     borderColor: colors.sage,
@@ -3050,10 +2896,6 @@ export const styles = StyleSheet.create({
     gap: 8,
     padding: 14
   },
-  avatarRow: {
-    flexDirection: "row",
-    marginBottom: 2
-  },
   avatar: {
     alignItems: "center",
     backgroundColor: colors.sage,
@@ -3065,62 +2907,12 @@ export const styles = StyleSheet.create({
     marginRight: -8,
     width: 38
   },
-  avatarLead: {
-    backgroundColor: colors.coral
-  },
-  avatarText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "600"
-  },
   communityTitle: {
     color: colors.ink,
     fontSize: 16,
     fontWeight: "600",
     flexShrink: 1,
     lineHeight: 21
-  },
-  communityFocusBox: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 6,
-    marginBottom: 14,
-    padding: 14
-  },
-  communityStepBlock: {
-    gap: 6,
-    marginBottom: 18
-  },
-  communitySubViewTabs: {
-    alignSelf: "flex-start",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 4,
-    marginBottom: 18,
-    marginTop: 12,
-    padding: 4
-  },
-  communitySubViewTab: {
-    borderRadius: 999,
-    minHeight: 34,
-    justifyContent: "center",
-    paddingHorizontal: 13
-  },
-  activeCommunitySubViewTab: {
-    backgroundColor: theme.brand.navy
-  },
-  communitySubViewTabText: {
-    color: colors.oliveDark,
-    fontSize: 13,
-    fontWeight: "700"
-  },
-  activeCommunitySubViewTabText: {
-    color: "white"
   },
   communityHistoryPanel: {
     gap: 12
@@ -3140,42 +2932,6 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 9,
     padding: 10
-  },
-  communityStepHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 9,
-    marginBottom: 8
-  },
-  communityStepBadge: {
-    alignItems: "center",
-    backgroundColor: colors.oliveDark,
-    borderRadius: 999,
-    height: 24,
-    justifyContent: "center",
-    marginTop: 1,
-    width: 24
-  },
-  communityDarkStepBadge: {
-    backgroundColor: theme.dark.selected
-  },
-  communityStepBadgeText: {
-    color: "white",
-    fontSize: 12,
-    fontWeight: "700",
-    lineHeight: 14
-  },
-  communityDarkStepBadgeText: {
-    color: theme.dark.bronze
-  },
-  phoneCommunityFocusBox: {
-    borderRadius: 12,
-    marginBottom: 10,
-    padding: 11
-  },
-  phoneCommunityStepBlock: {
-    gap: 6,
-    marginBottom: 16
   },
   communityRecipientText: {
     color: colors.ink,
@@ -3230,83 +2986,17 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700"
   },
-  communityTargetModeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  communityTargetModeChip: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 34,
-    paddingHorizontal: 10
-  },
-  activeCommunityTargetModeChip: {
-    backgroundColor: theme.light.selected,
-    borderColor: "rgba(16, 35, 59, 0.42)"
-  },
-  communityTargetModeText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  phoneCommunityMetricGrid: {
-    flexWrap: "nowrap",
-    gap: 6,
-    marginBottom: 12
-  },
-  lastCheckinBox: {
-    backgroundColor: colors.panel,
-    borderRadius: 12,
-    padding: 11
-  },
   emptyCommunityBox: {
     backgroundColor: colors.panel,
     borderRadius: 12,
     gap: 5,
     padding: 12
   },
-  checkinHistoryItem: {
-    backgroundColor: colors.panel,
-    borderColor: "rgba(16, 35, 59, 0.14)",
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 6,
-    padding: 11
-  },
-  phoneCheckinHistoryItem: {
-    borderRadius: 11,
-    padding: 10
-  },
-  focusedCheckinHistoryItem: {
-    borderColor: "rgba(16, 35, 59, 0.34)"
-  },
-  checkinHistoryHeader: {
-    alignItems: "flex-start",
-    gap: 8
-  },
-  checkinHistoryMeta: {
-    gap: 4,
-    minWidth: 0,
-    width: "100%"
-  },
   checkinTitleRow: {
     alignItems: "center",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 7
-  },
-  checkinDestinationText: {
-    color: colors.muted,
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17
   },
   communityPostFooterRow: {
     alignItems: "center",
@@ -3351,140 +3041,6 @@ export const styles = StyleSheet.create({
     minHeight: 84,
     textAlignVertical: "top"
   },
-  checkinMood: {
-    color: colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-    textTransform: "capitalize"
-  },
-  communityPanelHeader: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between",
-    marginBottom: 10,
-    minHeight: 42,
-    paddingHorizontal: 11,
-    paddingVertical: 9
-  },
-  communityHeaderMeta: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexShrink: 1,
-    gap: 6,
-    minWidth: 0
-  },
-  communityHeaderMetaText: {
-    color: colors.muted,
-    flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  partnerManagerBox: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 8,
-    marginBottom: 14,
-    padding: 14
-  },
-  phonePartnerManagerBox: {
-    borderRadius: 12,
-    gap: 6,
-    marginBottom: 10,
-    padding: 11
-  },
-  communityGoalBox: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 8,
-    marginBottom: 12,
-    padding: 12
-  },
-  communityConnectionGrid: {
-    alignItems: "stretch",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    marginBottom: 20,
-    marginTop: 18
-  },
-  phoneCommunityConnectionGrid: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    gap: 8,
-    marginBottom: 22,
-    width: "100%"
-  },
-  communityConnectionPanel: {
-    flex: 1,
-    minWidth: 280
-  },
-  phoneCommunityConnectionPanel: {
-    alignSelf: "stretch",
-    flexBasis: "auto",
-    flexGrow: 0,
-    flexShrink: 1,
-    maxWidth: "100%",
-    minWidth: 0,
-    width: "100%"
-  },
-  mobileCommunityPanelHeader: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 0,
-    minHeight: 42
-  },
-  mobileCommunityPanelTitleRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexShrink: 1,
-    gap: 8
-  },
-  mobileCommunityPanelSummaryRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flex: 1,
-    gap: 6,
-    justifyContent: "flex-end",
-    minWidth: 0
-  },
-  mobileCommunityPanelSummary: {
-    color: colors.muted,
-    flexShrink: 1,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 15,
-    textAlign: "right"
-  },
-  communityCircleBox: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 10,
-    marginBottom: 14,
-    padding: 12
-  },
-  circleManagementBox: {
-    backgroundColor: colors.panel,
-    borderColor: "rgba(16, 35, 59, 0.14)",
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 10,
-    marginTop: 2,
-    padding: 10
-  },
-  phoneCircleManagementBox: {
-    padding: 8
-  },
   circleSelectorPanel: {
     backgroundColor: colors.panel,
     borderColor: "rgba(16, 35, 59, 0.14)",
@@ -3504,55 +3060,11 @@ export const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700"
   },
-  circleManagementContent: {
-    gap: 9
-  },
   circleManagementLabel: {
     color: colors.muted,
     fontSize: 11,
     fontWeight: "700",
     textTransform: "uppercase"
-  },
-  circleActionGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10
-  },
-  phoneCircleActionGrid: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    gap: 8,
-    maxWidth: "100%",
-    width: "100%"
-  },
-  circleActionBox: {
-    flex: 1,
-    gap: 8,
-    minWidth: 170
-  },
-  phoneCircleActionBox: {
-    alignSelf: "stretch",
-    flexBasis: "auto",
-    flexGrow: 0,
-    flexShrink: 1,
-    maxWidth: "100%",
-    minWidth: 0
-  },
-  phoneCommunityInput: {
-    marginBottom: 8,
-    width: "100%"
-  },
-  circleManagerToggle: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.sage,
-    borderColor: "rgba(16, 35, 59, 0.18)",
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7
   },
   circleList: {
     gap: 8
@@ -3565,16 +3077,6 @@ export const styles = StyleSheet.create({
     gap: 3,
     padding: 10
   },
-  circleChipHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between"
-  },
-  activeCircleChip: {
-    backgroundColor: theme.light.selected,
-    borderColor: "rgba(16, 35, 59, 0.42)"
-  },
   circleChipTitle: {
     color: colors.oliveDark,
     fontSize: 14,
@@ -3586,49 +3088,12 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 17
   },
-  activeCircleChipText: {
-    color: colors.oliveDark
-  },
   circleInlineManagement: {
     borderTopColor: "rgba(16, 35, 59, 0.14)",
     borderTopWidth: 1,
     gap: 8,
     marginTop: 8,
     paddingTop: 9
-  },
-  circleInviteLine: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    justifyContent: "space-between"
-  },
-  phoneCircleInviteLine: {
-    alignItems: "flex-start",
-    justifyContent: "flex-start"
-  },
-  circleInviteCodeText: {
-    color: colors.oliveDark,
-    flexShrink: 1,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-    minWidth: 0
-  },
-  circleCopyButton: {
-    alignItems: "center",
-    backgroundColor: colors.sage,
-    borderRadius: 999,
-    flexDirection: "row",
-    flexShrink: 0,
-    gap: 4,
-    minHeight: 30,
-    paddingHorizontal: 8
-  },
-  circleCopyText: {
-    color: colors.oliveDark,
-    fontSize: 11,
-    fontWeight: "700"
   },
   circleManagementRow: {
     flexDirection: "row",
@@ -3671,23 +3136,10 @@ export const styles = StyleSheet.create({
   activeCircleDangerManageText: {
     color: "white"
   },
-  circlePostCard: {
-    backgroundColor: colors.panel,
-    borderColor: "rgba(16, 35, 59, 0.14)",
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 8,
-    padding: 11
-  },
   circleReactionRow: {
     flexShrink: 1,
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 7
-  },
-  circlePostIconRow: {
-    flexDirection: "row",
-    flexShrink: 0,
     gap: 7
   },
   pendingDeleteButton: {
@@ -3724,81 +3176,6 @@ export const styles = StyleSheet.create({
   activeCircleReactionText: {
     color: "white"
   },
-  communityDivider: {
-    backgroundColor: colors.line,
-    height: 1,
-    marginVertical: 4
-  },
-  communityShowMoreButton: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 6
-  },
-  communityShowMoreText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "700"
-  },
-  partnerList: {
-    gap: 8
-  },
-  partnerChip: {
-    backgroundColor: colors.panel,
-    borderColor: "rgba(16, 35, 59, 0.16)",
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 3,
-    padding: 10
-  },
-  phonePartnerChip: {
-    borderRadius: 11,
-    paddingHorizontal: 9,
-    paddingVertical: 8
-  },
-  activePartnerChip: {
-    backgroundColor: theme.brand.navy,
-    borderColor: theme.brand.navy
-  },
-  partnerChipText: {
-    color: colors.oliveDark,
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  activePartnerChipText: {
-    color: "white"
-  },
-  partnerContactText: {
-    color: colors.muted,
-    fontSize: 12,
-    lineHeight: 17
-  },
-  accountabilitySummaryBox: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 14,
-    padding: 14
-  },
-  phoneAccountabilitySummaryBox: {
-    borderRadius: 12,
-    marginBottom: 10,
-    padding: 11
-  },
-  sendNoteBox: {
-    backgroundColor: colors.panel,
-    borderColor: "rgba(187, 130, 74, 0.2)",
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12
-  },
-  phoneSendNoteBox: {
-    borderRadius: 11,
-    padding: 10
-  },
   lastCheckinLabel: {
     color: colors.coral,
     fontSize: 12,
@@ -3810,16 +3187,6 @@ export const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 14,
     lineHeight: 20
-  },
-  shareMessageText: {
-    color: colors.ink,
-    fontSize: 14,
-    lineHeight: 21,
-    marginBottom: 8
-  },
-  phoneShareMessageText: {
-    fontSize: 13,
-    lineHeight: 19
   },
   phoneCheckinTextarea: {
     minHeight: 112
@@ -4242,25 +3609,7 @@ export const styles = StyleSheet.create({
     paddingTop: 10,
     textAlignVertical: "top"
   },
-  translationBadge: {
-    backgroundColor: colors.gold,
-    borderRadius: 999,
-    color: "white",
-    fontWeight: "600",
-    overflow: "hidden",
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
   translationControls: {
-    backgroundColor: theme.light.soft,
-    borderRadius: 999,
-    flexDirection: "row",
-    flexShrink: 1,
-    maxWidth: "100%",
-    padding: 3
-  },
-  translationRow: {
-    alignSelf: "flex-start",
     backgroundColor: theme.light.soft,
     borderRadius: 999,
     flexDirection: "row",
@@ -4525,47 +3874,6 @@ export const styles = StyleSheet.create({
   phoneStudyPrintButtonText: {
     textAlign: "center"
   },
-  mobilePrintHint: {
-    alignItems: "flex-start",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 7,
-    marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8
-  },
-  mobilePrintHintText: {
-    color: colors.muted,
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17
-  },
-  methodChip: {
-    backgroundColor: colors.sage,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 9
-  },
-  activeMethodChip: {
-    backgroundColor: theme.brand.navy
-  },
-  methodChipText: {
-    color: colors.oliveDark,
-    fontWeight: "600"
-  },
-  activeMethodChipText: {
-    color: "white"
-  },
-  stepHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 14
-  },
   guidedStudyStepPanel: {
     backgroundColor: colors.panel,
     borderRadius: 14,
@@ -4625,17 +3933,6 @@ export const styles = StyleSheet.create({
   },
   phoneGuidedStudyStepPanel: {
     borderRadius: 11,
-    padding: 12
-  },
-  focusModeRow: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 14,
     padding: 12
   },
   focusMainCard: {
@@ -5522,10 +4819,6 @@ export const styles = StyleSheet.create({
     gap: 2,
     padding: 2
   },
-  devotionalTextSizeControlDark: {
-    backgroundColor: "rgba(255, 255, 255, 0.04)",
-    borderColor: "rgba(212, 167, 104, 0.16)"
-  },
   devotionalTextSizeAnchor: {
     alignItems: "flex-end",
     elevation: 12,
@@ -5617,17 +4910,6 @@ export const styles = StyleSheet.create({
   },
   devotionalTextSizeButtonActiveDark: {
     backgroundColor: theme.dark.bronze
-  },
-  devotionalTextSizeButtonText: {
-    color: colors.muted,
-    fontSize: 11,
-    fontWeight: "700"
-  },
-  devotionalTextSizeButtonTextActive: {
-    color: "white"
-  },
-  devotionalTextSizeButtonTextActiveDark: {
-    color: "#211a12"
   },
   planDayDevotionalText: {
     color: colors.muted,
@@ -5844,10 +5126,6 @@ export const styles = StyleSheet.create({
   studyDarkMethodChip: {
     backgroundColor: theme.dark.raised
   },
-  studyDarkSmartPassageBox: {
-    backgroundColor: theme.dark.surface,
-    borderColor: "rgba(212, 167, 104, 0.34)"
-  },
   studyDarkProgressPill: {
     backgroundColor: theme.dark.surface,
     borderColor: "rgba(212, 167, 104, 0.14)"
@@ -5891,9 +5169,6 @@ export const styles = StyleSheet.create({
     backgroundColor: theme.dark.surface,
     borderColor: "rgba(212, 167, 104, 0.18)",
     color: theme.dark.ink
-  },
-  bibleDarkVerseRow: {
-    backgroundColor: "transparent"
   },
   bibleDarkMobileSelectionDock: {
     backgroundColor: theme.dark.surface,
@@ -6071,23 +5346,6 @@ export const styles = StyleSheet.create({
     lineHeight: 18,
     minWidth: 0
   },
-  authDividerRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 9,
-    marginBottom: 12
-  },
-  authDividerLine: {
-    backgroundColor: colors.line,
-    flex: 1,
-    height: 1
-  },
-  authDividerText: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "600",
-    textTransform: "uppercase"
-  },
   authFlowRow: {
     backgroundColor: colors.soft,
     borderRadius: 12,
@@ -6209,24 +5467,6 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     padding: 12
   },
-  lockedTranslationRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  lockedTranslationPill: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6
-  },
-  lockedTranslationText: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "700"
-  },
   accountStatusBox: {
     backgroundColor: colors.panel,
     borderColor: colors.line,
@@ -6306,47 +5546,6 @@ export const styles = StyleSheet.create({
     maxWidth: 360,
     width: "100%"
   },
-  memoryReviewPromptBox: {
-    alignItems: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 13,
-    paddingVertical: 12
-  },
-  memoryReviewCompactRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10
-  },
-  phoneMemoryReviewCompactRow: {
-    alignItems: "stretch",
-    flexDirection: "column"
-  },
-  memoryReviewCompactBox: {
-    flex: 1,
-    minWidth: 180
-  },
-  phoneMemoryReviewActionButton: {
-    width: "100%"
-  },
-  memoryReviewEncourageBox: {
-    backgroundColor: colors.panel,
-    borderColor: "rgba(187, 130, 74, 0.22)"
-  },
-  memoryReviewPromptText: {
-    color: colors.ink,
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20
-  },
-  memoryReviewPromptContent: {
-    alignItems: "flex-start",
-    flex: 1,
-    gap: 10
-  },
   memoryViewToggle: {
     backgroundColor: colors.soft,
     borderRadius: 999,
@@ -6367,11 +5566,6 @@ export const styles = StyleSheet.create({
   },
   memoryModeToggle: {
     flex: 1
-  },
-  memoryPrintCardsButtonText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "700"
   },
   memoryViewButton: {
     alignItems: "center",
@@ -6400,19 +5594,6 @@ export const styles = StyleSheet.create({
     gap: 8,
     padding: 12
   },
-  memoryBrowseFiltersToggle: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    justifyContent: "space-between",
-    minHeight: 46,
-    paddingHorizontal: 12,
-    paddingVertical: 8
-  },
   memoryCollectionsHeader: {
     alignItems: "center",
     flexDirection: "row",
@@ -6421,27 +5602,6 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
     marginTop: 16
-  },
-  memoryCollectionsHeaderCompact: {
-    marginTop: 8
-  },
-  memoryCollectionHeaderActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  memoryCollectionBackActions: {
-    marginLeft: "auto"
-  },
-  phoneMemoryCollectionDetailActions: {
-    alignItems: "stretch",
-    width: "100%"
-  },
-  memoryCollectionsTitleBlock: {
-    flex: 1,
-    gap: 4,
-    minWidth: 190
   },
   memoryCollectionFolderGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   memoryCollectionWrapper: {
@@ -6522,31 +5682,6 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
     gap: 10,
     padding: 14
-  },
-  memoryCollectionEmpty: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 7,
-    marginBottom: 16,
-    padding: 16
-  },
-  memoryCollectionDetailActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 16
-  },
-  memoryNewCollectionBox: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 10,
-    marginBottom: 16,
-    padding: 16
   },
   memoryNewCollectionChoices: {
     gap: 6,
@@ -6637,16 +5772,6 @@ export const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8
-  },
-  memoryCollectionReviewButton: {
-    alignItems: "center",
-    backgroundColor: colors.coral,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 7,
-    justifyContent: "center",
-    minHeight: 38,
-    paddingHorizontal: 14
   },
   memoryDiscoverLabel: {
     color: colors.muted,
@@ -7487,17 +6612,6 @@ export const styles = StyleSheet.create({
     lineHeight: 15,
     textAlign: "center"
   },
-  phoneMemoryPrimaryReviewButton: {
-    alignItems: "center",
-    backgroundColor: colors.coral,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 7,
-    justifyContent: "center",
-    marginBottom: 12,
-    minHeight: 42,
-    paddingHorizontal: 14
-  },
   phoneMemoryPrimaryReviewText: {
     color: "#fff",
     fontSize: 13,
@@ -7935,60 +7049,6 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8
   },
-  addMemoryHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 10
-  },
-  phoneAddMemoryHeader: {
-    minHeight: 30,
-    width: "100%"
-  },
-  addMemoryBox: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: "rgba(187, 130, 74, 0.24)",
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    justifyContent: "space-between",
-    padding: 12
-  },
-  phoneAddMemoryBox: {
-    alignItems: "stretch",
-    borderRadius: 12,
-    flexDirection: "column",
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8
-  },
-  addMemoryCopy: {
-    flex: 1,
-    gap: 5,
-    minWidth: 0
-  },
-  addMemoryText: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18
-  },
-  phoneAddMemoryTitleBlock: {
-    flex: 1,
-    minWidth: 0
-  },
-  phoneAddMemoryTitle: {
-    fontSize: 14,
-    lineHeight: 17
-  },
-  phoneAddMemorySubtitle: {
-    color: colors.muted,
-    fontSize: 11,
-    fontWeight: "600",
-    lineHeight: 14,
-    marginTop: 1
-  },
   phoneAddMemoryActions: {
     alignItems: "stretch",
     flexDirection: "row",
@@ -8000,9 +7060,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     minHeight: 34,
     minWidth: 0
-  },
-  phoneMemoryAddButton: {
-    width: "100%"
   },
   emptyJournalTitle: {
     color: colors.ink,
@@ -8102,63 +7159,9 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10
   },
-  helpCategoryRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8
-  },
-  helpCategoryChip: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 7
-  },
-  activeHelpCategoryChip: {
-    backgroundColor: theme.brand.navy,
-    borderColor: theme.brand.navy
-  },
   helpCategoryText: {
     color: colors.oliveDark,
     fontSize: 12,
-    fontWeight: "700"
-  },
-  activeHelpCategoryText: {
-    color: "white"
-  },
-  helpQuickGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12
-  },
-  helpQuickCard: {
-    flex: 1,
-    gap: 8,
-    minWidth: 210
-  },
-  phoneHelpGrid: {
-    alignItems: "stretch",
-    flexDirection: "column"
-  },
-  phoneHelpCard: {
-    minWidth: 0,
-    width: "100%"
-  },
-  helpStepNumber: {
-    alignItems: "center",
-    backgroundColor: colors.oliveDark,
-    borderRadius: 999,
-    height: 28,
-    justifyContent: "center",
-    width: 28
-  },
-  helpDarkStepNumber: {
-    backgroundColor: theme.dark.selected
-  },
-  helpStepNumberText: {
-    color: "white",
-    fontSize: 13,
     fontWeight: "700"
   },
   helpCardTitle: {
@@ -8170,23 +7173,6 @@ export const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 14,
     lineHeight: 20
-  },
-  helpWalkthroughGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 14
-  },
-  helpFaqCard: {
-    gap: 10
-  },
-  helpFaqItem: {
-    borderTopColor: colors.line,
-    borderTopWidth: 1,
-    gap: 4,
-    paddingTop: 10
-  },
-  helpDarkFaqItem: {
-    borderTopColor: "rgba(212, 167, 104, 0.16)"
   },
   helpFaqQuestion: {
     color: colors.ink,
@@ -8201,58 +7187,9 @@ export const styles = StyleSheet.create({
   helpSectionCard: {
     gap: 12
   },
-  helpGuideGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12
-  },
-  phoneHelpGuideGrid: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    gap: 10,
-    width: "100%"
-  },
-  helpGuideItem: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    flex: 1,
-    gap: 10,
-    minWidth: 280,
-    padding: 12
-  },
   helpDarkGuideItem: {
     backgroundColor: theme.dark.surface,
     borderColor: "rgba(212, 167, 104, 0.16)"
-  },
-  phoneHelpGuideItem: {
-    alignSelf: "stretch",
-    borderRadius: 10,
-    flexBasis: "auto",
-    flexGrow: 0,
-    flexShrink: 0,
-    gap: 6,
-    minWidth: 0,
-    overflow: "hidden",
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    width: "100%"
-  },
-  phoneHelpGuideItemOpen: {
-    gap: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 12
-  },
-  phoneHelpGridItem: {
-    minWidth: 0,
-    width: "100%"
-  },
-  phoneHelpGuideHeader: {
-    alignItems: "center",
-    marginBottom: 0,
-    minHeight: 34,
-    width: "100%"
   },
   helpGuideTitle: {
     color: colors.ink,
@@ -8261,43 +7198,12 @@ export const styles = StyleSheet.create({
     fontWeight: "700",
     minWidth: 0
   },
-  helpGuideSummary: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18
-  },
-  helpGuideStepList: {
-    gap: 7
-  },
-  phoneHelpGuideStepList: {
-    gap: 10,
-    maxWidth: "100%",
-    minWidth: 0,
-    width: "100%"
-  },
   helpGuideStep: {
     alignItems: "flex-start",
     flexDirection: "row",
     gap: 8,
     maxWidth: "100%",
     minWidth: 0
-  },
-  phoneHelpGuideStep: {
-    alignSelf: "stretch",
-    backgroundColor: "transparent",
-    borderColor: "transparent",
-    borderRadius: 0,
-    borderWidth: 0,
-    gap: 8,
-    maxWidth: "100%",
-    minWidth: 0,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
-    width: "auto"
-  },
-  helpDarkGuideStep: {
-    backgroundColor: "transparent",
-    borderColor: "transparent"
   },
   helpGuideStepNumber: {
     backgroundColor: colors.sage,
@@ -8323,12 +7229,6 @@ export const styles = StyleSheet.create({
     lineHeight: 19,
     minWidth: 0
   },
-  phoneHelpGuideStepText: {
-    flexBasis: 0,
-    fontSize: 13,
-    lineHeight: 18,
-    maxWidth: "100%"
-  },
   phoneHelpGuideAction: {
     alignSelf: "stretch",
     justifyContent: "center",
@@ -8337,51 +7237,9 @@ export const styles = StyleSheet.create({
   phoneHelpGuideActionText: {
     textAlign: "center"
   },
-  helpTabGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10
-  },
-  helpTabItem: {
-    alignItems: "flex-start",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 9,
-    minWidth: 250,
-    padding: 11,
-    width: "32%"
-  },
-  helpDarkTabItem: {
-    backgroundColor: theme.dark.surface,
-    borderColor: "rgba(212, 167, 104, 0.16)"
-  },
-  phoneHelpTabItem: {
-    minWidth: 0,
-    width: "100%"
-  },
   helpTabCopy: {
     flex: 1,
     minWidth: 0
-  },
-  helpTroubleList: {
-    gap: 9
-  },
-  helpTroubleItem: {
-    alignItems: "flex-start",
-    backgroundColor: colors.panel,
-    borderColor: "rgba(187, 130, 74, 0.24)",
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 9,
-    padding: 11
-  },
-  helpDarkTroubleItem: {
-    backgroundColor: theme.dark.surface,
-    borderColor: "rgba(212, 167, 104, 0.16)"
   },
   feedbackCategoryRow: {
     flexDirection: "row",
@@ -8410,13 +7268,6 @@ export const styles = StyleSheet.create({
     fontWeight: "700"
   },
   activeFeedbackCategoryText: {
-    color: "white"
-  },
-  dangerActionChip: {
-    backgroundColor: colors.coral,
-    borderColor: colors.coral
-  },
-  dangerActionText: {
     color: "white"
   },
   deletionRequestBox: {
@@ -8489,196 +7340,6 @@ export const styles = StyleSheet.create({
     paddingTop: 12,
     textAlignVertical: "top"
   },
-  iconTextButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 6
-  },
-  iconTextButtonLabel: {
-    color: colors.oliveDark,
-    fontSize: 11,
-    fontWeight: "700"
-  },
-  adminMapCard: {
-    gap: 14,
-    marginBottom: 14
-  },
-  adminMapHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 12,
-    justifyContent: "space-between"
-  },
-  phoneAdminMapHeader: {
-    flexDirection: "column"
-  },
-  adminMapTitleBlock: {
-    flex: 1,
-    minWidth: 0
-  },
-  adminMapMetricPill: {
-    alignItems: "center",
-    backgroundColor: colors.sage,
-    borderColor: "rgba(16, 35, 59, 0.28)",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9
-  },
-  phoneAdminMapMetricPill: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    width: "100%"
-  },
-  adminMapMetricValue: {
-    color: colors.oliveDark,
-    fontSize: 22,
-    fontWeight: "700",
-    lineHeight: 24
-  },
-  adminMapMetricLabel: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: "700",
-    textTransform: "uppercase"
-  },
-  adminMapLayout: {
-    alignItems: "stretch",
-    flexDirection: "row",
-    gap: 14
-  },
-  phoneAdminMapLayout: {
-    flexDirection: "column"
-  },
-  adminMapCanvas: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    flex: 1,
-    minHeight: 320,
-    minWidth: 0,
-    overflow: "hidden",
-    position: "relative"
-  },
-  adminDarkMapCanvas: {
-    backgroundColor: theme.dark.surface,
-    borderColor: "rgba(212, 167, 104, 0.16)"
-  },
-  phoneAdminMapCanvas: {
-    flex: 0,
-    flexShrink: 0,
-    height: 210,
-    maxHeight: 210,
-    minHeight: 210,
-    width: "100%"
-  },
-  adminMapImage: {
-    height: "100%",
-    opacity: 0.82,
-    width: "100%"
-  },
-  phoneAdminMapImage: {
-    bottom: 0,
-    height: "100%",
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: 0,
-    width: "100%"
-  },
-  adminMapHotspot: {
-    alignItems: "center",
-    backgroundColor: colors.coral,
-    borderColor: "#fffdf8",
-    borderRadius: 999,
-    borderWidth: 3,
-    justifyContent: "center",
-    position: "absolute",
-    shadowColor: colors.coral,
-    shadowOffset: { width: 0, height: 7 },
-    shadowOpacity: 0.24,
-    shadowRadius: 10,
-    transform: [{ translateX: -16 }, { translateY: -16 }]
-  },
-  adminMapHotspotSmall: {
-    height: 28,
-    width: 28
-  },
-  adminMapHotspotMedium: {
-    height: 34,
-    width: 34
-  },
-  adminMapHotspotLarge: {
-    height: 40,
-    width: 40
-  },
-  phoneAdminMapHotspot: {
-    borderWidth: 2,
-    height: 26,
-    transform: [{ translateX: -13 }, { translateY: -13 }],
-    width: 26
-  },
-  activeAdminMapHotspot: {
-    backgroundColor: theme.brand.navy
-  },
-  adminMapHotspotText: {
-    color: "white",
-    fontSize: 15,
-    fontWeight: "700",
-    lineHeight: 18
-  },
-  adminMapNote: {
-    alignItems: "center",
-    backgroundColor: theme.light.surface,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    bottom: 12,
-    flexDirection: "row",
-    gap: 6,
-    left: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    position: "absolute"
-  },
-  phoneAdminMapNote: {
-    bottom: 8,
-    left: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 5
-  },
-  adminMapNoteText: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  adminMapDetailPanel: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 10,
-    minWidth: 240,
-    padding: 12,
-    width: "30%"
-  },
-  phoneAdminMapDetailPanel: {
-    gap: 4,
-    minWidth: 0,
-    padding: 10,
-    width: "100%"
-  },
   adminMapDetailList: {
     gap: 8
   },
@@ -8701,70 +7362,6 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600"
   },
-  adminDashboardGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 14,
-    marginTop: 14
-  },
-  adminDashboardMetric: {
-    flexBasis: 148,
-    flexGrow: 1,
-    justifyContent: "center",
-    minHeight: 92,
-    minWidth: 148
-  },
-  adminDashboardMetricLabel: {
-    lineHeight: 17,
-    marginTop: 2
-  },
-  phoneAdminDashboardGrid: {
-    gap: 8,
-    marginBottom: 10,
-    marginTop: 10
-  },
-  adminDashboardCard: {
-    flex: 1,
-    gap: 10,
-    marginBottom: 14,
-    minWidth: 260
-  },
-  adminContainedAdminCard: {
-    alignSelf: "stretch",
-    flexBasis: "auto" as any,
-    flexShrink: 1,
-    maxWidth: "100%",
-    minWidth: 0,
-    overflow: "hidden",
-    width: "100%"
-  },
-  phoneAdminDashboardCard: {
-    alignSelf: "stretch",
-    flexBasis: "auto" as any,
-    flexGrow: 0,
-    flexShrink: 1,
-    marginBottom: 8,
-    maxWidth: "100%",
-    minWidth: 0,
-    overflow: "visible",
-    width: "100%"
-  },
-  adminSectionGrid: {
-    alignItems: "stretch",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 14
-  },
-  phoneAdminSectionGrid: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    flexWrap: "nowrap",
-    gap: 8,
-    maxWidth: "100%",
-    minWidth: 0,
-    width: "100%"
-  },
   adminMetricGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -8772,9 +7369,6 @@ export const styles = StyleSheet.create({
   },
   phoneAdminDetailMetricGrid: {
     gap: 8
-  },
-  adminCountList: {
-    gap: 6
   },
   adminCountRow: {
     alignItems: "center",
@@ -8787,10 +7381,6 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     minWidth: 0,
     padding: 8
-  },
-  phoneAdminCountRow: {
-    paddingHorizontal: 8,
-    paddingVertical: 6
   },
   adminCountLabel: {
     color: colors.ink,
@@ -8806,94 +7396,6 @@ export const styles = StyleSheet.create({
     gap: 8,
     minWidth: 0,
     padding: 10
-  },
-  phoneAdminFeedbackItem: {
-    gap: 6,
-    padding: 8
-  },
-  adminFeedbackList: {
-    gap: 10
-  },
-  adminContainedList: {
-    maxWidth: "100%",
-    minWidth: 0,
-    overflow: "hidden",
-    width: "100%"
-  },
-  adminEmptyStateText: {
-    flexShrink: 1,
-    maxWidth: "100%",
-    minWidth: 0
-  },
-  adminContainedText: {
-    flexShrink: 1,
-    maxWidth: "100%",
-    minWidth: 0
-  },
-  securitySummaryGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    width: "100%"
-  },
-  phoneSecuritySummaryGrid: {
-    gap: 6
-  },
-  securitySummaryTile: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexGrow: 1,
-    minWidth: 86,
-    paddingHorizontal: 9,
-    paddingVertical: 8
-  },
-  securitySummaryValue: {
-    color: colors.oliveDark,
-    fontSize: 18,
-    fontWeight: "700",
-    lineHeight: 21
-  },
-  securitySummaryLabel: {
-    color: colors.muted,
-    fontSize: 10,
-    fontWeight: "700",
-    textTransform: "uppercase"
-  },
-  securityTypeBox: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 7,
-    padding: 9
-  },
-  securityTypeChipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6
-  },
-  securityTypeChip: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 5
-  },
-  securityTypeChipText: {
-    color: colors.oliveDark,
-    fontSize: 11,
-    fontWeight: "700"
-  },
-  securityTypeChipCount: {
-    color: colors.ink,
-    fontSize: 12,
-    fontWeight: "700"
   },
   suspensionReasonBox: {
     alignSelf: "stretch",
@@ -8912,9 +7414,6 @@ export const styles = StyleSheet.create({
     gap: 6,
     maxWidth: "100%"
   },
-  suspensionReasonChip: {
-    borderColor: "rgba(187, 130, 74, 0.35)"
-  },
   adminReviewBox: {
     backgroundColor: colors.panel,
     borderColor: colors.line,
@@ -8929,14 +7428,6 @@ export const styles = StyleSheet.create({
   adminReviewInput: {
     minHeight: 74,
     textAlignVertical: "top"
-  },
-  adminDirectoryTools: {
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 9,
-    padding: 10
   },
   adminDirectorySearchBox: {
     alignItems: "center",
@@ -8959,49 +7450,6 @@ export const styles = StyleSheet.create({
     outlineStyle: "none" as any,
     padding: 0
   },
-  adminDirectoryFilterRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 7
-  },
-  adminDirectorySummary: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "600",
-    lineHeight: 17
-  },
-  adminDirectoryShowMore: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 8
-  },
-  adminSuspendButton: {
-    paddingHorizontal: 9,
-    paddingVertical: 6
-  },
-  adminStatsCountPill: {
-    backgroundColor: colors.soft,
-    borderRadius: 999,
-    color: colors.ink,
-    fontSize: 12,
-    fontWeight: "700",
-    minWidth: 24,
-    overflow: "hidden",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    textAlign: "center"
-  },
-  adminDarkStatsCountPill: {
-    backgroundColor: "#39424c",
-    color: "#f2efeb"
-  },
   adminUserRow: {
     backgroundColor: colors.panel,
     borderColor: colors.line,
@@ -9011,18 +7459,6 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     padding: 10
   },
-  adminUserRowTop: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 10,
-    justifyContent: "space-between",
-    minWidth: 0
-  },
-  phoneAdminUserRow: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    gap: 8
-  },
   activeAdminUserRow: {
     backgroundColor: theme.light.selected,
     borderColor: colors.olive
@@ -9031,27 +7467,11 @@ export const styles = StyleSheet.create({
     backgroundColor: theme.dark.raised,
     borderColor: "rgba(212, 167, 104, 0.35)"
   },
-  adminUserIdentity: {
-    flex: 1,
-    gap: 7,
-    minWidth: 0
-  },
   adminUserStatusRow: {
     alignItems: "center",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6
-  },
-  adminUserActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexShrink: 0,
-    gap: 7,
-    justifyContent: "flex-end"
-  },
-  phoneAdminUserActions: {
-    flexWrap: "wrap",
-    justifyContent: "flex-start"
   },
   adminVerifiedPill: {
     backgroundColor: "#e5f1e4",
@@ -9060,23 +7480,6 @@ export const styles = StyleSheet.create({
   adminDarkVerifiedPill: {
     backgroundColor: "#254437",
     color: "#c8ebcd"
-  },
-  adminUserStats: {
-    borderTopWidth: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    paddingTop: 10
-  },
-  adminUserStat: {
-    backgroundColor: colors.soft,
-    borderRadius: 9,
-    flexBasis: 125,
-    flexGrow: 1,
-    gap: 2,
-    minWidth: 0,
-    paddingHorizontal: 12,
-    paddingVertical: 9
   },
   adminUserDetailBox: {
     gap: 10,
@@ -9099,31 +7502,6 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     overflow: "hidden",
     padding: 10
-  },
-  adminAuditHeader: {
-    maxWidth: "100%",
-    minWidth: 0
-  },
-  adminAuditTitleBlock: {
-    flex: 1,
-    minWidth: 0
-  },
-  adminAuditTitle: {
-    flexShrink: 1,
-    minWidth: 0
-  },
-  adminAuditDate: {
-    flexShrink: 0
-  },
-  adminAuditDetails: {
-    flexShrink: 1,
-    maxWidth: "100%",
-    minWidth: 0
-  },
-  phoneAdminEventItem: {
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 7
   },
   adminEventMeta: {
     color: colors.muted,
@@ -9566,10 +7944,6 @@ export const styles = StyleSheet.create({
     gap: 8,
     minHeight: 32
   },
-  printOptionToggleCopy: {
-    flex: 1,
-    minWidth: 0
-  },
   printOptionToggleText: {
     color: colors.ink,
     fontSize: 14,
@@ -9703,24 +8077,6 @@ export const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "700"
   },
-  rhythmGraceSuccessIconRow: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 4
-  },
-  rhythmGraceSuccessIcon: {
-    alignItems: "center",
-    backgroundColor: colors.sage,
-    borderRadius: 999,
-    height: 58,
-    justifyContent: "center",
-    width: 58
-  },
-  rhythmGraceBodyText: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 20
-  },
   printOptionsActions: {
     alignItems: "center",
     flexDirection: "row",
@@ -9747,12 +8103,6 @@ export const styles = StyleSheet.create({
   },
   rhythmGracePrimaryButton: {
     minWidth: 190
-  },
-  rhythmGraceSecondaryButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 40,
-    paddingHorizontal: 14
   },
   printOptionsCancelButton: {
     alignItems: "center",
@@ -9818,32 +8168,16 @@ export const styles = StyleSheet.create({
     shadowRadius: 24,
     width: "88%"
   },
-  phoneContextHelpCard: {
-    marginTop: 74,
-    width: "92%"
-  },
   contextHelpHeader: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between"
-  },
-  contextHelpList: {
-    gap: 8
-  },
-  contextHelpTip: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 8
   },
   contextHelpTipText: {
     color: colors.ink,
     flex: 1,
     fontSize: 14,
     lineHeight: 20
-  },
-  contextHelpActions: {
-    alignItems: "flex-start",
-    marginTop: 2
   },
   sectionTitle: {
     color: colors.ink,
@@ -9928,38 +8262,6 @@ export const styles = StyleSheet.create({
     marginTop: 2,
     textTransform: "uppercase"
   },
-  pinButton: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.sage,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 5,
-    minHeight: 32,
-    paddingHorizontal: 10
-  },
-  activePinButton: {
-    backgroundColor: theme.brand.navy
-  },
-  pinButtonText: {
-    color: colors.oliveDark,
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  activePinButtonText: {
-    color: "white"
-  },
-  pinIconButton: {
-    alignItems: "center",
-    backgroundColor: colors.sage,
-    borderRadius: 999,
-    height: 32,
-    justifyContent: "center",
-    width: 32
-  },
-  activePinIconButton: {
-    backgroundColor: theme.brand.navy
-  },
   pinJournalIconButton: {
     alignItems: "center",
     backgroundColor: "transparent",
@@ -9985,10 +8287,6 @@ export const styles = StyleSheet.create({
   readingPlanCountPill: {
     backgroundColor: theme.light.selected,
     color: theme.light.ink
-  },
-  pinnedJournalPill: {
-    backgroundColor: colors.oliveDark,
-    color: "white"
   },
   journalShareBox: {
     backgroundColor: colors.panel,

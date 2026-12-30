@@ -170,7 +170,7 @@ export function BibleSearchPanel({
               value={query}
               onChangeText={onQueryChange}
               onSubmitEditing={onRunSearch}
-              placeholder="Try “draw near”, “anxiety”, or “what does Scripture teach?”"
+              placeholder="John 3:16, words or a theme"
               placeholderTextColor={darkMode ? "#8f8678" : undefined}
               style={[styles.input, styles.bibleSearchInput, phoneLayout && styles.phoneBibleSearchInput, darkMode && styles.accountDarkInput]}
             />

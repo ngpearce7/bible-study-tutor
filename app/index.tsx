@@ -11153,7 +11153,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   if (id) methodLibraryY.current = appScrollYRef.current;
                   setActiveMethodInfoId(id);
                 }}
-                positionView={restore => appScrollRef.current?.scrollTo({ y: restore ? methodLibraryY.current : 0, animated: false })}
+                positionView={(restore, offset) => appScrollRef.current?.scrollTo({
+                  y: offset !== undefined ? Math.max(0, appScrollYRef.current + offset - 100) : restore ? methodLibraryY.current : 0,
+                  animated: false
+                })}
                 onStart={id => switchMethod(id, () => {
                   setActiveMethodInfoId("");
                   setTab("study");

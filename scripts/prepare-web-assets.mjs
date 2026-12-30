@@ -36,6 +36,14 @@ export async function prepareWebAssets(root, plans) {
   // Unlisted dynamic glyphs fall back to the original public font in CSS.
   const vendor = join(root, "node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons");
   const glyphs = JSON.parse(readFileSync(join(vendor, "glyphmaps/Ionicons.json"), "utf8"));
+  // Ionicons assigns consecutive code points. Ship the names and the first
+  // point, retaining the full map if a future font has gaps or aliases.
+  const names = Object.keys(glyphs);
+  const first = glyphs[names[0]];
+  const iconMap = names.every((name, i) => glyphs[name] === first + i)
+    ? `Object.fromEntries(${JSON.stringify(names)}.map((name,i)=>[name,${first}+i]))`
+    : JSON.stringify(glyphs);
+  writeFileSync(join(modules, "glyphs.js"), "export default " + iconMap + ";");
   const points = new Set();
   for (const dir of ["app", "components", "data"]) {
     for (const file of readdirSync(join(root, dir), { recursive: true })) {

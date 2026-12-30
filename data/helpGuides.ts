@@ -139,10 +139,12 @@ export const helpGuides = defineGuides([
     keywords: "SOAP OIA inductive lectio divina READ HEAR COMA verse mapping word study method finder help me choose suggestions beginner",
     steps: [
       "Open Methods and choose Compare to see the time and steps for each method. A reading plan tells you what to read each day. A method helps you examine what you read.",
+      "Use More filters to narrow the list. Clear filter shows all seven methods again.",
       "For a recommendation, select Help me choose. Choose your goal, available time and experience, then select See suggestions. You can explore either suggestion without switching your study.",
       "Edit answers keeps your choices. Start over clears them. The finder forgets your answers when you leave Methods.",
       "Try SOAP for Scripture, Observation, Application and Prayer. Try OIA to focus on Observation, Interpretation and Application.",
       "Choose Explore method and open a step to see its prompt. Read the worked question and the guidance under Handle Scripture carefully.",
+      "Read the Scripture above the sample answers in your selected translation. Highlighting marks the focus verses. Collapse Scripture hides the reading. Back to Scripture opens it again and returns you to the passage.",
       "Try example opens the full reading in Study. Read the whole passage, then look at the marked verses. Check each sample answer against the text. The example is separate from your writing.",
       "Choose Start study to use your own passage. Consider the original setting before deciding how to respond."
     ]

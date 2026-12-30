@@ -59,7 +59,21 @@ const groups: Record<string, string[]> = {
   Groups: ["oia", "coma"],
 };
 const quick = ["All", ...Object.keys(groups)];
-const labels = Array.from(new Set(methods.flatMap((m) => m.labels || [])));
+// One choice per distinct result set. The quick filters and specific filters
+// use the same lookup, regardless of viewport.
+const filters: Record<string, string[]> = {
+  ...groups,
+  "Daily study": ["oia"],
+  "Prayer journal": ["soap"],
+  "Teaching prep": ["inductive"],
+  "Slow reading": ["lectio"],
+  "Quick study": ["read"],
+  Highlighting: ["hear"],
+  Structured: ["coma"],
+  Reflective: ["lectio", "hear"],
+  "Devotional writing": ["soap", "hear"],
+};
+const more = Object.keys(filters).filter((name) => !quick.includes(name));
 const title = (m: StudyMethod) => (m.id === "inductive" || m.id === "lectio" ? m.name : m.short);
 type Props = {
   translation: "bsb" | "web" | "kjv";
@@ -72,7 +86,7 @@ type Props = {
   filter: string;
   setFilter: (filter: string) => void;
   onDetails: (id: string) => void;
-  positionView: (restore: boolean) => void;
+  positionView: (restore: boolean, offset?: number) => void;
   onStart: (id: string) => void;
   onExample: (id: string) => void;
 };
@@ -209,9 +223,34 @@ export default function MethodsTab({
   const border = { backgroundColor: c.surface, borderColor: c.line };
   const columns = width >= 960 ? 3 : width >= 630 ? 2 : 1;
   const compact = width < 630;
-  const visible = methods.filter(
-    (m) => filter === "All" || (groups[filter]?.includes(m.id) ?? m.labels?.includes(filter.slice(4))),
-  );
+  const visible = methods.filter((m) => !filters[filter] || filters[filter].includes(m.id));
+  const [collapsed, setCollapsed] = useState(false);
+  const scripture = useRef<View>(null);
+  const radios = useRef<(View | null)[]>([]);
+  function choose(index: number) {
+    const next = [...answers];
+    next[finderStep] = index;
+    setAnswers(next);
+  }
+  function backToScripture() {
+    setCollapsed(false);
+    requestAnimationFrame(() => {
+      const target = scripture.current;
+      if (Platform.OS === "web") {
+        const node = target as unknown as HTMLElement;
+        node?.focus({ preventScroll: true });
+        node?.scrollIntoView({ block: "start" });
+      } else {
+        target?.measureInWindow((_, y) => positionView(false, y));
+      }
+    });
+  }
+  function filterChip(name: string) {
+    return chip(name, filter === name, () => {
+      setFilter(name);
+      setPanel("");
+    });
+  }
   const toggle = (name: string) => setPanel(panel === name ? "" : name);
   const heading = (text: string) => (
     <Text accessibilityRole="header" style={[s.heading, ink]}>
@@ -257,7 +296,7 @@ export default function MethodsTab({
         style={[
           s.chip,
           { backgroundColor: checked ? theme.brand.navy : soft },
-          compact && { paddingHorizontal: width >= 350 ? 7 : 9 },
+          compact && { paddingHorizontal: 12 },
         ]}
       >
         <Text
@@ -304,6 +343,7 @@ export default function MethodsTab({
         onPress={() => {
           origin.current = key;
           setExpanded([0]);
+          setCollapsed(false);
           onDetails(m.id);
         }}
         style={
@@ -390,7 +430,12 @@ export default function MethodsTab({
                       >
                         {i + 1}. {step.title}
                       </Text>
-                      <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={blue} />
+                      <Ionicons
+                        aria-hidden
+                        name={open ? "chevron-up" : "chevron-down"}
+                        size={18}
+                        color={blue}
+                      />
                     </Pressable>
                     {open && (
                       <View style={[s.section, { paddingBottom: 16 }]}>
@@ -407,24 +452,51 @@ export default function MethodsTab({
               {paragraph(
                 "Read the passage first. These sample answers use paraphrases and show one possible response.",
               )}
-              {active.detail &&
-                active.detail.exampleFocus !== active.detail.examplePassage &&
-                paragraph("Focus on " + active.detail.exampleFocus)}
               <Text style={[s.body, ink, { fontWeight: "600" }]}>{active.detail?.exampleQuestion}</Text>
               {active.detail && (
-                <ExampleReading
-                  key={active.id + translation}
-                  detail={active.detail}
-                  translation={translation}
-                  dark={dark}
-                />
+                <>
+                  <Pressable
+                    ref={scripture}
+                    accessibilityRole="button"
+                    accessibilityLabel={collapsed ? "Show Scripture" : "Collapse Scripture"}
+                    aria-expanded={!collapsed}
+                    onPress={() => setCollapsed(!collapsed)}
+                    style={[
+                      s.between,
+                      { minHeight: 44 },
+                      Platform.OS === "web" && ({ scrollMarginTop: 100 } as object),
+                    ]}
+                  >
+                    <Text style={[s.btnText, { color: blue, flexShrink: 1, textAlign: "left" }]}>
+                      {collapsed ? "Show Scripture · " + active.detail.examplePassage : "Collapse Scripture"}
+                    </Text>
+                    <Ionicons name={collapsed ? "chevron-down" : "chevron-up"} size={18} color={blue} />
+                  </Pressable>
+                  {!collapsed && (
+                    <>
+                      {active.detail.exampleFocus !== active.detail.examplePassage &&
+                        paragraph("Focus on " + active.detail.exampleFocus)}
+                      <ExampleReading
+                        key={active.id + translation}
+                        detail={active.detail}
+                        translation={translation}
+                        dark={dark}
+                      />
+                    </>
+                  )}
+                </>
               )}
+            </View>
+            <View style={s.intro}>
+              {label("Sample answers")}
               {active.steps.map((step) => (
                 <Text key={step.id} style={[s.body, muted]}>
                   <Text style={[ink, { fontWeight: "700" }]}>{step.title}. </Text>
                   {step.example}
                 </Text>
               ))}
+              {active.detail &&
+                action("↑ Back to Scripture", backToScripture, "outline", "Back to Scripture")}
             </View>
             {active.detail?.watchFor && (
               <View style={s.section}>
@@ -486,14 +558,27 @@ export default function MethodsTab({
                       <Pressable
                         key={option}
                         accessibilityRole="radio"
+                        ref={(node) => {
+                          radios.current[i] = node;
+                        }}
+                        accessibilityLabel={option}
                         accessibilityState={{ checked }}
-                        onPress={() =>
-                          setAnswers((prev) => {
-                            const next = [...prev];
-                            next[finderStep] = i;
-                            return next;
-                          })
-                        }
+                        aria-checked={checked}
+                        onPress={() => choose(i)}
+                        {...(Platform.OS === "web" && {
+                          tabIndex: (answers[finderStep] ?? 0) === i ? (0 as const) : (-1 as const),
+                          onKeyDown: (event: React.KeyboardEvent) => {
+                            const delta = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, " ": 0 }[
+                              event.key
+                            ];
+                            if (delta === undefined || event.altKey || event.metaKey || event.ctrlKey) return;
+                            event.preventDefault();
+                            const count = question.options.length;
+                            const index = (i + delta + count) % count;
+                            choose(index);
+                            radios.current[index]?.focus();
+                          },
+                        })}
                         style={[
                           s.option,
                           {
@@ -653,10 +738,10 @@ export default function MethodsTab({
                 style={[
                   s.panel,
                   { backgroundColor: dark ? theme.dark.selected : "#fcf6ee" },
-                  columns === 3 ? { flex: 1 } : s.between,
+                  columns === 3 ? { flex: 1 } : compact ? { gap: 0, alignItems: "center" } : s.between,
                 ]}
               >
-                <View style={columns !== 3 && { flex: 1 }}>
+                <View style={columns === 2 && { flex: 1 }}>
                   <Text style={[ink, { fontWeight: "700", fontSize: compact ? 15 : 18 }]}>
                     Unsure where to start?
                   </Text>
@@ -676,20 +761,7 @@ export default function MethodsTab({
             <View style={s.section}>
               <View style={s.between}>
                 {heading("Explore methods")}
-                <View style={s.horizontal}>
-                  {action("⇄  Compare", () => toggle("compare"), "plain", "Compare", panel === "compare")}
-                  {compact && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="More filters"
-                      aria-expanded={panel === "more"}
-                      onPress={() => toggle("more")}
-                      style={[s.btn, { width: 44 }]}
-                    >
-                      <Ionicons name="options-outline" size={19} color={panel === "more" ? accent : blue} />
-                    </Pressable>
-                  )}
-                </View>
+                {action("⇄  Compare", () => toggle("compare"), "plain", "Compare", panel === "compare")}
               </View>
               {panel === "compare" && (
                 <View style={[s.panel, { backgroundColor: soft }]}>
@@ -704,28 +776,30 @@ export default function MethodsTab({
                   )}
                 </View>
               )}
-              <View style={[s.wrap, compact && { gap: 4 }]}>
-                {quick.map((g) =>
-                  chip(g, g === filter, () => {
-                    setFilter(g);
-                    setPanel("");
-                  }),
+              <View style={s.wrap}>
+                {quick.map(filterChip)}
+                {action(
+                  panel === "more" ? "Fewer filters ▴" : "More filters ▾",
+                  () => toggle("more"),
+                  "plain",
+                  panel === "more" ? "Fewer filters" : "More filters",
+                  panel === "more",
                 )}
-                {(!compact || !quick.includes(filter)) &&
-                  chip(
-                    quick.includes(filter) ? "More ▾" : filter.slice(4) + " ▾",
-                    panel === "more" || !quick.includes(filter),
-                    () => toggle("more"),
-                  )}
               </View>
               {panel === "more" && (
-                <View style={s.wrap}>
-                  {labels.map((g) =>
-                    chip(g, filter === "tag:" + g, () => {
-                      setFilter("tag:" + g);
-                      setPanel("");
-                    }),
-                  )}
+                <View style={[s.wrap, border, { borderTopWidth: 1, paddingTop: 12 }]}>
+                  {more.map(filterChip)}
+                </View>
+              )}
+              {filter !== "All" && (
+                <View style={s.between}>
+                  <Text accessibilityLiveRegion="polite" style={[muted, { flexShrink: 1 }]}>
+                    {filter} · {visible.length} {visible.length === 1 ? "method" : "methods"}
+                  </Text>
+                  {action("Clear filter", () => {
+                    setFilter("All");
+                    setPanel("");
+                  })}
                 </View>
               )}
             </View>
@@ -831,7 +905,7 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 15,
     borderRadius: 22,

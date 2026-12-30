@@ -2,7 +2,7 @@
 // directly avoids Expo loading a second, hashed copy of the full font.
 import React from "react";
 import { Text } from "react-native";
-import glyphs from "@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json";
+import glyphs from "../web-export-assets/glyphs.js";
 
 export default function WebIonicons({ name, size = 12, color, style, ...props }) {
   return (

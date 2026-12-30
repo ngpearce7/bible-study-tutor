@@ -10,6 +10,7 @@ export type ReaderSelectionActions = {
   noted: boolean;
   memorised: boolean;
   clear: () => void;
+  compare: () => void;
   undo?: () => void;
   study: () => void;
   bookmark: () => void;
@@ -70,6 +71,14 @@ export function ReaderVerseActions({ actions: a, dark }: { actions: ReaderSelect
             {count} verse{count === 1 ? "" : "s"} selected
           </Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Compare selected verses"
+          onPress={a.compare}
+          style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}
+        >
+          <Text style={{ color: ink, fontWeight: "700", fontSize: 13 }}>Compare</Text>
+        </Pressable>
         {a.undo && (
           <Pressable
             accessibilityRole="button"

@@ -1,3 +1,5 @@
+import { ReaderComparison } from "./ReaderComparison";
+import type { BiblePassage } from "@/data/biblePassage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
@@ -12,7 +14,7 @@ import { parseReaderJump, readerChapterVerses } from "@/data/readerNavigation";
 import { theme } from "./theme";
 
 export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
-export type Panel = "Browse Bible" | "Translation" | "Reading preferences" | "";
+export type Panel = "Compare translations" | "Browse Bible" | "Translation" | "Reading preferences" | "";
 const choices = {
   font: ["Serif", "Modern"],
   spacing: ["Compact", "Regular", "Relaxed"],
@@ -93,13 +95,17 @@ export type Reading = ReturnType<typeof useReading>;
 type Recent = { book: string; chapter: number; reference: string };
 type Props = {
   panel: Exclude<Panel, "">;
+  passage: BiblePassage | null;
+  selection: number[];
+  limited: boolean;
+  compare: () => void;
   close: () => void;
   reading: Reading;
   book: string;
   chapter: number;
   read: Record<string, number[]>;
   translation: "bsb" | "web" | "kjv";
-  translations: { id: string; name: string; label: string }[];
+  translations: { id: Props["translation"]; name: string; label: string }[];
   selectTranslation: (value: string) => void;
   history: Recent[];
   openRecent: (item: Recent) => void;
@@ -108,6 +114,10 @@ type Props = {
 };
 export function ReaderPanels({
   panel,
+  passage,
+  selection,
+  limited,
+  compare,
   close,
   reading,
   book,
@@ -129,6 +139,7 @@ export function ReaderPanels({
   const [verses, setVerses] = useState<number[]>([]);
   const [error, setError] = useState(false);
   const scroll = useRef<ScrollView>(null);
+  const comparing = panel === "Compare translations";
   const settings = panel === "Reading preferences";
   const q = query.trim();
   const jump = parseReaderJump(q);
@@ -252,7 +263,7 @@ export function ReaderPanels({
           accessibilityViewIsModal
           style={{
             width: "100%",
-            maxWidth: settings ? 405 : 620,
+            maxWidth: comparing ? 1140 : settings ? 405 : 620,
             maxHeight: "92%",
             backgroundColor: c.surface,
             borderRadius: 20,
@@ -277,181 +288,202 @@ export function ReaderPanels({
               <Ionicons name="close-outline" size={22} color={blue} />
             </Pressable>
           </View>
-          <ScrollView
-            ref={scroll}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
-          >
-            {settings ? (
-              <>
-                {label("Text size")}
-                <View style={line}>
-                  {Platform.OS === "web" ? (
-                    <input
-                      type="range"
-                      aria-label="Text size"
-                      style={{ width: "80%", accentColor: theme.brand.navy }}
-                      min={15}
-                      max={32}
-                      value={size}
-                      onChange={(e) => change({ size: +e.target.value })}
-                    />
-                  ) : (
-                    <View style={row}>
-                      {button(" A− ", () => change({ size: Math.max(15, size - 1) }))}
-                      {button(" A+ ", () => change({ size: Math.min(32, size + 1) }))}
-                    </View>
-                  )}
-                  <Text style={{ color: c.ink }}>{size} px</Text>
-                </View>
-                {(Object.keys(choices) as (keyof typeof choices)[]).map((k, i) =>
-                  phone && k === "width" ? null : (
-                    <View key={k} style={{ gap: 8 }}>
-                      {label(
-                        ["Typeface", "Line spacing", "Reading layout", "Reading width", "Appearance"][i],
-                      )}
-                      {segments(choices[k], prefs[k], (n) => change({ [k]: n }))}
-                    </View>
-                  ),
-                )}
-                {(["numbers", "marks"] as const).map((k, i) => {
-                  const name = i ? "Highlights & annotations" : "Verse numbers";
-                  return (
-                    <View key={k} style={line}>
-                      <Text style={{ color: c.ink, fontWeight: "600" }}>{name}</Text>
-                      <Switch
-                        accessibilityLabel={name}
-                        trackColor={{ true: theme.brand.navy }}
-                        thumbColor="white"
-                        value={prefs[k]}
-                        onValueChange={(v) => change({ [k]: v })}
-                      />
-                    </View>
-                  );
-                })}
-                <View style={line}>
-                  {button("  Reset  ", () => change(defaults))}
-                  {button("  Done  ", close, true)}
-                </View>
-              </>
-            ) : panel === "Translation" ? (
-              translations.map((t) =>
-                button(
-                  t.label + " · " + t.name,
-                  () => {
-                    selectTranslation(t.id);
-                    close();
-                  },
-                  translation === t.id,
-                ),
-              )
+          {comparing ? (
+            passage?.verses?.length ? (
+              <ReaderComparison
+                key={book + chapter + translation + passage.reference}
+                reading={reading}
+                book={book}
+                chapter={chapter}
+                passage={passage}
+                primary={translation}
+                translations={translations}
+                selection={selection}
+                limited={limited}
+              />
             ) : (
-              <>
-                <TextInput
-                  accessibilityLabel="Find a Bible book, reference or words"
-                  placeholder="Book, reference or words"
-                  placeholderTextColor={c.muted}
-                  autoCorrect={false}
-                  value={query}
-                  onChangeText={(v) => {
-                    setNumber(0);
-                    setSelected("");
-                    setQuery(v);
-                  }}
-                  onSubmitEditing={submit}
-                  returnKeyType="search"
-                  style={{
-                    fontSize: 16,
-                    minHeight: 48,
-                    padding: 12,
-                    color: c.ink,
-                    borderWidth: 1,
-                    borderColor: c.line,
-                    borderRadius: 12,
-                  }}
-                />
-                {q
-                  ? button(jump ? "Open " + q : "Search Scripture for “" + q + "”", () => open(q), true)
-                  : null}
-                {selected ? (
-                  <>
-                    {button(number ? "‹ Chapters" : "‹ Books", () =>
-                      number ? setNumber(0) : setSelected(""),
-                    )}
-                    {number ? (
-                      <>
-                        {button("Read whole chapter", () => open(title), true)}
-                        {label("Jump to verse")}
-                        {error || !verses.length ? (
-                          <Text style={{ color: c.muted }}>
-                            {error
-                              ? "Couldn’t load the verse list. Open the chapter to retry."
-                              : "Loading verses…"}
-                          </Text>
-                        ) : (
-                          <View style={row}>
-                            {verses.map((v) =>
-                              button(String(v), () => open(title + ":" + v), false, "num", "Verse " + v),
-                            )}
-                          </View>
-                        )}
-                      </>
+              <Text style={{ color: c.muted }}>Open a passage in the reader to compare translations.</Text>
+            )
+          ) : (
+            <ScrollView
+              ref={scroll}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
+            >
+              {settings ? (
+                <>
+                  {label("Text size")}
+                  <View style={line}>
+                    {Platform.OS === "web" ? (
+                      <input
+                        type="range"
+                        aria-label="Text size"
+                        style={{ width: "80%", accentColor: theme.brand.navy }}
+                        min={15}
+                        max={32}
+                        value={size}
+                        onChange={(e) => change({ size: +e.target.value })}
+                      />
                     ) : (
-                      <>
-                        {label("Choose a chapter")}
-                        <Text style={{ color: c.muted }}>
-                          {read[selected]?.length || 0} of {BIBLE_CHAPTER_COUNTS[selected]} read · ✓ marks a
-                          read chapter
-                        </Text>
-                        <View style={row}>
-                          {Array.from({ length: BIBLE_CHAPTER_COUNTS[selected] }, (_, i) => {
-                            const n = i + 1,
-                              done = read[selected]?.includes(n);
-                            return button(
-                              n + (done ? "✓" : ""),
-                              () => setNumber(n),
-                              selected === book && chapter === n,
-                              "num",
-                              selected + " chapter " + n + (done ? ", read" : ""),
-                            );
-                          })}
-                        </View>
-                      </>
+                      <View style={row}>
+                        {button(" A− ", () => change({ size: Math.max(15, size - 1) }))}
+                        {button(" A+ ", () => change({ size: Math.min(32, size + 1) }))}
+                      </View>
                     )}
-                  </>
-                ) : (
-                  <>
-                    {!q && (
-                      <>
-                        {history.length > 1 && (
-                          <>
-                            {label("Recent passages")}
+                    <Text style={{ color: c.ink }}>{size} px</Text>
+                  </View>
+                  {(Object.keys(choices) as (keyof typeof choices)[]).map((k, i) =>
+                    phone && k === "width" ? null : (
+                      <View key={k} style={{ gap: 8 }}>
+                        {label(
+                          ["Typeface", "Line spacing", "Reading layout", "Reading width", "Appearance"][i],
+                        )}
+                        {segments(choices[k], prefs[k], (n) => change({ [k]: n }))}
+                      </View>
+                    ),
+                  )}
+                  {(["numbers", "marks"] as const).map((k, i) => {
+                    const name = i ? "Highlights & annotations" : "Verse numbers";
+                    return (
+                      <View key={k} style={line}>
+                        <Text style={{ color: c.ink, fontWeight: "600" }}>{name}</Text>
+                        <Switch
+                          accessibilityLabel={name}
+                          trackColor={{ true: theme.brand.navy }}
+                          thumbColor="white"
+                          value={prefs[k]}
+                          onValueChange={(v) => change({ [k]: v })}
+                        />
+                      </View>
+                    );
+                  })}
+                  <View style={line}>
+                    {button("  Reset  ", () => change(defaults))}
+                    {button("  Done  ", close, true)}
+                  </View>
+                </>
+              ) : panel === "Translation" ? (
+                <>
+                  {button("Compare translations", compare)}
+                  {translations.map((t) =>
+                    button(
+                      t.label + " · " + t.name,
+                      () => {
+                        selectTranslation(t.id);
+                        close();
+                      },
+                      translation === t.id,
+                    ),
+                  )}
+                </>
+              ) : (
+                <>
+                  <TextInput
+                    accessibilityLabel="Find a Bible book, reference or words"
+                    placeholder="Book, reference or words"
+                    placeholderTextColor={c.muted}
+                    autoCorrect={false}
+                    value={query}
+                    onChangeText={(v) => {
+                      setNumber(0);
+                      setSelected("");
+                      setQuery(v);
+                    }}
+                    onSubmitEditing={submit}
+                    returnKeyType="search"
+                    style={{
+                      fontSize: 16,
+                      minHeight: 48,
+                      padding: 12,
+                      color: c.ink,
+                      borderWidth: 1,
+                      borderColor: c.line,
+                      borderRadius: 12,
+                    }}
+                  />
+                  {q
+                    ? button(jump ? "Open " + q : "Search Scripture for “" + q + "”", () => open(q), true)
+                    : null}
+                  {selected ? (
+                    <>
+                      {button(number ? "‹ Chapters" : "‹ Books", () =>
+                        number ? setNumber(0) : setSelected(""),
+                      )}
+                      {number ? (
+                        <>
+                          {button("Read whole chapter", () => open(title), true)}
+                          {label("Jump to verse")}
+                          {error || !verses.length ? (
+                            <Text style={{ color: c.muted }}>
+                              {error
+                                ? "Couldn’t load the verse list. Open the chapter to retry."
+                                : "Loading verses…"}
+                            </Text>
+                          ) : (
                             <View style={row}>
-                              {history.slice(1, 4).map((item) =>
-                                button(item.reference, () => {
-                                  close();
-                                  openRecent(item);
-                                }),
+                              {verses.map((v) =>
+                                button(String(v), () => open(title + ":" + v), false, "num", "Verse " + v),
                               )}
                             </View>
-                          </>
-                        )}
-                        {button("History, bookmarks, notes & plans", () => {
-                          close();
-                          openLibrary();
-                        })}
-                        {label("Choose a book")}
-                        {segments(["Old Testament", "New Testament"], testament, setTestament)}
-                      </>
-                    )}
-                    <View style={row}>
-                      {books.map((b) => button(b, () => chooseBook(b), b === book, "book"))}
-                    </View>
-                  </>
-                )}
-              </>
-            )}
-          </ScrollView>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          {label("Choose a chapter")}
+                          <Text style={{ color: c.muted }}>
+                            {read[selected]?.length || 0} of {BIBLE_CHAPTER_COUNTS[selected]} read · ✓ marks a
+                            read chapter
+                          </Text>
+                          <View style={row}>
+                            {Array.from({ length: BIBLE_CHAPTER_COUNTS[selected] }, (_, i) => {
+                              const n = i + 1,
+                                done = read[selected]?.includes(n);
+                              return button(
+                                n + (done ? "✓" : ""),
+                                () => setNumber(n),
+                                selected === book && chapter === n,
+                                "num",
+                                selected + " chapter " + n + (done ? ", read" : ""),
+                              );
+                            })}
+                          </View>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {!q && (
+                        <>
+                          {history.length > 1 && (
+                            <>
+                              {label("Recent passages")}
+                              <View style={row}>
+                                {history.slice(1, 4).map((item) =>
+                                  button(item.reference, () => {
+                                    close();
+                                    openRecent(item);
+                                  }),
+                                )}
+                              </View>
+                            </>
+                          )}
+                          {button("History, bookmarks, notes & plans", () => {
+                            close();
+                            openLibrary();
+                          })}
+                          {label("Choose a book")}
+                          {segments(["Old Testament", "New Testament"], testament, setTestament)}
+                        </>
+                      )}
+                      <View style={row}>
+                        {books.map((b) => button(b, () => chooseBook(b), b === book, "book"))}
+                      </View>
+                    </>
+                  )}
+                </>
+              )}
+            </ScrollView>
+          )}
         </View>
       </View>
     </Modal>

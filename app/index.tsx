@@ -1,3 +1,4 @@
+import type { Panel as ReaderPanel } from "@/components/ReaderPanels";
 import { editVerseSelection, parseReaderJump, jumpVerses, readerChapterVerses } from "@/data/readerNavigation";
 import { takeInvitation } from "@/data/initialInvitation";
 import type { CommunityInvitation } from "@/data/communityInvitation";
@@ -1413,11 +1414,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [relatedPlanReturn, setRelatedPlanReturn] = useState<({
     sourceTab: "plans" | "bible"; planId: string; day: number;
   } | { sourceTab: "home" }) & { reference: string; scrollY: number; wholeChapter: boolean } | null>(null);
+  const [readerPanel, setReaderPanel] = useState<ReaderPanel>("");
   const [readerFocus, setReaderFocus] = useState(false);
   const focusedReader = tab === "bible" && readerFocus;
   useEffect(() => {
     if (tab !== "bible") setReaderFocus(false);
-  }, [tab]);
+    setReaderPanel("");
+  }, [tab, activeProfileId]);
   const [readerNavCollapsed, setReaderNavCollapsed] = useState(true);
   const [activeBibleReadingPlanId, setActiveBibleReadingPlanId] = useState("");
   const [followedBibleReadingPlanIds, setFollowedBibleReadingPlanIds] = useState<string[]>([]);
@@ -8434,6 +8437,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     noted: !!currentSelectionBookmark?.note?.trim(),
     memorised: selectedReaderVersesAlreadyInMemory,
     clear: clearReaderSelection,
+    compare: () => setReaderPanel("Compare translations"),
     undo: selectionUndo?.result === selectedReaderVerses && selectionUndo.previous.length ? () => {
       setSelectedReaderVerses(selectionUndo.previous);
       setReaderActionVerse(selectionUndo.anchor);
@@ -10613,6 +10617,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.bibleReaderContentCard, compactLayout && styles.fluidCard, bibleDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, bibleDarkMode && styles.accountDarkMutedText]}>Loading Bible reader...</Text></Card>}>
               <LazyBibleTab
+              panel={readerPanel}
+              setPanel={setReaderPanel}
               focus={focusedReader}
               setFocus={setReaderFocus}
               readerProfile={String(activeProfileId || "local")}

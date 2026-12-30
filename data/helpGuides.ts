@@ -124,6 +124,16 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "compare-translations",
+    topic: "Bible", title: "How do I compare Bible translations?", target: "bible",
+    keywords: "compare versions parallel BSB WEB KJV verse translations",
+    steps: [
+      "Open a chapter and choose the translation initials beside the book name, then Compare translations. To compare specific verses, select them and choose Compare in the verse toolbar.",
+      "Choose a second translation or Both to see all three. Read across each row on a large screen or down the matching verse numbers on a phone.",
+      "If a verse number is missing, check the surrounding verses. Close the panel to return to your selection. Comparing translations leaves your preferred Bible unchanged."
+    ]
+  },
+  {
     id: "verse-actions",
     topic: "Bible", title: "Should I highlight, bookmark or add a note?", target: "bible", fix: true,
     keywords: "select range save passage verse icon",

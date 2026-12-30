@@ -205,6 +205,13 @@ export function BibleReaderControls({
 
       {toolsOpen && (
         <View style={{ gap: 8 }}>
+          <AppButton
+            label="Compare translations"
+            variant="secondary"
+            onPress={() => openPanel("Compare translations")}
+            style={darkMode && styles.homeDarkResumeButton}
+            labelStyle={darkMode && styles.homeDarkResumeButtonText}
+          />
           {!planReadingMode && !relatedPassageMode && (
             <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
               {[-1, 1].map((d) => {

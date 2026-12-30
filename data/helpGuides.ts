@@ -145,8 +145,9 @@ export const helpGuides = defineGuides([
       "Try SOAP for Scripture, Observation, Application and Prayer. Try OIA to focus on Observation, Interpretation and Application.",
       "Choose Explore method and open a step to see its prompt. Read the worked question and the guidance under Handle Scripture carefully.",
       "Read the Scripture above the sample answers in your selected translation. Highlighting marks the focus verses. Collapse Scripture hides the reading. Back to Scripture opens it again and returns you to the passage.",
-      "Try example opens the full reading in Study. Read the whole passage, then look at the marked verses. Check each sample answer against the text. The example is separate from your writing.",
-      "Choose Start study to use your own passage. Consider the original setting before deciding how to respond."
+      "Try guided example opens the example passage at step one in Study. Check the sample answers against Scripture. They stay separate from your writing.",
+      "Use this method keeps the passage selected in Study. You can choose another passage there. Continue study or Continue review returns you to your work.",
+      "If asked whether to keep your current study, choose Keep draft & continue to save your work before switching, or Cancel to stay where you are."
     ]
   },
   {

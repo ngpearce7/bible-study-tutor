@@ -81,6 +81,7 @@ type Props = {
   navVisible: boolean;
   help: ReactNode;
   current: StudyMethod;
+  study?: { passage: string; saved: boolean; hasContent: boolean };
   active: StudyMethod | null;
   progress?: { passage: string; index: number; reviewing: boolean };
   filter: string;
@@ -192,6 +193,7 @@ export default function MethodsTab({
   navVisible,
   help,
   current,
+  study,
   active,
   progress,
   filter,
@@ -262,27 +264,34 @@ export default function MethodsTab({
   function action(
     text: string,
     press: () => void,
-    variant: "plain" | "primary" | "outline" = "plain",
+    variant: "plain" | "primary" | "outline" | "study" = "plain",
     name = text,
     open?: boolean,
+    reference?: string,
   ) {
-    const primary = variant === "primary";
+    const primary = variant === "primary" || variant === "study";
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={name}
+        accessibilityLabel={reference ? name + ", " + reference : name}
         aria-expanded={open}
         onPress={press}
         style={({ pressed }) => [
           s.btn,
           variant !== "plain" && s.boxBtn,
-          primary && { flexGrow: 0 },
+          variant === "primary" && { flexGrow: 0 },
           variant === "outline" && { borderColor: c.line, borderWidth: 1 },
           primary && { backgroundColor: theme.brand.navy },
+          (reference || variant === "study") && s.studyButton,
           pressed && { opacity: 0.7 },
         ]}
       >
         <Text style={[s.btnText, { color: primary ? "white" : blue }]}>{text}</Text>
+        {!!reference && (
+          <Text style={{ fontSize: 13, color: primary ? "white" : c.muted, textAlign: "center" }}>
+            {reference}
+          </Text>
+        )}
       </Pressable>
     );
   }
@@ -349,7 +358,7 @@ export default function MethodsTab({
         style={
           currentButton
             ? [s.btn, { width: 44 }]
-            : [s.btn, s.boxBtn, { borderColor: c.line, borderWidth: 1, flexGrow: 1 }]
+            : [s.btn, s.boxBtn, s.studyButton, { borderColor: c.line, borderWidth: 1 }]
         }
       >
         {currentButton ? (
@@ -358,6 +367,49 @@ export default function MethodsTab({
           <Text style={[s.btnText, { color: blue }]}>Explore method</Text>
         )}
       </Pressable>
+    );
+  }
+  function studyLabel(m: StudyMethod) {
+    if (current.id === m.id) {
+      if (study?.saved) return "View saved study";
+      if (progress) return progress.reviewing ? "Continue review" : "Continue study";
+    }
+    return "Use this method";
+  }
+
+  function studyAction(m: StudyMethod, detail = false) {
+    const text = studyLabel(m);
+    return action(
+      text,
+      () => onStart(m.id),
+      "study",
+      detail ? text : text + " · " + title(m),
+      undefined,
+      detail ? study?.passage || "Your passage" : undefined,
+    );
+  }
+
+  function studyGuidance(m: StudyMethod) {
+    const same = current.id === m.id;
+    const next =
+      same && study?.saved
+        ? "returns to your saved study summary."
+        : same && progress
+          ? "returns to where you left off."
+          : "keeps the passage selected in Study. You can change it there.";
+    return (
+      <View style={[s.panel, { backgroundColor: soft }]}>
+        {label("Choose how to study")}
+        <Text style={[s.body, muted]}>
+          <Text style={[ink, { fontWeight: "700" }]}>Try guided example</Text> opens{" "}
+          {m.detail?.examplePassage} at step one with sample answers alongside your own writing.
+        </Text>
+        <Text style={[s.body, muted]}>
+          <Text style={[ink, { fontWeight: "700" }]}>{studyLabel(m)}</Text> {next}
+        </Text>
+        {study?.hasContent &&
+          paragraph("Before replacing your current work, you can keep a draft or cancel.")}
+      </View>
     );
   }
   const viewId = active?.id || (finding ? "finder-" + finderStep : "library");
@@ -406,6 +458,7 @@ export default function MethodsTab({
               {heading("When to use it")}
               {paragraph(active.detail?.bestFor.join(" · ") || active.tone)}
             </View>
+            {studyGuidance(active)}
             <View>
               {heading("How it works")}
               {active.steps.map((step, i) => {
@@ -516,8 +569,15 @@ export default function MethodsTab({
                 },
               ]}
             >
-              {action("Try example", () => onExample(active.id), "outline")}
-              {action("Start study →", () => onStart(active.id), "primary")}
+              {action(
+                "Try guided example",
+                () => onExample(active.id),
+                "outline",
+                "Try guided example",
+                undefined,
+                active.detail?.examplePassage,
+              )}
+              {studyAction(active, true)}
             </View>
           </>
         ) : finding ? (
@@ -657,12 +717,7 @@ export default function MethodsTab({
                         {paragraph(reason)}
                         <View style={[s.actions, { marginTop: "auto", paddingTop: 6 }]}>
                           {explore(m)}
-                          {action(
-                            progress && current.id === m.id ? "Continue →" : "Start →",
-                            () => onStart(m.id),
-                            "primary",
-                            (progress && current.id === m.id ? "Continue " : "Start ") + title(m),
-                          )}
+                          {studyAction(m)}
                         </View>
                       </View>
                     </View>
@@ -732,7 +787,11 @@ export default function MethodsTab({
                     paragraph(title(current) === current.name ? current.tone : current.name)
                   )}
                 </View>
-                {action(progress ? "Continue study →" : "Open study →", () => onStart(current.id), "primary")}
+                {action(
+                  progress || study?.saved ? studyLabel(current) : "Open study",
+                  () => onStart(current.id),
+                  "primary",
+                )}
               </View>
               <View
                 style={[
@@ -831,7 +890,7 @@ export default function MethodsTab({
                     {paragraph(cards[m.id]?.[1] || m.description)}
                     <View style={[s.actions, { marginTop: "auto", paddingTop: 6 }]}>
                       {explore(m)}
-                      {action("Start →", () => onStart(m.id), "primary", "Start " + title(m))}
+                      {studyAction(m)}
                     </View>
                   </View>
                 </View>
@@ -887,6 +946,7 @@ const s = StyleSheet.create({
   metaText: { fontSize: 13, fontWeight: "600" },
   actions: { flexDirection: "row", gap: 10, flexWrap: "wrap" },
   btn: { minHeight: 44, justifyContent: "center", alignItems: "center" },
+  studyButton: { flexBasis: 0, flexGrow: 1, minWidth: 0, paddingHorizontal: 5, gap: 3 },
   boxBtn: {
     paddingHorizontal: 14,
     paddingVertical: 9,

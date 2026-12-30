@@ -11146,6 +11146,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 translation={bibleTranslation}
                 dark={accountDarkMode} navVisible={showQuickNav && !autoNav.hidden} help={renderContextHelpButton()}
                 current={method} active={activeMethodInfo}
+                study={journalLocked ? undefined : {
+                  passage,
+                  saved: studyPhase === "saved" && !!savedStudySummary,
+                  hasContent: hasStudyContent && studyPhase !== "saved"
+                }}
                 progress={!journalLocked && studyPhase !== "saved" && (hasStudyContent || stepIndex > 0 || !!loadedDraftKey || !!methodExampleModeId)
                   ? { passage, index: stepIndex, reviewing: studyPhase === "review" } : undefined}
                 filter={methodFilter} setFilter={setMethodFilter}

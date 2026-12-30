@@ -1,4 +1,4 @@
-import { parseReaderJump, jumpVerses, readerChapterVerses } from "@/data/readerNavigation";
+import { editVerseSelection, parseReaderJump, jumpVerses, readerChapterVerses } from "@/data/readerNavigation";
 import { takeInvitation } from "@/data/initialInvitation";
 import type { CommunityInvitation } from "@/data/communityInvitation";
 import { ContextTip, TipContext } from "@/components/ContextTip";
@@ -31,7 +31,8 @@ import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { VerseHighlightActions, type VerseHighlightColor } from "@/components/VerseHighlightActions";
+import { ReaderVerseActions, type ReaderSelectionActions } from "@/components/ReaderVerseActions";
+import type { VerseHighlightColor } from "@/components/VerseHighlightActions";
 import { catchUpBibleReadingPlanDatesState, completeBibleReadingPlanDayState, createCustomBibleReadingPlanState, deleteCustomBibleReadingPlanState, followBibleReadingPlanState, stopFollowingBibleReadingPlanState, uncompleteBibleReadingPlanDayState } from "@/data/bibleReadingPlanActions";
 import type { CommunityReference } from "@/data/communityScripture";
 import { expandPlanReadingReferences, fetchBibleApiPassage, fetchBiblePlanReadingPassage, fetchBsbPassage, parseBsbPassageReference, parsePassageQuery, type BiblePassage, type BibleVerse } from "@/data/biblePassage";
@@ -1470,6 +1471,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [bibleReaderHistory, setBibleReaderHistory] = useState<StoredBibleReaderHistoryItem[]>([]);
   const [readerHistoryCollapsed, setReaderHistoryCollapsed] = useState(true);
   const [selectedReaderVerses, setSelectedReaderVerses] = useState<number[]>([]);
+  const [selectionUndo, setSelectionUndo] = useState<{ result: number[]; previous: number[]; anchor: number }>();
   const [readerActionVerse, setReaderActionVerse] = useState(0);
   const [pendingReaderFocusVerse, setPendingReaderFocusVerse] = useState(0);
   const [readBibleChapters, setReadBibleChapters] = useState<StoredBibleReadChapters>({});
@@ -7974,14 +7976,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   function toggleReaderVerse(verseNumber: number) {
     setReaderMemoryStatus("");
-    setSelectedReaderVerses((current) => {
-      const anchorVerse = readerActionVerse || current[current.length - 1] || verseNumber;
-      const next = current.includes(verseNumber)
-        ? current.filter((verse) => verse !== verseNumber)
-        : Array.from(new Set([...current, ...buildVerseRange(anchorVerse, verseNumber)])).sort((a, b) => a - b);
-      setReaderActionVerse(next.includes(verseNumber) ? verseNumber : next[next.length - 1] || 0);
-      return next;
-    });
+    const next = editVerseSelection(selectedReaderVerses, readerActionVerse, verseNumber);
+    setSelectionUndo({ result: next.verses, previous: selectedReaderVerses, anchor: readerActionVerse });
+    setSelectedReaderVerses(next.verses);
+    setReaderActionVerse(next.anchor);
   }
 
   function toggleStudyPanel(panel: StudySidePanelKey) {
@@ -8427,6 +8425,28 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     </View>
   ) : null;
 
+  // Only offer Undo for the exact selection produced by the last tap.
+  // Navigation, profile changes and newly loaded references replace the array.
+  const readerSelectionActions: ReaderSelectionActions = {
+    reference: readerStudyReference,
+    verses: selectedReaderVerses,
+    bookmarked: currentSelectionBookmarked,
+    noted: !!currentSelectionBookmark?.note?.trim(),
+    memorised: selectedReaderVersesAlreadyInMemory,
+    clear: clearReaderSelection,
+    undo: selectionUndo?.result === selectedReaderVerses && selectionUndo.previous.length ? () => {
+      setSelectedReaderVerses(selectionUndo.previous);
+      setReaderActionVerse(selectionUndo.anchor);
+      setReaderMemoryStatus("");
+      setSelectionUndo(undefined);
+    } : undefined,
+    study: openReaderChapterInStudy,
+    bookmark: () => saveBibleBookmark(selectedReaderVerses),
+    note: openSelectedReaderNote,
+    print: openReaderWorksheetOptions,
+    memory: saveSelectedReaderVersesToMemory,
+    highlight: anonymous || highlightServiceReadyProfileId === String(activeProfileId) ? highlightSelectedReaderVerses : undefined
+  };
   const showMobileReaderSelectionDock = phoneLayout && tab === "bible" && selectedReaderVerses.length > 0;
   const showMobileReaderNoteEditor = showMobileReaderSelectionDock && !!currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id;
   const contextHelp = {
@@ -10724,15 +10744,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               readerChapterDraft={readerChapterDraft}
               readerChapterCount={readerChapterCount}
               planReadingLabel={readerPlanReadingLabel}
+              selectionActions={readerSelectionActions}
               selectedReaderVerses={selectedReaderVerses}
-              highlightServiceAvailable={anonymous || highlightServiceReadyProfileId === String(activeProfileId)}
               verseHighlightColors={verseHighlightColors}
               currentChapterRead={currentChapterRead}
               currentChapterBookmarked={currentChapterBookmarked}
               readerIconTooltip={readerIconTooltip}
               onStudyReaderChapter={openReaderChapterInStudy}
-              onClearReaderSelection={clearReaderSelection}
-              onHighlightSelection={highlightSelectedReaderVerses}
               onMoveReaderChapter={moveReaderChapter}
               onChapterDraftChange={setReaderChapterDraft}
               onCommitChapter={commitReaderChapter}
@@ -10769,9 +10787,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               onMarkActiveReadingPlanDayComplete={markCurrentBibleReadingPlanDayComplete}
               onExitPlanReading={exitBibleReadingPlanMode}
               onOpenRelatedPassage={(reference: string, day: BibleReadingPlanDay) => openLinkedPassage(reference, { planId: readerBibleReadingPlan?.id || "", day: day.day })}
-              currentSelectionBookmarked={currentSelectionBookmarked}
-              currentSelectionBookmark={currentSelectionBookmark}
-              selectedReaderVersesAlreadyInMemory={selectedReaderVersesAlreadyInMemory}
               onPassageLayout={(event: any) => {
                 readerPassageBoxYRef.current = event.nativeEvent.layout.y;
               }}
@@ -10783,10 +10798,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 }
               }}
               onToggleVerse={(verse: number) => { setReaderFocus(false); toggleReaderVerse(verse); }}
-              onBookmarkSelection={() => saveBibleBookmark(selectedReaderVerses)}
-              onOpenNote={openSelectedReaderNote}
-              onPrintWorksheet={openReaderWorksheetOptions}
-              onSaveMemory={saveSelectedReaderVersesToMemory}
               isVerseBookmarked={(verseNumber: number) => isReaderVerseBookmarked(verseNumber, bibleBookmarks, readerBook, readerChapter)}
               isVerseNoted={(verseNumber: number) => isReaderVerseBookmarkNoted(verseNumber, bibleBookmarks, readerBook, readerChapter)}
               />
@@ -12253,80 +12264,44 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
       {showMobileReaderSelectionDock && (
         <View style={[styles.mobileReaderSelectionDock, bibleDarkMode && styles.bibleDarkMobileSelectionDock]}>
-          <View style={styles.mobileReaderSelectionHeader}>
-            <Text numberOfLines={1} style={[styles.mobileReaderSelectionText, bibleDarkMode && styles.accountDarkTitle]}>{readerMemoryStatus || readerStudyReference}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close verse actions and deselect verses"
-              onPress={clearReaderSelection}
-              style={[styles.mobileReaderSelectionCloseButton, bibleDarkMode && styles.homeDarkResumeButton]}
-            >
-              <Ionicons name="close-outline" size={20} color={bibleDarkMode ? "#d4a768" : colors.oliveDark} />
-            </Pressable>
-          </View>
-          <View style={styles.mobileReaderSelectionActions}>
-            <Pressable onPress={openReaderChapterInStudy} style={[styles.mobileReaderSelectionButton, styles.primaryMobileReaderSelectionButton]}>
-              <Ionicons name="book-outline" size={15} color="white" />
-              <Text style={[styles.mobileReaderSelectionButtonText, styles.primaryMobileReaderSelectionButtonText]}>Study</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => saveBibleBookmark(selectedReaderVerses)}
-              style={[styles.mobileReaderSelectionButton, bibleDarkMode && styles.homeDarkResumeButton, currentSelectionBookmarked && styles.activeReaderBookmarkButton]}
-            >
-              <Ionicons name={currentSelectionBookmarked ? "bookmark" : "bookmark-outline"} size={15} color={currentSelectionBookmarked ? "white" : (bibleDarkMode ? "#d4a768" : colors.oliveDark)} />
-              <Text style={[styles.mobileReaderSelectionButtonText, bibleDarkMode && styles.homeDarkResumeButtonText, currentSelectionBookmarked && styles.activeReaderReadButtonText]}>Save</Text>
-            </Pressable>
-            <Pressable onPress={openSelectedReaderNote} style={[styles.mobileReaderSelectionButton, bibleDarkMode && styles.homeDarkResumeButton, currentSelectionBookmark?.note?.trim() && styles.activeBookmarkNoteButton]}>
-              <Ionicons name={currentSelectionBookmark?.note?.trim() ? "document-text" : "document-text-outline"} size={15} color={currentSelectionBookmark?.note?.trim() ? "white" : (bibleDarkMode ? "#d4a768" : colors.oliveDark)} />
-              <Text style={[styles.mobileReaderSelectionButtonText, bibleDarkMode && styles.homeDarkResumeButtonText, currentSelectionBookmark?.note?.trim() && styles.primaryMobileReaderSelectionButtonText]}>Note</Text>
-            </Pressable>
-            <Pressable onPress={openReaderWorksheetOptions} style={[styles.mobileReaderSelectionButton, bibleDarkMode && styles.homeDarkResumeButton]}>
-              <Ionicons name="print-outline" size={15} color={bibleDarkMode ? "#d4a768" : colors.oliveDark} />
-              <Text style={[styles.mobileReaderSelectionButtonText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Print</Text>
-            </Pressable>
-            <Pressable onPress={saveSelectedReaderVersesToMemory} style={[styles.mobileReaderSelectionButton, styles.mobileReaderMemoryButton, selectedReaderVersesAlreadyInMemory && styles.savedMemoryButton]}>
-              <Ionicons name="sparkles-outline" size={15} color="white" />
-              <Text style={[styles.mobileReaderSelectionButtonText, styles.primaryMobileReaderSelectionButtonText]}>
-                {selectedReaderVersesAlreadyInMemory ? "Saved" : "Memory"}
-              </Text>
-            </Pressable>
-          </View>
-          {(anonymous || highlightServiceReadyProfileId === String(activeProfileId)) && <View style={{ marginTop: 8 }}>
-            <VerseHighlightActions darkMode={bibleDarkMode} onChoose={highlightSelectedReaderVerses} />
-          </View>}
-          {currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id && (
-            <View style={[styles.mobileReaderNoteEditor, bibleDarkMode && styles.bibleDarkMobileNoteEditor]}>
-              <EncryptionBadge mode="editor" dark={bibleDarkMode} />
-              <TextInput
-                multiline
-                value={bookmarkNoteDraft}
-                onChangeText={setBookmarkNoteDraft}
-                placeholder="Add a note for these verses"
-                placeholderTextColor={bibleDarkMode ? "#8f8678" : undefined}
-                style={[styles.input, styles.readerBookmarkNoteInput, styles.mobileReaderBookmarkNoteInput, bibleDarkMode && styles.accountDarkInput]}
-              />
-              <View style={styles.readerBookmarkNoteActions}>
-                <Pressable onPress={() => saveBookmarkNote(currentSelectionBookmark.id)} style={[styles.inlineReaderBookmarkButton, bibleDarkMode && styles.homeDarkResumeButton]}>
-                  <Text style={[styles.inlineReaderBookmarkText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Save note</Text>
-                </Pressable>
-                {!!currentSelectionBookmark.note?.trim() && (
-                  <Pressable onPress={() => deleteBookmarkNote(currentSelectionBookmark.id)} style={[styles.clearMarkupButton, bibleDarkMode && styles.homeDarkResumeButton]}>
-                    <Text style={[styles.clearMarkupText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Delete note</Text>
+          <ScrollView style={{ maxHeight: height * 0.6 }} keyboardShouldPersistTaps="handled">
+            {!showMobileReaderNoteEditor && <ReaderVerseActions actions={readerSelectionActions} dark={bibleDarkMode} />}
+            {!!readerMemoryStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, bibleDarkMode && styles.accountDarkMutedText]}>{readerMemoryStatus}</Text>}
+            {currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id && (
+              <View style={[styles.mobileReaderNoteEditor, bibleDarkMode && styles.bibleDarkMobileNoteEditor]}>
+                <Text style={[styles.readerSelectionText, bibleDarkMode && styles.accountDarkTitle]}>{readerStudyReference}</Text>
+                <EncryptionBadge mode="editor" dark={bibleDarkMode} />
+                <TextInput
+                  multiline
+                  value={bookmarkNoteDraft}
+                  onChangeText={setBookmarkNoteDraft}
+                  placeholder="Add a note for these verses"
+                  placeholderTextColor={bibleDarkMode ? "#8f8678" : undefined}
+                  style={[styles.input, styles.readerBookmarkNoteInput, styles.mobileReaderBookmarkNoteInput, bibleDarkMode && styles.accountDarkInput]}
+                />
+                <View style={styles.readerBookmarkNoteActions}>
+                  <Pressable onPress={() => saveBookmarkNote(currentSelectionBookmark.id)} style={[styles.inlineReaderBookmarkButton, bibleDarkMode && styles.homeDarkResumeButton]}>
+                    <Text style={[styles.inlineReaderBookmarkText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Save note</Text>
                   </Pressable>
-                )}
-                <Pressable
-                  onPress={() => {
-                    setActiveBookmarkNoteId("");
-                    setBookmarkNoteDraft("");
-                    dismissMobileInputFocus();
-                  }}
-                  style={[styles.clearMarkupButton, bibleDarkMode && styles.homeDarkResumeButton]}
-                >
-                  <Text style={[styles.clearMarkupText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Close</Text>
-                </Pressable>
+                  {!!currentSelectionBookmark.note?.trim() && (
+                    <Pressable onPress={() => deleteBookmarkNote(currentSelectionBookmark.id)} style={[styles.clearMarkupButton, bibleDarkMode && styles.homeDarkResumeButton]}>
+                      <Text style={[styles.clearMarkupText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Delete note</Text>
+                    </Pressable>
+                  )}
+                  <Pressable
+                    onPress={() => {
+                      setActiveBookmarkNoteId("");
+                      setBookmarkNoteDraft("");
+                      dismissMobileInputFocus();
+                    }}
+                    style={[styles.clearMarkupButton, bibleDarkMode && styles.homeDarkResumeButton]}
+                  >
+                    <Text style={[styles.clearMarkupText, bibleDarkMode && styles.homeDarkResumeButtonText]}>Close</Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
-          )}
+            )}
+          </ScrollView>
         </View>
       )}
       {activeMemoryMeditationVerse && (

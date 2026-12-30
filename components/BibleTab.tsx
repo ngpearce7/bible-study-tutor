@@ -104,14 +104,12 @@ export function BibleTab({
   readerChapterCount,
   planReadingLabel,
   selectedReaderVerses,
-  highlightServiceAvailable,
+  selectionActions,
   verseHighlightColors,
   currentChapterRead,
   currentChapterBookmarked,
   readerIconTooltip,
   onStudyReaderChapter,
-  onClearReaderSelection,
-  onHighlightSelection,
   onMoveReaderChapter,
   onChapterDraftChange,
   onCommitChapter,
@@ -145,16 +143,9 @@ export function BibleTab({
   onMarkActiveReadingPlanDayComplete,
   onExitPlanReading,
   onOpenRelatedPassage,
-  currentSelectionBookmarked,
-  currentSelectionBookmark,
-  selectedReaderVersesAlreadyInMemory,
   onPassageLayout,
   onVerseLayout,
   onToggleVerse,
-  onBookmarkSelection,
-  onOpenNote,
-  onPrintWorksheet,
-  onSaveMemory,
   isVerseBookmarked,
   isVerseNoted
 }: any) {
@@ -363,7 +354,6 @@ export function BibleTab({
           currentBookReadChapterCount={currentBookReadChapterCount}
           tooltip={readerIconTooltip}
           onStudy={onStudyReaderChapter}
-          onClearSelection={onClearReaderSelection}
           onMoveChapter={onMoveReaderChapter}
           onChapterDraftChange={onChapterDraftChange}
           onCommitChapter={onCommitChapter}
@@ -383,10 +373,9 @@ export function BibleTab({
           memoryStatus={readerMemoryStatus}
           showCollectionTip={showCollectionTip}
           selectedVerses={selectedReaderVerses}
-          highlightServiceAvailable={highlightServiceAvailable}
           verseHighlightColors={verseHighlightColors}
           activeActionVerse={activeReaderActionVerse}
-          readerReference={readerStudyReference}
+          selectionActions={selectionActions}
           memoryVerseKeys={readerMemoryVerseKeys}
           matchesActiveReadingPlanDay={readerMatchesActiveBibleReadingPlanDay}
           activeReadingPlanDay={activeReadingPlanDay}
@@ -406,20 +395,10 @@ export function BibleTab({
               planReadingChunkLabel={planReadingChunkLabel}
               planReadingNote={planReadingNote}
               planReadingFullChapter={planReadingFullChapter}
-          currentSelectionBookmarked={currentSelectionBookmarked}
-          currentSelectionBookmark={currentSelectionBookmark}
-          selectedVersesAlreadyInMemory={selectedReaderVersesAlreadyInMemory}
           currentChapterRead={currentChapterRead}
           onPassageLayout={onPassageLayout}
           onVerseLayout={onVerseLayout}
           onToggleVerse={onToggleVerse}
-          onOpenStudy={onStudyReaderChapter}
-          onBookmarkSelection={onBookmarkSelection}
-          onOpenNote={onOpenNote}
-          onPrintWorksheet={onPrintWorksheet}
-          onSaveMemory={onSaveMemory}
-          onClearSelection={onClearReaderSelection}
-          onHighlightSelection={onHighlightSelection}
           onMoveChapter={onMoveReaderChapter}
           onToggleChapterRead={onToggleChapterRead}
           onMarkActiveReadingPlanDayComplete={onMarkActiveReadingPlanDayComplete}

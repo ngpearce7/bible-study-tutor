@@ -9,7 +9,8 @@ import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
 import { DEVOTIONAL_TEXT_SIZE_OPTIONS, DEVOTIONAL_TEXT_SIZE_STYLES, type DevotionalTextSize } from "@/data/devotionalTypography";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
-import { VerseHighlightActions, type VerseHighlightColor } from "@/components/VerseHighlightActions";
+import { ReaderVerseActions, type ReaderSelectionActions } from "./ReaderVerseActions";
+import type { VerseHighlightColor } from "@/components/VerseHighlightActions";
 import { colors } from "@/components/ui";
 
 type BibleReaderPassageProps = {
@@ -22,10 +23,9 @@ type BibleReaderPassageProps = {
   memoryStatus: string;
   showCollectionTip?: boolean;
   selectedVerses: number[];
-  highlightServiceAvailable: boolean;
   verseHighlightColors: Record<number, VerseHighlightColor>;
   activeActionVerse: number;
-  readerReference: string;
+  selectionActions: ReaderSelectionActions;
   memoryVerseKeys: Set<string>;
   matchesActiveReadingPlanDay: boolean;
   activeReadingPlanDay?: BibleReadingPlanDay | null;
@@ -45,20 +45,11 @@ type BibleReaderPassageProps = {
   planReadingChunkLabel?: string;
   planReadingNote?: string;
   planReadingFullChapter?: boolean;
-  currentSelectionBookmarked: boolean;
   currentSelectionBookmark?: { note?: string } | null;
-  selectedVersesAlreadyInMemory: boolean;
   currentChapterRead: boolean;
   onPassageLayout: (event: any) => void;
   onVerseLayout: (verseNumber: number, event: any) => void;
   onToggleVerse: (verseNumber: number) => void;
-  onOpenStudy: () => void;
-  onBookmarkSelection: () => void;
-  onOpenNote: () => void;
-  onPrintWorksheet: () => void;
-  onSaveMemory: () => void;
-  onClearSelection: () => void;
-  onHighlightSelection: (color: VerseHighlightColor | null) => void;
   onMoveChapter: (direction: -1 | 1) => void;
   onToggleChapterRead: () => void;
   onMarkActiveReadingPlanDayComplete: () => void;
@@ -82,10 +73,9 @@ export function BibleReaderPassage({
   memoryStatus,
   showCollectionTip,
   selectedVerses,
-  highlightServiceAvailable,
   verseHighlightColors,
   activeActionVerse,
-  readerReference,
+  selectionActions,
   memoryVerseKeys,
   matchesActiveReadingPlanDay,
   activeReadingPlanDay,
@@ -105,20 +95,10 @@ export function BibleReaderPassage({
   planReadingChunkLabel,
   planReadingNote,
   planReadingFullChapter,
-  currentSelectionBookmarked,
-  currentSelectionBookmark,
-  selectedVersesAlreadyInMemory,
   currentChapterRead,
   onPassageLayout,
   onVerseLayout,
   onToggleVerse,
-  onOpenStudy,
-  onBookmarkSelection,
-  onOpenNote,
-  onPrintWorksheet,
-  onSaveMemory,
-  onClearSelection,
-  onHighlightSelection,
   onMoveChapter,
   onToggleChapterRead,
   onMarkActiveReadingPlanDayComplete,
@@ -309,7 +289,7 @@ export function BibleReaderPassage({
                 style={[
                   styles.readerVerseRow,
                   { paddingHorizontal: 0, gap: 6, backgroundColor: highlight(verse.verse) },
-                  selected && { backgroundColor: darkMode ? "#634721" : "#f4dfb6" },
+                  selected && { backgroundColor: darkMode ? "#634721" : "#f4dfb6", paddingHorizontal: 6 },
                 ]}
               >
                 {prefs.numbers && (
@@ -326,45 +306,13 @@ export function BibleReaderPassage({
                   </Text>
                 )}
                 <Text style={[text, { flex: 1 }]}>{verse.text}</Text>
+                {selected && <Ionicons name="checkmark-circle" size={17} color={blue} />}
                 {icons?.some(Boolean) && <View style={styles.readerVerseIconRow}>{icons}</View>}
               </Pressable>
 
               {!phoneLayout && selectedVerses.length > 0 && verse.verse === activeActionVerse && (
                 <View style={[styles.inlineReaderActionBar, darkMode && styles.studyDarkFloatingBar]}>
-                  <Text style={[styles.readerSelectionText, darkMode && styles.accountDarkTitle]}>{readerReference}</Text>
-                  <View style={styles.inlineReaderActions}>
-                    <Pressable onPress={onOpenStudy} style={styles.inlineReaderStudyButton}>
-                      <Text style={styles.inlineReaderStudyText}>Study selected</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={onBookmarkSelection}
-                      style={[styles.inlineReaderBookmarkButton, darkMode && styles.homeDarkResumeButton, currentSelectionBookmarked && styles.activeReaderBookmarkButton]}
-                    >
-                      <Ionicons name={currentSelectionBookmarked ? "bookmark" : "bookmark-outline"} size={14} color={currentSelectionBookmarked ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
-                      <Text style={[styles.inlineReaderBookmarkText, darkMode && styles.homeDarkResumeButtonText, currentSelectionBookmarked && styles.activeReaderReadButtonText]}>
-                        {currentSelectionBookmarked ? "Bookmarked" : "Bookmark"}
-                      </Text>
-                    </Pressable>
-                    <Pressable onPress={onOpenNote} style={[styles.inlineReaderBookmarkButton, darkMode && styles.homeDarkResumeButton, currentSelectionBookmark?.note?.trim() && styles.activeBookmarkNoteButton]}>
-                      <Ionicons name={currentSelectionBookmark?.note?.trim() ? "document-text" : "document-text-outline"} size={14} color={currentSelectionBookmark?.note?.trim() ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
-                      <Text style={[styles.inlineReaderBookmarkText, darkMode && styles.homeDarkResumeButtonText, currentSelectionBookmark?.note?.trim() && styles.activeReaderReadButtonText]}>Note</Text>
-                    </Pressable>
-                    <Pressable onPress={onPrintWorksheet} style={[styles.inlineReaderBookmarkButton, darkMode && styles.homeDarkResumeButton]}>
-                      <Ionicons name="print-outline" size={14} color={darkMode ? "#d4a768" : colors.oliveDark} />
-                      <Text style={[styles.inlineReaderBookmarkText, darkMode && styles.homeDarkResumeButtonText]}>Print</Text>
-                    </Pressable>
-                    <Pressable onPress={onSaveMemory} style={[styles.inlineReaderBookmarkButton, styles.memoryReaderButton, selectedVersesAlreadyInMemory && styles.savedMemoryButton]}>
-                      <Ionicons name="sparkles-outline" size={14} color="white" />
-                      <Text style={styles.memoryReaderButtonText}>{selectedVersesAlreadyInMemory ? "In Memory" : "Memory"}</Text>
-                    </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Cancel Bible verse selection" onPress={onClearSelection} style={[styles.clearMarkupButton, darkMode && styles.homeDarkResumeButton, { flexDirection: "row", gap: 4, minHeight: 44 }]}>
-                      <Ionicons name="close-outline" size={17} color={darkMode ? "#d4a768" : colors.muted} />
-                      <Text style={[styles.clearMarkupText, darkMode && styles.homeDarkResumeButtonText]}>Cancel</Text>
-                    </Pressable>
-                  </View>
-                  {highlightServiceAvailable && <View style={{ marginTop: 8 }}>
-                    <VerseHighlightActions darkMode={darkMode} onChoose={onHighlightSelection} />
-                  </View>}
+                  <ReaderVerseActions actions={selectionActions} dark={darkMode} />
                 </View>
               )}
               {selected && verse.verse === activeActionVerse && (showCollectionTip

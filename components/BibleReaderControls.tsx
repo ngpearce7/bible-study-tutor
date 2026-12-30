@@ -2,7 +2,7 @@ import { serif, type Reading, type Panel } from "./ReaderPanels";
 import { normalizeBibleBookName } from "@/data/bibleLibrary";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { AppButton, colors } from "@/components/ui";
 
@@ -36,7 +36,6 @@ type BibleReaderControlsProps = {
   currentBookReadChapterCount: number;
   tooltip: string;
   onStudy: () => void;
-  onClearSelection: () => void;
   onMoveChapter: (direction: -1 | 1) => void;
   onChapterDraftChange: (value: string) => void;
   onCommitChapter: () => void;
@@ -77,7 +76,6 @@ export function BibleReaderControls({
   currentBookReadChapterCount,
   tooltip,
   onStudy,
-  onClearSelection,
   onMoveChapter,
   onChapterDraftChange,
   onCommitChapter,
@@ -87,6 +85,7 @@ export function BibleReaderControls({
   readerIconHoverProps,
   hideReaderTooltip,
 }: BibleReaderControlsProps) {
+  const { width } = useWindowDimensions();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [planReadingPlanName, planReadingDetail] = (planReadingLabel || "Plan reading").split(" - ");
 
@@ -163,7 +162,7 @@ export function BibleReaderControls({
               numberOfLines={1}
               style={{ color: c.ink, fontSize: phoneLayout ? 16 : 19, fontWeight: "700", flexShrink: 1 }}
             >
-              {phoneLayout && book.length > 9 ? "Bible" : book}
+              {phoneLayout && book.length > (width < 360 ? 5 : 9) ? "Bible" : book}
             </Text>
             <Ionicons name="chevron-down" size={15} color={blue} />
           </Pressable>
@@ -311,33 +310,6 @@ export function BibleReaderControls({
             style={darkMode && styles.homeDarkResumeButton}
             labelStyle={darkMode && styles.homeDarkResumeButtonText}
           />
-        </View>
-      )}
-
-      {selectedVerseCount > 0 && (
-        <View style={[styles.readerSelectionBar, darkMode && styles.accountDarkSection]}>
-          <View style={{ flex: 1, minWidth: 160 }}>
-            <Text style={[styles.readerSelectionText, darkMode && styles.accountDarkTitle]}>
-              {readerReference} ·{" "}
-              {`${selectedVerseCount} verse${selectedVerseCount === 1 ? "" : "s"} selected`}
-            </Text>
-            <Text style={[styles.readerProgressText, darkMode && styles.accountDarkMutedText]}>
-              Tap a selected verse again to deselect it.
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel Bible verse selection"
-            onPress={onClearSelection}
-            style={[
-              styles.clearMarkupButton,
-              darkMode && styles.homeDarkResumeButton,
-              { flexDirection: "row", gap: 4, minHeight: 44 },
-            ]}
-          >
-            <Ionicons name="close-outline" size={17} color={darkMode ? "#d4a768" : colors.muted} />
-            <Text style={[styles.clearMarkupText, darkMode && styles.homeDarkResumeButtonText]}>Cancel</Text>
-          </Pressable>
         </View>
       )}
 

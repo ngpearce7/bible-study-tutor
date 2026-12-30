@@ -38,3 +38,17 @@ export function jumpVerses(verses: BibleVerse[], start: number, end = start) {
   const selected = verses.filter((v) => v.verse >= start && v.verse <= end);
   return selected[0]?.verse === start && selected.at(-1)?.verse === end ? selected : [];
 }
+
+// Keep selection edits independent of bookmarks, highlights and reading progress.
+export function editVerseSelection(current: number[], anchor: number, verse: number) {
+  const start = current.includes(anchor) ? anchor : (current.at(-1) ?? verse);
+  const verses = current.includes(verse)
+    ? current.filter((n) => n !== verse)
+    : [
+        ...new Set([
+          ...current,
+          ...Array.from({ length: Math.abs(start - verse) + 1 }, (_, i) => Math.min(start, verse) + i),
+        ]),
+      ].sort((a, b) => a - b);
+  return { verses, anchor: verses.includes(verse) ? verse : (verses.at(-1) ?? 0) };
+}

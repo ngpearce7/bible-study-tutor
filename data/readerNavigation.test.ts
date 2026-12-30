@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { jumpVerses, parseReaderJump } from "./readerNavigation";
+import { editVerseSelection, jumpVerses, parseReaderJump } from "./readerNavigation";
 
 test.each([
   ["Ps 23", "Psalms", 23, undefined, undefined],
@@ -22,3 +22,20 @@ test("never silently shortens a jump beyond the chapter", () => {
   expect(jumpVerses(rows, 2, 4)).toEqual([]);
 });
 vi.mock("react-native", () => ({ Platform: { OS: "web" } }));
+
+test.each([
+  [[], 0, 5, [5], 5],
+  [[5], 5, 2, [2, 3, 4, 5], 2],
+  [[2, 3, 4], 2, 6, [2, 3, 4, 5, 6], 6],
+  [[2, 3, 4], 4, 3, [2, 4], 4],
+  [[2, 3], 3, 3, [2], 2],
+  [[4], 4, 4, [], 0],
+  [[], 8, 2, [2], 2],
+] as [number[], number, number, number[], number][])(
+  "edits %j from %i with verse %i",
+  (current, anchor, verse, verses, next) => {
+    const snapshot = [...current];
+    expect(editVerseSelection(current, anchor, verse)).toEqual({ verses, anchor: next });
+    expect(current).toEqual(snapshot);
+  },
+);

@@ -61,7 +61,7 @@ export const walkthroughs = {
     { screen: "John 10:11", choices: ["Read", "Study"], focus: "Read" }
   ],
   study: [
-    { screen: "Bible · Mark 1:16–20", choices: ["Study selected", "Note", "Print"], focus: "Study selected" },
+    { screen: "Bible · Mark 1:16–20", choices: ["Study", "Note", "Print"], focus: "Study" },
     { screen: "OIA · Read Slowly", sample: "Mark 1:16–20", focus: "Next: Observe" },
     { screen: "OIA · Observe · Mark 1:16–20", sample: "Simon and Andrew leave their nets at once and follow Jesus (v. 18).", choices: ["Back", "Next: Interpret"], focus: "Next: Interpret" },
     { screen: "OIA · Apply", choices: ["Back", "Review study"], focus: "Review study" },

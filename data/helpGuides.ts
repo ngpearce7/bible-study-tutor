@@ -79,7 +79,7 @@ export const helpGuides = defineGuides([
     keywords: "beginner new first study read home menu",
     steps: [
       "In Bible, choose New Testament, then Mark, then chapter 1. Read verses 16–20. Who does Jesus call?",
-      "Select verse 16, then verse 20. Check that the selection says Mark 1:16–20. Choose Study selected, or Study on a phone.",
+      "Select verse 16, then verse 20. Check that the selection says Mark 1:16–20. Choose Study in the verse toolbar.",
       "Follow the reading prompt. When asked what you notice, describe how the fishermen respond. For example, “Simon and Andrew leave their nets and follow Jesus. James and John leave their father in the boat with the hired men.”",
       "Finish the remaining steps and choose Review study. Check your answers and choose Save study. Open Journal to find your entry under Mark 1:16–20."
     ]
@@ -128,8 +128,8 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "Should I highlight, bookmark or add a note?", target: "bible", fix: true,
     keywords: "select range save passage verse icon",
     steps: [
-      "Select one verse in Bible or Study. To include a range, select the last verse too.",
-      "Choose Highlight to mark the words visually, Bookmark to return to the passage, or Note to write about it.",
+      "In Bible, select the first and last verses of a passage. Tap a selected verse to deselect it. Undo reverses your last selection change while verses remain selected.",
+      "Choose Highlight and a colour, or Remove to clear a highlight. Choose Bookmark to return to the passage or Note to write about it.",
       "A note icon means a note is attached. If you also want the bookmark icon, choose Bookmark separately."
     ]
   },
@@ -181,7 +181,7 @@ export const helpGuides = defineGuides([
     topic: "Study", title: "How do I finish and save a guided study?", target: "study", preview: "study",
     keywords: "review steps next questions journal coaching",
     steps: [
-      "In Bible, open Mark 1. Select verse 16, then verse 20. Choose Study selected, or Study on a phone.",
+      "In Bible, open Mark 1. Select verse 16, then verse 20. Choose Study in the verse toolbar.",
       "This example uses OIA (Observation, Interpretation, Application). Read Mark 1:16–20 twice, then choose “Next: Observe”. Other methods have different step names.",
       "In Observe, write what you see in verse 18. What do Simon and Andrew leave behind? How quickly do they respond? Choose “Next: Interpret” to explore what their response means.",
       "Work through Interpret and Apply. If you’re stuck on a blank answer, open Other actions and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",

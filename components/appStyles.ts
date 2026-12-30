@@ -1666,69 +1666,9 @@ export const styles = StyleSheet.create({
     shadowRadius: 14,
     zIndex: 200
   },
-  mobileReaderSelectionText: {
-    color: colors.oliveDark,
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "700",
-    minWidth: 0
-  },
-  mobileReaderSelectionHeader: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between"
-  },
-  mobileReaderSelectionCloseButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    height: 44,
-    justifyContent: "center",
-    width: 44
-  },
-  mobileReaderSelectionActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6
-  },
-  mobileReaderSelectionButton: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 999,
-    borderWidth: 1,
-    flex: 1,
-    flexBasis: "24%",
-    flexDirection: "row",
-    gap: 4,
-    justifyContent: "center",
-    minHeight: 34,
-    minWidth: 0,
-    paddingHorizontal: 7
-  },
-  primaryMobileReaderSelectionButton: {
-    backgroundColor: colors.olive,
-    borderColor: colors.olive
-  },
-  mobileReaderMemoryButton: {
-    backgroundColor: colors.coral,
-    borderColor: colors.coral
-  },
   savedMemoryButton: {
     backgroundColor: theme.brand.navy,
     borderColor: theme.brand.navy
-  },
-  mobileReaderSelectionButtonText: {
-    color: colors.oliveDark,
-    fontSize: 11,
-    fontWeight: "700"
-  },
-  primaryMobileReaderSelectionButtonText: {
-    color: "white"
   },
   mobileReaderNoteEditor: {
     backgroundColor: colors.panel,
@@ -1915,17 +1855,6 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6
-  },
-  inlineReaderStudyButton: {
-    backgroundColor: colors.olive,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8
-  },
-  inlineReaderStudyText: {
-    color: "white",
-    fontSize: 12,
-    fontWeight: "700"
   },
   inlineReaderBookmarkButton: {
     alignItems: "center",

@@ -9,7 +9,10 @@ export type ContextHelp = {
   tips: string[];
 };
 
+export type MethodsHelpView = "library" | "finder" | "suggestions" | "compare" | "example";
+
 export type ContextHelpContext = {
+  methodsView?: MethodsHelpView;
   studyPhase?: string;
   studyMethodName?: string;
   studyStepDetails?: { title: string; action: string; prompt: string; checklist: string[]; output: string; responseType: string };
@@ -330,12 +333,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Choose Pause plan to keep your progress and Resume to continue later."
       ]
     },
-    methods: {
-      guideId: "methods", title: "Methods help",
-      icon: "layers-outline",
-      summary: "Methods explain different ways to study Scripture, from quick reflection to deeper observation and application.",
-      tips: ["Open Help me choose. Pick a goal, time and experience level to see two suggestions. You can edit your answers or return to All methods.", "Choose Compare, then Change to swap either method without affecting your study.", "Open Explore method for a worked example. Select a step to read its prompt.", "Try guided example opens the sample passage with worked answers. Use this method keeps the passage selected in Study. Continue study returns to your current step."]
-    },
+    methods: methodsHelp(context.methodsView),
     memory: {
       guideId: "practice", title: "Memory help",
       icon: "sparkles-outline",
@@ -387,4 +385,34 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
   };
 
   return help[tab] || help.help;
+}
+
+function methodsHelp(view: MethodsHelpView = "library"): ContextHelp {
+  const switching = { id: "method-switch", label: "Switch methods or continue a study" } as const;
+  const compare = { id: "compare-methods", label: "Compare two methods" } as const;
+  const example = { id: "method-example", label: "Follow a worked example" } as const;
+  const icon = "layers-outline";
+  if (view === "example") return {
+    icon, guideId: example.id, title: "Worked example", related: [switching],
+    summary: "Read the whole passage and answer the question before comparing your notes.",
+    tips: [
+      "Collapse Scripture hides the text. Back to Scripture brings it back into view.",
+      "Try guided example uses the sample passage. Use this method keeps your passage."
+    ]
+  };
+  if (view === "compare") return {
+    icon, guideId: compare.id, title: "Compare methods", related: [example, switching],
+    summary: "Change replaces one column without changing your study.",
+    tips: ["Compare time and writing prompts, then read What to watch for alongside the example passage.", "Explore method opens the details. Comparison brings you back to this pair."]
+  };
+  const finder = view === "finder";
+  const results = view === "suggestions";
+  return {
+    icon, guideId: "methods", title: finder ? "Method finder" : results ? "Your suggestions" : "Methods help",
+    related: [compare, example, switching],
+    summary: finder ? "Choose what fits today. Your answers only guide the suggestions." : results ? "Read why each method fits your answers." : "A method guides how you study a passage.",
+    tips: finder ? ["Choose a goal, time and experience level. Use No preference if your time is flexible.", "Back revisits a question. See suggestions shows two options."]
+      : results ? ["Compare suggestions to see both methods side by side.", "Edit answers keeps your choices. Start over clears them."]
+      : ["Choose Beginner to narrow the list or Help me choose for two suggestions.", "Explore method previews the steps without starting a study."]
+  };
 }

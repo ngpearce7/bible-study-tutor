@@ -136,18 +136,44 @@ export const helpGuides = defineGuides([
   {
     id: "methods",
     topic: "Study", title: "How do I choose a study method?", target: "methods",
-    keywords: "SOAP OIA inductive lectio divina READ HEAR COMA verse mapping word study method finder help me choose suggestions beginner",
+    keywords: "SOAP OIA inductive lectio divina READ HEAR COMA method finder help me choose suggestions beginner filters",
     steps: [
-      "Choose Compare in Methods or Compare suggestions in the finder. Select Change under either method to see all seven options. Compare time, steps, writing prompts and examples without switching your study.",
-      "Use More filters to narrow the list. Clear filter shows all seven methods again.",
-      "For a recommendation, select Help me choose. Choose your goal, available time and experience, then select See suggestions. You can explore either suggestion without switching your study.",
-      "Edit answers keeps your choices. Start over clears them. The finder forgets your answers when you leave Methods.",
-      "Try SOAP for Scripture, Observation, Application and Prayer. Try OIA to focus on Observation, Interpretation and Application.",
-      "Choose Explore method and open a step to see its prompt. Read the worked question and the guidance under Handle Scripture carefully.",
-      "Read the Scripture above the sample answers in your selected translation. Highlighting marks the focus verses. Collapse Scripture hides the reading. Back to Scripture opens it again and returns you to the passage.",
-      "Try guided example opens the example passage at step one in Study. Check the sample answers against Scripture. They stay separate from your writing.",
-      "Use this method keeps the passage selected in Study. You can choose another passage there. Continue study or Continue review returns you to your work.",
-      "If asked whether to keep your current study, choose Keep draft & continue to save your work before switching, or Cancel to stay where you are."
+      "In Methods, try Beginner for a first study or Groups for discussion. More filters includes Prayer journal and Teaching prep. Clear filter restores all seven methods.",
+      "For a recommendation, choose Help me choose. Pick a goal, select Next, then choose your time and experience. Select See suggestions.",
+      "Read the reasons under Recommended and Another option. Edit answers keeps your choices. Start over clears them. Leaving Methods clears the finder answers.",
+      "Try OIA to separate observation, interpretation and application. Try SOAP to turn a response to Scripture into prayer. Explore method lets you look first."
+    ]
+  },
+  {
+    id: "compare-methods",
+    topic: "Study", title: "How do I compare study methods?", target: "methods", preview: "compareMethods",
+    keywords: "compare suggestions side by side time writing prompts change",
+    steps: [
+      "Select Compare beside Explore methods, or Compare suggestions after using the finder.",
+      "Select Change under either illustration. Choose a different method from the list. The other column stays in place.",
+      "Compare the time and writing prompts. Choose Explore method to read an example, then return with Comparison. Your study stays as it is."
+    ]
+  },
+  {
+    id: "method-example",
+    topic: "Study", title: "How do I follow a worked example in Methods?", target: "methods", preview: "methodExample",
+    keywords: "scripture preview passage retry sample answers highlight collapse",
+    steps: [
+      "Choose Explore method on OIA. Under How it works, select a step to read its question.",
+      "Read Mark 1:29-39 before the sample answers. What do the disciples report in verse 37? How does Jesus respond in verses 38–39? Highlighting marks the focus within the passage.",
+      "Choose Back to Scripture to reopen the passage and check the sample answers. If the passage fails to load, choose Retry.",
+      "Read Handle Scripture carefully. Mark tells us Jesus prayed but doesn’t record His words. To write your own answers in Study, choose Try guided example."
+    ]
+  },
+  {
+    id: "method-switch",
+    topic: "Study", title: "How do I switch methods or continue my study?", target: "methods",
+    keywords: "use this method try guided example keep draft resume passage review saved study",
+    steps: [
+      "Use this method keeps the passage selected in Study. For example, if you’re reading John 1, choosing SOAP keeps John 1.",
+      "Try guided example starts at step one with the passage shown on the button. For SOAP that’s Psalm 23. Sample answers stay separate from your writing.",
+      "If prompted, choose Keep draft & continue to save your work before switching. Choose Cancel to stay with your current study.",
+      "Continue study returns to your step. Continue review reopens the review before saving. View saved study opens the saved summary."
     ]
   },
   {

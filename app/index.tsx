@@ -1,6 +1,7 @@
 import { takeInvitation } from "@/data/initialInvitation";
 import type { CommunityInvitation } from "@/data/communityInvitation";
 import { ContextTip, TipContext } from "@/components/ContextTip";
+import type { MethodsHelpView } from "@/data/help";
 import type { HelpGuideId } from "@/data/helpGuides";
 import { planDayPage } from "@/data/planDayPage";
 import { ActivePlanCard } from "@/components/ActivePlanCard";
@@ -1157,6 +1158,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const anonymous = !isAuthenticated && profileConnectionState === "anonymous";
   const [profileInitializationAttempt, setProfileInitializationAttempt] = useState(0);
   const [contextHelpOpen, setContextHelpOpen] = useState(false);
+  const [methodsView, setMethodsView] = useState<MethodsHelpView>("library");
   const [helpPlanView, setHelpPlanView] = useState<"browse" | "current">("browse");
   const [drawerVisible, changeDrawer] = useState(initialDrawer);
   const mobileMenuOpen = startup?.drawerOpen ?? drawerVisible;
@@ -8434,6 +8436,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const showMobileReaderSelectionDock = phoneLayout && tab === "bible" && selectedReaderVerses.length > 0;
   const showMobileReaderNoteEditor = showMobileReaderSelectionDock && !!currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id;
   const contextHelp = {
+    methodsView,
     studyMethodName: method.short,
     studyStepDetails: step,
     memoryPracticeLevel,
@@ -8467,8 +8470,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     Keyboard.dismiss();
     setContextHelpOpen(true);
   }
-  function renderContextHelpButton(planView?: "browse" | "current") {
-    return <Pressable accessibilityRole="button" accessibilityLabel={planView === "browse" ? "Help choosing a reading plan" : planView === "current" ? "Help with active reading plans" : `Help for ${tab === "accountability" ? "Community" : tab}`} onPress={() => openContextHelp(planView)} style={styles.inlineHelpButton}>
+  function renderContextHelpButton(planView?: "browse" | "current", methodView?: MethodsHelpView) {
+    return <Pressable accessibilityRole="button" accessibilityLabel={planView === "browse" ? "Help choosing a reading plan" : planView === "current" ? "Help with active reading plans" : `Help for ${tab === "accountability" ? "Community" : tab}`} onPress={() => { if (methodView) setMethodsView(methodView); openContextHelp(planView); }} style={styles.inlineHelpButton}>
       <Text style={[styles.inlineHelpText, accountDarkMode && styles.accountDarkMutedText]}>Help</Text>
     </Pressable>;
   }
@@ -11144,7 +11147,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <Suspense fallback={<Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Loading methods…</Text>}>
               <LazyMethodsTab
                 translation={bibleTranslation}
-                dark={accountDarkMode} navVisible={showQuickNav && !autoNav.hidden} help={renderContextHelpButton()}
+                dark={accountDarkMode} navVisible={showQuickNav && !autoNav.hidden} help={view => renderContextHelpButton(undefined, view)}
                 current={method} active={activeMethodInfo}
                 study={journalLocked ? undefined : {
                   passage,

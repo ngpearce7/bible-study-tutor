@@ -9,6 +9,17 @@ export type WalkthroughFrame = {
 };
 
 export const walkthroughs = {
+  compareMethods: [
+    { screen: "Methods", sample: "Explore methods", focus: "Compare" },
+    { screen: "Compare methods", sample: "OIA", focus: "Change" },
+    { screen: "Compare methods · SOAP", sample: "10–20 minutes", focus: "Explore method" }
+  ],
+  methodExample: [
+    { screen: "Methods · OIA", focus: "Explore method" },
+    { screen: "Worked example", sample: "Focus · Mark 1:35-39", kind: "status", focus: "Mark 1:29-39" },
+    { screen: "Sample answers", focus: "Back to Scripture" },
+    { screen: "OIA", sample: "Mark 1:29-39", focus: "Try guided example" }
+  ],
   insert: [
     { screen: "Study · Answer", kind: "field", focus: "Psalm 1:1" },
     { screen: "Study · Answer", sample: "Add text for Psalm 1:1", choices: ["Insert", "×"], focus: "Insert" },

@@ -1,3 +1,4 @@
+import type { MethodsHelpView } from "@/data/help";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -79,7 +80,7 @@ type Props = {
   translation: "bsb" | "web" | "kjv";
   dark: boolean;
   navVisible: boolean;
-  help: ReactNode;
+  help: (view: MethodsHelpView) => ReactNode;
   current: StudyMethod;
   study?: { passage: string; saved: boolean; hasContent: boolean };
   active: StudyMethod | null;
@@ -482,7 +483,7 @@ export default function MethodsTab({
                   {comparing ? "‹ Comparison" : finding ? "‹ Suggestions" : "‹ All methods"}
                 </Text>
               </Pressable>
-              {help}
+              {help("example")}
             </View>
             {artwork(active)}
             <View style={s.section}>
@@ -635,7 +636,7 @@ export default function MethodsTab({
                   {finding ? "‹ Suggestions" : "‹ All methods"}
                 </Text>
               </Pressable>
-              {help}
+              {help("compare")}
             </View>
             <View style={s.section}>
               {heading("Compare methods")}
@@ -745,7 +746,7 @@ export default function MethodsTab({
               <Pressable ref={back} accessibilityRole="button" onPress={() => setPanel("")} style={s.btn}>
                 <Text style={[s.btnText, { color: blue }]}>‹ All methods</Text>
               </Pressable>
-              {help}
+              {help(question ? "finder" : "suggestions")}
             </View>
             {question ? (
               <>
@@ -893,7 +894,7 @@ export default function MethodsTab({
               <Text accessibilityRole="header" style={[s.title, ink]}>
                 Methods
               </Text>
-              {help}
+              {help("library")}
             </View>
             <View style={[s.intro, columns === 3 && { flexDirection: "row" }]}>
               <View

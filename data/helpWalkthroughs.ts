@@ -51,14 +51,66 @@ export const walkthroughs = {
     { screen: "Review study", focus: "Save study" }
   ],
   bible: [
-    { screen: "Old Testament · Psalms", choices: ["21", "22", "23", "24"], focus: "23" },
-    { screen: "Bible · Psalm 23", choices: ["Bookmark", "Mark as read"], focus: "Mark as read" },
-    { screen: "Plans · Active plans", choices: ["Open in Bible", "Study", "Mark complete"], focus: "Mark complete" }
+    { screen: "Bible · Book picker", focus: "Ps 23", kind: "field" },
+    { screen: "Psalms · Chapter 23", focus: "Read whole chapter", sample: "Jump to verse", choices: ["Read whole chapter", "1", "2", "3"] },
+    { screen: "Bible · Psalm 23", focus: "Mark as read", choices: ["Bookmark", "Mark as read"] },
+    { screen: "Plans · Active plans", focus: "Mark complete" }
+  ],
+  readerStyle: [
+    { screen: "Bible · Reader toolbar", focus: "Aa" },
+    { screen: "Reading preferences · Line spacing", focus: "Relaxed", choices: ["Compact", "Regular", "Relaxed"] },
+    { screen: "Reading preferences", focus: "Done", sample: "Appearance · Warm", choices: ["Reset", "Done"] },
+    { screen: "Bible · Focus mode", focus: "Exit focus mode" }
   ],
   search: [
-    { screen: "Search Scripture", kind: "field", focus: "good shepherd" },
-    { screen: "Search Scripture", sample: "good shepherd", choices: ["Search criteria", "Search"], focus: "Search" },
-    { screen: "John 10:11", choices: ["Read", "Study"], focus: "Read" }
+    { screen: "Search Scripture", focus: "good shepherd", kind: "field" },
+    { screen: "Search criteria", focus: "Phrase", choices: ["Word", "Phrase", "All words"] },
+    { screen: "Search Scripture", focus: "Search", sample: "good shepherd" },
+    { screen: "John 10:11", focus: "Read", choices: ["Read", "Study"] }
+  ],
+  readerIntro: [
+    { screen: "Bible · Psalms", focus: "Reader actions" },
+    { screen: "Reader actions", focus: "Introduction to Psalms" },
+    { screen: "Book introduction", focus: "Hide passage", sample: "Psalm 23:1–6" }
+  ],
+  readerSelection: [
+    { screen: "Bible · Mark 1", focus: "20", choices: ["16", "17", "18", "19", "20"] },
+    { screen: "Mark 1:16–20", focus: "Bookmark", choices: ["Bookmark", "Note"] },
+    { screen: "Verse toolbar", focus: "Highlight", choices: ["Highlight", "Memory", "Print"] },
+    { screen: "Verse toolbar", focus: "Study", choices: ["Study", "Memory", "Print"] }
+  ],
+  readerCompare: [
+    { screen: "Bible · Psalm 23:1", focus: "Compare", choices: ["Context", "Compare"] },
+    { screen: "Compare with · BSB open", focus: "Both", choices: ["WEB", "KJV", "Both"] },
+    { screen: "Compare translations", focus: "×" }
+  ],
+  readerContext: [
+    { screen: "Bible · Psalm 23:3", focus: "Context", choices: ["Context", "Compare"] },
+    { screen: "Passage context", focus: "Read surrounding verses" },
+    { screen: "Cross-references", focus: "John 10:11-15" },
+    { screen: "Passage context · John 10", focus: "‹ Psalm 23:3" }
+  ],
+  readerWords: [
+    { screen: "Bible · John 10:11", focus: "Context", choices: ["Context", "Compare"] },
+    { screen: "Passage context", focus: "Original language", sample: "John 10:11 · Greek" },
+    { screen: "Original language · Greek", focus: "Interlinear", choices: ["Interlinear", "Lexicon"] },
+    { screen: "Original language · Greek", focus: "Lexicon", choices: ["Interlinear", "Lexicon"] }
+  ],
+  readerActivity: [
+    { screen: "Reader actions", focus: "My Bible activity" },
+    { screen: "My Bible activity", focus: "Saved", choices: ["Highlights", "Saved", "Recent"] },
+    { screen: "My Bible activity", focus: "Recent", choices: ["Highlights", "Saved", "Recent"] }
+  ],
+  readerHighlights: [
+    { screen: "My Bible activity", focus: "Highlights", choices: ["Highlights", "Saved", "Recent"] },
+    { screen: "Highlights", focus: "Edit", sample: "Psalm 23:1" },
+    { screen: "Edit highlight", focus: "Remove", choices: ["Gold", "Blue", "Green", "Remove"] }
+  ],
+  readerHistory: [
+    { screen: "Reader actions", focus: "Passage history" },
+    { screen: "Passage history", focus: "Journal", choices: ["Journal", "Study", "Memory"] },
+    { screen: "Passage history", focus: "Study", choices: ["Journal", "Study", "Memory"] },
+    { screen: "Passage history", focus: "Memory", choices: ["Journal", "Study", "Memory"] }
   ],
   study: [
     { screen: "Bible · Mark 1:16–20", choices: ["Study", "Note", "Print"], focus: "Study" },

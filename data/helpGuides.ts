@@ -78,7 +78,7 @@ export const helpGuides = defineGuides([
     topic: "Getting started", title: "What should I try first?", target: "bible", popular: true, preview: "first",
     keywords: "beginner new first study read home menu",
     steps: [
-      "In Bible, choose New Testament, then Mark, then chapter 1. Read verses 16–20. Who does Jesus call?",
+      "In Bible, select the book name, then New Testament, Mark, 1 and Read whole chapter. Read verses 16–20. Who does Jesus call?",
       "Select verse 16, then verse 20. Check that the selection says Mark 1:16–20. Choose Study in the verse toolbar.",
       "Follow the reading prompt. When asked what you notice, describe how the fishermen respond. For example, “Simon and Andrew leave their nets and follow Jesus. James and John leave their father in the boat with the hired men.”",
       "Finish the remaining steps and choose Review study. Check your answers and choose Save study. Open Journal to find your entry under Mark 1:16–20."
@@ -107,10 +107,23 @@ export const helpGuides = defineGuides([
   {
     id: "read-chapter",
     topic: "Bible", title: "How do I read a chapter and track my place?", target: "bible", preview: "bible",
+    keywords: "jump go to reference book picker arrows chapter progress unread",
     steps: [
-      "In Bible, select the book name, then Old Testament, Psalms and 23. Choose Read whole chapter or select a verse. In the book picker, enter Ps 23 or just 23 if Psalms is already open.",
-      "When you finish Psalm 23, choose Mark as read. Use the arrows to read Psalm 24 or return to Psalm 22.",
-      "If this chapter is part of a reading plan, finish the rest of that day’s reading. In Plans, open the day under Active plans and choose Mark complete."
+      "Select the book name in Bible. Type Ps 23 and choose Open Ps 23. For a specific verse, try Ps 23:4. A number on its own opens a chapter in the current book.",
+      "To browse instead, choose Old Testament, Psalms, then 23. Choose Read whole chapter or jump to a verse by number.",
+      "Use the arrows beside the heading to change chapters. When you finish a chapter, choose Mark as read at the end. Choose Mark unread to undo it.",
+      "Following a plan? Finish all the readings for that day, then open the day in Plans and choose Mark complete. Chapter marks and plan progress are separate."
+    ]
+  },
+  {
+    id: "reader-preferences",
+    topic: "Bible", title: "How do I adjust the text and use focus mode?", target: "bible", preview: "readerStyle",
+    keywords: "Aa font size typeface dark mode spacing verse numbers hide annotations reading width",
+    steps: [
+      "Choose Aa to open Reading preferences. Adjust the text size and typeface. On larger screens you can also change Reading width.",
+      "Try Relaxed line spacing for more space between lines. Reading layout lets you switch between separate verses and paragraphs.",
+      "Choose an appearance. Turn off Highlights & annotations to hide your markings without deleting them. Choose Done. These settings apply to this profile on this device.",
+      "Select the four outward arrows beside Aa to hide the reader controls. Choose Exit focus mode to bring them back."
     ]
   },
   {
@@ -118,50 +131,94 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "How can I find a verse without its reference?", target: "bible", preview: "search",
     keywords: "search scripture word phrase theme question testament",
     steps: [
-      "In Bible, expand Search Scripture. Type a few words you remember, such as “good shepherd”, without the quotation marks.",
-      "Choose Search. If there are too many matches, narrow the search to a book such as John and search again. On a phone, expand Search criteria to find the filters.",
-      "Find John 10:11 in the results. Choose Read to see what Jesus says before and after this verse, or Study to work through it with prompts."
+      "Select the magnifying glass in Bible. Enter words you remember, such as good shepherd, without quotation marks.",
+      "On a phone, expand Search criteria. Choose Phrase for those words in order or All words if you are unsure of the order.",
+      "Choose Search. To narrow the results, select John in the book filter and search again.",
+      "Choose Read beside John 10:11 to see who Jesus is speaking to and what He says about the shepherd. Choose Study to start a guided study."
     ]
   },
   {
     id: "book-introductions",
-    topic: "Bible", title: "Where can I find a Bible book introduction?", target: "bible",
+    topic: "Bible", title: "Where can I find a Bible book introduction?", target: "bible", preview: "readerIntro",
     keywords: "overview background genre introduction outline context",
     steps: [
-      "In Bible, open Reader actions (•••) and choose Introduction to the current book. To explore another book, select its name in the book picker and choose its introduction above the chapter numbers.",
-      "Read the outline, then open the suggested passage and consider the question. Close the panel to keep your place in the reader."
-    ]
-  },
-  {
-    id: "passage-context",
-    topic: "Bible", title: "How do I explore a verse in context?", target: "bible",
-    keywords: "cross-references cross references related passages surrounding verses original language Hebrew Aramaic Greek interlinear lexicon Bible Hub",
-    steps: [
-      "Select a verse in Bible and choose Context. For a range, choose the verse you want to explore.",
-      "Read the surrounding verses. Who is speaking, to whom, and how does the verse fit the passage?",
-      "Expand Original language to open Bible Hub. Use the interlinear to find a word, then the lexicon to explore its meanings. Check which meaning fits the sentence.",
-      "Choose a cross-reference and read it in its own setting. A shared word or theme can suggest a connection without proving the passages mean the same thing.",
-      "Close the panel to return to your original selection."
-    ]
-  },
-  {
-    id: "compare-translations",
-    topic: "Bible", title: "How do I compare Bible translations?", target: "bible",
-    keywords: "compare versions parallel BSB WEB KJV verse translations",
-    steps: [
-      "Open a chapter and choose the translation initials beside the book name, then Compare translations. To compare specific verses, select them and choose Compare in the verse toolbar.",
-      "Choose a second translation or Both to see all three. Read across each row on a large screen or down the matching verse numbers on a phone.",
-      "If a verse number is missing, check the surrounding verses. Close the panel to return to your selection. Comparing translations leaves your preferred Bible unchanged."
+      "Open Psalms and select Reader actions (…). You can also find a book’s introduction above its chapter numbers in the book picker.",
+      "Choose Introduction to Psalms. Read the setting and outline to see where your psalm fits within the book.",
+      "Choose Read beside the suggested reference. Read the passage with the question in mind, then choose Hide passage or close the panel to resume reading."
     ]
   },
   {
     id: "verse-actions",
-    topic: "Bible", title: "Should I highlight, bookmark or add a note?", target: "bible", fix: true,
-    keywords: "select range save passage verse icon",
+    topic: "Bible", title: "Should I highlight, bookmark or add a note?", target: "bible", preview: "readerSelection", fix: true,
+    keywords: "select range save passage verse icon undo print worksheet toolbar",
     steps: [
-      "In Bible, select the first and last verses of a passage. Tap a selected verse to deselect it. Undo reverses your last selection change while verses remain selected.",
-      "Choose Highlight and a colour, or Remove to clear a highlight. Choose Bookmark to return to the passage or Note to write about it.",
-      "A note icon means a note is attached. If you also want the bookmark icon, choose Bookmark separately."
+      "Tap verse 16, then 20. Check that Mark 1:16–20 is selected. Tap a selected verse to remove it or use Undo when available.",
+      "Choose Bookmark to save a place, or Note to write an observation. A note and a bookmark have separate icons. Choose Edit note to revise an existing note.",
+      "To mark the text, choose Highlight and a colour. To clear the colour, select the same verses and choose Highlight, then Remove.",
+      "Choose Study for guided questions, Memory to save the passage for practice or Print for a worksheet. The × closes the selection toolbar."
+    ]
+  },
+  {
+    id: "compare-translations",
+    topic: "Bible", title: "How do I compare Bible translations?", target: "bible", preview: "readerCompare",
+    keywords: "compare versions parallel BSB WEB KJV verse translations",
+    steps: [
+      "Select Psalm 23:1 and choose Compare. For a whole chapter, clear the selection, tap the translation initials beside the book name and choose Compare translations.",
+      "Choose a second translation or Both for all three. Match verse numbers across columns on a wide screen or down the page on a phone.",
+      "How does each translation express what the shepherd provides? Check nearby verses if numbering differs. Choose × to return to your selection. Comparing leaves your preferred translation unchanged."
+    ]
+  },
+  {
+    id: "passage-context",
+    topic: "Bible", title: "How do I explore a verse in context?", target: "bible", preview: "readerContext",
+    keywords: "cross-references cross references related passages surrounding verses",
+    steps: [
+      "Select Psalm 23:3 and choose Context. For a range, use Choose verse to focus on one verse.",
+      "Choose Read surrounding verses. What does the shepherd do in verses 1–3? How does that help explain the speaker’s confidence in verse 4?",
+      "Choose John 10:11-15. What does Jesus say the good shepherd does for the sheep? Compare the two passages while keeping each speaker and setting in view.",
+      "Choose the back link labelled ‹ Psalm 23:3 to return to the first passage. Close the panel to return to the reader."
+    ]
+  },
+  {
+    id: "original-language",
+    topic: "Bible", title: "How do I explore Hebrew, Aramaic or Greek words?", target: "bible", preview: "readerWords",
+    keywords: "original language interlinear lexicon Bible Hub Strong’s numbers dictionary word study",
+    steps: [
+      "Select John 10:11 and choose Context. Read the surrounding verses. How does Jesus contrast the shepherd with the hired hand?",
+      "Expand Original language. Check the reference and language. If several verse numbers appear, choose the one you want.",
+      "Choose Interlinear to see the Greek words alongside English equivalents. Find the word translated “shepherd”. This opens Bible Hub externally. The link contains the reference only.",
+      "Return to the panel and choose Lexicon to open Bible Hub’s word list. Follow the Strong’s number for “shepherd”. Which meaning fits what Jesus says in verses 11–15? A word rarely carries every dictionary meaning at once."
+    ]
+  },
+  {
+    id: "bible-activity",
+    topic: "Bible", title: "Where are my bookmarks, notes and recent chapters?", target: "bible", preview: "readerActivity",
+    keywords: "my bible activity saved recent history private notes locked",
+    steps: [
+      "Open Reader actions (…) and choose My Bible activity. The summary shows your chapter, bookmark and note counts when notes are unlocked.",
+      "Choose Saved for bookmarks and notes. If notes are locked, unlock private notes before looking for them. Select a reference to reopen the passage.",
+      "Choose Recent to revisit a chapter you opened. Opening a chapter is different from marking it as read."
+    ]
+  },
+  {
+    id: "bible-highlights",
+    topic: "Bible", title: "How do I find, recolour or remove Bible highlights?", target: "bible", preview: "readerHighlights",
+    keywords: "manage edit filter missing highlights colour gold blue green annotations",
+    steps: [
+      "Open Reader actions (…) → My Bible activity → Highlights. Choose a colour to filter the list or All to see every colour.",
+      "Choose a reference to read the verse. To change its colour in the list, choose Edit beside the reference and pick a new colour.",
+      "To erase a highlight, choose Remove and confirm the reference. If markings are hidden in the reader, check Aa → Highlights & annotations before editing."
+    ]
+  },
+  {
+    id: "passage-history",
+    topic: "Bible", title: "How do I find Journal, Study and Memory history for a passage?", target: "bible", preview: "readerHistory",
+    keywords: "passage history drafts practice reflections meditations private notes unlock",
+    steps: [
+      "Select a verse and open Reader actions (…) → Passage history. For the whole chapter, clear the selection and open Reader actions → My Bible activity → Passage history.",
+      "Unlock private notes if prompted. Choose Journal for Bible notes, meditations and highlight reflections. A verse selection also includes entries for the whole chapter.",
+      "Choose Study for saved drafts and completed studies. Where available, choose Read to expand an entry.",
+      "Choose Memory for saved verses and recent practice. This panel checks a limited history. If an older item is missing, look in its original tab."
     ]
   },
   {
@@ -809,7 +866,7 @@ export const helpGuides = defineGuides([
     steps: [
       "Open Search Scripture in Bible. On a phone, expand Search criteria. Check whether a book or Testament filter is excluding the passage.",
       "Try two distinctive words, such as good shepherd. Choose All words to find both words even if the order differs, or Any words to broaden the search.",
-      "Translations may use different wording. Check Bible translations in Account → App preferences and search again in the translation you remember."
+      "Translations may use different wording. Check the translation shown by Search Scripture and try a shorter phrase from that translation."
     ]
   },
   {

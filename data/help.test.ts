@@ -104,3 +104,18 @@ test("Memory shortcuts resolve to distinct articles for the current screen", () 
     }
   }
 });
+
+test("Bible help follows the reader state and links to illustrated guides", () => {
+  const reader = getContextHelp("bible");
+  const search = getContextHelp("bible", { bibleSearchOpen: true });
+  const selection = getContextHelp("bible", { bibleSearchOpen: true, selectedBibleVerseCount: 2 });
+  expect(search.related?.[0].id).toBe("bible-search-empty");
+  expect(selection.related?.map(link => link.id)).toContain("original-language");
+  const ids = [reader, search, selection].flatMap(help => [
+    help.guideId, ...(help.related ?? []).map(link => link.id)
+  ]);
+  for (const guide of helpGuides.filter(item => item.topic === "Bible")) {
+    expect(ids).toContain(guide.id);
+    expect(guide.preview).toBeTruthy();
+  }
+});

@@ -79,6 +79,12 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
   if (tab === "bible" && context.selectedBibleVerseCount) {
     return {
       guideId: "verse-actions", title: "Selected verses help",
+      related: [
+        { id: "passage-context", label: "Context and cross-references" },
+        { id: "compare-translations", label: "Compare translations" },
+        { id: "original-language", label: "Explore original words" },
+        { id: "passage-history", label: "Passage history" }
+      ],
       icon: "checkbox-outline",
       summary: `${context.selectedBibleVerseCount} verse${context.selectedBibleVerseCount === 1 ? " is" : "s are"} selected. Use the floating action bar to decide what to do with the selection.`,
       tips: [
@@ -86,7 +92,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Tap Memory to save the selection for review.",
         "Tap Print to make a worksheet for pen-and-paper study.",
         "Use Note for your own comment, or Bookmark when you simply want to return to the passage.",
-        "Tap Clear or the close icon when you are finished selecting."
+        "Choose Context for related passages or Compare for other translations. Tap × to finish selecting."
       ]
     };
   }
@@ -94,13 +100,14 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
   if (tab === "bible" && context.bibleSearchOpen) {
     return {
       guideId: "scripture-search", title: "Scripture search help",
+      related: [{ id: "bible-search-empty", label: "Troubleshoot a search" }],
       icon: "search-outline",
       summary: context.bibleSearchResultCount
         ? "Search results are grouped by Testament so you can scan the whole Bible without losing your place."
         : "Use Scripture search for exact words, broad matches, themes, or questions.",
       tips: [
         "Use Word for exact whole-word searching.",
-        "Use Exact phrase when the order of words matters.",
+        "Use Phrase when the order of words matters. On a phone, expand Search criteria first.",
         "Use Any words or Theme when you want broader results.",
         "Tap Read to open the verse in context, or Study to begin a guided study.",
         "Use Clear when you want the passage view back without search results taking space."
@@ -311,6 +318,13 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     },
     bible: {
       guideId: "read-chapter", title: "Bible help",
+      related: [
+        { id: "reader-preferences", label: "Reading preferences and focus mode" },
+        { id: "book-introductions", label: "Book introductions" },
+        { id: "bible-activity", label: "Bookmarks, notes and recent chapters" },
+        { id: "bible-highlights", label: "Manage Bible highlights" },
+        { id: "passage-history", label: "Journal, Study and Memory history" }
+      ],
       icon: "reader-outline",
       summary: "Bible lets you read by book and chapter, follow today’s reading plan passage, search Scripture, select verses, add notes, bookmark passages, and launch a study.",
       tips: [

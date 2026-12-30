@@ -65,7 +65,7 @@ export const methods: StudyMethod[] = [
         prompt: "What can another reader check in these verses? Record the words or actions and their verse numbers before explaining them.",
         checklist: ["Identify significant words or phrases", "Name who is speaking or acting", "Notice commands, promises, contrasts, emotions, or images"],
         output: "Write 3–5 observations with verse references where possible.",
-        example: "I notice the town gathers at the door that evening (32–34). I notice Jesus goes out to pray before daylight (35). I notice Simon and his companions tell Him everyone is looking for Him (36–37). I notice Jesus goes on to preach elsewhere (38–39).",
+        example: "I notice the town gathers at the door that evening (32–34). I notice Jesus goes out to pray before daylight (35). I notice Simon and his companions report that everyone is looking for Jesus (36–37). I notice Jesus goes on to preach elsewhere (38–39).",
         responseType: "text"
       },
       {
@@ -125,7 +125,7 @@ export const methods: StudyMethod[] = [
         prompt: "Describe what is happening in the Scripture. Stay with what the text says before thinking about your life.",
         checklist: ["What words or phrases stand out?", "Who is acting, speaking, receiving, or responding?", "Is there a promise, command, warning, prayer, image, or contrast?"],
         output: "Write 2–4 observations with details from the passage.",
-        example: "David describes the LORD leading and restoring him (2–3). In the valley he addresses the LORD directly and takes courage from His presence (4). His enemies are still present when the table is set (5).",
+        example: "David describes the LORD leading and restoring him (2–3). In the valley he addresses the LORD directly and takes courage from His presence (4). The LORD sets a table for David in front of David’s enemies (5).",
         responseType: "text"
       },
       {
@@ -135,7 +135,7 @@ export const methods: StudyMethod[] = [
         prompt: "What do your observations show when read together? Explain how that meaning shapes a specific choice or concern today.",
         checklist: ["Name one real-life situation", "Connect your response to a detail in the passage", "Choose a response that is concrete and doable"],
         output: "Write 1–3 sentences connecting meaning and response.",
-        example: "David trusts the LORD’s care amid danger. Before tomorrow’s difficult conversation I can ask for His guidance without assuming that the conversation will go well.",
+        example: "For David, lacking nothing (1) includes the LORD’s presence in the valley (4) and His hospitality amid enemies (5). Before tomorrow’s difficult conversation I can ask for His guidance without assuming that the conversation will go well.",
         responseType: "text"
       },
       {
@@ -174,7 +174,7 @@ export const methods: StudyMethod[] = [
         prompt: "Who writes or speaks, and to whom? Look at the previous and following paragraphs. Where does this passage fit in the argument, poem or story?",
         checklist: ["Read the whole passage carefully", "Identify the speaker, audience, or main person", "Notice whether this is story, poetry, teaching, law, prophecy, or letter"],
         output: "No writing yet. Choose Next when you are oriented.",
-        example: "Paul’s cry for rescue in Romans 7:24 leads to thanksgiving through Jesus Christ in 7:25. Follow the connection to 8:1 and the contrast between flesh and Spirit that continues in 8:5–11.",
+        example: "In his letter to the Romans, Paul moves from a cry for rescue (7:24) to thanks through Jesus Christ (7:25). Follow the connection to 8:1 and the contrast between flesh and Spirit that continues in 8:5–11.",
         responseType: "none",
         nextLabel: "I am oriented"
       },
@@ -195,7 +195,7 @@ export const methods: StudyMethod[] = [
         prompt: "Look for repeated words, strong verbs, commands, promises, contrasts, images, and changes in tone.",
         checklist: ["Look for repeated words or images", "Trace connections such as reasons, contrasts or results", "Identify one detail that seems central"],
         output: "Write a short list of key details and why they matter.",
-        example: "Contrast the people who face no condemnation (1) with what God condemns (3). The reasons in verses 2–3 explain the verdict. The purpose clause in verse 4 shows what God intended.",
+        example: "Paul pairs no condemnation for those in Christ (1) with God condemning sin in the flesh (3). Freedom through the Spirit explains the verdict (2). Verse 4 gives the purpose of God’s action.",
         responseType: "text"
       },
       {
@@ -215,7 +215,7 @@ export const methods: StudyMethod[] = [
         prompt: "Use your sections, key details, and questions to explain the passage in plain language.",
         checklist: ["Name the main subject", "Name the main action or claim", "Use “because” or “therefore” if helpful"],
         output: "Write a one- or two-sentence summary of what the passage teaches.",
-        example: "Those in Christ face no condemnation because the Spirit of life has freed them from sin and death (1–2). God dealt with sin through His Son so that the law’s righteous requirement might be fulfilled in us, whom Paul describes as walking according to the Spirit (3–4).",
+        example: "Those in Christ face no condemnation because the law of the Spirit of life in Christ has freed them from the law of sin and death (1–2). God dealt with sin through His Son so that the law’s righteous requirement might be fulfilled in us, whom Paul describes as walking according to the Spirit (3–4).",
         responseType: "text"
       },
       {
@@ -265,7 +265,7 @@ export const methods: StudyMethod[] = [
         prompt: "How do the surrounding lines shape the phrase? Then name your response honestly. A feeling alone cannot establish what God is saying.",
         checklist: ["Identify the phrase or image", "Connect it to the surrounding verses", "Describe your response"],
         output: "Write 2–4 sentences about the image and your response.",
-        example: "The quiet child in verse 2 follows the psalmist’s rejection of pride. Verse 3 directs Israel’s hope to the LORD. I recognise my impulse to master matters beyond me.",
+        example: "The psalmist pictures his quieted soul as a weaned child with its mother (2). Between his rejection of pride (1) and his call for Israel to hope in the LORD (3), the image suggests humble trust. I recognise my impulse to master matters beyond me.",
         responseType: "text"
       },
       {
@@ -273,7 +273,7 @@ export const methods: StudyMethod[] = [
         title: "Pray",
         action: "Turn the phrase into prayer.",
         prompt: "Bring your response to God in light of what the passage teaches. You can pray honestly about questions that remain.",
-        checklist: ["Address God directly", "Use plain honest words", "Ask for the grace this passage invites"],
+        checklist: ["Address God directly", "Use plain honest words", "Ask God for help in responding to the passage"],
         output: "Write a short prayer.",
         example: "Lord, humble me where I insist on understanding everything. Help me place my hope in You alongside Your people.",
         responseType: "text"
@@ -283,7 +283,7 @@ export const methods: StudyMethod[] = [
         title: "Rest",
         action: "Receive one truth to carry with you.",
         prompt: "Be quiet before God. Recall one truth from the passage, even if you do not feel settled.",
-        checklist: ["Keep it to one sentence", "Make it memorable", "Let it be received, not forced"],
+        checklist: ["Keep it to one sentence", "Make it memorable", "Check it against the passage"],
         output: "Write one sentence to carry through the day.",
         example: "I can hope in the LORD even when I cannot explain everything.",
         responseType: "text"
@@ -325,7 +325,7 @@ export const methods: StudyMethod[] = [
         prompt: "Which detail explains the main point? Look for a reason, contrast or illustration nearby and explain how it helps.",
         checklist: ["Identify a key word, phrase or image", "Explain what is happening around it", "Name what it reveals about God, people, wisdom, or faith"],
         output: "Write 2–4 sentences explaining a detail in context.",
-        example: "Both people look. One leaves and forgets what he saw. The other perseveres and acts (23–25). Verse 26 shows how uncontrolled speech can expose self-deception.",
+        example: "James compares hearing without doing to looking in a mirror and immediately forgetting one’s appearance (23–24). The other person keeps looking into the law of freedom and acts on it (25). Verse 26 shows how uncontrolled speech can expose self-deception.",
         responseType: "text"
       },
       {
@@ -374,7 +374,7 @@ export const methods: StudyMethod[] = [
         prompt: "Read the whole paragraph or poem first. Choose a phrase and notice its role in the sentence or image.",
         checklist: ["Read the passage slowly", "Choose one phrase", "Notice why it drew your attention"],
         output: "No writing yet. Choose Next when you have chosen a phrase.",
-        example: "Highlight the words in verse 4 that give David’s reason for courage. Read them alongside the descriptions of the LORD in verses 1–3.",
+        example: "I would highlight the clause in verse 4 about the LORD being with David. It explains why David can face danger.",
         responseType: "none",
         nextLabel: "I chose a phrase"
       },
@@ -385,7 +385,7 @@ export const methods: StudyMethod[] = [
         prompt: "Use the surrounding passage to explain what the phrase means. Keep it simple and grounded.",
         checklist: ["Identify the phrase", "Explain it in plain language", "Use one clue from the passage"],
         output: "Explain the phrase in 2–3 sentences using a nearby clue.",
-        example: "David speaks about the LORD in verses 1–3 and speaks directly to Him in verse 4. He gives the Shepherd’s presence as his reason for courage in the valley. The rod and staff reinforce the picture of His care.",
+        example: "David speaks about the LORD in verses 1–3 and speaks directly to Him in verse 4. David grounds his courage in the Shepherd’s presence in the valley. The rod and staff reinforce the picture of His care.",
         responseType: "text"
       },
       {
@@ -418,7 +418,7 @@ export const methods: StudyMethod[] = [
     description: "A steady method for reading a passage in context, observing details, finding the main meaning, and applying it wisely.",
     labels: ["Structured", "Group friendly", "Meaning"],
     detail: {
-      purpose: "COMA starts with the original setting, then traces what the passage says and means before asking how to respond. In a group, compare observations before discussing applications.",
+      purpose: "COMA starts with the original setting, then traces what the passage says and means before asking how to respond. In a group, identify the instruction and promise together. Leave personal sharing optional.",
       bestFor: ["Small groups", "Teaching preparation", "Letters and teaching passages", "Users ready for a little more structure"],
       duration: "20–30 minutes",
       watchFor: "Distinguish the setting from an assumed cause. Paul mentions a disagreement, but he does not say it explains all the anxiety he addresses. Avoid promising immediate relief or a particular outcome.",
@@ -434,7 +434,7 @@ export const methods: StudyMethod[] = [
         prompt: "Who speaks or writes, to whom and in what situation? Read the surrounding section. Separate what it tells you from what you can only guess.",
         checklist: ["Read the selected passage", "Identify the kind of writing", "Notice the nearby theme or situation"],
         output: "Describe the setting in 1–2 sentences.",
-        example: "Paul asks two co-workers to agree in the Lord and another believer to help them (2–3). He then calls the community to rejoice and show gentleness, reminding them that the Lord is near (4–5).",
+        example: "In his letter to the Philippians, Paul urges Euodia and Syntyche to agree in the Lord and asks a fellow worker to help them (2–3). He then calls the community to rejoice and show gentleness, reminding them that the Lord is near (4–5).",
         responseType: "text"
       },
       {
@@ -454,7 +454,7 @@ export const methods: StudyMethod[] = [
         prompt: "What did the author communicate to the original audience? Use a detail from the text and avoid adding promises the passage does not make.",
         checklist: ["Use at least one observation", "Name the main claim or invitation", "Keep it tied to the passage"],
         output: "State the main point in 1–2 sentences.",
-        example: "Paul directs believers to bring their concerns to God with thanksgiving. His assurance concerns God’s guarding peace in Christ, even when the situation remains unresolved.",
+        example: "Paul directs believers to bring their concerns to God with thanksgiving. God’s peace will guard their hearts and minds in Christ Jesus (7), even if their situation remains unresolved.",
         responseType: "text"
       },
       {

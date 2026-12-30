@@ -9,6 +9,8 @@ test("study help follows every method's actual step rather than its number", () 
     expect(help.title).toContain(step.title);
     expect(help.summary).toBe(step.action);
     expect(help.tips).toContain(step.prompt);
+    expect(help.tips).toEqual(expect.arrayContaining(step.checklist));
+    expect(help.tips.some(tip => tip.includes(step.output))).toBe(true);
   }
 });
 test("memory help distinguishes reading, partial recall, full recall, and completion", () => {

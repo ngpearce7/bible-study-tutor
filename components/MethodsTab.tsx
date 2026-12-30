@@ -299,6 +299,7 @@ export default function MethodsTab({
             </View>
             <View style={[s.panel, { backgroundColor: soft }]}>
               {label("Worked example")}
+              {paragraph("Read the passage first. These sample answers use paraphrases and show one possible response.")}
               {heading(active.detail?.examplePassage || "Psalm 23")}
               {active.detail &&
                 active.detail.exampleFocus !== active.detail.examplePassage &&

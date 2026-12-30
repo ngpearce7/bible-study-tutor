@@ -1,0 +1,728 @@
+{
+  "Genesis": {
+    "genre": "Origins and family narrative",
+    "setting": "Genesis begins with God’s good creation. After violence and scattering spread through the human family, God calls Abram and promises blessing for all families through him. The promise passes through a family repeatedly divided against itself.",
+    "outline": [
+      "1–11 Creation, rebellion and scattering",
+      "12–36 Abraham, Isaac and Jacob",
+      "37–50 Joseph and his brothers in Egypt"
+    ],
+    "reference": "50:15-21",
+    "question": "What do the brothers fear after Jacob dies? How does Joseph distinguish their intent from God’s purpose?"
+  },
+  "Exodus": {
+    "genre": "Deliverance and covenant",
+    "setting": "Pharaoh enslaves Israel and threatens its children. God hears the people and remembers His covenant. Their rescue leads to Sinai, where the question becomes how a holy God can dwell among them after their rebellion.",
+    "outline": [
+      "1–18 From slavery to the wilderness",
+      "19–24 Covenant at Sinai",
+      "25–40 The tabernacle, the calf and God’s presence"
+    ],
+    "reference": "19:1-8",
+    "question": "What does God remind Israel He has already done before He calls for obedience?"
+  },
+  "Leviticus": {
+    "genre": "Priestly instruction",
+    "setting": "The Lord speaks from the tent of meeting to a people among whom He dwells. Sacrifices, ritual purity and daily conduct all concern holiness. Notice that ordinary bodily conditions can cause ritual impurity without implying personal wrongdoing.",
+    "outline": [
+      "1–7 Offerings",
+      "8–16 Priests, purification and atonement",
+      "17–27 Holiness in worship and daily life"
+    ],
+    "reference": "19:9-18",
+    "question": "How do harvesting, paying workers and speaking about neighbours give substance to the command to love?"
+  },
+  "Numbers": {
+    "genre": "Wilderness narrative and law",
+    "setting": "Israel prepares to leave Sinai for the promised land. The censuses in chapters 1 and 26 frame the loss of a generation and the preparation of another. Even Moses must answer for how he represents God.",
+    "outline": [
+      "1–10 The camp sets out",
+      "11–25 Rebellion and its consequences",
+      "26–36 A new generation prepares to enter"
+    ],
+    "reference": "14:13-24",
+    "question": "What does Moses appeal to in his plea? Which consequences remain after the Lord grants pardon?"
+  },
+  "Deuteronomy": {
+    "genre": "Covenant speeches",
+    "setting": "On the plains of Moab, Moses addresses Israel before the crossing of the Jordan. He retells their history so that a new generation will remember who gave them the land when they begin to enjoy its abundance.",
+    "outline": [
+      "1–11 Remembering the journey",
+      "12–26 Life in the land",
+      "27–34 Covenant renewal and Moses’ death"
+    ],
+    "reference": "8:7-18",
+    "question": "Which good things could make Israel forget the Lord? What claim about its own power is Israel warned against?"
+  },
+  "Joshua": {
+    "genre": "Conquest and settlement narrative",
+    "setting": "Joshua leads Israel across the Jordan. The book recounts conflict, the allotment of land and a call to serve the Lord. Read the warfare commands within this particular account of Israel and the land, without turning them into a mandate for later communities.",
+    "outline": [
+      "1–12 Crossing and conflict",
+      "13–21 Tribal inheritances",
+      "22–24 Allegiance to the Lord"
+    ],
+    "reference": "24:1-15",
+    "question": "List the actions God attributes to Himself in the opening speech. How do they prepare Israel for Joshua’s challenge?"
+  },
+  "Judges": {
+    "genre": "Narrative of Israel’s deliverers",
+    "setting": "After Joshua, Israel repeatedly abandons the Lord and falls under oppression. God raises deliverers, yet violence increasingly comes from within Israel itself. The narrator’s account of a deliverer’s actions does not imply approval of everything they do.",
+    "outline": [
+      "1–2 The pattern of rebellion",
+      "3–16 Deliverers and deepening disorder",
+      "17–21 Idolatry and civil war"
+    ],
+    "reference": "2:11-23",
+    "question": "What moves the Lord to raise judges? What happens when each judge dies?"
+  },
+  "Ruth": {
+    "genre": "Family narrative",
+    "setting": "During the days of the judges, famine and bereavement leave Naomi facing an uncertain future. Ruth, her Moabite daughter-in-law, accompanies her to Bethlehem. Gleaning and the responsibilities of relatives become central to their survival.",
+    "outline": [
+      "1 Loss and return",
+      "2–3 Ruth and Boaz",
+      "4 Redemption and David’s ancestry"
+    ],
+    "reference": "2:8-16",
+    "question": "Boaz prays for Ruth’s reward from the Lord, under whose wings she has sought refuge. How do his instructions to the workers help provide for her?"
+  },
+  "1 Samuel": {
+    "genre": "Narrative of early kingship",
+    "setting": "Hannah’s prayer introduces a pattern of God bringing down the powerful and raising the lowly. Israel’s demand for a king brings questions about whom its leaders will obey. Saul remains on the throne long after David is anointed.",
+    "outline": [
+      "1–7 Samuel and the ark",
+      "8–15 Saul’s kingship",
+      "16–31 David’s rise and Saul’s fall"
+    ],
+    "reference": "16:1-13",
+    "question": "Why does Samuel initially favour Eliab? What does the Lord tell him about the limits of human judgement?"
+  },
+  "2 Samuel": {
+    "genre": "Royal narrative",
+    "setting": "David becomes king over all Israel and brings the ark to Jerusalem. God promises him a continuing house. David’s abuse of royal power against Bathsheba and Uriah brings judgement that reaches into his own household.",
+    "outline": [
+      "1–10 David’s kingdom established",
+      "11–20 Sin and conflict in David’s house",
+      "21–24 Reflections on the reign"
+    ],
+    "reference": "7:1-17",
+    "question": "What kind of house does David intend to build? What does the Lord mean when He promises to build David a house?"
+  },
+  "1 Kings": {
+    "genre": "Royal and prophetic narrative",
+    "setting": "Solomon builds the temple, yet his divided loyalties prepare the way for a divided kingdom. The narrator evaluates rulers of Israel and Judah by their faithfulness to the Lord, even when they appear politically successful.",
+    "outline": [
+      "1–11 Solomon and the temple",
+      "12–16 The divided kingdom",
+      "17–22 Elijah and the house of Ahab"
+    ],
+    "reference": "12:1-20",
+    "question": "What relief do the people seek? Whose advice does Rehoboam follow, and how do the people respond?"
+  },
+  "2 Kings": {
+    "genre": "Royal and prophetic narrative",
+    "setting": "The ministries of Elijah and Elisha give way to accounts of Israel’s fall to Assyria and Judah’s exile in Babylon. The narrator repeatedly pauses to explain these losses in light of the covenant and the prophets’ warnings.",
+    "outline": [
+      "1–8 Elijah and Elisha",
+      "9–17 The northern kingdom falls",
+      "18–25 Judah and the fall of Jerusalem"
+    ],
+    "reference": "17:7-18",
+    "question": "Which warnings did Israel receive, and how does the narrator explain the people’s refusal to listen?"
+  },
+  "1 Chronicles": {
+    "genre": "Genealogies and royal narrative",
+    "setting": "Beginning with Adam, the Chronicler traces Israel’s families and gives particular attention to David, the Levites and worship in Jerusalem. David’s preparations for a temple he will never build occupy much of the closing narrative.",
+    "outline": [
+      "1–9 Israel’s families",
+      "10–21 David and the ark",
+      "22–29 Preparing for the temple"
+    ],
+    "reference": "29:10-19",
+    "question": "After the people give willingly, whom does David identify as the source of their gifts? What does he ask for Solomon?"
+  },
+  "2 Chronicles": {
+    "genre": "Temple and royal narrative",
+    "setting": "Solomon’s dedication of the temple gives readers a framework for the history of Judah’s kings. Watch for prayers, prophetic warnings and changes of heart. The book closes with permission to rebuild after exile.",
+    "outline": [
+      "1–9 Solomon’s reign",
+      "10–28 Judah’s kings and worship",
+      "29–36 Reforms, exile and Cyrus’s decree"
+    ],
+    "reference": "7:11-22",
+    "question": "Who receives this answer to prayer? How do the temple, the land and the warnings of exile shape the promise in verse 14?"
+  },
+  "Ezra": {
+    "genre": "Return and restoration narrative",
+    "setting": "Under Persian rule, groups of exiles return to Jerusalem. Rebuilding the altar and temple takes years. Ezra’s later arrival brings attention to teaching the law and difficult disputes over the boundaries of the restored community.",
+    "outline": [
+      "1–2 Return from exile",
+      "3–6 Rebuilding the temple",
+      "7–10 Ezra and the law"
+    ],
+    "reference": "3:8-13",
+    "question": "Why do some people weep while others shout for joy at the same foundation ceremony?"
+  },
+  "Nehemiah": {
+    "genre": "Memoir and restoration narrative",
+    "setting": "News of Jerusalem’s broken walls moves a royal cupbearer to pray and act. Opposition comes from outside the city, but exploitation also threatens the community from within. Rebuilt walls alone cannot secure lasting faithfulness.",
+    "outline": [
+      "1–7 Rebuilding the walls",
+      "8–10 Hearing the law and renewing commitments",
+      "11–13 Dedication and renewed problems"
+    ],
+    "reference": "5:1-13",
+    "question": "How have fellow Jews contributed to the families’ distress? What concrete restitution does Nehemiah require?"
+  },
+  "Esther": {
+    "genre": "Court narrative",
+    "setting": "In the Persian court, a decree threatens the Jewish people throughout the empire. The Hebrew narrative never names God directly. Follow the timing of events, the risks Esther takes and the reversals remembered at Purim.",
+    "outline": [
+      "1–3 Esther becomes queen and Haman plots",
+      "4–7 Esther intervenes",
+      "8–10 Deliverance and remembrance"
+    ],
+    "reference": "4:10-17",
+    "question": "What does Mordecai express confidence about, and what does he leave as a question concerning Esther’s position?"
+  },
+  "Job": {
+    "genre": "Wisdom dialogue",
+    "setting": "The opening scenes tell readers things Job and his friends never hear. The friends increasingly treat suffering as evidence of guilt. Listen for the difference between their explanations, Job’s protests and God’s assessment of their words.",
+    "outline": [
+      "1–2 The losses of Job",
+      "3–37 Lament and debate",
+      "38–42 The Lord answers and Job responds"
+    ],
+    "reference": "42:1-9",
+    "question": "How does the Lord address the friends after speaking to Job? What does He require them to do?"
+  },
+  "Psalms": {
+    "genre": "Songs and prayers",
+    "setting": "Five books of prayers and songs give voice to praise, grief, confession and hope. Each psalm has its own speaker and movement. Notice when a poet turns from speaking about God to addressing Him directly.",
+    "outline": [
+      "1–2 An opening portrait of wisdom and kingship",
+      "3–145 Prayers of individuals and communities",
+      "146–150 A closing chorus of praise"
+    ],
+    "reference": "23:1-6",
+    "question": "Where does the psalmist begin speaking directly to the Shepherd? What reason does he give for courage in the valley?"
+  },
+  "Proverbs": {
+    "genre": "Wisdom sayings and instruction",
+    "setting": "A parent urges a child to seek wisdom and fear the Lord. Later collections train readers to recognise which response fits a situation. Short sayings describe patterns in life and require discernment when applied.",
+    "outline": [
+      "1–9 Wisdom and folly call out",
+      "10–29 Collections of sayings",
+      "30–31 Agur, Lemuel and a portrait of wisdom"
+    ],
+    "reference": "26:4-5",
+    "question": "What different danger does each saying identify when deciding whether to answer a fool?"
+  },
+  "Ecclesiastes": {
+    "genre": "Wisdom reflection",
+    "setting": "The Teacher examines work, pleasure and wisdom in a world where death overtakes everyone. Follow the tension between what people cannot secure for themselves and the ordinary gifts they can receive from God.",
+    "outline": [
+      "1–2 The search for lasting gain",
+      "3–11 Time, work and human limits",
+      "12 Remembering the Creator and the closing assessment"
+    ],
+    "reference": "2:18-26",
+    "question": "Why does the prospect of leaving his work to another trouble the Teacher? How does the language of gift change his perspective?"
+  },
+  "Song of Solomon": {
+    "genre": "Love poetry",
+    "setting": "Lovers and companions speak in vivid images of gardens, vineyards, longing and delight. Changes of voice matter, and the identity of a speaker is sometimes uncertain. Read each image within the movement of the poem.",
+    "outline": [
+      "1–3 Desire and searching",
+      "4–6 Praise, absence and reunion",
+      "7–8 Mutual delight and the strength of love"
+    ],
+    "reference": "8:5-7",
+    "question": "What do the images of fire and water suggest about love? What does the final comparison with wealth add?"
+  },
+  "Isaiah": {
+    "genre": "Prophetic poetry and narrative",
+    "setting": "Isaiah opens with Judah and Jerusalem under judgement. The book moves from the Assyrian threat to words of comfort for exiles and hope for renewed creation. Watch how the holiness of God shapes both judgement and restoration.",
+    "outline": [
+      "1–39 Judah, the nations and Assyria",
+      "40–55 Comfort, return and the servant",
+      "56–66 Worship, justice and new creation"
+    ],
+    "reference": "1:10-20",
+    "question": "What conduct makes the people’s worship offensive to the Lord? Which changes does He call for?"
+  },
+  "Jeremiah": {
+    "genre": "Prophecy and personal lament",
+    "setting": "Jeremiah speaks as Judah faces Babylon and the loss of Jerusalem. His messages confront misplaced trust in the temple and promises of easy peace. Alongside judgement, God promises a new covenant with Israel and Judah.",
+    "outline": [
+      "1–25 Warnings to Judah",
+      "26–45 Conflict, consolation and Jerusalem’s fall",
+      "46–52 The nations and the aftermath of siege"
+    ],
+    "reference": "29:1-14",
+    "question": "What are the exiles told to do while they wait? How does the seventy-year horizon shape the promise of a future?"
+  },
+  "Lamentations": {
+    "genre": "Poems of communal grief",
+    "setting": "Five poems mourn Jerusalem’s destruction. The city speaks as a bereaved woman, other voices bear witness, and the community appeals to God. Read the expressions of hope alongside the pain that continues after them.",
+    "outline": [
+      "1–2 The city mourns",
+      "3 Affliction and remembered mercy",
+      "4–5 Devastation and a communal plea"
+    ],
+    "reference": "3:17-33",
+    "question": "What does the speaker remember in verses 19–20, and what does he deliberately call to mind next?"
+  },
+  "Ezekiel": {
+    "genre": "Prophetic visions and symbolic actions",
+    "setting": "Ezekiel receives visions among the exiles in Babylon. God’s glory departs from a defiled temple and later returns in a vision of renewal. Repeated calls to recognise the Lord connect the book’s warnings and promises.",
+    "outline": [
+      "1–24 Judgement on Jerusalem",
+      "25–32 Oracles against the nations",
+      "33–48 Restoration and renewed worship"
+    ],
+    "reference": "37:1-14",
+    "question": "Whom do the dry bones represent according to verse 11? How does the vision answer their complaint?"
+  },
+  "Daniel": {
+    "genre": "Court stories and apocalyptic visions",
+    "setting": "Judean exiles serve foreign kings while facing pressure to compromise their worship. Later visions portray empires as beasts and ask how long oppression will last. Attend to the explanations given within the visions before proposing further identifications.",
+    "outline": [
+      "1–6 Faithfulness in royal courts",
+      "7–9 Kingdoms, visions and prayer",
+      "10–12 Conflict and final hope"
+    ],
+    "reference": "7:9-18",
+    "question": "What changes when the court sits in judgement? How does the explanation in verses 16–18 help interpret the vision?"
+  },
+  "Hosea": {
+    "genre": "Prophetic poetry and symbolic narrative",
+    "setting": "Hosea addresses the northern kingdom, often called Ephraim. Images of a broken marriage and a parent caring for a child express the pain of Israel’s unfaithfulness. Listen for the movement between accusation and compassion.",
+    "outline": [
+      "1–3 Hosea’s household and Israel",
+      "4–10 Charges against the people and leaders",
+      "11–14 Compassion and the call to return"
+    ],
+    "reference": "11:1-11",
+    "question": "What care does God recall giving Israel, and how does the language change when He asks how He could give Ephraim up?"
+  },
+  "Joel": {
+    "genre": "Prophetic lament and promise",
+    "setting": "A locust disaster has stripped fields and disrupted worship in Judah. Joel summons the community to lament and return to the Lord. The day of the Lord becomes a theme of both danger and deliverance.",
+    "outline": [
+      "1 Ruined crops and lament",
+      "2 Alarm, return and the promise of the Spirit",
+      "3 Judgement and refuge"
+    ],
+    "reference": "2:12-17",
+    "question": "Why does Joel call for torn hearts? How does the question in verse 14 qualify what the people can presume?"
+  },
+  "Amos": {
+    "genre": "Prophetic oracles and visions",
+    "setting": "Amos confronts the northern kingdom with the gap between its religious celebrations and the treatment of the poor. The opening accusations against neighbouring nations draw Israel into hearing a charge against itself.",
+    "outline": [
+      "1–2 The nations and Israel",
+      "3–6 Privilege, injustice and judgement",
+      "7–9 Visions and the restoration of David’s fallen shelter"
+    ],
+    "reference": "5:10-24",
+    "question": "What happens to the poor at the city gate? How does that help explain the Lord’s response to the people’s songs?"
+  },
+  "Obadiah": {
+    "genre": "Prophetic oracle",
+    "setting": "Obadiah addresses Edom over its conduct when Jerusalem was attacked. The accusation moves from standing aloof to profiting from disaster and blocking escape. Edom’s fate is then set within the coming day of the Lord.",
+    "outline": [
+      "vv. 1–9 Edom’s pride",
+      "vv. 10–14 Violence against a brother people",
+      "vv. 15–21 The day of the Lord and Zion"
+    ],
+    "reference": "1:10-16",
+    "question": "Which actions made Edom like the attackers? How does verse 15 connect Edom’s conduct with its judgement?"
+  },
+  "Jonah": {
+    "genre": "Prophetic narrative",
+    "setting": "A prophet flees a commission to Nineveh. Sailors and Ninevites respond to danger while Jonah objects to God’s mercy. The book closes with a question that invites readers to examine the grounds of Jonah’s anger.",
+    "outline": [
+      "1–2 Flight, storm and prayer",
+      "3 Nineveh responds",
+      "4 Jonah disputes God’s compassion"
+    ],
+    "reference": "4:1-11",
+    "question": "What reason does Jonah give for fleeing? How does the Lord use Jonah’s concern for the plant to question his attitude to Nineveh?"
+  },
+  "Micah": {
+    "genre": "Prophetic oracles",
+    "setting": "Micah names Samaria and Jerusalem as he confronts land seizure, corrupt leadership and false assurances of safety. Promises of a restored people stand beside a covenant case in which the Lord recalls His saving acts.",
+    "outline": [
+      "1–3 Judgement and failed leadership",
+      "4–5 Hope for Zion and a ruler",
+      "6–7 The Lord’s case and His mercy"
+    ],
+    "reference": "6:1-8",
+    "question": "What has the Lord already done for His people? How does that history frame the escalating offerings and the answer in verse 8?"
+  },
+  "Nahum": {
+    "genre": "Prophetic poetry",
+    "setting": "Nahum announces the downfall of Nineveh, the centre of Assyrian power. The same news means relief for those under its yoke and ruin for a city accused of bloodshed. Track whom the prophet addresses as the voice changes.",
+    "outline": [
+      "1 The Lord and the oppressor",
+      "2 The assault on Nineveh",
+      "3 The case against the city"
+    ],
+    "reference": "1:7-15",
+    "question": "How does the announcement to Judah in verse 15 relate to the promise to break the yoke in verse 13?"
+  },
+  "Habakkuk": {
+    "genre": "Prophetic dialogue and prayer",
+    "setting": "Habakkuk protests violence and the failure of justice. God’s answer raises a second problem for the prophet because the invading Babylonians are themselves violent. The closing prayer gives voice to trust amid fear.",
+    "outline": [
+      "1 The prophet’s complaints",
+      "2 The answer and woes against oppression",
+      "3 A prayer of trust"
+    ],
+    "reference": "3:16-19",
+    "question": "Which losses does the prophet imagine? What remains the ground of his joy even if those losses occur?"
+  },
+  "Zephaniah": {
+    "genre": "Prophetic warnings and songs",
+    "setting": "During Josiah’s reign, Zephaniah warns Judah about idolatry, complacency and the approaching day of the Lord. The focus widens to the nations before returning to Jerusalem and a humbled people among whom God dwells.",
+    "outline": [
+      "1 Judgement on Judah",
+      "2 Seeking the Lord and warnings to nations",
+      "3 Jerusalem rebuked and restored"
+    ],
+    "reference": "3:12-20",
+    "question": "What characterises the people who remain? Which actions of the Lord give Zion reason to sing?"
+  },
+  "Haggai": {
+    "genre": "Dated prophetic messages",
+    "setting": "After the exile, the people of Judah have returned to their own houses while the temple lies in ruins. Haggai addresses both leaders and people, challenging their priorities and encouraging those discouraged by the rebuilding.",
+    "outline": [
+      "1 The call to rebuild",
+      "2:1–9 Courage for the builders",
+      "2:10–23 Purity, blessing and Zerubbabel"
+    ],
+    "reference": "2:1-9",
+    "question": "How does the memory of the former temple affect the builders? What reason does the Lord give them to keep working?"
+  },
+  "Zechariah": {
+    "genre": "Prophetic visions and oracles",
+    "setting": "In the rebuilding community after exile, Zechariah calls the people to return to the Lord. Visions concern Jerusalem, the priesthood and the temple. Later oracles develop images of a king, shepherds and the Lord’s reign.",
+    "outline": [
+      "1–6 Night visions and leadership",
+      "7–8 Fasting and justice",
+      "9–14 Kingship, conflict and restoration"
+    ],
+    "reference": "7:1-14",
+    "question": "The delegation asks about fasting. What does the Lord ask in return, and how does the conduct of earlier generations bear on the answer?"
+  },
+  "Malachi": {
+    "genre": "Prophetic disputes",
+    "setting": "With temple worship underway, Malachi presents exchanges in which priests and people question God’s accusations. The disputes expose contempt in worship and broken faith in community life. Listen for the questions that introduce each reply.",
+    "outline": [
+      "1:1–2:9 Love and dishonoured worship",
+      "2:10–3:15 Faithlessness and justice",
+      "3:16–4:6 Remembrance and the coming day"
+    ],
+    "reference": "1:6-14",
+    "question": "Why does the Lord ask whether the governor would accept these offerings? What does the comparison reveal about honour?"
+  },
+  "Matthew": {
+    "genre": "Gospel",
+    "setting": "Matthew introduces Jesus as Son of David and Son of Abraham. Accounts of His ministry alternate with extended teaching about the kingdom of heaven. The opening promise of God’s presence echoes in Jesus’ final words to His disciples.",
+    "outline": [
+      "1–4 Arrival and preparation",
+      "5–20 Teaching, healing and the road to Jerusalem",
+      "21–28 Jerusalem, the cross and resurrection"
+    ],
+    "reference": "28:16-20",
+    "question": "What authority does Jesus claim, what are the disciples to teach, and what does He promise them as they go?"
+  },
+  "Mark": {
+    "genre": "Gospel",
+    "setting": "Mark moves quickly from Jesus’ proclamation of God’s kingdom to questions about His identity. After Peter calls Him the Christ, Jesus repeatedly teaches that He must suffer. The disciples’ struggles expose how difficult it is to follow a crucified Messiah.",
+    "outline": [
+      "1–8:26 Ministry and questions of identity",
+      "8:27–10:52 The way of the cross",
+      "11–16 Jerusalem, death and the empty tomb"
+    ],
+    "reference": "8:27-38",
+    "question": "Which part of Jesus’ teaching does Peter resist? How does Jesus’ call to the crowd challenge Peter’s expectations?"
+  },
+  "Luke": {
+    "genre": "Gospel",
+    "setting": "Luke writes an ordered account for Theophilus. Songs of praise anticipate reversals that unfold as Jesus welcomes outsiders, confronts wealth and journeys towards Jerusalem. The risen Jesus teaches His followers to read His suffering in light of Scripture.",
+    "outline": [
+      "1–4 Beginnings and proclamation",
+      "5–19 Ministry and journey to Jerusalem",
+      "20–24 Conflict, crucifixion and resurrection"
+    ],
+    "reference": "24:13-35",
+    "question": "What had the two travellers hoped for? How does Jesus reshape their understanding before they recognise Him?"
+  },
+  "John": {
+    "genre": "Gospel",
+    "setting": "The opening identifies the Word who became flesh. Signs and conversations invite readers to consider who Jesus is, while His final teaching prepares the disciples for His departure. The narrator explains the purpose of the written signs near the close.",
+    "outline": [
+      "1–12 Signs and public testimony",
+      "13–17 Jesus prepares His disciples",
+      "18–21 Death, resurrection and witness"
+    ],
+    "reference": "20:24-31",
+    "question": "How does Thomas respond to the risen Jesus? How do verses 30–31 connect that scene with readers who have not seen Him?"
+  },
+  "Acts": {
+    "genre": "Narrative of the early church",
+    "setting": "The second account addressed to Theophilus follows witnesses empowered by the Holy Spirit. As the message about the risen Jesus crosses boundaries, believers must discern how Gentiles belong to the people of God.",
+    "outline": [
+      "1–7 Witness in Jerusalem",
+      "8–15 Samaria and the inclusion of Gentiles",
+      "16–28 Mission, trials and Rome"
+    ],
+    "reference": "15:1-11",
+    "question": "What condition for salvation is proposed in verse 1? How does Peter use the gift of the Spirit to answer it?"
+  },
+  "Romans": {
+    "genre": "Letter",
+    "setting": "Paul addresses believers in Rome, repeatedly considering Jews and Gentiles together. His account of sin, grace and life in Christ leads into questions about Israel and practical instruction for believers who disagree over food and days.",
+    "outline": [
+      "1–8 Sin, justification and life in the Spirit",
+      "9–11 Israel and God’s mercy",
+      "12–16 Life together and Paul’s mission"
+    ],
+    "reference": "14:1-12",
+    "question": "Why should neither the one who eats nor the one who abstains despise or judge the other? Whose servants are they?"
+  },
+  "1 Corinthians": {
+    "genre": "Letter",
+    "setting": "Reports of division and questions from Corinth shape Paul’s response. The message of Christ crucified challenges competition for status. Watch how concern for building up others informs Paul’s treatment of freedom, worship and spiritual gifts.",
+    "outline": [
+      "1–4 Divisions and the cross",
+      "5–10 Conduct and freedom",
+      "11–16 Worship, resurrection and closing instructions"
+    ],
+    "reference": "12:12-27",
+    "question": "Which members might doubt that they belong, and which might dismiss others? How does the body image answer both attitudes?"
+  },
+  "2 Corinthians": {
+    "genre": "Letter",
+    "setting": "Paul reflects on a strained relationship with the Corinthians. He describes the cost of ministry, urges generosity towards other believers and answers challenges to his authority. Weakness becomes central to his account of Christ’s power.",
+    "outline": [
+      "1–7 Affliction, ministry and reconciliation",
+      "8–9 The collection",
+      "10–13 Contested authority and weakness"
+    ],
+    "reference": "12:1-10",
+    "question": "Why does Paul hesitate to boast about his visions? How does Christ’s answer to his repeated plea change what he is willing to boast about?"
+  },
+  "Galatians": {
+    "genre": "Letter",
+    "setting": "Paul confronts pressure on Gentile believers to receive circumcision. He appeals to the promise to Abraham and their reception of the Spirit. Freedom in Christ takes shape in serving one another through love.",
+    "outline": [
+      "1–2 Paul’s gospel and calling",
+      "3–4 Promise, law and inheritance",
+      "5–6 Freedom and life in the Spirit"
+    ],
+    "reference": "5:1-15",
+    "question": "What does Paul say is at stake in seeking justification through the law? How does verse 13 guard against misusing freedom?"
+  },
+  "Ephesians": {
+    "genre": "Letter",
+    "setting": "The letter celebrates God’s purpose in Christ and addresses Gentiles who were once strangers to Israel’s covenants. Reconciliation with God and peace between peoples shape the appeal to live in unity as one body.",
+    "outline": [
+      "1–3 God’s work in Christ",
+      "4–5:20 Unity and a renewed way of life",
+      "5:21–6:24 Households and standing firm"
+    ],
+    "reference": "2:1-10",
+    "question": "What does God do for people described as dead? How do the different roles of works in verses 9 and 10 fit together?"
+  },
+  "Philippians": {
+    "genre": "Letter",
+    "setting": "Paul writes from imprisonment to believers who have shared in his work. He urges unity through the example of Christ and describes how he has learned contentment in changing circumstances. Their practical gift is part of that story.",
+    "outline": [
+      "1 Partnership and imprisonment",
+      "2–3 The example of Christ and those who follow Him",
+      "4 Peace, contentment and giving"
+    ],
+    "reference": "4:10-20",
+    "question": "Which circumstances has Paul learned to face in verses 11–12? How do they clarify the scope of his claim in verse 13?"
+  },
+  "Colossians": {
+    "genre": "Letter",
+    "setting": "The letter places Christ at the centre of creation and reconciliation. It warns believers against teachings and practices that draw them away from Him. Their shared life is to reflect the new humanity they have put on.",
+    "outline": [
+      "1 Christ and reconciliation",
+      "2 Fullness in Christ",
+      "3–4 A renewed community"
+    ],
+    "reference": "3:1-17",
+    "question": "What identity is given to the readers before the commands in verse 12? How does the Lord’s forgiveness shape the way they treat one another?"
+  },
+  "1 Thessalonians": {
+    "genre": "Letter",
+    "setting": "Paul, Silvanus and Timothy write to a young church facing opposition. Timothy’s report brings encouragement, yet questions remain about believers who have died and the coming of the Lord. The writers direct this hope towards mutual care.",
+    "outline": [
+      "1–3 Remembering the mission and Timothy’s report",
+      "4 Holy living and those who have died",
+      "5 Watchfulness and community life"
+    ],
+    "reference": "4:13-18",
+    "question": "What concern about those who have died does Paul address? What does he tell the readers to do with this teaching?"
+  },
+  "2 Thessalonians": {
+    "genre": "Letter",
+    "setting": "The church faces persecution and unsettling claims about the day of the Lord. The letter urges steadiness and addresses disorderly conduct. Read each warning alongside the encouragement offered to those enduring hardship.",
+    "outline": [
+      "1 Perseverance under persecution",
+      "2 Confusion about the day of the Lord",
+      "3 Prayer and responsible work"
+    ],
+    "reference": "3:6-15",
+    "question": "What distinction does verse 10 make about willingness to work? How should the community regard the person it corrects?"
+  },
+  "1 Timothy": {
+    "genre": "Pastoral letter",
+    "setting": "The letter presents Paul instructing Timothy in Ephesus to confront misleading teaching. It connects sound teaching with the conduct of leaders, the care of vulnerable people and the way wealth is used in God’s household.",
+    "outline": [
+      "1–3 Teaching, worship and leadership",
+      "4–5 Example and care in the church",
+      "6 Godliness and wealth"
+    ],
+    "reference": "6:6-19",
+    "question": "Compare those who want to become rich with those who are already wealthy. What dangers and responsibilities does each group face?"
+  },
+  "2 Timothy": {
+    "genre": "Pastoral letter",
+    "setting": "Writing as a prisoner who anticipates death, Paul urges Timothy to guard and pass on the gospel. Examples of loyalty and desertion give personal weight to the call to endure hardship and continue in Scripture.",
+    "outline": [
+      "1 Guarding the message",
+      "2–3 Endurance and faithful teaching",
+      "4 A final charge and personal requests"
+    ],
+    "reference": "3:10-17",
+    "question": "What has Timothy learned from Paul’s life and from the sacred writings? What purposes for Scripture are named in verses 15–17?"
+  },
+  "Titus": {
+    "genre": "Pastoral letter",
+    "setting": "Titus has been left in Crete to appoint elders and address teaching that disrupts households. The letter repeatedly relates God’s saving kindness to the good works expected of believers in public and private life.",
+    "outline": [
+      "1 Elders and false teaching",
+      "2 Grace and everyday conduct",
+      "3 Mercy and good works"
+    ],
+    "reference": "3:1-8",
+    "question": "Why should believers show gentleness to others? How does the account of mercy distinguish the basis of salvation from its results?"
+  },
+  "Philemon": {
+    "genre": "Personal letter",
+    "setting": "Paul writes to Philemon and others, including a church meeting in a home, about Onesimus. The appeal concerns a relationship marked by slavery. Notice how Paul speaks of kinship in Christ, welcome and any debt Onesimus might owe.",
+    "outline": [
+      "vv. 1–7 Thanksgiving for Philemon",
+      "vv. 8–16 The appeal for Onesimus",
+      "vv. 17–25 Welcome, debt and closing greetings"
+    ],
+    "reference": "1:8-21",
+    "question": "What could Paul command, and why does he appeal instead? What does he offer to take upon himself?"
+  },
+  "Hebrews": {
+    "genre": "Exhortation with a letter ending",
+    "setting": "An unnamed writer urges weary hearers to hold firmly to their confession. Israel’s Scriptures, priesthood and sacrifices provide the language for explaining Jesus’ work. Warnings against turning away alternate with invitations to draw near.",
+    "outline": [
+      "1–4 God speaks through His Son",
+      "5–10 Priesthood, covenant and sacrifice",
+      "11–13 Faith and endurance"
+    ],
+    "reference": "10:19-25",
+    "question": "What gives the hearers confidence to approach God? Which responsibilities towards one another follow from that confidence?"
+  },
+  "James": {
+    "genre": "Letter of wisdom and exhortation",
+    "setting": "James addresses the twelve tribes in the dispersion. Trials, speech, favouritism and the use of wealth test whether hearing God’s word changes conduct. Watch for examples involving people with little social power.",
+    "outline": [
+      "1 Trials and hearing the word",
+      "2–3 Favouritism, faith and speech",
+      "4–5 Conflict, wealth and patient prayer"
+    ],
+    "reference": "2:14-26",
+    "question": "What is missing from the response to a hungry person in verses 15–16? How does James describe the relationship between Abraham’s faith and actions?"
+  },
+  "1 Peter": {
+    "genre": "Letter",
+    "setting": "Believers scattered across provinces of Asia Minor are addressed as exiles. Their hope rests on Jesus’ resurrection. The letter considers how they can live honourably amid hostility and distinguishes suffering for doing good from suffering for wrongdoing.",
+    "outline": [
+      "1–2:10 Hope and identity",
+      "2:11–4:19 Conduct amid hostility",
+      "5 Shepherding and steadfastness"
+    ],
+    "reference": "3:13-18",
+    "question": "What manner of speech should accompany an explanation of Christian hope? How does Peter connect unjust suffering with Christ’s example?"
+  },
+  "2 Peter": {
+    "genre": "Letter",
+    "setting": "The writer presents a farewell reminder to believers threatened by false teachers. The letter links knowledge of Christ with growth in character and answers those who mock the promise of His coming.",
+    "outline": [
+      "1 Growth and remembered testimony",
+      "2 False teachers",
+      "3 The Lord’s promise and patience"
+    ],
+    "reference": "3:3-14",
+    "question": "How do the scoffers understand the passage of time? How does the writer interpret the delay, and what conduct does he urge?"
+  },
+  "1 John": {
+    "genre": "Pastoral exhortation",
+    "setting": "The writer speaks of what was heard, seen and touched, then addresses a community shaken by division. Confession of Jesus Christ, obedience and love for fellow believers recur as connected signs of life with God.",
+    "outline": [
+      "1–2 Light, sin and the advocate",
+      "3–4 Love and discernment",
+      "5 Faith, testimony and assurance"
+    ],
+    "reference": "4:7-21",
+    "question": "How does the writer say God made His love known? Why does a claim to love God conflict with hatred of a fellow believer?"
+  },
+  "2 John": {
+    "genre": "Letter",
+    "setting": "The elder addresses the chosen lady and her children. The letter brings together a command to love one another and a warning about welcoming teachers who deny Jesus Christ coming in the flesh. The warning concerns participation in their work.",
+    "outline": [
+      "vv. 1–3 Truth and love",
+      "vv. 4–6 Walking in love",
+      "vv. 7–13 Discernment and hospitality"
+    ],
+    "reference": "1:4-11",
+    "question": "Which teaching is at issue in verse 7? How does verse 11 explain the warning about extending a welcome?"
+  },
+  "3 John": {
+    "genre": "Personal letter",
+    "setting": "The elder commends Gaius for receiving travelling believers, even strangers. Diotrephes refuses to welcome them and obstructs others who wish to help. Hospitality becomes a way of sharing in the work of the truth.",
+    "outline": [
+      "vv. 1–4 Joy over Gaius",
+      "vv. 5–8 Supporting travellers",
+      "vv. 9–15 Contrasting examples and greetings"
+    ],
+    "reference": "1:5-12",
+    "question": "How does the elder explain the value of supporting the travellers? What does Diotrephes do to people who want to receive them?"
+  },
+  "Jude": {
+    "genre": "Letter of warning and encouragement",
+    "setting": "Jude urges his readers to defend the faith because people within the community distort grace into permission for immoral conduct. Examples of judgement lead into instructions for remaining faithful and showing mercy.",
+    "outline": [
+      "vv. 1–4 The reason for writing",
+      "vv. 5–16 Warnings from earlier examples",
+      "vv. 17–25 Perseverance, mercy and praise"
+    ],
+    "reference": "1:17-25",
+    "question": "What are the readers called to do for themselves and for others? How does the closing praise describe God’s ability to keep them?"
+  },
+  "Revelation": {
+    "genre": "Apocalypse, prophecy and letter",
+    "setting": "John addresses seven churches in Asia through visions filled with imagery from Israel’s Scriptures. The churches face pressure to compromise their worship and witness. Keep their circumstances in view when reading the visions of judgement and renewal.",
+    "outline": [
+      "1–3 Messages to seven churches",
+      "4–18 The throne, the Lamb and the fall of Babylon",
+      "19–22 Victory, judgement and new creation"
+    ],
+    "reference": "5:1-14",
+    "question": "What does John hear about the Lion, and what does he see when he looks? Why does the song declare the Lamb worthy?"
+  }
+}

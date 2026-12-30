@@ -1,3 +1,4 @@
+import { BookIntroduction } from "./BookIntroduction";
 import { ReaderContext } from "./ReaderContext";
 import { ReaderComparison } from "./ReaderComparison";
 import type { BiblePassage } from "@/data/biblePassage";
@@ -16,6 +17,7 @@ import { theme } from "./theme";
 
 export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
 export type Panel =
+  | "Book introduction"
   | "Passage context"
   | "Compare translations"
   | "Browse Bible"
@@ -139,6 +141,7 @@ export function ReaderPanels({
   onKeyword,
 }: Props) {
   const { prefs, change, size, phone, dark, accent, blue, palette: c } = reading;
+  const [intro, setIntro] = useState(panel === "Book introduction");
   const [query, setQuery] = useState("");
   const [testament, setTestament] = useState(Number(NEW_TESTAMENT_BOOKS.includes(book)));
   const [selected, setSelected] = useState("");
@@ -253,7 +256,7 @@ export function ReaderPanels({
     justifyContent: "space-between",
     minHeight: 44,
   } as const;
-  const title = selected ? selected + (number ? " " + number : "") : panel;
+  const title = intro ? "Introduction to " + (selected || book) : selected ? selected + (number ? " " + number : "") : panel;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <View
@@ -328,11 +331,17 @@ export function ReaderPanels({
             )
           ) : (
             <ScrollView
+              key={String(intro)}
               ref={scroll}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
             >
-              {settings ? (
+              {intro ? (
+                <>
+                  {selected && button("‹ Back to chapters", () => setIntro(false))}
+                  <BookIntroduction key={(selected || book) + translation} book={selected || book} reading={reading} translation={translation} label={label} button={button} />
+                </>
+              ) : settings ? (
                 <>
                   {label("Text size")}
                   <View style={line}>
@@ -451,6 +460,7 @@ export function ReaderPanels({
                         </>
                       ) : (
                         <>
+                          {button("Introduction to " + selected, () => setIntro(true))}
                           {label("Choose a chapter")}
                           <Text style={{ color: c.muted }}>
                             {read[selected]?.length || 0} of {BIBLE_CHAPTER_COUNTS[selected]} read · ✓ marks a

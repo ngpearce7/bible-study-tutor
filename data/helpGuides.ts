@@ -124,6 +124,15 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "book-introductions",
+    topic: "Bible", title: "Where can I find a Bible book introduction?", target: "bible",
+    keywords: "overview background genre introduction outline context",
+    steps: [
+      "In Bible, open Reader actions (•••) and choose Introduction to the current book. To explore another book, select its name in the book picker and choose its introduction above the chapter numbers.",
+      "Read the outline, then open the suggested passage and consider the question. Close the panel to keep your place in the reader."
+    ]
+  },
+  {
     id: "passage-context",
     topic: "Bible", title: "How do I explore a verse in context?", target: "bible",
     keywords: "cross-references cross references related passages surrounding verses",

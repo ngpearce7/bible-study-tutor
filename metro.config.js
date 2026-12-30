@@ -12,6 +12,9 @@ config.resolver.resolveRequest = (context, name, platform) => {
     if (["convex/react", "convex/server", "@convex-dev/auth/react"].includes(name)) {
       return { type: "sourceFile", filePath: path.join(__dirname, "web-export-assets/cloud.js") };
     }
+    if (name === "@/data/studyEditor") {
+      return { type: "sourceFile", filePath: path.join(__dirname, "web-export-assets/editor.js") };
+    }
     if (name === "@/data/webMedia") {
       return { type: "sourceFile", filePath: path.join(__dirname, "web-export-assets/media.js") };
     }

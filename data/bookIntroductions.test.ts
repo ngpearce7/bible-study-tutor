@@ -9,6 +9,7 @@ import { parseReaderJump } from "./readerNavigation";
 import { loadBookIntroduction as nativeGuide } from "./bookIntroductions.native";
 import guides from "../public/bible-introductions.json";
 
+vi.mock("./deviceKey", () => ({ getCachedDeviceKey: () => null }));
 vi.mock("react-native", () => vi.importActual("react-native-web"));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 

@@ -1,14 +1,11 @@
 import { ContextTip } from "./ContextTip";
-import { Mark, mergeAttributes } from "@tiptap/core";
-import Highlight from "@tiptap/extension-highlight";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { Mark, mergeAttributes, Highlight, EditorContent, useEditor, type Editor, studyNoteExtensions } from "@/data/studyEditor";
 import { createElement, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { View } from "react-native";
 
 import { colors } from "@/components/ui";
 import { theme } from "@/components/theme";
 import { noteThemeCss } from "@/data/noteTheme";
-import { studyNoteExtensions } from "@/data/studyNoteExtensions";
 
 type NoteFormatKind = "undo" | "redo" | "bold" | "italic" | "underline" | "highlight" | "bullet";
 

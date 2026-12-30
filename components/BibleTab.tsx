@@ -14,7 +14,7 @@ export function BibleTab({
   onHelp,
   compactLayout,
   phoneLayout,
-  panel, setPanel, activityProfile, activityBoundary, notesLocked,
+  panel, setPanel, activityProfile, activityBoundary, notesLocked, passageHistory,
   bibleDarkMode: appDark, readerProfile, focus, setFocus, onKeyword,
   relatedPassageReference,
   relatedPlanDay,
@@ -206,6 +206,7 @@ export function BibleTab({
         <ReaderPanels
           key={panel + readerProfile}
           activity={{ profile: activityProfile, Boundary: activityBoundary, locked: notesLocked, bookmarks: bibleBookmarks, count: readBibleChapterCount }}
+          passageHistory={passageHistory}
           panel={panel}
           actions={{
             show: setPanel,

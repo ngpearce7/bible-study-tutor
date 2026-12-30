@@ -10597,6 +10597,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               activityProfile={activeProfileId && deviceClientKey ? { profileId: activeProfileId, clientKey: isAuthenticated ? undefined : deviceClientKey } : undefined}
               activityBoundary={TabErrorBoundary}
               notesLocked={journalLocked}
+              passageHistory={{
+                ready: profileMatchesActiveState && storedBibleReadingPlanProgressHydrated && !readerSyncError,
+                anonymous,
+                unlock: () => setUnlockRequest({ action: "unlock" }),
+                plain: richHtmlToMarkupText,
+                memory: memoryVerses,
+              }}
               setPanel={setReaderPanel}
               focus={focusedReader}
               setFocus={setReaderFocus}

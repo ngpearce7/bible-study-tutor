@@ -1,3 +1,4 @@
+import { PassageHistory, type HistoryAccess } from "./PassageHistory";
 import { ReaderActivity, type ActivityData } from "./ReaderActivity";
 import { BookIntroduction } from "./BookIntroduction";
 import { ReaderContext } from "./ReaderContext";
@@ -18,6 +19,7 @@ import { theme } from "./theme";
 
 export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
 export type Panel =
+  | "Passage history"
   | "Reader actions"
   | "My Bible activity"
   | "Book introduction"
@@ -107,6 +109,7 @@ export type Reading = ReturnType<typeof useReading>;
 type Recent = { book: string; chapter: number; reference: string };
 type Props = {
   activity?: ActivityData;
+  passageHistory?: HistoryAccess;
   actions?: {
     show: (panel: Panel) => void;
     study: () => void;
@@ -135,6 +138,7 @@ type Props = {
 };
 export function ReaderPanels({
   activity,
+  passageHistory,
   actions,
   panel,
   passage,
@@ -372,6 +376,7 @@ export function ReaderPanels({
                       {action("create-outline", actions.studyLabel, () => { close(); actions.study(); })}
                     </>
                   )}
+                  {!!selection.length && action("albums-outline", "Passage history", () => actions.show("Passage history"))}
                   {action("time-outline", "My Bible activity", () => actions.show("My Bible activity"))}
                   {action("help-circle-outline", "Reader help", () => { close(); actions.help(); })}
                   {[-1, 1].map(direction => {
@@ -386,8 +391,18 @@ export function ReaderPanels({
                     ) : null;
                   })}
                 </View>
+              ) : panel === "Passage history" && activity && passageHistory ? (
+                <activity.Boundary resetKey={String(activity.profile?.profileId)}
+                  fallback={<Text style={{ color: c.muted }}>Couldn’t load passage history. Close and reopen to retry.</Text>}>
+                  <PassageHistory key={book + chapter + String(activity.locked)} {...passageHistory}
+                    activity={activity} book={book} chapter={chapter}
+                    verses={selection.length ? selection : limited ? passage?.verses?.map(v => v.verse) : []}
+                    reading={reading} segments={segments} button={button}
+                    unlock={() => { close(); passageHistory.unlock(); }} />
+                </activity.Boundary>
               ) : panel === "My Bible activity" && activity ? (
                 <>
+                  {actions && action("albums-outline", "Passage history", () => actions.show("Passage history"))}
                   <ReaderActivity {...activity} reading={reading} history={history} open={open} button={button} segments={segments} />
                   {button("Manage bookmarks, notes, progress & plans", () => { close(); openLibrary(); })}
                 </>

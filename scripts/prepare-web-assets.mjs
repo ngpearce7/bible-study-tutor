@@ -32,6 +32,19 @@ export async function prepareWebAssets(root, plans) {
     outfile: join(modules, "cloud.js")
   });
 
+  // Tree-shake the editor's public exports together, leaving React to Metro.
+  await build({
+    entryPoints: [join(root, "data/studyEditor.ts")],
+    bundle: true, platform: "browser", format: "esm", // Metro must resolve the CommonJS shim's require("react") as well.
+    external: ["react", "react-dom", "use-sync-external-store"],
+    define: { "process.env.NODE_ENV": '"production"' },
+    outfile: join(modules, "editor.js")
+  });
+
+  if (/__require\(["']react["']\)/.test(readFileSync(join(modules, "editor.js"), "utf8"))) {
+    throw new Error("The editor bundle must use Metro’s React instance");
+  }
+
   // Collect literal icon names (including menu and method definitions).
   // Unlisted dynamic glyphs fall back to the original public font in CSS.
   const vendor = join(root, "node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons");

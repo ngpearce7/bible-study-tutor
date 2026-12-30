@@ -312,9 +312,12 @@ function formatBsbReference(parsed: { bookName: string; chapter: number; startVe
   return `${parsed.bookName} ${parsed.chapter}:${parsed.startVerse}${parsed.endVerse ? `-${parsed.endVerse}` : ""}`;
 }
 
+// The Bible book and alias lists are static. Reuse their lookup order when
+// matching many saved references to one reader passage.
+let aliasesByLength: ReturnType<typeof buildBibleBookAliasEntries> | undefined;
 function resolveBibleBookReference(reference: string) {
   const normalizedReference = normalizeBibleBookLookupKey(reference);
-  const aliases = buildBibleBookAliasEntries();
+  const aliases = aliasesByLength ??= buildBibleBookAliasEntries();
   const matched = aliases.find(({ key }) => {
     if (normalizedReference === key) return true;
     if (!normalizedReference.startsWith(key)) return false;

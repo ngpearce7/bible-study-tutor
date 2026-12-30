@@ -18,7 +18,7 @@ import {
   type BiblePassage,
 } from "@/data/biblePassage";
 import { normalizeBibleBookName } from "@/data/bibleLibrary";
-import { findMethods, questions } from "@/data/methodFinder";
+import { experience, findMethods, questions } from "@/data/methodFinder";
 import { methods, type StudyMethod } from "@/data/methods";
 import { theme } from "./theme";
 
@@ -205,6 +205,11 @@ export default function MethodsTab({
 }: Props) {
   const [width, setWidth] = useState(0);
   const [panel, setPanel] = useState("");
+  const [comparing, setComparing] = useState(false);
+  const [pair, setPair] = useState(() => [current, methods.find((m) => m.id !== current.id)!]);
+  const [slot, setSlot] = useState<number | null>(null);
+  const compareButton = useRef<View>(null);
+  const selectors = useRef<(View | null)[]>([]);
   const [finderStep, setFinderStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const finding = panel === "choose";
@@ -412,7 +417,41 @@ export default function MethodsTab({
       </View>
     );
   }
-  const viewId = active?.id || (finding ? "finder-" + finderStep : "library");
+  function compareButtonFor(fromFinder = false) {
+    return (
+      <Pressable
+        ref={compareButton}
+        accessibilityRole="button"
+        accessibilityLabel={fromFinder ? "Compare suggestions" : "Compare"}
+        style={s.btn}
+        onPress={() => {
+          if (fromFinder) setPair(suggestions.map((x) => x.method));
+          setComparing(true);
+        }}
+      >
+        <Text style={[s.btnText, { color: blue }]}>{fromFinder ? "Compare suggestions" : "⇄  Compare"}</Text>
+      </Pressable>
+    );
+  }
+  function comparisonRow(name: string, value: (m: StudyMethod) => string) {
+    return (
+      <View style={[s.section, { borderTopWidth: 1, borderColor: c.line, paddingTop: 12 }]}>
+        {label(name)}
+        <View style={s.columns}>
+          {pair.map((m) => (
+            <Text
+              key={m.id}
+              accessibilityLabel={title(m) + ", " + name + ", " + value(m)}
+              style={[s.body, ink, { flex: 1 }, compact && { fontSize: 14, lineHeight: 20 }]}
+            >
+              {value(m)}
+            </Text>
+          ))}
+        </View>
+      </View>
+    );
+  }
+  const viewId = active?.id || (comparing ? "comparison" : finding ? "finder-" + finderStep : "library");
   return (
     <View
       style={[s.shell, border, compact && { padding: 14 }]}
@@ -420,16 +459,16 @@ export default function MethodsTab({
     >
       <View
         key={viewId}
-        style={[s.stack, (active || finding) && s.detail]}
+        style={[s.stack, (active || finding || comparing) && s.detail]}
         onLayout={() => {
           if (lastLayout.current === viewId) return;
           const previous = lastLayout.current;
-          const returningFromDetails =
-            !!previous && previous !== "library" && !previous.startsWith("finder-");
+          const returningFromDetails = methods.some((m) => m.id === previous);
           lastLayout.current = viewId;
           if (Platform.OS === "web" && previous) {
             if (returningFromDetails) trigger.current?.focus();
-            else if (active || finding) back.current?.focus();
+            else if (previous === "comparison") compareButton.current?.focus();
+            else if (active || finding || comparing) back.current?.focus();
             else finderButton.current?.focus();
           }
           positionView(returningFromDetails);
@@ -440,7 +479,7 @@ export default function MethodsTab({
             <View style={s.between}>
               <Pressable ref={back} accessibilityRole="button" onPress={() => onDetails("")} style={s.btn}>
                 <Text style={[s.btnText, { color: blue }]}>
-                  {finding ? "‹ Suggestions" : "‹ All methods"}
+                  {comparing ? "‹ Comparison" : finding ? "‹ Suggestions" : "‹ All methods"}
                 </Text>
               </Pressable>
               {help}
@@ -579,6 +618,126 @@ export default function MethodsTab({
               )}
               {studyAction(active, true)}
             </View>
+          </>
+        ) : comparing ? (
+          <>
+            <View style={s.between}>
+              <Pressable
+                ref={back}
+                accessibilityRole="button"
+                style={s.btn}
+                onPress={() => {
+                  setSlot(null);
+                  setComparing(false);
+                }}
+              >
+                <Text style={[s.btnText, { color: blue }]}>
+                  {finding ? "‹ Suggestions" : "‹ All methods"}
+                </Text>
+              </Pressable>
+              {help}
+            </View>
+            <View style={s.section}>
+              {heading("Compare methods")}
+              {paragraph("Change either method to compare them without switching your study.")}
+            </View>
+            <View style={s.columns}>
+              {pair.map((m, i) => (
+                <Pressable
+                  key={i}
+                  ref={(el) => {
+                    selectors.current[i] = el;
+                  }}
+                  accessibilityRole="button"
+                  aria-expanded={slot === i}
+                  accessibilityLabel={"Change " + (i ? "second" : "first") + " method, " + title(m)}
+                  onPress={() => setSlot(slot === i ? null : i)}
+                  style={[
+                    s.card,
+                    { flex: 1, backgroundColor: soft, borderColor: slot === i ? blue : c.line },
+                  ]}
+                >
+                  {artwork(m)}
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[s.btnText, ink, { marginTop: 10, fontSize: 16 }]}
+                  >
+                    {title(m)}
+                  </Text>
+                  <View style={[s.btn, { marginTop: "auto" }]}>
+                    <Text style={[s.btnText, { color: blue }]}>{slot === i ? "Close ▴" : "Change ▾"}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+            {slot !== null && (
+              <View style={[s.panel, { backgroundColor: soft }]}>
+                {label(slot ? "Second method" : "First method")}
+                {methods.map((m) => {
+                  const other = m.id === pair[1 - slot].id;
+                  const selected = m.id === pair[slot].id;
+                  return (
+                    <Pressable
+                      key={m.id}
+                      accessibilityRole="button"
+                      disabled={other}
+                      aria-pressed={selected}
+                      accessibilityLabel={[
+                        title(m),
+                        m.detail?.duration,
+                        m.steps.length + " steps",
+                        other ? "already in comparison" : "",
+                      ]
+                        .join(" ")
+                        .trim()}
+                      onPress={() => {
+                        setPair(pair.map((item, i) => (i === slot ? m : item)));
+                        setSlot(null);
+                        requestAnimationFrame(() => selectors.current[slot]?.focus());
+                      }}
+                      style={[s.between, { minHeight: 44, flexWrap: "wrap" }]}
+                    >
+                      <Text style={[other ? muted : ink, { fontWeight: "700" }]}>
+                        {title(m)}
+                        {selected ? " ✓" : other ? " · In use" : ""}
+                      </Text>
+                      {meta(m)}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+            {comparisonRow("Estimated time", (m) => m.detail!.duration)}
+            {comparisonRow("Approach", (m) => cards[m.id][1])}
+            {comparisonRow("Best for", (m) => m.detail!.bestFor.slice(0, 2).join(" · "))}
+            {comparisonRow("Experience", (m) =>
+              experience[0].prefer.includes(m.id)
+                ? "Beginner friendly"
+                : experience[2].prefer.includes(m.id)
+                  ? "Comfortable studying independently"
+                  : "Some guided practice",
+            )}
+            {comparisonRow("Guided steps", (m) =>
+              m.steps.map((step, i) => i + 1 + ". " + step.title).join("\n"),
+            )}
+            {comparisonRow(
+              "Writing",
+              (m) => m.steps.filter((step) => step.responseType === "text").length + " writing prompts",
+            )}
+            {comparisonRow("Worked example", (m) => m.detail!.examplePassage)}
+            {comparisonRow("What to watch for", (m) => m.detail!.watchFor)}
+            <View style={s.columns}>
+              {pair.map((m) => (
+                <View key={m.id} style={[s.section, { flex: 1 }]}>
+                  <Text style={[s.btnText, ink, { marginTop: "auto" }]}>{title(m)}</Text>
+                  <View style={s.actions}>{explore(m)}</View>
+                  <View style={s.actions}>{studyAction(m)}</View>
+                </View>
+              ))}
+            </View>
+            {action("Full comparison guide ↗", () =>
+              Linking.openURL("https://biblestudytutor.org/bible-study-methods/compare"),
+            )}
           </>
         ) : finding ? (
           <>
@@ -723,6 +882,7 @@ export default function MethodsTab({
                     </View>
                   ))}
                 </View>
+                {suggestions.length === 2 && compareButtonFor(true)}
                 {paragraph("Times are approximate. Choose a shorter passage if you’re short on time.")}
               </>
             )}
@@ -820,21 +980,8 @@ export default function MethodsTab({
             <View style={s.section}>
               <View style={s.between}>
                 {heading("Explore methods")}
-                {action("⇄  Compare", () => toggle("compare"), "plain", "Compare", panel === "compare")}
+                {compareButtonFor()}
               </View>
-              {panel === "compare" && (
-                <View style={[s.panel, { backgroundColor: soft }]}>
-                  {methods.map((m) => (
-                    <View key={m.id} style={[s.between, { flexWrap: "wrap" }]}>
-                      <Text style={[ink, { fontWeight: "600" }]}>{title(m)}</Text>
-                      {meta(m)}
-                    </View>
-                  ))}
-                  {action("Full comparison guide ↗", () =>
-                    Linking.openURL("https://biblestudytutor.org/bible-study-methods/compare"),
-                  )}
-                </View>
-              )}
               <View style={s.wrap}>
                 {quick.map(filterChip)}
                 {action(
@@ -912,6 +1059,7 @@ const s = StyleSheet.create({
     alignSelf: "center",
   },
   stack: { gap: 18 },
+  columns: { flexDirection: "row", gap: 16 },
   detail: { width: "100%", maxWidth: 760, alignSelf: "center" },
   title: { fontSize: 25, fontWeight: "800", letterSpacing: -0.6 },
   heading: {

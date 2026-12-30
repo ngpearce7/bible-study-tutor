@@ -138,7 +138,7 @@ export const helpGuides = defineGuides([
     topic: "Study", title: "How do I choose a study method?", target: "methods",
     keywords: "SOAP OIA inductive lectio divina READ HEAR COMA verse mapping word study method finder help me choose suggestions beginner",
     steps: [
-      "Open Methods and choose Compare to see the time and steps for each method. A reading plan tells you what to read each day. A method helps you examine what you read.",
+      "Choose Compare in Methods or Compare suggestions in the finder. Select Change under either method to see all seven options. Compare time, steps, writing prompts and examples without switching your study.",
       "Use More filters to narrow the list. Clear filter shows all seven methods again.",
       "For a recommendation, select Help me choose. Choose your goal, available time and experience, then select See suggestions. You can explore either suggestion without switching your study.",
       "Edit answers keeps your choices. Start over clears them. The finder forgets your answers when you leave Methods.",

@@ -334,7 +334,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "methods", title: "Methods help",
       icon: "layers-outline",
       summary: "Methods explain different ways to study Scripture, from quick reflection to deeper observation and application.",
-      tips: ["Open Help me choose. Pick a goal, time and experience level to see two suggestions. You can edit your answers or return to All methods.", "Open Explore method for a worked example. Select a step to read its prompt.", "Try guided example opens the sample passage with worked answers. Use this method keeps the passage selected in Study. Continue study returns to your current step."]
+      tips: ["Open Help me choose. Pick a goal, time and experience level to see two suggestions. You can edit your answers or return to All methods.", "Choose Compare, then Change to swap either method without affecting your study.", "Open Explore method for a worked example. Select a step to read its prompt.", "Try guided example opens the sample passage with worked answers. Use this method keeps the passage selected in Study. Continue study returns to your current step."]
     },
     memory: {
       guideId: "practice", title: "Memory help",

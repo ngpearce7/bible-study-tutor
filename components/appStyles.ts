@@ -1560,55 +1560,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6
   },
-  readerChapterControl: {
-    alignItems: "center",
-    backgroundColor: colors.panel,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 6,
-    maxWidth: "100%",
-    minWidth: 132,
-    paddingHorizontal: 8,
-    paddingVertical: 6
-  },
-  phoneReaderChapterControl: {
-    flex: 1,
-    gap: 4,
-    maxWidth: 132,
-    minWidth: 0,
-    paddingHorizontal: 6
-  },
-  readerChapterLabel: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  phoneReaderChapterLabel: {
-    flexShrink: 0,
-    fontSize: 11
-  },
-  readerChapterInput: {
-    backgroundColor: "white",
-    borderColor: colors.line,
-    borderRadius: 9,
-    borderWidth: 1,
-    color: colors.ink,
-    fontSize: 15,
-    fontWeight: "700",
-    minWidth: 40,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    textAlign: "center"
-  },
-  phoneReaderChapterInput: {
-    fontSize: 14,
-    height: 28,
-    minWidth: 0,
-    paddingHorizontal: 4,
-    width: 42
-  },
   readerChapterCountText: {
     color: colors.muted,
     flexShrink: 1,
@@ -1616,33 +1567,12 @@ export const styles = StyleSheet.create({
     fontWeight: "600",
     minWidth: 0
   },
-  phoneReaderChapterCountText: {
-    flexShrink: 1,
-    fontSize: 11
-  },
   activeReaderBookmarkButton: {
     backgroundColor: colors.coral,
     borderColor: colors.coral
   },
   activeReaderReadButtonText: {
     color: "white"
-  },
-  readerProgressRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    justifyContent: "space-between",
-    marginTop: -6
-  },
-  readerProgressText: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  readerProgressClearButton: {
-    paddingHorizontal: 4,
-    paddingVertical: 2
   },
   readerProgressClearText: {
     color: colors.coral,

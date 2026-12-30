@@ -108,7 +108,7 @@ export const helpGuides = defineGuides([
     id: "read-chapter",
     topic: "Bible", title: "How do I read a chapter and track my place?", target: "bible", preview: "bible",
     steps: [
-      "In Bible, select the book name, then Old Testament, Psalms and 23. Choose Read whole chapter or select a verse. You can also enter Ps 23 in Search.",
+      "In Bible, select the book name, then Old Testament, Psalms and 23. Choose Read whole chapter or select a verse. In the book picker, enter Ps 23 or just 23 if Psalms is already open.",
       "When you finish Psalm 23, choose Mark as read. Use the arrows to read Psalm 24 or return to Psalm 22.",
       "If this chapter is part of a reading plan, finish the rest of that day’s reading. In Plans, open the day under Active plans and choose Mark complete."
     ]

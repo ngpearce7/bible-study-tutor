@@ -1402,7 +1402,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [appearanceMode, setAppearanceMode] = useState<StoredAppearanceMode>("light");
   const [readerBook, setReaderBook] = useState("Genesis");
   const [readerChapter, setReaderChapter] = useState(1);
-  const [readerChapterDraft, setReaderChapterDraft] = useState("1");
   const [readerPassage, setReaderPassage] = useState<BiblePassage | null>(null);
   const readerSyncQueue = useRef(createReaderSyncQueue());
   const [readerSyncError, setReaderSyncError] = useState("");
@@ -2511,10 +2510,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const readerReference = `${readerBook} ${readerChapter}`;
   const readerStudyReference = buildReaderStudyReference(readerBook, readerChapter, selectedReaderVerses);
   const verseHighlightColors = Object.fromEntries((chapterVerseHighlights || []).map(({ verse, color }) => [verse, color])) as Record<number, VerseHighlightColor>;
-  const readerChapterCount = BIBLE_CHAPTER_COUNTS[readerBook] || 1;
   const activeReaderActionVerse = selectedReaderVerses.includes(readerActionVerse) ? readerActionVerse : selectedReaderVerses[selectedReaderVerses.length - 1] || 0;
   const currentChapterRead = readBibleChapters[readerBook]?.includes(readerChapter) || false;
-  const currentBookReadChapterCount = readBibleChapters[readerBook]?.length || 0;
   const readBibleChapterCount = Object.values(readBibleChapters).reduce((count, chapters) => count + chapters.length, 0);
   const todayDateKey = localDateKey(new Date(studyReviewNow));
   const bibleReadingPlanView = useMemo(() => buildBibleReadingPlanView({
@@ -3715,10 +3712,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [readerBook, readerChapter]);
 
   useEffect(() => {
-    setReaderChapterDraft(String(readerChapter));
-  }, [readerBook, readerChapter]);
-
-  useEffect(() => {
     // Restoring a profile is not a reader visit. Recording the default
     // chapter here used to create history and cloud writes on the homepage.
     if (tab !== "bible" || (journalLocked && readerSyncError) || !storedBibleReadingPlanProgressHydrated) return;
@@ -4626,7 +4619,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setReaderPlanReading(null);
     setReaderBook("John");
     setReaderChapter(1);
-    setReaderChapterDraft("1");
     setSelectedReaderVerses([]);
     setReaderActionVerse(0);
     openBibleFromPublicSource("home_starter");
@@ -6818,7 +6810,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       });
       setReaderBook(nextChunk.book);
       setReaderChapter(nextChunk.chapter);
-      setReaderChapterDraft(String(nextChunk.chapter));
       setSelectedReaderVerses([]);
       setReaderActionVerse(0);
       scrollReaderToTop();
@@ -6879,7 +6870,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setReaderPlanReading(null);
     setReaderBook(item.book);
     setReaderChapter(Math.min(Math.max(item.chapter, 1), BIBLE_CHAPTER_COUNTS[item.book] || 1));
-    setReaderChapterDraft(String(item.chapter));
     if (item.translation !== bibleTranslation) {
       setBibleTranslation(item.translation);
       saveStoredBibleTranslation(item.translation).catch(() => undefined);
@@ -7194,7 +7184,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setRelatedPlanReturn(null);
     setReaderBook(nextBook);
     setReaderChapter(nextChapter);
-    setReaderChapterDraft(String(nextChapter));
     setSelectedReaderVerses([]);
     setReaderActionVerse(0);
     setReaderPlanReading(nextPlanReading);
@@ -7229,7 +7218,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setReaderPlanReading(null);
     setReaderBook(book);
     setReaderChapter(firstChunk.chapter);
-    setReaderChapterDraft(String(firstChunk.chapter));
     clearReaderSelection();
     setPendingReaderFocusVerse(0);
     if (phoneLayout) {
@@ -7247,7 +7235,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (relatedPlanReturn.wholeChapter) {
       setReaderBook(readerBookFromReferenceBook(firstChunk.book));
       setReaderChapter(firstChunk.chapter);
-      setReaderChapterDraft(String(firstChunk.chapter));
     }
     clearReaderSelection();
     scrollReaderToTop();
@@ -7734,7 +7721,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setReaderPlanReading(null);
     setReaderBook(ref.book);
     setReaderChapter(ref.chapter);
-    setReaderChapterDraft(String(ref.chapter));
     setSelectedReaderVerses(ref.start ? verses.map(verse => verse.verse) : []);
     setReaderActionVerse(ref.start || 0);
     setPendingReaderFocusVerse(ref.start || 0);
@@ -7754,7 +7740,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setPendingReaderFocusVerse(result.verse);
     setReaderBook(result.book);
     setReaderChapter(result.chapter);
-    setReaderChapterDraft(String(result.chapter));
     setSelectedReaderVerses([result.verse]);
     setReaderActionVerse(result.verse);
     setReaderNavCollapsed(true);
@@ -7935,16 +7920,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (Platform.OS === "web" && typeof document !== "undefined") {
       const activeElement = document.activeElement as HTMLElement | null;
       activeElement?.blur?.();
-    }
-  }
-
-  function commitReaderChapter(value = readerChapterDraft) {
-    const chapter = Number(value.trim());
-    const nextChapter = Number.isFinite(chapter) ? Math.min(Math.max(Math.round(chapter), 1), readerChapterCount) : readerChapter;
-    setReaderChapterDraft(String(nextChapter));
-    if (nextChapter !== readerChapter) {
-      setReaderPlanReading(null);
-      setReaderChapter(nextChapter);
     }
   }
 
@@ -10648,7 +10623,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               bibleTranslation={bibleTranslation}
               readBibleChapterCount={readBibleChapterCount}
               readBibleChapters={readBibleChapters}
-              currentBookReadChapterCount={currentBookReadChapterCount}
               bibleBookmarks={bibleBookmarks}
               bibleReaderHistory={bibleReaderHistory}
               readerHistoryCollapsed={readerHistoryCollapsed}
@@ -10751,8 +10725,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 </>
               )}
               readerStudyReference={readerStudyReference}
-              readerChapterDraft={readerChapterDraft}
-              readerChapterCount={readerChapterCount}
               planReadingLabel={readerPlanReadingLabel}
               selectionActions={readerSelectionActions}
               selectedReaderVerses={selectedReaderVerses}
@@ -10762,8 +10734,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               readerIconTooltip={readerIconTooltip}
               onStudyReaderChapter={openReaderChapterInStudy}
               onMoveReaderChapter={moveReaderChapter}
-              onChapterDraftChange={setReaderChapterDraft}
-              onCommitChapter={commitReaderChapter}
               onToggleChapterRead={toggleReaderChapterRead}
               onBookmarkChapter={() => saveBibleBookmark()}
               onClearReadingProgress={clearBibleReadingProgress}

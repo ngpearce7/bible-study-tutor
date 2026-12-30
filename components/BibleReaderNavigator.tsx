@@ -77,6 +77,7 @@ type BibleReaderNavigatorProps = {
   onToggleBookmarksExpanded: () => void;
   onSelectChapter: (chapter: number, book: string) => void;
   onClearReadBook: (book: string) => void;
+  onClearReadingProgress: () => void;
 };
 
 export function BibleReaderNavigator({
@@ -130,6 +131,7 @@ export function BibleReaderNavigator({
   onCancelBookmarkNote,
   onToggleBookmarksExpanded,
   onSelectChapter,
+  onClearReadingProgress,
   onClearReadBook
 }: BibleReaderNavigatorProps) {
   const [quickListView, setQuickListView] = useState<ReaderQuickListView>("recent");
@@ -264,6 +266,7 @@ export function BibleReaderNavigator({
                           onClearReadBook={onClearReadBook}
                         />
                       ))}
+                      {readChapterCount > 0 && <ResetProgress darkMode={darkMode} onReset={onClearReadingProgress} />}
                       {!readChapterSections.length && <Text style={[styles.muted, darkMode && styles.accountDarkMutedText]}>No chapters marked read yet.</Text>}
                     </View>
                   )}
@@ -597,6 +600,29 @@ function ReadChapterBookCard({
           ))}
         </View>
       </View>
+    </View>
+  );
+}
+
+function ResetProgress({ darkMode, onReset }: { darkMode: boolean; onReset: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const color = darkMode ? "#d4a768" : colors.coral;
+  return (
+    <View style={{ gap: 6 }}>
+      {confirm && (
+        <>
+          <Text style={{ color: darkMode ? "#fff" : colors.ink }}>
+            Clear the read marks for every book? Your plans, bookmarks, highlights and notes will stay saved.
+          </Text>
+          <AppButton label="Cancel" variant="secondary" onPress={() => setConfirm(false)} />
+        </>
+      )}
+      <Pressable accessibilityRole="button" onPress={confirm ? onReset : () => setConfirm(true)}
+        style={{ minHeight: 44, justifyContent: "center" }}>
+        <Text style={{ color, textAlign: "center", fontWeight: "600" }}>
+          {confirm ? "Clear all read marks" : "Reset reading progress"}
+        </Text>
+      </Pressable>
     </View>
   );
 }

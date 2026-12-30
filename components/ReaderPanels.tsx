@@ -18,6 +18,7 @@ import { theme } from "./theme";
 
 export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
 export type Panel =
+  | "Reader actions"
   | "My Bible activity"
   | "Book introduction"
   | "Passage context"
@@ -106,6 +107,14 @@ export type Reading = ReturnType<typeof useReading>;
 type Recent = { book: string; chapter: number; reference: string };
 type Props = {
   activity?: ActivityData;
+  actions?: {
+    show: (panel: Panel) => void;
+    study: () => void;
+    help: () => void;
+    studyLabel: string;
+    navigation?: { items: string[]; index: number };
+    travel: (direction: number) => void;
+  };
   panel: Exclude<Panel, "">;
   passage: BiblePassage | null;
   selection: number[];
@@ -126,6 +135,7 @@ type Props = {
 };
 export function ReaderPanels({
   activity,
+  actions,
   panel,
   passage,
   selection,
@@ -155,10 +165,13 @@ export function ReaderPanels({
   const scroll = useRef<ScrollView>(null);
   const comparing = panel === "Compare translations";
   const settings = panel === "Reading preferences";
-  const q = query.trim();
+  const menu = panel === "Reader actions";
+  const typed = query.trim();
+  const q = /^\d{1,3}$/.test(typed) && +typed > 0 && +typed <= BIBLE_CHAPTER_COUNTS[book]
+    ? book + " " + typed : typed;
   const jump = parseReaderJump(q);
-  const books = q
-    ? bibleBooks.filter((b) => b.toLowerCase().includes(q.toLowerCase()))
+  const books = typed
+    ? bibleBooks.filter((b) => b.toLowerCase().includes(typed.toLowerCase()))
     : testament
       ? NEW_TESTAMENT_BOOKS
       : OLD_TESTAMENT_BOOKS;
@@ -260,6 +273,16 @@ export function ReaderPanels({
     justifyContent: "space-between",
     minHeight: 44,
   } as const;
+  function action(icon: keyof typeof Ionicons.glyphMap, text: string, run: () => void) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={text} onPress={run}
+        style={[line, { gap: 12, minHeight: 50, borderTopWidth: 1, borderColor: c.line }]}>
+        <Ionicons name={icon} color={accent} size={19} />
+        <Text style={{ flex: 1, fontWeight: "600", fontSize: 15, color: blue }}>{text}</Text>
+        <Ionicons name="chevron-forward" color={c.muted} size={15} />
+      </Pressable>
+    );
+  }
   const title = intro ? "Introduction to " + (selected || book) : selected ? selected + (number ? " " + number : "") : panel;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={close}>
@@ -277,7 +300,7 @@ export function ReaderPanels({
           accessibilityViewIsModal
           style={{
             width: "100%",
-            maxWidth: comparing ? 1140 : settings ? 405 : 620,
+            maxWidth: comparing ? 1140 : settings || menu ? 405 : 620,
             maxHeight: "92%",
             backgroundColor: c.surface,
             borderRadius: 20,
@@ -340,8 +363,34 @@ export function ReaderPanels({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
             >
-              {panel === "My Bible activity" && activity ? (
-                <ReaderActivity {...activity} reading={reading} history={history} open={open} button={button} segments={segments} />
+              {menu && actions ? (
+                <View>
+                  {action("book-outline", "Introduction to " + book, () => actions.show("Book introduction"))}
+                  {!selection.length && (
+                    <>
+                      {action("git-branch-outline", "Context and cross-references", () => actions.show("Passage context"))}
+                      {action("create-outline", actions.studyLabel, () => { close(); actions.study(); })}
+                    </>
+                  )}
+                  {action("time-outline", "My Bible activity", () => actions.show("My Bible activity"))}
+                  {action("help-circle-outline", "Reader help", () => { close(); actions.help(); })}
+                  {[-1, 1].map(direction => {
+                    const nav = actions.navigation;
+                    const target = nav?.items[nav.index + direction];
+                    return target ? (
+                      <View key={direction}>
+                        {action(direction < 0 ? "arrow-back" : "arrow-forward",
+                          (direction < 0 ? "Back to " : "Forward to ") + target,
+                          () => { close(); actions.travel(direction); })}
+                      </View>
+                    ) : null;
+                  })}
+                </View>
+              ) : panel === "My Bible activity" && activity ? (
+                <>
+                  <ReaderActivity {...activity} reading={reading} history={history} open={open} button={button} segments={segments} />
+                  {button("Manage bookmarks, notes, progress & plans", () => { close(); openLibrary(); })}
+                </>
               ) : intro ? (
                 <>
                   {selected && button("‹ Back to chapters", () => setIntro(false))}
@@ -417,7 +466,7 @@ export function ReaderPanels({
                 <>
                   <TextInput
                     accessibilityLabel="Find a Bible book, reference or words"
-                    placeholder="Book, reference or words"
+                    placeholder="Book, chapter, reference or words"
                     placeholderTextColor={c.muted}
                     autoCorrect={false}
                     value={query}

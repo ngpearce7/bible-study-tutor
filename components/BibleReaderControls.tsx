@@ -1,14 +1,11 @@
 import { serif, type Reading, type Panel } from "./ReaderPanels";
 import { normalizeBibleBookName } from "@/data/bibleLibrary";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
-import { Platform, Pressable, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 
-import { AppButton, colors } from "@/components/ui";
+import { colors } from "@/components/ui";
 
 type BibleReaderControlsProps = {
-  navigation: { items: string[]; index: number };
-  travel: (direction: number) => void;
   reading: Reading;
   book: string;
   chapter: number;
@@ -16,77 +13,44 @@ type BibleReaderControlsProps = {
   focus: boolean;
   setFocus: (v: boolean) => void;
   styles: any;
-  onHelp: () => void;
   darkMode: boolean;
   phoneLayout: boolean;
   translationId: string;
   readerReference: string;
-  onBrowse: () => void;
   onSearch: () => void;
   searchOpen: boolean;
   planReadingMode?: boolean;
   relatedPassageMode?: boolean;
   planReadingLabel?: string;
-  chapterDraft: string;
-  chapterCount: number;
-  selectedVerseCount: number;
-  currentChapterRead: boolean;
-  currentChapterBookmarked: boolean;
-  readChapterCount: number;
-  currentBookReadChapterCount: number;
   tooltip: string;
-  onStudy: () => void;
   onMoveChapter: (direction: -1 | 1) => void;
-  onChapterDraftChange: (value: string) => void;
-  onCommitChapter: () => void;
-  onToggleChapterRead: () => void;
-  onBookmarkChapter: () => void;
-  onClearReadingProgress: () => void;
   readerIconHoverProps: (label: string) => any;
   hideReaderTooltip: () => void;
 };
 
 export function BibleReaderControls({
   styles,
-  navigation,
-  travel,
   reading,
   book,
   chapter,
   openPanel,
   focus,
   setFocus,
-  onHelp,
   darkMode,
   phoneLayout,
   translationId,
   readerReference,
-  onBrowse,
   onSearch,
   searchOpen,
   planReadingMode,
   relatedPassageMode,
   planReadingLabel,
-  chapterDraft,
-  chapterCount,
-  selectedVerseCount,
-  currentChapterRead,
-  currentChapterBookmarked,
-  readChapterCount,
-  currentBookReadChapterCount,
   tooltip,
-  onStudy,
   onMoveChapter,
-  onChapterDraftChange,
-  onCommitChapter,
-  onToggleChapterRead,
-  onBookmarkChapter,
-  onClearReadingProgress,
   readerIconHoverProps,
   hideReaderTooltip,
 }: BibleReaderControlsProps) {
   const { width } = useWindowDimensions();
-  const [toolsOpen, setToolsOpen] = useState(false);
   const [planReadingPlanName, planReadingDetail] = (planReadingLabel || "Plan reading").split(" - ");
 
   const { blue, palette: c } = reading;
@@ -190,7 +154,6 @@ export function BibleReaderControls({
           <View style={{ flex: 1 }} />
           {tool("Reading preferences", null, () => openPanel("Reading preferences"))}
           {tool("Focus mode", "expand-outline", () => {
-            setToolsOpen(false);
             setFocus(true);
           })}
           {tool(
@@ -199,145 +162,7 @@ export function BibleReaderControls({
             onSearch,
             searchOpen,
           )}
-          {tool("Reader actions", "ellipsis-horizontal", () => setToolsOpen(!toolsOpen), toolsOpen)}
-        </View>
-      )}
-
-      {toolsOpen && (
-        <View style={{ gap: 8 }}>
-          <AppButton
-            label={"Introduction to " + book}
-            variant="secondary"
-            onPress={() => openPanel("Book introduction")}
-            style={darkMode && styles.homeDarkResumeButton}
-            labelStyle={darkMode && styles.homeDarkResumeButtonText}
-          />
-          <AppButton
-            label="Passage context and cross-references"
-            variant="secondary"
-            onPress={() => openPanel("Passage context")}
-            style={darkMode && styles.homeDarkResumeButton}
-            labelStyle={darkMode && styles.homeDarkResumeButtonText}
-          />
-          <AppButton
-            label="Compare translations"
-            variant="secondary"
-            onPress={() => openPanel("Compare translations")}
-            style={darkMode && styles.homeDarkResumeButton}
-            labelStyle={darkMode && styles.homeDarkResumeButtonText}
-          />
-          {!planReadingMode && !relatedPassageMode && (
-            <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-              {[-1, 1].map((d) => {
-                const target = navigation.items[navigation.index + d];
-                return target ? (
-                  <AppButton
-                    key={d}
-                    label={(d < 0 ? "‹ Back to " : "Forward to ") + target}
-                    variant="secondary"
-                    onPress={() => {
-                      setToolsOpen(false);
-                      travel(d);
-                    }}
-                  />
-                ) : null;
-              })}
-            </View>
-          )}
-          <AppButton
-            label="My Bible activity"
-            variant="secondary"
-            onPress={() => openPanel("My Bible activity")}
-            style={darkMode && styles.homeDarkResumeButton}
-            labelStyle={darkMode && styles.homeDarkResumeButtonText}
-          />
-          <AppButton
-            label="History, bookmarks, notes & plans"
-            variant="secondary"
-            onPress={() => {
-              setToolsOpen(false);
-              onBrowse();
-            }}
-          />
-          {!planReadingMode && !relatedPassageMode && (
-            <>
-              <View
-                style={[
-                  styles.readerChapterControl,
-                  phoneLayout && styles.phoneReaderChapterControl,
-                  darkMode && styles.accountDarkInsetBox,
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.readerChapterLabel,
-                    phoneLayout && styles.phoneReaderChapterLabel,
-                    darkMode && styles.accountDarkMutedText,
-                  ]}
-                >
-                  {phoneLayout ? "Ch" : "Ch."}
-                </Text>
-                <TextInput
-                  accessibilityLabel="Bible chapter number"
-                  value={chapterDraft}
-                  onChangeText={onChapterDraftChange}
-                  onBlur={onCommitChapter}
-                  onSubmitEditing={onCommitChapter}
-                  keyboardType="number-pad"
-                  selectTextOnFocus
-                  style={[
-                    styles.readerChapterInput,
-                    phoneLayout && styles.phoneReaderChapterInput,
-                    darkMode && styles.accountDarkInput,
-                  ]}
-                />
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.readerChapterCountText,
-                    phoneLayout && styles.phoneReaderChapterCountText,
-                    darkMode && styles.accountDarkMutedText,
-                  ]}
-                >
-                  {phoneLayout ? `/ ${chapterCount}` : `of ${chapterCount}`}
-                </Text>
-              </View>
-
-              <AppButton
-                label={currentChapterBookmarked ? "Chapter bookmarked" : "Bookmark chapter"}
-                variant="secondary"
-                onPress={onBookmarkChapter}
-              />
-              <AppButton
-                label={currentChapterRead ? "Mark unread" : "Mark chapter read"}
-                variant="secondary"
-                onPress={onToggleChapterRead}
-              />
-            </>
-          )}
-          <AppButton
-            label={
-              selectedVerseCount
-                ? "Study selected"
-                : planReadingMode
-                  ? "Study reading"
-                  : relatedPassageMode
-                    ? "Study passage"
-                    : "Study this chapter"
-            }
-            variant="secondary"
-            onPress={onStudy}
-            style={darkMode && styles.homeDarkResumeButton}
-            labelStyle={darkMode && styles.homeDarkResumeButtonText}
-          />
-          <AppButton
-            label="Reader help"
-            variant="secondary"
-            onPress={onHelp}
-            style={darkMode && styles.homeDarkResumeButton}
-            labelStyle={darkMode && styles.homeDarkResumeButtonText}
-          />
+          {tool("Reader actions", "ellipsis-horizontal", () => openPanel("Reader actions"))}
         </View>
       )}
 
@@ -399,23 +224,6 @@ export function BibleReaderControls({
       </View>
       {Platform.OS === "web" && !!tooltip && <Text style={styles.readerIconTooltip}>{tooltip}</Text>}
 
-      {!planReadingMode && !relatedPassageMode && toolsOpen && (
-        <View style={styles.readerProgressRow}>
-          <Text style={[styles.readerProgressText, darkMode && styles.accountDarkMutedText]}>
-            {`${readerReference.split(" ").slice(0, -1).join(" ") || readerReference}: ${currentBookReadChapterCount} of ${chapterCount} chapter${chapterCount === 1 ? "" : "s"} marked read`}
-          </Text>
-          {readChapterCount > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear all Bible reading progress"
-              onPress={onClearReadingProgress}
-              style={styles.readerProgressClearButton}
-            >
-              <Text style={styles.readerProgressClearText}>Clear all</Text>
-            </Pressable>
-          )}
-        </View>
-      )}
     </>
   );
 }

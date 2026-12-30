@@ -27,7 +27,6 @@ export function BibleTab({
   bibleTranslation,
   readBibleChapterCount,
   readBibleChapters,
-  currentBookReadChapterCount,
   bibleBookmarks,
   bibleReaderHistory,
   readerHistoryCollapsed,
@@ -101,8 +100,6 @@ export function BibleTab({
   onBibleSearchSummaryLayout,
   renderBibleSearchResultActions,
   readerStudyReference,
-  readerChapterDraft,
-  readerChapterCount,
   planReadingLabel,
   selectedReaderVerses,
   selectionActions,
@@ -112,8 +109,6 @@ export function BibleTab({
   readerIconTooltip,
   onStudyReaderChapter,
   onMoveReaderChapter,
-  onChapterDraftChange,
-  onCommitChapter,
   onToggleChapterRead,
   onBookmarkChapter,
   onClearReadingProgress,
@@ -212,6 +207,14 @@ export function BibleTab({
           key={panel + readerProfile}
           activity={{ profile: activityProfile, Boundary: activityBoundary, locked: notesLocked, bookmarks: bibleBookmarks, count: readBibleChapterCount }}
           panel={panel}
+          actions={{
+            show: setPanel,
+            study: onStudyReaderChapter,
+            help: onHelp,
+            studyLabel: planReadingMode ? "Study reading" : relatedPassageReference ? "Study passage" : "Study this chapter",
+            navigation: planReadingMode || relatedPassageReference ? undefined : trail.current,
+            travel,
+          }}
           passage={readerPassage}
           selection={selectedReaderVerses}
           limited={!!(planReadingMode || relatedPassageFocused)}
@@ -283,6 +286,7 @@ export function BibleTab({
         onToggleBookmarksExpanded={onToggleBookmarksExpanded}
         onSelectChapter={onSelectChapter}
         onClearReadBook={onClearReadBook}
+        onClearReadingProgress={onClearReadingProgress}
       />}
 
       <Card style={[styles.bibleReaderContentCard, compactLayout && styles.fluidCard, bibleDarkMode && styles.accountDarkMainCard,{backgroundColor:reading.palette.surface,borderColor:reading.palette.line,paddingHorizontal:phoneLayout?14:30,paddingTop:phoneLayout?8:16,gap:phoneLayout?10:16},focus&&{borderRadius:0,borderWidth:0,minHeight:height}]}>
@@ -337,34 +341,19 @@ export function BibleTab({
         />}
 
         <BibleReaderControls
-          navigation={trail.current} travel={travel} reading={reading} book={readerBook} chapter={readerChapter} openPanel={setPanel} focus={focus} setFocus={setFocus}
+          reading={reading} book={readerBook} chapter={readerChapter} openPanel={setPanel} focus={focus} setFocus={setFocus}
           styles={styles}
-          onHelp={onHelp}
           darkMode={bibleDarkMode}
           phoneLayout={phoneLayout}
           translationId={bibleTranslation}
           readerReference={displayedReaderReference}
-          onBrowse={onToggleReaderNavCollapsed}
           onSearch={onToggleBibleSearchCollapsed}
           searchOpen={!bibleSearchCollapsed}
           planReadingMode={planReadingMode}
           relatedPassageMode={!!relatedPassageReference}
           planReadingLabel={planReadingLabel}
-          chapterDraft={readerChapterDraft}
-          chapterCount={readerChapterCount}
-          selectedVerseCount={selectedReaderVerses.length}
-          currentChapterRead={currentChapterRead}
-          currentChapterBookmarked={currentChapterBookmarked}
-          readChapterCount={readBibleChapterCount}
-          currentBookReadChapterCount={currentBookReadChapterCount}
           tooltip={readerIconTooltip}
-          onStudy={onStudyReaderChapter}
           onMoveChapter={onMoveReaderChapter}
-          onChapterDraftChange={onChapterDraftChange}
-          onCommitChapter={onCommitChapter}
-          onToggleChapterRead={onToggleChapterRead}
-          onBookmarkChapter={onBookmarkChapter}
-          onClearReadingProgress={onClearReadingProgress}
           readerIconHoverProps={readerIconHoverProps}
           hideReaderTooltip={hideReaderTooltip}
         />

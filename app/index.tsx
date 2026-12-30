@@ -11143,6 +11143,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           }>
             <Suspense fallback={<Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Loading methods…</Text>}>
               <LazyMethodsTab
+                translation={bibleTranslation}
                 dark={accountDarkMode} navVisible={showQuickNav && !autoNav.hidden} help={renderContextHelpButton()}
                 current={method} active={activeMethodInfo}
                 progress={!journalLocked && studyPhase !== "saved" && (hasStudyContent || stepIndex > 0 || !!loadedDraftKey || !!methodExampleModeId)

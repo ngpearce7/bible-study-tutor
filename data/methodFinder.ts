@@ -5,78 +5,63 @@ export const goals = [
   {
     label: "Understand a passage in context",
     choices: [
-      ["oia", "Separate what you notice from what it means before deciding how to respond."],
-      ["coma", "Start with the original audience and setting, then use those clues to explain the passage."],
-      ["inductive", "Divide the passage into sections and test how each part supports the main point."],
-      ["hear", "Choose one phrase and explain it using a clue from the surrounding verses."],
-      ["read", "Read the whole thought, then explore one detail that helps explain it."],
+      ["oia", "Observe the text, interpret it in context, then apply it."],
+      ["coma", "Use the original setting and audience to explain the passage."],
+      ["inductive", "Trace how each section supports the main point."],
+      ["hear", "Explain a phrase using the surrounding verses."],
+      ["read", "Explore one detail in light of the whole passage."],
     ],
   },
   {
     label: "Pray and reflect",
     choices: [
-      ["lectio", "Read slowly, consider a phrase in its setting, then bring your response to God in prayer."],
-      ["soap", "Write what you observe in the passage and use it to shape a personal prayer."],
-      ["hear", "Follow one phrase from its meaning in context to a prayer or act of obedience."],
+      ["lectio", "Read slowly, reflect on a phrase in context and pray."],
+      ["soap", "Turn your observations into a personal prayer."],
+      ["hear", "Explain a phrase in context, then respond in prayer."],
     ],
   },
   {
     label: "Study a passage in depth",
     choices: [
-      ["inductive", "Trace the structure, ask questions and check your answers against details in the text."],
-      ["coma", "Use the setting and the writer’s argument to test your interpretation."],
-      ["oia", "Build an interpretation from observations you can point to in the passage."],
-      ["hear", "For a short study, examine one key phrase and use the surrounding lines to explain it."],
-      ["read", "Begin with the main movement of the passage and investigate one important contrast."],
+      ["inductive", "Trace the structure and test your answers against the text."],
+      ["coma", "Test your reading against the setting and argument."],
+      ["oia", "Support your interpretation with details from the passage."],
+      ["hear", "Study one phrase closely using the surrounding verses."],
+      ["read", "Explore a key contrast in the passage."],
     ],
   },
   {
     label: "Prepare for a group discussion",
     choices: [
-      [
-        "coma",
-        "Use the four steps as discussion questions, starting with the setting and ending with a possible response.",
-      ],
-      ["oia", "Invite everyone to share observations before discussing what the passage means."],
-      ["inductive", "Give each person a section to examine, then trace the argument together."],
-      ["read", "Ask the group to identify the main idea and suggest one way to put it into practice."],
-      [
-        "hear",
-        "Invite each person to explain a phrase using a nearby verse before discussing possible responses.",
-      ],
+      ["coma", "Discuss the setting, observations, meaning and response."],
+      ["oia", "Share observations before discussing meaning."],
+      ["inductive", "Study sections separately, then trace the argument together."],
+      ["read", "Discuss the main idea and one way to apply it."],
+      ["hear", "Take turns explaining a phrase using nearby verses."],
     ],
   },
   {
     label: "Build a daily study habit",
     choices: [
-      ["read", "Follow a short routine that ends with one specific response you can make today."],
-      ["soap", "Keep a daily record of a verse, your observations and a prayer you can revisit."],
-      ["hear", "Choose one phrase to explain and carry into your day."],
+      ["read", "End each short study with one action for today."],
+      ["soap", "Record a verse, observations and a daily prayer."],
+      ["hear", "Explain one phrase to carry into your day."],
     ],
   },
   {
     label: "Learn how to study the Bible",
     choices: [
-      [
-        "oia",
-        "Practise three basic skills in order. Observe the text, interpret it in context and then apply it.",
-      ],
-      ["read", "Start with a short passage and practise connecting one detail to a concrete action."],
-      ["soap", "Use a simple written sequence to connect a verse with an observation, a response and a prayer."],
+      ["oia", "Practise observation, interpretation and application in order."],
+      ["read", "Connect one detail in a short passage to a concrete action."],
+      ["soap", "Write a verse, an observation, a response and a prayer."],
     ],
   },
   {
     label: "Reflect on a particular verse",
     choices: [
-      [
-        "hear",
-        "Highlight the phrase that caught your attention and explain it in its setting before applying it.",
-      ],
-      ["soap", "Write down the verse, notice what the surrounding lines show and respond in prayer."],
-      [
-        "lectio",
-        "Pause over a phrase, consider it in light of the whole passage and make space for quiet prayer.",
-      ],
+      ["hear", "Highlight a phrase and explain it in context before applying it."],
+      ["soap", "Read the surrounding verses and respond in prayer."],
+      ["lectio", "Reflect on a phrase in context and pray."],
     ],
   },
 ] as const;

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Image,
   Linking,
@@ -10,6 +10,14 @@ import {
   View,
   type ImageSourcePropType,
 } from "react-native";
+import {
+  fetchBibleApiPassage,
+  fetchBsbPassage,
+  forgetChapter,
+  parseBsbPassageReference,
+  type BiblePassage,
+} from "@/data/biblePassage";
+import { normalizeBibleBookName } from "@/data/bibleLibrary";
 import { findMethods, questions } from "@/data/methodFinder";
 import { methods, type StudyMethod } from "@/data/methods";
 import { theme } from "./theme";
@@ -54,6 +62,7 @@ const quick = ["All", ...Object.keys(groups)];
 const labels = Array.from(new Set(methods.flatMap((m) => m.labels || [])));
 const title = (m: StudyMethod) => (m.id === "inductive" || m.id === "lectio" ? m.name : m.short);
 type Props = {
+  translation: "bsb" | "web" | "kjv";
   dark: boolean;
   navVisible: boolean;
   help: ReactNode;
@@ -68,7 +77,103 @@ type Props = {
   onExample: (id: string) => void;
 };
 
+function ExampleReading({
+  detail,
+  translation,
+  dark,
+}: Pick<Props, "translation" | "dark"> & {
+  detail: NonNullable<StudyMethod["detail"]>;
+}) {
+  const { examplePassage, exampleFocus } = detail;
+  const [reading, setReading] = useState<BiblePassage | null>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const request =
+      translation === "bsb"
+        ? fetchBsbPassage(examplePassage, signal)
+        : fetchBibleApiPassage(examplePassage, translation, signal);
+    request
+      .then((data) => {
+        if (signal.aborted) return;
+        const range = parseBsbPassageReference(examplePassage)!;
+        const verses = data.verses;
+        const start = range.startVerse!;
+        const complete =
+          data.translation_id?.toLowerCase() === translation &&
+          verses?.length === (range.endVerse ?? start) - start + 1 &&
+          verses.every(
+            (v, i) =>
+              normalizeBibleBookName(v.book_name) === range.bookName &&
+              v.verse === start + i &&
+              v.chapter === range.chapter &&
+              v.text.trim(),
+          );
+        setReading(complete ? data : null);
+      })
+      .catch(() => {
+        if (!signal.aborted) setReading(null);
+      });
+    return () => controller.abort();
+  }, [examplePassage, translation, attempt]);
+
+  const c = dark ? theme.dark : theme.light;
+  const accent = dark ? theme.dark.bronze : theme.light.bronzeText;
+  const focus = parseBsbPassageReference(exampleFocus)!;
+  return (
+    <View style={[s.card, { backgroundColor: c.surface, borderColor: c.line, padding: 12, gap: 9 }]}>
+      <Text style={[s.label, { color: accent }]}>
+        {examplePassage} · {translation}
+        {reading && " · " + reading.translation_name}
+      </Text>
+      {reading === undefined ? (
+        <Text accessibilityLiveRegion="polite" style={[s.body, { color: c.muted }]}>
+          Loading Scripture…
+        </Text>
+      ) : reading === null ? (
+        <Pressable
+          accessibilityRole="button"
+          style={s.btn}
+          onPress={() => {
+            forgetChapter(examplePassage, translation);
+            setReading(undefined);
+            retry(attempt + 1);
+          }}
+        >
+          <Text style={[s.btnText, { color: accent }]}>Couldn’t load the full passage. Retry</Text>
+        </Pressable>
+      ) : (
+        reading.verses?.map(({ verse, text }) => {
+          const marked =
+            exampleFocus !== examplePassage &&
+            verse >= focus.startVerse! &&
+            verse <= (focus.endVerse ?? focus.startVerse!);
+          return (
+            <Text
+              selectable
+              key={verse}
+              style={{
+                color: c.ink,
+                fontSize: 17,
+                lineHeight: 27,
+                fontFamily: Platform.OS === "android" ? "serif" : "Georgia",
+              }}
+            >
+              <Text style={[s.label, { color: accent }]}>{verse} </Text>
+              <Text style={marked && { backgroundColor: dark ? theme.dark.selected : "#fff0d6" }}>
+                {text}
+              </Text>
+            </Text>
+          );
+        })
+      )}
+    </View>
+  );
+}
+
 export default function MethodsTab({
+  translation,
   dark,
   navVisible,
   help,
@@ -299,12 +404,21 @@ export default function MethodsTab({
             </View>
             <View style={[s.panel, { backgroundColor: soft }]}>
               {label("Worked example")}
-              {paragraph("Read the passage first. These sample answers use paraphrases and show one possible response.")}
-              {heading(active.detail?.examplePassage || "Psalm 23")}
+              {paragraph(
+                "Read the passage first. These sample answers use paraphrases and show one possible response.",
+              )}
               {active.detail &&
                 active.detail.exampleFocus !== active.detail.examplePassage &&
                 paragraph("Focus on " + active.detail.exampleFocus)}
               <Text style={[s.body, ink, { fontWeight: "600" }]}>{active.detail?.exampleQuestion}</Text>
+              {active.detail && (
+                <ExampleReading
+                  key={active.id + translation}
+                  detail={active.detail}
+                  translation={translation}
+                  dark={dark}
+                />
+              )}
               {active.steps.map((step) => (
                 <Text key={step.id} style={[s.body, muted]}>
                   <Text style={[ink, { fontWeight: "700" }]}>{step.title}. </Text>

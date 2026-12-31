@@ -154,3 +154,23 @@ test("all guides have distinct disclosures, sources and working reader links", (
     }
   }
 });
+
+test("passage previews include the events and examples described in the introductions", () => {
+  const passages = (book: keyof typeof guides) => {
+    const guide = guides[book];
+    return [...guide.sections, ...guide.outline].flatMap(({ text }) =>
+      Array.from(text.matchAll(/\[([^\]]+)\]/g), (match) => match[1]),
+    );
+  };
+  for (const book of ["Hosea", "Matthew"] as const) {
+    expect(passages(book)).toEqual(expect.arrayContaining(["Matthew 2:13–15", "Matthew 2:19–23"]));
+  }
+  expect(passages("Ezra")).toEqual(expect.arrayContaining(["Ezra 10:18–19", "Ezra 10:44"]));
+  expect(passages("Judges")).toEqual(expect.arrayContaining(["Judges 19:22–28", "Judges 20:4–7"]));
+  expect(passages("Joshua")).toEqual(expect.arrayContaining(["Joshua 6:20–25", "Joshua 7:16–21"]));
+  expect(passages("1 Corinthians")).toEqual(expect.arrayContaining(["Exodus 16:13–18", "Exodus 17:1–7"]));
+  expect(passages("James")).toEqual(
+    expect.arrayContaining(["James 2:20–26", "Joshua 2:1–7", "Joshua 2:15–21", "Romans 4:1–5"]),
+  );
+  expect(passages("Romans")).toContain("James 2:14–26");
+});

@@ -1539,9 +1539,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const previousActiveProfileIdRef = useRef("");
   const appliedBibleReaderProfileIdRef = useRef("");
   const appliedBibleReaderStateSignatureRef = useRef("");
-  const pendingBibleReaderStateProfileIdRef = useRef("");
-  const pendingBibleReaderStateSignatureRef = useRef("");
-  const pendingBibleReaderStateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedDraftRevisionRef = useRef(0);
   const isHydratingDraftRef = useRef(false);
   const suppressStudyDraftSaveRef = useRef(false);
@@ -1550,14 +1547,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const studyDraftSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasReadInitialUrlRef = useRef(false);
   const skipInitialUrlSyncRef = useRef(true);
-
-  function clearPendingBibleReaderStateSync(signature?: string) {
-    if (signature && pendingBibleReaderStateSignatureRef.current !== signature) return;
-    pendingBibleReaderStateProfileIdRef.current = "";
-    pendingBibleReaderStateSignatureRef.current = "";
-    if (pendingBibleReaderStateTimerRef.current) clearTimeout(pendingBibleReaderStateTimerRef.current);
-    pendingBibleReaderStateTimerRef.current = null;
-  }
 
   useEffect(() => {
     if (tab === "journal" && previousTabRef.current !== "journal") {
@@ -2020,7 +2009,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     return () => {
       if (readerTooltipTimerRef.current) clearTimeout(readerTooltipTimerRef.current);
-      clearPendingBibleReaderStateSync();
     };
   }, []);
 
@@ -2086,7 +2074,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     previousActiveProfileIdRef.current = nextProfileKey;
     appliedBibleReaderProfileIdRef.current = "";
     appliedBibleReaderStateSignatureRef.current = "";
-    clearPendingBibleReaderStateSync();
+    readerSyncQueue.current = createReaderSyncQueue();
     loadedDraftRevisionRef.current = 0;
     setLoadedDraftKey("");
     setAnswers({});
@@ -3324,6 +3312,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     if (!profileMatchesActiveState || !isAuthenticated || !profile || readerSyncError) return;
     if (!storedBibleReadingPlanProgressHydrated || remoteBibleReaderState === undefined) return;
+    if (!readerSyncQueue.current.acceptSnapshot(remoteBibleReaderState?.revision ?? 0)) return;
     const syncedReaderState = normalizeSyncedBibleReaderState(remoteBibleReaderState);
     if (!syncedReaderState) {
       const profileKey = String(activeProfileId || "");
@@ -3338,17 +3327,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
 
-    const signature = JSON.stringify(syncedReaderState);
+    const signature = JSON.stringify([remoteBibleReaderState?.revision, syncedReaderState]);
     const profileKey = String(activeProfileId || "");
-    const pendingSignature = pendingBibleReaderStateSignatureRef.current;
-    const pendingProfileId = pendingBibleReaderStateProfileIdRef.current;
-    if (pendingSignature && pendingProfileId && pendingProfileId !== profileKey) {
-      clearPendingBibleReaderStateSync();
-    } else if (pendingSignature && pendingSignature !== signature) {
-      return;
-    } else if (pendingSignature === signature) {
-      clearPendingBibleReaderStateSync(signature);
-    }
     if (appliedBibleReaderStateSignatureRef.current === signature) return;
     appliedBibleReaderProfileIdRef.current = profileKey;
     appliedBibleReaderStateSignatureRef.current = signature;
@@ -7333,7 +7313,23 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setTimeout(() => appScrollRef.current?.scrollTo?.({ y: 0, animated: true }), 80);
   }
 
+  function canEditReadingPlanDay() {
+    if (anonymous) return true;
+    if (readerSyncError) {
+      setBiblePlanStatus("Resolve the pending reader changes before changing this reading.");
+      return false;
+    }
+    if (!profileMatchesActiveState || !storedBibleReadingPlanProgressHydrated ||
+        (isAuthenticated && (remoteBibleReaderState === undefined ||
+          appliedBibleReaderProfileIdRef.current !== String(activeProfileId)))) {
+      setBiblePlanStatus("Reading progress is still loading. Please try again in a moment.");
+      return false;
+    }
+    return true;
+  }
+
   function markBibleReadingPlanDayComplete(planDay: BibleReadingPlanDay, planId = activeBibleReadingPlan?.id || "", options: { promptForNextDueReading?: boolean } = {}) {
+    if (!canEditReadingPlanDay()) return;
     const plan = allBibleReadingPlans.find((item) => item.id === planId);
     const firstIncompleteDay = plan?.days.find((day) => !completedBibleReadingPlanDaySet.has(bibleReadingPlanDayKey(planId, day.day)));
     const firstIncompleteDateKey = plan && firstIncompleteDay && bibleReadingPlanStartDates[plan.id]
@@ -7420,6 +7416,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function unmarkBibleReadingPlanDayComplete(planDay: BibleReadingPlanDay, planId = activeBibleReadingPlan?.id || "") {
+    if (!canEditReadingPlanDay()) return;
     const nextCompletionDates = { ...bibleReadingPlanCompletionDates };
     delete nextCompletionDates[planId];
     setBibleReadingPlanCompletionDates(nextCompletionDates);
@@ -8302,30 +8299,24 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
 
     if (!Object.keys(stateForSave).length) return;
-    const signature = JSON.stringify(state);
-    appliedBibleReaderStateSignatureRef.current = signature;
-    pendingBibleReaderStateProfileIdRef.current = profileId;
-    pendingBibleReaderStateSignatureRef.current = signature;
-    clearPendingBibleReaderStateSync();
-    pendingBibleReaderStateProfileIdRef.current = profileId;
-    pendingBibleReaderStateSignatureRef.current = signature;
-    pendingBibleReaderStateTimerRef.current = setTimeout(() => {
-      if (pendingBibleReaderStateProfileIdRef.current === profileId) clearPendingBibleReaderStateSync(signature);
-    }, 5000);
+    const queue = readerSyncQueue.current;
     const recoveryKey = `bible-study-tutor-study-recovery-reader-${profileId}`;
     let previousRecovery: Record<string, unknown> = {};
     try { previousRecovery = JSON.parse(readRecoveryValue(recoveryKey) || "{}"); } catch { /* Replace malformed local data with the current valid payload. */ }
     const serializedRecovery = JSON.stringify({ ...previousRecovery, ...stateForSave });
     void writeRecoveryValue(recoveryKey, serializedRecovery).catch(() => undefined);
     if (readerSyncError) return;
-    void readerSyncQueue.current.save(remoteBibleReaderState?.revision ?? 0, (baseRevision) => saveBibleReaderState({
+    void queue.save(remoteBibleReaderState?.revision ?? 0, (baseRevision) => saveBibleReaderState({
       profileId: activeProfileId,
       state: stateForSave as Parameters<typeof saveBibleReaderState>[0]["state"],
       baseRevision
     })).then(() => {
       if (readRecoveryValue(recoveryKey) === serializedRecovery) removeRecoveryValue(recoveryKey);
+      // The subscription may have delivered this save or a newer phone edit
+      // while the queue was busy. Revisit it even if no further event arrives.
+      if (readerSyncQueue.current === queue) setReaderSyncAttempt(value => value + 1);
     }).catch(() => {
-      if (pendingBibleReaderStateProfileIdRef.current === profileId) clearPendingBibleReaderStateSync(signature);
+      if (readerSyncQueue.current !== queue) return;
       setReaderSyncError("Your changes could not sync. Keep this screen open while choosing a copy. Another device may have changed the saved version.");
     });
   }
@@ -9112,7 +9103,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           setReplaceReaderArmed(false);
           readerSyncQueue.current = createReaderSyncQueue();
           appliedBibleReaderStateSignatureRef.current = "";
-          clearPendingBibleReaderStateSync();
           setReaderSyncError(""); setReaderSyncAttempt(value => value + 1);
         }} />
         <AppButton variant="secondary" label={replaceReaderArmed ? "Confirm replace saved version" : "Keep this device copy instead"} disabled={!activeProfileId || remoteBibleReaderState === undefined} onPress={async () => {
@@ -9124,7 +9114,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("No device copy");
             await saveBibleReaderState({ profileId: activeProfileId, state: state as Parameters<typeof saveBibleReaderState>[0]["state"], baseRevision: remoteBibleReaderState?.revision ?? 0 });
             removeRecoveryValue(key); readerSyncQueue.current = createReaderSyncQueue();
-            appliedBibleReaderStateSignatureRef.current = ""; clearPendingBibleReaderStateSync();
+            appliedBibleReaderStateSignatureRef.current = "";
             setReaderSyncError(""); setReplaceReaderArmed(false); setReaderSyncAttempt(value => value + 1);
           } catch { setReaderSyncError("Could not save the device copy. The saved version may have changed again. Your device copy is still available."); setReplaceReaderArmed(false); }
         }} />

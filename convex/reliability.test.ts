@@ -399,3 +399,36 @@ test("rate rejection logs a content-free signal instead of a rolled-back audit r
     expect(await t.run(ctx => ctx.db.query("securityEvents").take(1))).toEqual([]);
   } finally { warning.mockRestore(); }
 });
+
+test("desktop picks up a phone plan completion that arrived during desktop history sync", async () => {
+  const { createReaderSyncQueue } = await import("../data/readerSync");
+  const desktop = createReaderSyncQueue();
+  const t = convexTest(schema, modules);
+  const clientKey = "sync-plan-test-device";
+  const profileId = await t.mutation(api.study.ensureProfile, { clientKey });
+  const owner = { profileId, clientKey };
+  const read = () => t.query(api.accountability.bibleReaderState, owner);
+  const progress = { activePlanId: "john", completedDays: ["john:1"], customPlans: [] };
+  await t.mutation(api.accountability.saveBibleReaderState, {
+    ...owner, baseRevision: 0, state: { readingPlanProgress: progress }
+  });
+  const initial = await read();
+  expect(desktop.acceptSnapshot(initial!.revision ?? 0)).toBe(true);
+  const saved = { ...progress, completedDays: ["john:2", "john:1"], completionCounts: { john: 1 } };
+  let latest = initial;
+  await desktop.save(1, async baseRevision => {
+    await t.mutation(api.accountability.saveBibleReaderState, {
+      ...owner, baseRevision, state: { position: { book: "John", chapter: 2 } }
+    });
+    await t.mutation(api.accountability.saveBibleReaderState, {
+      ...owner, baseRevision: 2, state: { readingPlanProgress: saved }
+    });
+    latest = await read();
+    expect(desktop.acceptSnapshot(latest!.revision ?? 0)).toBe(false);
+  });
+  expect(desktop.acceptSnapshot(latest!.revision ?? 0)).toBe(true);
+  expect(latest).toMatchObject({
+    position: { book: "John", chapter: 2 },
+    readingPlanProgress: { completedDays: ["john:1", "john:2"], completionCounts: { john: 1 } }
+  });
+});

@@ -47,6 +47,7 @@ const defaults = {
   width: 0,
   appearance: 0,
   numbers: true,
+  headings: true,
   redLetters: false,
   marks: true,
 };
@@ -68,6 +69,7 @@ export function useReading(profile: string, phone: boolean, appDark: boolean) {
         }
         if (Number.isInteger(obj.size) && obj.size >= 15 && obj.size <= 32) value.size = obj.size;
         value.numbers = obj.numbers !== false;
+        value.headings = obj.headings !== false;
         value.redLetters = obj.redLetters === true;
         value.marks = obj.marks !== false;
         setSaved((prev) => (prev.key === key ? prev : { key, value }));
@@ -452,8 +454,8 @@ export function ReaderPanels({
                       </View>
                     ),
                   )}
-                  {(["numbers", "redLetters", "marks"] as const).map((k) => {
-                    const name = { numbers: "Verse numbers", redLetters: "Words of Jesus in red", marks: "Highlights & annotations" }[k];
+                  {(["numbers", "headings", "redLetters", "marks"] as const).map((k) => {
+                    const name = { numbers: "Verse numbers", headings: "Section headings", redLetters: "Words of Jesus in red", marks: "Highlights & annotations" }[k];
                     return (
                       <View key={k} style={line}>
                         <Text style={{ color: c.ink, fontWeight: "600", flexShrink: 1 }}>{name}</Text>

@@ -14,6 +14,19 @@ export type BibleVerse = {
   text: string;
 };
 
+type ReaderPiece = string | {
+  text?: string;
+  heading?: string;
+  descriptive?: boolean;
+  lineBreak?: boolean;
+  poem?: number;
+  noteId?: number;
+};
+
+// Keep layout out of serialised verses used by Memory, notes and study actions.
+// Chapter slicing and plan readings retain the original verse objects.
+export const readerSources = new WeakMap<BibleVerse, { headings: string[]; pieces: ReaderPiece[] }>();
+
 export type BiblePassage = {
   reference: string;
   text: string;
@@ -76,10 +89,16 @@ export async function fetchBibleApiPassage(reference: string, translation: Bible
   const response = await fetchWithTimeout(`https://bible-api.com/${encodeURIComponent(reference)}?translation=${translation}`, { signal }, undefined, { provider: "bible-api", operation: "passage" });
   if (!response.ok) throw Object.assign(new Error("Passage not found"), { status: response.status });
   const data = (await response.json()) as BiblePassage;
-  const verses = data.verses?.map((verse) => ({
-    ...verse,
-    text: normalizeBibleApiText(verse.text)
-  }));
+  const verses = data.verses?.map((verse) => {
+    const normalized = { ...verse, text: normalizeBibleApiText(verse.text) };
+    // WEB supplies poetic lines in Psalms. KJV also breaks at inline formatting
+    // (e.g. after LORD), so its whitespace is not a reliable line marker.
+    if (translation === "web" && /^Psalms?$/i.test(verse.book_name)) {
+      const pieces = verse.text.trim().split(/\n+/).map((line, i) => ({ text: line.trim(), poem: i ? 2 : 1, lineBreak: i > 0 }));
+      readerSources.set(normalized, { headings: [], pieces });
+    }
+    return normalized;
+  });
 
   return rememberPassage(key, {
     ...data,
@@ -98,14 +117,24 @@ export async function fetchBsbPassage(reference: string, signal: AbortSignal): P
     if (!response.ok) throw Object.assign(new Error("BSB passage not found"), { status: response.status });
 
     const data = await response.json();
-    const verses: BibleVerse[] = (data.chapter?.content || [])
-      .filter((item: any) => item.type === "verse" && typeof item.number === "number")
-      .map((item: any) => ({
+    const verses: BibleVerse[] = [];
+    let headings: string[] = [];
+    for (const item of data.chapter?.content || []) {
+      if (item.type === "heading" || item.type === "hebrew_subtitle") {
+        const title = flattenBsbVerseContent(item.content);
+        if (title) headings.push(title);
+      }
+      if (item.type !== "verse" || typeof item.number !== "number") continue;
+      const verse = {
         book_name: data.book?.commonName || parsed.bookName,
         chapter: parsed.chapter,
         verse: item.number,
         text: flattenBsbVerseContent(item.content)
-      }));
+      };
+      readerSources.set(verse, { headings, pieces: item.content || [] });
+      headings = [];
+      verses.push(verse);
+    }
     if (!verses.length) throw new Error("No BSB verses found");
     chapterPassage = rememberPassage(key, {
       reference: `${parsed.bookName} ${parsed.chapter}`,

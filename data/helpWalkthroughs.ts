@@ -59,6 +59,7 @@ export const walkthroughs = {
   readerStyle: [
     { screen: "Bible · Reader toolbar", focus: "Aa" },
     { screen: "Reading preferences · Line spacing", focus: "Relaxed", choices: ["Compact", "Regular", "Relaxed"] },
+    { screen: "Reading preferences", focus: "Section headings", sample: "A Psalm of David." },
     { screen: "Reading preferences", focus: "Done", sample: "Appearance · Warm", choices: ["Reset", "Done"] },
     { screen: "Bible · Focus mode", focus: "Exit focus mode" }
   ],

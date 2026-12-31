@@ -1,3 +1,4 @@
+import { readerLayout } from "@/data/readerLayout";
 import { loadRedLetterIndex } from "@/data/redLetterIndex";
 import { redLetterRanges, type RedLetterIndex } from "@/data/redLetterRanges";
 import type { Reading } from "./ReaderPanels";
@@ -138,7 +139,30 @@ export function BibleReaderPassage({
     return () => controller.abort();
   }, [prefs.redLetters, !!speech]);
 
-  function verseText(v: BibleVerse) {
+  type Layout = ReturnType<typeof readerLayout>;
+  const headingStyle = { color: accent, fontSize: Math.round(reading.size * 0.88), fontWeight: "700" } as const;
+  function titles(layout: Layout) {
+    if (!layout.superscription && !layout.headings.length) return null;
+    return (
+      <View style={{ gap: 10, paddingVertical: 10 }}>
+        {!!layout.superscription && (
+          <Text style={[text, { fontStyle: "italic", textAlign: "center" }]}>{layout.superscription}</Text>
+        )}
+        {layout.headings.map((title, i) => (
+          <Text key={i} accessibilityRole="header" style={headingStyle}>{title}</Text>
+        ))}
+      </View>
+    );
+  }
+  function verseText(verse: BibleVerse, layout: Layout) {
+    if (layout.body.some(line => line.kind !== "body")) {
+      return layout.body.map((line, i) => (
+        <Text key={i} style={line.kind === "heading" ? headingStyle : line.kind === "description" ? { fontStyle: "italic" } : undefined}>
+          {i ? "\n" : ""}{line.text}
+        </Text>
+      ));
+    }
+    const v = { ...verse, text: layout.text };
     if (!prefs.redLetters || !speech || !passage?.translation_id) return v.text;
     const ranges = redLetterRanges(speech, passage.translation_id, v);
     if (!ranges.length) return v.text;
@@ -256,6 +280,19 @@ export function BibleReaderPassage({
     </View>
   );
 
+  const rows = passage.verses.map(verse => ({
+    verse, layout: readerLayout(verse, passage.translation_id, prefs.headings),
+  }));
+  const groups: (typeof rows)[] = [];
+  if (paragraph) {
+    for (const row of rows) {
+      const previous = groups[groups.length - 1];
+      const { headings, superscription, poetry } = row.layout;
+      if (!previous || headings.length || superscription || poetry || previous[0].layout.poetry) groups.push([row]);
+      else previous.push(row);
+    }
+  }
+
   return (
     <>
       <View
@@ -266,20 +303,22 @@ export function BibleReaderPassage({
           {width:"100%",alignSelf:"center",maxWidth:reading.maxWidth,paddingHorizontal:0,paddingVertical:phoneLayout?4:10,gap:phoneLayout?6:9},
         ]}
       >
-        {paragraph ? (
-          <Text style={text}>
-            {passage.verses.map((v) => {
+        {paragraph ? groups.map(group => (
+          <View key={group[0].verse.chapter + "-" + group[0].verse.verse}>
+            {titles(group[0].layout)}
+            <Text style={text}>
+            {group.map(({ verse: v, layout }) => {
               const content = (
                 <>
                   {prefs.numbers && (
                     <Text style={{ color: accent, fontWeight: "700", fontSize: reading.size * 0.65 }}>{v.verse} </Text>
                   )}
-                  {verseText(v)}
+                  {verseText(v, layout)}
                   {indicators(v)}{" "}
                 </>
               );
               const style = { backgroundColor: highlight(v.verse) };
-              const label = v.verse + " " + v.text;
+              const label = v.verse + " " + layout.text;
               // A native web button would wrap each verse as an indivisible block.
               return Platform.OS === "web" ? (
                 <span
@@ -311,8 +350,9 @@ export function BibleReaderPassage({
                 </Text>
               );
             })}
-          </Text>
-        ) : passage.verses.map((verse) => {
+            </Text>
+          </View>
+        )) : rows.map(({ verse, layout }) => {
           const selected = selectedVerses.includes(verse.verse);
           const icons=indicators(verse);
           return (
@@ -320,11 +360,12 @@ export function BibleReaderPassage({
               key={`${verse.chapter}-${verse.verse}`}
               onLayout={(event) => onVerseLayout(verse.verse, event)}
             >
+              {titles(layout)}
               <Pressable
                 accessibilityRole="button"
                 ref={phoneLayout && selected && activeActionVerse === verse.verse ? selectedVerseRef : undefined}
                 accessibilityState={{ selected }}
-                accessibilityLabel={verse.verse + " " + verse.text}
+                accessibilityLabel={verse.verse + " " + layout.text}
                 onPress={() => select(verse)}
                 style={[
                   styles.readerVerseRow,
@@ -345,7 +386,7 @@ export function BibleReaderPassage({
                     {verse.verse}
                   </Text>
                 )}
-                <Text style={[text, { flex: 1 }]}>{verseText(verse)}</Text>
+                <Text style={[text, { flex: 1 }]}>{verseText(verse, layout)}</Text>
                 {selected && <Ionicons name="checkmark-circle" size={17} color={blue} />}
                 {icons?.some(Boolean) && <View style={styles.readerVerseIconRow}>{icons}</View>}
               </Pressable>

@@ -3086,299 +3086,2153 @@
   },
   "Matthew": {
     "genre": "Gospel",
-    "setting": "Matthew introduces Jesus as Son of David and Son of Abraham. Accounts of His ministry alternate with extended teaching about the kingdom of heaven. The opening promise of God’s presence echoes in Jesus’ final words to His disciples.",
-    "outline": [
-      "1–4 Arrival and preparation",
-      "5–20 Teaching, healing and the road to Jerusalem",
-      "21–28 Jerusalem, the cross and resurrection"
+    "setting": "A genealogy beginning with Abraham leads to the birth of a child whom visitors from the east honour as king of the Jews. At the other end of Matthew’s Gospel, the risen Jesus sends His disciples from a mountain in Galilee to make disciples of all nations.\n\nBetween these scenes Matthew brings together the deeds and teaching of Jesus. The child introduced as Immanuel, God with us, closes the Gospel with a promise to remain with His followers.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The narrative names Matthew among the Twelve and describes his call from a tax booth ([Matthew 9:9], [Matthew 10:2–4]). Christian tradition identifies him as the evangelist. The writer does not identify himself in the narrative. Many scholars see evidence that he drew on Mark as well as other material."
+      },
+      {
+        "title": "History and use",
+        "text": "Debates about Sabbath observance, purity and the law reflect the Jewish world in which Jesus taught. The Gospel also gives communities of disciples guidance on recovering a straying member and settling grievances ([Matthew 18:12–20]). Its precise place of composition is uncertain."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Five extended collections of teaching end with similar notices, beginning at [Matthew 7:28–29] and ending at [Matthew 26:1–2]. The crowds marvel at Jesus’ authority after the Sermon on the Mount. The next scenes show that authority at work among the sick."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Jesus announces the kingdom of heaven and calls people to turn back to God ([Matthew 4:17]). His account of righteousness reaches into anger, desire and love for enemies ([Matthew 5:21–26], [Matthew 5:43–48]). The King gives His life in service and offers forgiveness through His blood ([Matthew 20:25–28], [Matthew 26:26–29])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "In [Hosea 11:1–4] God remembers bringing Israel out of Egypt. Matthew draws on that history when Jesus returns from refuge in Egypt ([Matthew 2:13–15]). Later Jesus answers temptation in the wilderness with the words Moses addressed to Israel ([Deuteronomy 8:2–3], [Matthew 4:1–4])."
+      }
     ],
-    "reference": "28:16-20",
-    "question": "What authority does Jesus claim, what are the disciples to teach, and what does He promise them as they go?"
+    "outlineIntro": "This outline follows the journey of Jesus and the teaching gathered along the way. Several discourses span more than one chapter.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–4",
+        "title": "The King and His calling",
+        "text": "Birth, danger and return lead to baptism, temptation and the call of fishermen beside the lake.",
+        "reference": "Matthew 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 5–7",
+        "title": "On the mountain",
+        "text": "Jesus teaches about life under God’s rule and ends with two builders whose houses meet the same storm.",
+        "reference": "Matthew 5"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 8–10",
+        "title": "Authority shared",
+        "text": "Healings and deliverance precede the sending of the Twelve to Israel.",
+        "reference": "Matthew 8"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 11–13",
+        "title": "Hearing the kingdom",
+        "text": "Opposition grows. Stories of seeds, weeds and treasure describe different responses to the kingdom.",
+        "reference": "Matthew 11"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 14–18",
+        "title": "Learning to follow",
+        "text": "Meals, storms and a confession of faith lead to teaching about the cross, humility and forgiveness.",
+        "reference": "Matthew 14"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapters 19–25",
+        "title": "Jerusalem and the coming King",
+        "text": "Jesus enters the city, disputes with its leaders and teaches His disciples to await His coming faithfully.",
+        "reference": "Matthew 19"
+      },
+      {
+        "label": "Part VII",
+        "range": "Chapters 26–28",
+        "title": "Death, resurrection and mission",
+        "text": "Betrayal and crucifixion give way to an empty tomb and a commission reaching all nations.",
+        "reference": "Matthew 26"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Matthew. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Matthew · USCCB",
+        "url": "https://bible.usccb.org/bible/matthew/0",
+        "note": "The teaching discourses and the community behind the Gospel."
+      },
+      {
+        "title": "Matthew · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-matthew/",
+        "note": "The kingdom of heaven and the fulfilment of Scripture."
+      }
+    ],
+    "reference": "28:16-20"
   },
   "Mark": {
     "genre": "Gospel",
-    "setting": "Mark moves quickly from Jesus’ proclamation of God’s kingdom to questions about His identity. After Peter calls Him the Christ, Jesus repeatedly teaches that He must suffer. The disciples’ struggles expose how difficult it is to follow a crucified Messiah.",
-    "outline": [
-      "1–8:26 Ministry and questions of identity",
-      "8:27–10:52 The way of the cross",
-      "11–16 Jerusalem, death and the empty tomb"
+    "setting": "Four people open a roof to bring a paralysed man to Jesus. Before telling the man to walk, Jesus speaks forgiveness. A dispute about who can forgive sins begins while the man is still lying on his mat.\n\nMark’s Gospel repeatedly brings the identity of Jesus into focus through encounters like this one. Even those who recognise Him as the Messiah struggle to understand why the road He takes leads to a Roman cross.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The evangelist does not give his name. Early Christian tradition associates the Gospel with Mark and the preaching of Peter. [1 Peter 5:13] links Peter and a man named Mark, although the verse itself says nothing about writing a Gospel."
+      },
+      {
+        "title": "History and use",
+        "text": "Mark explains some Jewish practices and translates Aramaic expressions for his readers ([Mark 7:1–5], [Mark 5:41–42]). These details suggest an audience that included people unfamiliar with those customs. Rome is a traditional location, but the Gospel leaves the destination unstated."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Mark often begins one story, tells another and then returns to the first. On the way to a dying girl, Jesus stops for a woman who has suffered for twelve years ([Mark 5:21–43]). The delay makes the news from the girl’s home especially painful."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Peter confesses Jesus as the Christ and then objects to His suffering ([Mark 8:27–33]). Jesus calls disciples to take up their cross. When James and John seek places of honour, He describes greatness through service and His own life given as a ransom ([Mark 10:35–45])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The opening joins the promise of a messenger with Isaiah’s voice preparing a way in the wilderness ([Malachi 3:1], [Isaiah 40:3], [Mark 1:1–4]). At the cross Jesus prays the opening words of a lament that moves from abandonment towards praise ([Psalm 22:1–5], [Mark 15:33–37])."
+      }
     ],
-    "reference": "8:27-38",
-    "question": "Which part of Jesus’ teaching does Peter resist? How does Jesus’ call to the crowd challenge Peter’s expectations?"
+    "outlineIntro": "Peter’s confession marks a turning point. The final entry distinguishes the longer ending printed in the BSB.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–3:6",
+        "title": "Authority and conflict",
+        "text": "John prepares the way. Jesus calls disciples, heals and meets mounting resistance over forgiveness and the Sabbath.",
+        "reference": "Mark 1:1–45"
+      },
+      {
+        "label": "Part II",
+        "range": "3:7–8:26",
+        "title": "Beside and beyond the lake",
+        "text": "Crowds gather, parables divide hearers and the disciples struggle to understand the loaves.",
+        "reference": "Mark 3:7–35"
+      },
+      {
+        "label": "Part III",
+        "range": "8:27–10:52",
+        "title": "On the way",
+        "text": "Three predictions of suffering expose the disciples’ ambitions. Blind Bartimaeus receives sight and follows.",
+        "reference": "Mark 8:27–38"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 11–13",
+        "title": "In Jerusalem",
+        "text": "Jesus enters the temple, answers challenges and warns His followers to stay alert.",
+        "reference": "Mark 11"
+      },
+      {
+        "label": "Part V",
+        "range": "14:1–16:8",
+        "title": "The cross and the tomb",
+        "text": "Jesus is abandoned and crucified. Women hear that He has risen and leave the tomb trembling. Some of the earliest surviving manuscripts end here.",
+        "reference": "Mark 14:1–72"
+      },
+      {
+        "label": "Part VI",
+        "range": "16:9–20",
+        "title": "The longer ending",
+        "text": "These verses recount appearances, a commission and the ascension. Many translations flag their absence from important early manuscripts.",
+        "reference": "Mark 16:9–20"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Mark. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Mark · USCCB",
+        "url": "https://bible.usccb.org/bible/mark/0",
+        "note": "The narrative turning point and the manuscript endings."
+      },
+      {
+        "title": "Mark · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-mark/",
+        "note": "The identity of Jesus and the cost of discipleship."
+      }
+    ],
+    "reference": "8:27-38"
   },
   "Luke": {
     "genre": "Gospel",
-    "setting": "Luke writes an ordered account for Theophilus. Songs of praise anticipate reversals that unfold as Jesus welcomes outsiders, confronts wealth and journeys towards Jerusalem. The risen Jesus teaches His followers to read His suffering in light of Scripture.",
-    "outline": [
-      "1–4 Beginnings and proclamation",
-      "5–19 Ministry and journey to Jerusalem",
-      "20–24 Conflict, crucifixion and resurrection"
+    "setting": "Two travellers leave Jerusalem convinced that their hopes for Israel have ended. A stranger joins them, opens the Scriptures and sits down to eat. Only when He breaks bread do they recognise the risen Jesus.\n\nLuke’s Gospel has prepared readers for this moment through many journeys and meals. Its account begins with a priest serving in Jerusalem and ends with disciples blessing God in the temple. The story continues in Acts.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The prologue distinguishes the writer from the eyewitnesses whose testimony was handed on. He describes investigating earlier accounts for Theophilus ([Luke 1:1–4]). [Acts 1:1–3] addresses the same reader. Christian tradition identifies the author of both volumes with Luke, the physician mentioned in [Colossians 4:14]."
+      },
+      {
+        "title": "History and use",
+        "text": "Luke places Jesus’ ministry under named Roman and local rulers ([Luke 3:1–2]). Theophilus has already received instruction. The account offers him grounds for confidence and shows how the hope of Israel reaches people across social and ethnic boundaries."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Parallel announcements and births invite comparison between John and Jesus. A long journey begins when Jesus sets His face towards Jerusalem ([Luke 9:51]). Along the road, stories about a Samaritan, a lost son and a rich man give particular faces to love, repentance and neglect."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The Spirit anoints Jesus to announce good news to the poor ([Luke 4:16–21]). Meals with tax collectors provoke criticism. In the home of Zacchaeus the arrival of salvation is accompanied by a commitment to restitution ([Luke 19:1–10])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Mary’s song about the hungry being filled recalls Hannah’s celebration of God raising the lowly ([1 Samuel 2:1–8], [Luke 1:46–55]). After His resurrection Jesus explains His suffering and the proclamation of forgiveness through the Law, Prophets and Psalms ([Luke 24:44–49])."
+      }
     ],
-    "reference": "24:13-35",
-    "question": "What had the two travellers hoped for? How does Jesus reshape their understanding before they recognise Him?"
+    "outlineIntro": "Jerusalem frames the narrative. The long central journey gathers teaching delivered on the road.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "Two children promised",
+        "text": "Songs and prophecies surround the births of John and Jesus. A visit to the temple gives a glimpse of Jesus at twelve.",
+        "reference": "Luke 1"
+      },
+      {
+        "label": "Part II",
+        "range": "3:1–4:13",
+        "title": "Preparing for ministry",
+        "text": "John preaches repentance. Jesus is baptised, and His identity as Son is tested in the wilderness.",
+        "reference": "Luke 3:1–38"
+      },
+      {
+        "label": "Part III",
+        "range": "4:14–9:50",
+        "title": "Good news in Galilee",
+        "text": "Teaching at Nazareth introduces a ministry of healing, forgiveness and the calling of witnesses.",
+        "reference": "Luke 4:14–44"
+      },
+      {
+        "label": "Part IV",
+        "range": "9:51–19:27",
+        "title": "The road to Jerusalem",
+        "text": "Meals and encounters bring disputes about neighbours, wealth, prayer and the welcome of sinners.",
+        "reference": "Luke 9:51–62"
+      },
+      {
+        "label": "Part V",
+        "range": "19:28–21:38",
+        "title": "The city and its temple",
+        "text": "Jesus weeps over Jerusalem, teaches in the temple and speaks about its coming destruction.",
+        "reference": "Luke 19:28–48"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapters 22–24",
+        "title": "From supper to ascension",
+        "text": "Jesus dies between criminals. The risen Lord meets His followers and prepares them to bear witness.",
+        "reference": "Luke 22"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Luke. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Luke · USCCB",
+        "url": "https://bible.usccb.org/bible/luke/0",
+        "note": "The prologue, journey narrative and place of Jerusalem."
+      },
+      {
+        "title": "Luke · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-luke/",
+        "note": "The good news for outsiders and the relationship to Acts."
+      }
+    ],
+    "reference": "24:13-35"
   },
   "John": {
     "genre": "Gospel",
-    "setting": "The opening identifies the Word who became flesh. Signs and conversations invite readers to consider who Jesus is, while His final teaching prepares the disciples for His departure. The narrator explains the purpose of the written signs near the close.",
-    "outline": [
-      "1–12 Signs and public testimony",
-      "13–17 Jesus prepares His disciples",
-      "18–21 Death, resurrection and witness"
+    "setting": "At a wedding the wine runs out. The servants know where the new wine came from, the steward praises the bridegroom and the disciples glimpse the glory of Jesus. John calls this event a sign. Its significance extends beyond what any guest could taste.\n\nJohn begins before creation with the Word who was with God and was God. He brings that claim into the daily world of wells, bread, illness and friendship as people encounter the Word made flesh.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The closing chapter connects the book’s testimony with the disciple Jesus loved and adds a communal affirmation of his witness ([John 21:20–25]). Tradition identifies this disciple with John son of Zebedee. The Gospel leaves him unnamed, and the stages of its composition are debated."
+      },
+      {
+        "title": "History and use",
+        "text": "Passover, the Feast of Tabernacles and the Dedication frame encounters in Jerusalem ([John 7:1–14], [John 10:22–24]). Disputes unfold within a Jewish world shared by Jesus and His first disciples. References to opponents in particular scenes should not be extended to Jewish people as a whole."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A misunderstanding often opens a longer conversation. A Samaritan woman hears an offer of living water and wonders how Jesus will draw it without a bucket ([John 4:7–15]). The conversation widens into a discussion of worship and the identity of the speaker."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The Son makes the Father known ([John 1:14–18]). Jesus washes His disciples’ feet and commands them to love one another as He has loved them ([John 13:1–17], [John 13:34–35]). The stated purpose of the signs is faith in Jesus the Messiah and life in His name ([John 20:30–31])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The opening words recall creation by God’s speech ([Genesis 1:1–5], [John 1:1–5]). The wilderness gift of manna becomes the starting point for Jesus’ teaching about the bread the Father gives for the life of the world ([Exodus 16:13–18], [John 6:30–35])."
+      }
     ],
-    "reference": "20:24-31",
-    "question": "How does Thomas respond to the risen Jesus? How do verses 30–31 connect that scene with readers who have not seen Him?"
+    "outlineIntro": "The public signs give way to a final evening with the disciples. A lakeside encounter follows the statement of purpose.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–18",
+        "title": "The Word becomes flesh",
+        "text": "Creation, witness and the coming of the Word introduce the themes of light, rejection and new birth.",
+        "reference": "John 1:1–18"
+      },
+      {
+        "label": "Part II",
+        "range": "1:19–4:54",
+        "title": "The first witnesses",
+        "text": "John the Baptist points to Jesus. Encounters in Cana, Jerusalem and Samaria draw people to Him.",
+        "reference": "John 1:19–51"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 5–12",
+        "title": "Signs and divided responses",
+        "text": "Healing, bread and the raising of Lazarus provoke both belief and plans to put Jesus to death.",
+        "reference": "John 5"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 13–17",
+        "title": "The farewell",
+        "text": "At supper Jesus serves His disciples, promises the Advocate and prays for those who will believe through their witness.",
+        "reference": "John 13"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 18–20",
+        "title": "The hour of Jesus",
+        "text": "Arrest and trial lead to crucifixion. Mary Magdalene and the disciples meet the risen Lord.",
+        "reference": "John 18"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapter 21",
+        "title": "Breakfast by the lake",
+        "text": "Jesus provides a meal, charges Peter to care for His sheep and addresses the future of the beloved disciple.",
+        "reference": "John 21"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for John. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "John · USCCB",
+        "url": "https://bible.usccb.org/bible/john/0",
+        "note": "The beloved disciple, signs and farewell teaching."
+      },
+      {
+        "title": "John · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-john/",
+        "note": "The Word, belief and life in Jesus."
+      }
+    ],
+    "reference": "20:24-31"
   },
   "Acts": {
-    "genre": "Narrative of the early church",
-    "setting": "The second account addressed to Theophilus follows witnesses empowered by the Holy Spirit. As the message about the risen Jesus crosses boundaries, believers must discern how Gentiles belong to the people of God.",
-    "outline": [
-      "1–7 Witness in Jerusalem",
-      "8–15 Samaria and the inclusion of Gentiles",
-      "16–28 Mission, trials and Rome"
+    "genre": "Historical narrative and speeches",
+    "setting": "A group in Jerusalem waits for power to bear witness. In the final scene a prisoner in Rome is welcoming visitors and speaking openly about the kingdom of God. The book ends before the reader learns the result of his appeal to Caesar.\n\nActs continues the story begun in Luke. Its account of the risen Jesus at work through the Holy Spirit follows the message across languages, disputes over fellowship and the roads and sea routes of the Roman world.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The author refers Theophilus to his earlier account ([Acts 1:1–5]). Christian tradition identifies him as Luke. Several travel episodes shift into the first person plural ([Acts 16:10–17]). Readers differ over what these passages establish about the writer’s participation and sources."
+      },
+      {
+        "title": "History and use",
+        "text": "Jerusalem’s temple, synagogues across the Mediterranean, private homes and Roman courts provide settings for public testimony. A meeting in Jerusalem deals with the practical consequences of Gentiles joining a movement whose first members were Jews ([Acts 15:1–21])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Speeches interpret events for different audiences. Peter explains Pentecost through Israel’s Scriptures. Paul in Athens begins with an altar and quotes Greek poetry ([Acts 17:22–31]). Both move towards the resurrection of Jesus."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The Spirit empowers witnesses ([Acts 1:8]) and comes upon Cornelius’ household before Peter orders baptism ([Acts 10:44–48]). Fellowship also takes material form. The neglect of widows across a language divide prompts a change in the distribution of food ([Acts 6:1–7])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Peter reads the promise of the Spirit in [Joel 2:28–32] in light of Pentecost ([Acts 2:14–21]). Paul and Barnabas take up the servant’s mission as a light to the nations when explaining their work among Gentiles ([Isaiah 49:6], [Acts 13:44–49])."
+      }
     ],
-    "reference": "15:1-11",
-    "question": "What condition for salvation is proposed in verse 1? How does Peter use the gift of the Spirit to answer it?"
+    "outlineIntro": "The widening geography announced at the beginning connects stories of many witnesses. Paul’s journey to Rome fills the closing chapters.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–7",
+        "title": "Witness in Jerusalem",
+        "text": "Pentecost, shared life and conflict with the authorities lead to Stephen’s death.",
+        "reference": "Acts 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 8–12",
+        "title": "New households and regions",
+        "text": "Scattered believers preach in Samaria. Saul encounters Jesus, and Peter enters the home of a Roman officer.",
+        "reference": "Acts 8"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 13–15",
+        "title": "A mission and a council",
+        "text": "Antioch sends Barnabas and Saul. A dispute over circumcision brings representatives to Jerusalem.",
+        "reference": "Acts 13"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 16–20",
+        "title": "Cities around the Aegean",
+        "text": "Paul and his companions establish and revisit communities in Macedonia, Greece and Asia.",
+        "reference": "Acts 16"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 21–26",
+        "title": "A witness under arrest",
+        "text": "An uproar in Jerusalem leads to hearings before governors and a king, and an appeal to Caesar.",
+        "reference": "Acts 21"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapters 27–28",
+        "title": "By sea to Rome",
+        "text": "Shipwreck interrupts the voyage. Paul reaches Rome and teaches under guard.",
+        "reference": "Acts 27"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Acts. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Acts · USCCB",
+        "url": "https://bible.usccb.org/bible/acts/0",
+        "note": "The continuity with Luke and the spread of the mission."
+      },
+      {
+        "title": "Acts · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-acts/",
+        "note": "The Spirit, witness and the reception of Gentiles."
+      }
+    ],
+    "reference": "15:1-11"
   },
   "Romans": {
-    "genre": "Letter",
-    "setting": "Paul addresses believers in Rome, repeatedly considering Jews and Gentiles together. His account of sin, grace and life in Christ leads into questions about Israel and practical instruction for believers who disagree over food and days.",
-    "outline": [
-      "1–8 Sin, justification and life in the Spirit",
-      "9–11 Israel and God’s mercy",
-      "12–16 Life together and Paul’s mission"
+    "genre": "Letter to the churches in Rome",
+    "setting": "Paul has long wanted to visit Rome. Before travelling west, he must take a gift from Gentile churches to believers in Jerusalem. The collection gives tangible expression to a conviction that runs through the letter. People from different nations have come to share in blessings promised to Israel.\n\nRomans sets out the good news Paul preaches and considers how people who disagree about food and sacred days can welcome one another at the same table.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul introduces himself as an apostle called to proclaim God’s gospel ([Romans 1:1–7]). Tertius, who wrote the letter down, adds his own greeting ([Romans 16:22]). Paul commends Phoebe of Cenchreae to its readers ([Romans 16:1–2])."
+      },
+      {
+        "title": "History and use",
+        "text": "Writing in the mid to late 50s AD to Christians whose communities he had not founded, Paul hopes for support on a journey to Spain ([Romans 15:22–29]). Greetings to several groups reveal a network of households and co-workers across the city."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Paul anticipates objections and answers them. After describing human rebellion, he turns abruptly towards the listener who passes judgement on others ([Romans 2:1–4]). Later a question about continuing in sin opens an account of baptism into Christ’s death ([Romans 6:1–11])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "All have sinned and depend on God’s grace in Christ ([Romans 3:21–26]). Life in the Spirit includes the groaning of a creation awaiting renewal ([Romans 8:18–27]). Paul grieves for Israel and warns Gentile believers against boasting over the branches of the olive tree ([Romans 11:17–24])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Paul returns to the order of events in Abraham’s story. God counted Abraham’s faith as righteousness before circumcision became the sign of the covenant ([Genesis 15:6], [Genesis 17:9–14]). Paul draws out the significance for both circumcised and uncircumcised believers ([Romans 4:9–17])."
+      }
     ],
-    "reference": "14:1-12",
-    "question": "Why should neither the one who eats nor the one who abstains despise or judge the other? Whose servants are they?"
+    "outlineIntro": "The opening and closing accounts of Paul’s mission frame an argument that leads to the shared life of the churches.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–3:20",
+        "title": "A world accountable to God",
+        "text": "The good news is announced before Paul brings both Jew and Gentile under the charge of sin.",
+        "reference": "Romans 1:1–32"
+      },
+      {
+        "label": "Part II",
+        "range": "3:21–4:25",
+        "title": "Grace and Abraham’s faith",
+        "text": "Paul explains God’s action in Christ and appeals to Abraham and David.",
+        "reference": "Romans 3:21–31"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 5–8",
+        "title": "From Adam to life in the Spirit",
+        "text": "Peace with God opens a discussion of death, sin, the law and hope for creation.",
+        "reference": "Romans 5"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 9–11",
+        "title": "Israel and the promise",
+        "text": "Paul wrestles with Israel’s response to the gospel, the inclusion of Gentiles and the reach of mercy.",
+        "reference": "Romans 9"
+      },
+      {
+        "label": "Part V",
+        "range": "12:1–15:13",
+        "title": "A life shaped by mercy",
+        "text": "Teaching about gifts, enemies and authorities leads to an appeal for mutual welcome.",
+        "reference": "Romans 12:1–21"
+      },
+      {
+        "label": "Part VI",
+        "range": "15:14–16:27",
+        "title": "Partners in mission",
+        "text": "Travel plans, prayer requests and personal greetings place the argument among real communities.",
+        "reference": "Romans 15:14–33"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Romans. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Romans · USCCB",
+        "url": "https://bible.usccb.org/bible/romans/0",
+        "note": "Paul’s travel plans and the believers in Rome."
+      },
+      {
+        "title": "Romans · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-romans/",
+        "note": "The righteousness of God and the place of Israel."
+      }
+    ],
+    "reference": "14:1-12"
   },
   "1 Corinthians": {
-    "genre": "Letter",
-    "setting": "Reports of division and questions from Corinth shape Paul’s response. The message of Christ crucified challenges competition for status. Watch how concern for building up others informs Paul’s treatment of freedom, worship and spiritual gifts.",
-    "outline": [
-      "1–4 Divisions and the cross",
-      "5–10 Conduct and freedom",
-      "11–16 Worship, resurrection and closing instructions"
+    "genre": "Letter of pastoral instruction",
+    "setting": "When the church in Corinth meets for supper, some go hungry while others have more than enough. People who share one loaf have carried the divisions of their city into the meal that proclaims the Lord’s death.\n\nFirst Corinthians addresses a congregation rich in gifts and troubled by competition. Paul brings the crucifixion and resurrection of Jesus to bear on disputes about teachers, bodies, meals and whose voice matters when the church gathers.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul names Sosthenes as a fellow sender and adds a greeting in his own hand ([1 Corinthians 1:1–3], [1 Corinthians 16:21]). A reference to an earlier letter shows that the title First Corinthians describes its place in the surviving collection ([1 Corinthians 5:9–11])."
+      },
+      {
+        "title": "History and use",
+        "text": "Paul writes from Ephesus in the 50s AD. Reports from Chloe’s people and a letter from Corinth bring different concerns to his attention ([1 Corinthians 1:10–12], [1 Corinthians 7:1], [1 Corinthians 16:8–9]). Invitations to meals involving idol worship pose difficult questions about social ties."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A recurring turn to matters raised by the readers gives the letter much of its shape. Paul also tests claims about freedom by considering their effect on someone else’s conscience ([1 Corinthians 8:7–13])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The message of a crucified Messiah upends boasting about wisdom and status ([1 Corinthians 1:18–31]). In one body the members treated as weaker are indispensable ([1 Corinthians 12:12–26]). The resurrection of Christ grounds the hope of bodily resurrection and gives weight to present labour ([1 Corinthians 15:20–23], [1 Corinthians 15:58])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Paul recalls Israel’s wilderness food, water and failures to warn against confidence in religious privilege ([Exodus 17:1–7], [1 Corinthians 10:1–13]). Love in chapter 13 belongs within this larger concern for how believers use their freedom and gifts."
+      }
     ],
-    "reference": "12:12-27",
-    "question": "Which members might doubt that they belong, and which might dismiss others? How does the body image answer both attitudes?"
+    "outlineIntro": "Paul moves between reported problems and written enquiries. The sections on gifts belong together across chapters 12–14.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–4",
+        "title": "Rival teachers",
+        "text": "The cross challenges factional loyalties. Paul describes ministers as servants accountable to God.",
+        "reference": "1 Corinthians 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 5–7",
+        "title": "Bodies and commitments",
+        "text": "Community discipline, lawsuits and sexual conduct lead into counsel on marriage and singleness.",
+        "reference": "1 Corinthians 5"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 8–10",
+        "title": "Food and freedom",
+        "text": "Paul uses his own surrendered rights to show how love can limit the exercise of freedom.",
+        "reference": "1 Corinthians 8"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 11–14",
+        "title": "When the church meets",
+        "text": "The Lord’s Supper, spiritual gifts and intelligible speech are measured by the good of the whole body.",
+        "reference": "1 Corinthians 11"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapter 15",
+        "title": "The dead raised",
+        "text": "Paul recalls the witnesses to Jesus’ resurrection and addresses objections about the resurrection body.",
+        "reference": "1 Corinthians 15"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapter 16",
+        "title": "A wider fellowship",
+        "text": "A collection for Jerusalem, visits and greetings connect Corinth to other churches.",
+        "reference": "1 Corinthians 16"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 Corinthians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1 Corinthians · USCCB",
+        "url": "https://bible.usccb.org/bible/1corinthians/0",
+        "note": "Reports from Corinth and the church’s correspondence."
+      },
+      {
+        "title": "1 Corinthians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-corinthians/",
+        "note": "The cross, the gathered church and resurrection."
+      }
+    ],
+    "reference": "12:12-27"
   },
   "2 Corinthians": {
-    "genre": "Letter",
-    "setting": "Paul reflects on a strained relationship with the Corinthians. He describes the cost of ministry, urges generosity towards other believers and answers challenges to his authority. Weakness becomes central to his account of Christ’s power.",
-    "outline": [
-      "1–7 Affliction, ministry and reconciliation",
-      "8–9 The collection",
-      "10–13 Contested authority and weakness"
+    "genre": "Letter of reconciliation and defence",
+    "setting": "Paul reaches Troas and finds an open door for his work. Yet he cannot settle because Titus has not arrived with news from Corinth. He leaves for Macedonia. Several chapters pass before the reader learns how the meeting with Titus went.\n\nSecond Corinthians opens a window onto the strain of a damaged relationship. Paul’s account of his ministry includes tears, financial arrangements, danger and a plea that the Corinthians make room for him again.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul and Timothy greet the church and believers throughout Achaia ([2 Corinthians 1:1–2]). References to a painful visit and a tearful letter reveal a wider exchange ([2 Corinthians 2:1–4]). The sharp change in tone at chapter 10 has prompted debate about whether several letters were joined."
+      },
+      {
+        "title": "History and use",
+        "text": "Titus brings encouraging news of the Corinthians’ response to correction ([2 Corinthians 7:5–16]). Paul also wants them to finish a collection for believers in need. He sends trusted companions to handle the gift openly ([2 Corinthians 8:16–24])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The interrupted journey from Troas makes room for a sustained account of ministry ([2 Corinthians 2:12–17]). Later, Paul reluctantly adopts the language of boasting. His catalogue of accomplishments fills with beatings, dangers and concern for the churches ([2 Corinthians 11:21–33])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God entrusts the message of reconciliation to fragile messengers ([2 Corinthians 4:7–12], [2 Corinthians 5:17–21]). Paul’s repeated prayer for relief from an unnamed affliction receives an assurance of grace amid continuing weakness ([2 Corinthians 12:7–10])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The story of manna describes households gathering different amounts and having enough ([Exodus 16:14–18]). Paul quotes this account to explain how present abundance in one church can meet another community’s need ([2 Corinthians 8:13–15])."
+      }
     ],
-    "reference": "12:1-10",
-    "question": "Why does Paul hesitate to boast about his visions? How does Christ’s answer to his repeated plea change what he is willing to boast about?"
+    "outlineIntro": "The outline follows the received letter, including its changes of tone.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–2:13",
+        "title": "A difficult visit deferred",
+        "text": "Paul explains his travel decisions and urges the church to reaffirm love for a disciplined member.",
+        "reference": "2 Corinthians 1:1–24"
+      },
+      {
+        "label": "Part II",
+        "range": "2:14–7:16",
+        "title": "The ministry and its cost",
+        "text": "Images of letters, clay jars and ambassadors lead back to the arrival of Titus and his welcome news.",
+        "reference": "2 Corinthians 2:14–17"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 8–9",
+        "title": "Completing a gift",
+        "text": "The example of Macedonia introduces arrangements for willing and accountable generosity.",
+        "reference": "2 Corinthians 8"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 10–13",
+        "title": "Authority under scrutiny",
+        "text": "Paul answers rivals, recounts sufferings and prepares for another visit intended to build up the church.",
+        "reference": "2 Corinthians 10"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 Corinthians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "2 Corinthians · USCCB",
+        "url": "https://bible.usccb.org/bible/2corinthians/0",
+        "note": "The history of Paul’s exchanges with Corinth."
+      },
+      {
+        "title": "2 Corinthians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-2-corinthians/",
+        "note": "Apostolic weakness and the collection for Jerusalem."
+      }
+    ],
+    "reference": "12:1-10"
   },
   "Galatians": {
-    "genre": "Letter",
-    "setting": "Paul confronts pressure on Gentile believers to receive circumcision. He appeals to the promise to Abraham and their reception of the Spirit. Freedom in Christ takes shape in serving one another through love.",
-    "outline": [
-      "1–2 Paul’s gospel and calling",
-      "3–4 Promise, law and inheritance",
-      "5–6 Freedom and life in the Spirit"
+    "genre": "Letter to churches in Galatia",
+    "setting": "At Antioch, Peter stops eating with Gentile believers when a group arrives from Jerusalem. Paul recounts their public disagreement in a letter to other churches facing pressure over circumcision. The arrangement of a meal has become a test of the gospel they proclaim.\n\nGalatians asks on what basis Gentiles belong to Abraham’s family. Paul moves from a defence of his commission to a description of freedom expressed in serving one another through love.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul names himself at the outset and draws attention to the large letters of his own handwriting at the close ([Galatians 1:1–5], [Galatians 6:11–14]). His account of receiving and preaching the gospel forms part of his argument about its authority."
+      },
+      {
+        "title": "History and use",
+        "text": "Galatia could designate an ethnic region or a wider Roman province. The location of the churches and the relationship of Paul’s Jerusalem visits to Acts remain debated. The immediate issue is clear. Gentile believers are being urged to accept circumcision ([Galatians 5:2–6])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The opening greeting moves straight into astonishment. Personal recollection, argument from Scripture and a tender appeal to former friends follow one another rapidly ([Galatians 1:6–10], [Galatians 4:12–20])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Paul links justification through faith in Christ with the decision to share a table ([Galatians 2:11–21]). The gift of the Spirit marks belonging to God’s family. Freedom takes shape in love, gentleness towards those who stumble and the bearing of burdens ([Galatians 5:13–26], [Galatians 6:1–5])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The promise of blessing for the families of the earth precedes the giving of the law at Sinai ([Genesis 12:1–3], [Exodus 19:1–6]). Paul makes that sequence central to his account of the promise and the inheritance shared in Christ ([Galatians 3:6–9], [Galatians 3:15–29])."
+      }
     ],
-    "reference": "5:1-15",
-    "question": "What does Paul say is at stake in seeking justification through the law? How does verse 13 guard against misusing freedom?"
+    "outlineIntro": "The letter moves from Paul’s commission to Abraham’s family and then to life together.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "The gospel at stake",
+        "text": "Paul recalls his calling, meetings in Jerusalem and the confrontation over table fellowship.",
+        "reference": "Galatians 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–4",
+        "title": "Children and heirs",
+        "text": "The Galatians’ experience of the Spirit leads into an argument about promise, law, slavery and adoption.",
+        "reference": "Galatians 3"
+      },
+      {
+        "label": "Part III",
+        "range": "5:1–6:10",
+        "title": "The practice of freedom",
+        "text": "Love fulfils the command concerning neighbours. Life by the Spirit changes how people handle rivalry and failure.",
+        "reference": "Galatians 5:1–26"
+      },
+      {
+        "label": "Part IV",
+        "range": "6:11–18",
+        "title": "A handwritten conclusion",
+        "text": "Paul contrasts pride in outward marks with his boast in the cross and the new creation.",
+        "reference": "Galatians 6:11–18"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Galatians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Galatians · USCCB",
+        "url": "https://bible.usccb.org/bible/galatians/0",
+        "note": "The disputed location of the churches and the controversy over circumcision."
+      },
+      {
+        "title": "Galatians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-galatians/",
+        "note": "Abraham, faith and freedom in the Spirit."
+      }
+    ],
+    "reference": "5:1-15"
   },
   "Ephesians": {
-    "genre": "Letter",
-    "setting": "The letter celebrates God’s purpose in Christ and addresses Gentiles who were once strangers to Israel’s covenants. Reconciliation with God and peace between peoples shape the appeal to live in unity as one body.",
-    "outline": [
-      "1–3 God’s work in Christ",
-      "4–5:20 Unity and a renewed way of life",
-      "5:21–6:24 Households and standing firm"
+    "genre": "Letter on Christ and the church",
+    "setting": "People once described as strangers are given a place in a household. Within a few lines the household itself becomes a building, its stones joined together to form a dwelling for God. The people being addressed are part of that structure.\n\nEphesians moves from God’s purpose for all things in Christ to the words people use when they are angry, the way they earn a living and the relationships they sustain at home.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The letter names Paul and describes him as a prisoner ([Ephesians 1:1–2], [Ephesians 3:1]). Some early manuscripts lack the place name Ephesus, leading to proposals that the letter circulated more widely. Scholars also debate direct Pauline authorship in light of its language and relationship to Colossians."
+      },
+      {
+        "title": "History and use",
+        "text": "Much of the audience is addressed as Gentile. The letter reminds them of their former distance from Israel’s covenants ([Ephesians 2:11–13]). Tychicus is to bring personal news and encouragement to the recipients ([Ephesians 6:21–22])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "An extended blessing gathers adoption, forgiveness and the Spirit’s seal into a single act of praise ([Ephesians 1:3–14]). Prayers punctuate the first half. The second opens by calling the readers to live in a manner worthy of their calling ([Ephesians 4:1–6])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Salvation is God’s gift, and good works are part of the life He creates ([Ephesians 2:1–10]). Christ makes peace through the cross and gives both groups access to the Father in one Spirit ([Ephesians 2:14–22]). Unity leaves room for varied gifts of service."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Isaiah announces peace to those far away and those near ([Isaiah 57:19]). Ephesians uses that language for Christ’s proclamation of peace. The armour of God recalls the righteousness and salvation worn by the LORD ([Isaiah 59:15–17], [Ephesians 6:10–17])."
+      }
     ],
-    "reference": "2:1-10",
-    "question": "What does God do for people described as dead? How do the different roles of works in verses 9 and 10 fit together?"
+    "outlineIntro": "Prayer and praise lead into an extended appeal for a common life worthy of God’s calling.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "Blessing and prayer",
+        "text": "God’s purpose in Christ leads to prayer that readers may recognise the hope and power of their calling.",
+        "reference": "Ephesians 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 2–3",
+        "title": "A shared home",
+        "text": "Grace brings life to the dead and reconciles divided peoples. Paul prays that they may know Christ’s love.",
+        "reference": "Ephesians 2"
+      },
+      {
+        "label": "Part III",
+        "range": "4:1–5:20",
+        "title": "Growing together",
+        "text": "Different gifts build one body. Truthful speech, forgiveness and thankful worship mark its life.",
+        "reference": "Ephesians 4:1–32"
+      },
+      {
+        "label": "Part IV",
+        "range": "5:21–6:9",
+        "title": "Relationships at home",
+        "text": "The letter addresses spouses, children, parents, enslaved people and masters within the unequal structures of an ancient household.",
+        "reference": "Ephesians 5:21–33"
+      },
+      {
+        "label": "Part V",
+        "range": "6:10–24",
+        "title": "Standing firm",
+        "text": "The armour of God and persistent prayer prepare the community for struggle. A messenger carries news.",
+        "reference": "Ephesians 6:10–24"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Ephesians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Ephesians · USCCB",
+        "url": "https://bible.usccb.org/bible/ephesians/0",
+        "note": "The address, authorship discussion and structure of the letter."
+      },
+      {
+        "title": "Ephesians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-ephesians/",
+        "note": "Jewish and Gentile believers in one body."
+      }
+    ],
+    "reference": "2:1-10"
   },
   "Philippians": {
-    "genre": "Letter",
-    "setting": "Paul writes from imprisonment to believers who have shared in his work. He urges unity through the example of Christ and describes how he has learned contentment in changing circumstances. Their practical gift is part of that story.",
-    "outline": [
-      "1 Partnership and imprisonment",
-      "2–3 The example of Christ and those who follow Him",
-      "4 Peace, contentment and giving"
+    "genre": "Letter of friendship and encouragement",
+    "setting": "A gift reaches Paul in prison through Epaphroditus, who becomes so ill that he nearly dies. Paul sends him back with a request that the church welcome him joyfully and honour people like him. The messenger’s journey illustrates the kind of service Paul has just described in Christ.\n\nPhilippians brings news of imprisonment, thanks for practical support and a personal appeal for unity to a congregation that has shared in Paul’s work from its earliest days.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul and Timothy greet the believers, overseers and deacons at Philippi ([Philippians 1:1–2]). Paul writes as a prisoner awaiting the outcome of his case. Rome is a traditional setting, although Caesarea and Ephesus have also been proposed."
+      },
+      {
+        "title": "History and use",
+        "text": "Philippi was a Roman colony in Macedonia ([Acts 16:11–15]). Its believers had repeatedly helped Paul ([Philippians 4:14–18]). Their partnership also faces an internal strain. Paul asks two women who laboured beside him to agree in the Lord and asks a colleague to help them ([Philippians 4:2–3])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A poetic account of Christ’s humiliation and exaltation stands within an appeal to consider the interests of others ([Philippians 2:1–11]). The accounts of Timothy and Epaphroditus that follow show such concern in travel plans and personal risk."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Paul locates his hope in knowing Christ and sharing in His resurrection ([Philippians 3:7–14]). His confidence in Christ’s strength concerns the ability to live with hunger as well as plenty, even while receiving help gratefully ([Philippians 4:10–20])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "In [Isaiah 45:22–25] the LORD calls the ends of the earth to turn to Him. Philippians draws on the image of every knee bending and every tongue acknowledging Him as it describes the confession of Jesus Christ as Lord to the Father’s glory ([Philippians 2:9–11])."
+      }
     ],
-    "reference": "4:10-20",
-    "question": "Which circumstances has Paul learned to face in verses 11–12? How do they clarify the scope of his claim in verse 13?"
+    "outlineIntro": "News and exhortation alternate throughout the letter. These movements follow the people and circumstances Paul addresses.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "The gospel in prison",
+        "text": "Thanksgiving gives way to news of the gospel’s advance and Paul’s uncertainty about life and death.",
+        "reference": "Philippians 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "The mind of Christ",
+        "text": "The descent and exaltation of Jesus shape the appeal for humility. Two trusted servants embody that concern.",
+        "reference": "Philippians 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "A different measure of gain",
+        "text": "Paul weighs former advantages against knowing Christ and looks towards the transformation of the body.",
+        "reference": "Philippians 3"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 4",
+        "title": "Peace and partnership",
+        "text": "A plea for reconciliation, counsel about anxiety and thanks for the gift bring the letter to a close.",
+        "reference": "Philippians 4"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Philippians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Philippians · USCCB",
+        "url": "https://bible.usccb.org/bible/philippians/0",
+        "note": "Philippi and the possible places of imprisonment."
+      },
+      {
+        "title": "Philippians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-philippians/",
+        "note": "Partnership, humility and joy in Christ."
+      }
+    ],
+    "reference": "4:10-20"
   },
   "Colossians": {
-    "genre": "Letter",
-    "setting": "The letter places Christ at the centre of creation and reconciliation. It warns believers against teachings and practices that draw them away from Him. Their shared life is to reflect the new humanity they have put on.",
-    "outline": [
-      "1 Christ and reconciliation",
-      "2 Fullness in Christ",
-      "3–4 A renewed community"
+    "genre": "Letter on Christ and new life",
+    "setting": "A letter to a community known largely through reports opens onto a vast horizon. Thrones, powers and everything visible and invisible are described in relation to Christ. Later the writer turns to the words spoken at home and asks the community to make room for forgiveness.\n\nColossians holds those scales together. The One through whom all things were created is also the head of a body whose members must learn to live together.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul and Timothy are named in the greeting, and the farewell draws attention to Paul’s handwriting and chains ([Colossians 1:1–2], [Colossians 4:18]). Some scholars question direct Pauline authorship on grounds of style and theological emphasis. Others understand these differences in light of the occasion."
+      },
+      {
+        "title": "History and use",
+        "text": "Epaphras taught the Colossians and brought news of their love ([Colossians 1:3–8]). Warnings about food, festivals, visions and harsh treatment of the body reveal pressures on the church. The precise combination of teachings behind them remains uncertain ([Colossians 2:16–23])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A carefully balanced passage describes Christ in relation first to creation and then to the reconciliation accomplished through His cross ([Colossians 1:15–20]). Repeated images of taking off and putting on clothing later picture a changed way of life."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The fullness of God dwells bodily in Christ ([Colossians 2:9–15]). Sharing in His death and resurrection gives shape to the appeal to put away greed, slander and deceit. Forgiveness and love bind the community together ([Colossians 3:1–17])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Genesis describes human beings created in God’s image ([Genesis 1:26–28]). Colossians calls Christ the image of the invisible God and describes the new self as renewed in the Creator’s image ([Colossians 3:9–11]). Social and ethnic distinctions no longer determine standing within this new humanity."
+      }
     ],
-    "reference": "3:1-17",
-    "question": "What identity is given to the readers before the commands in verse 12? How does the Lord’s forgiveness shape the way they treat one another?"
+    "outlineIntro": "The opening prayer prepares for the account of Christ. Instructions and greetings show the relationships in which the message travels.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–23",
+        "title": "Christ before all things",
+        "text": "Thanks for the church leads to a portrait of the Son and the peace made through His blood.",
+        "reference": "Colossians 1:1–23"
+      },
+      {
+        "label": "Part II",
+        "range": "1:24–2:23",
+        "title": "Rooted in Christ",
+        "text": "The writer describes his labour and challenges claims that the believers lack something essential.",
+        "reference": "Colossians 1:24–29"
+      },
+      {
+        "label": "Part III",
+        "range": "3:1–4:6",
+        "title": "Putting on a new life",
+        "text": "Renewal affects the community, households, prayer and speech towards outsiders.",
+        "reference": "Colossians 3:1–25"
+      },
+      {
+        "label": "Part IV",
+        "range": "4:7–18",
+        "title": "Letters and messengers",
+        "text": "Tychicus and Onesimus bring news. The church is to exchange letters with neighbouring Laodicea.",
+        "reference": "Colossians 4:7–18"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Colossians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Colossians · USCCB",
+        "url": "https://bible.usccb.org/bible/colossians/0",
+        "note": "The church at Colossae and the uncertainty about rival teachings."
+      },
+      {
+        "title": "Colossians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-colossians/",
+        "note": "Christ in creation, reconciliation and daily life."
+      }
+    ],
+    "reference": "3:1-17"
   },
   "1 Thessalonians": {
-    "genre": "Letter",
-    "setting": "Paul, Silvanus and Timothy write to a young church facing opposition. Timothy’s report brings encouragement, yet questions remain about believers who have died and the coming of the Lord. The writers direct this hope towards mutual care.",
-    "outline": [
-      "1–3 Remembering the mission and Timothy’s report",
-      "4 Holy living and those who have died",
-      "5 Watchfulness and community life"
+    "genre": "Letter of encouragement",
+    "setting": "Paul has been away from Thessalonica longer than he wanted. With no news of how the new believers are bearing up under pressure, he sends Timothy to find out. Timothy returns with news of their faith and affection, and relief spills over into prayer.\n\nFirst Thessalonians is among the earliest surviving Christian letters. It preserves the joys of a young congregation alongside its grief over believers who have died while waiting for Jesus to return.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul, Silvanus and Timothy send the greeting. The writers often speak together, though Paul names his own repeated attempts to return ([1 Thessalonians 1:1], [1 Thessalonians 2:17–20]). The letter is commonly dated around AD 50."
+      },
+      {
+        "title": "History and use",
+        "text": "The recipients live in a Macedonian city where turning from idols to serve the living God has changed their public loyalties ([1 Thessalonians 1:6–10]). The writers ask that the letter be read to everyone in the community ([1 Thessalonians 5:27])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Repeated thanksgivings allow the church to hear its own story. Images of a nursing mother and a father urging his children forward describe the tenderness and urgency of the missionaries’ work ([1 Thessalonians 2:7–12])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God calls the community to holiness in sexual conduct, mutual love and daily work ([1 Thessalonians 4:1–12]). The death and resurrection of Jesus ground the assurance that those who have died will share in His coming. Paul offers these words for mourners to use with one another ([1 Thessalonians 4:13–18])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The trumpet and the Lord’s descent recall the scene at Sinai ([Exodus 19:16–20]). The image of a breastplate and helmet in [Isaiah 59:17] takes a new form as the church is clothed in faith, love and the hope of salvation ([1 Thessalonians 5:8–11])."
+      }
     ],
-    "reference": "4:13-18",
-    "question": "What concern about those who have died does Paul address? What does he tell the readers to do with this teaching?"
+    "outlineIntro": "The report from Timothy links the memories of the mission with counsel for the future.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "A faith heard about abroad",
+        "text": "The Thessalonians receive the message under pressure and become an example to other believers.",
+        "reference": "1 Thessalonians 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 2–3",
+        "title": "Separation and reunion by report",
+        "text": "The writers recall their conduct, explain Timothy’s visit and pray for a reunion.",
+        "reference": "1 Thessalonians 2"
+      },
+      {
+        "label": "Part III",
+        "range": "4:1–5:11",
+        "title": "Holiness, grief and hope",
+        "text": "Ordinary work and relationships belong alongside teaching about the resurrection and readiness for the Lord’s day.",
+        "reference": "1 Thessalonians 4:1–18"
+      },
+      {
+        "label": "Part IV",
+        "range": "5:12–28",
+        "title": "Care for one another",
+        "text": "The close distinguishes people who need warning, encouragement or help and asks for patience towards all.",
+        "reference": "1 Thessalonians 5:12–28"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 Thessalonians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1 Thessalonians · USCCB",
+        "url": "https://bible.usccb.org/bible/1thessalonians/0",
+        "note": "Paul’s visit, Timothy’s return and the young church."
+      },
+      {
+        "title": "1 Thessalonians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-thessalonians/",
+        "note": "The coming of Jesus and comfort for the bereaved."
+      }
+    ],
+    "reference": "4:13-18"
   },
   "2 Thessalonians": {
-    "genre": "Letter",
-    "setting": "The church faces persecution and unsettling claims about the day of the Lord. The letter urges steadiness and addresses disorderly conduct. Read each warning alongside the encouragement offered to those enduring hardship.",
-    "outline": [
-      "1 Perseverance under persecution",
-      "2 Confusion about the day of the Lord",
-      "3 Prayer and responsible work"
+    "genre": "Letter of reassurance and correction",
+    "setting": "A message has unsettled a church already enduring opposition. It appears to carry apostolic authority and claims that the day of the Lord has arrived. The writers ask the Thessalonians to remember what they heard when their teachers were with them.\n\nSecond Thessalonians addresses the danger of alarm and the weariness of continuing to do good. Its final chapter brings the discussion of waiting for Christ into the everyday matter of earning and sharing food.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The opening names Paul, Silvanus and Timothy. The closing greeting calls attention to Paul’s handwriting as a sign of authenticity ([2 Thessalonians 1:1–2], [2 Thessalonians 3:17]). The traditional reading takes this as a second letter from Paul. Its relationship to the first letter and the differences of emphasis have led some scholars to question that attribution."
+      },
+      {
+        "title": "History and use",
+        "text": "Persecution continues, and a report about the Lord’s day has disturbed the congregation ([2 Thessalonians 2:1–3]). Some members are also living at others’ expense. The letter never explicitly says that their conduct was caused by the report."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Thanksgiving and prayer surround a difficult passage about rebellion, a lawless figure and a restraining power. The recipients are reminded of earlier oral teaching that readers today do not possess ([2 Thessalonians 2:5–8]). Identifications of the restrainer remain uncertain."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The promise of justice addresses afflicted believers ([2 Thessalonians 1:4–10]). The instruction about work concerns those unwilling to work. The church is also told to persevere in doing good and to warn a wayward member as family ([2 Thessalonians 3:6–15])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The ruler who exalts himself recalls [Daniel 11:36]. The picture of the Lord overcoming lawlessness with His breath echoes the just ruler in [Isaiah 11:1–5] ([2 Thessalonians 2:4–8]). These images place a limit on the apparent power of evil."
+      }
     ],
-    "reference": "3:6-15",
-    "question": "What distinction does verse 10 make about willingness to work? How should the community regard the person it corrects?"
+    "outlineIntro": "Each chapter addresses a different source of strain within the same community.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "Endurance under pressure",
+        "text": "Thanksgiving for growing faith and love leads to prayer that God will sustain the church’s calling.",
+        "reference": "2 Thessalonians 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "An alarming claim",
+        "text": "The writers challenge a report about the day of the Lord and urge the community to hold to what it received.",
+        "reference": "2 Thessalonians 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "Work and mutual responsibility",
+        "text": "A request for prayer leads to teaching about work, correction and peace.",
+        "reference": "2 Thessalonians 3"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 Thessalonians. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "2 Thessalonians 2 · USCCB",
+        "url": "https://bible.usccb.org/bible/2thessalonians/2",
+        "note": "Chapter 2 and its notes on the day of the Lord and the restraint of lawlessness."
+      },
+      {
+        "title": "2 Thessalonians · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-2-thessalonians/",
+        "note": "Endurance, misleading reports and work."
+      }
+    ],
+    "reference": "3:6-15"
   },
   "1 Timothy": {
     "genre": "Pastoral letter",
-    "setting": "The letter presents Paul instructing Timothy in Ephesus to confront misleading teaching. It connects sound teaching with the conduct of leaders, the care of vulnerable people and the way wealth is used in God’s household.",
-    "outline": [
-      "1–3 Teaching, worship and leadership",
-      "4–5 Example and care in the church",
-      "6 Godliness and wealth"
+    "setting": "A church has to decide which widows need continuing support, how accusations against elders should be heard and what sort of person can be trusted with oversight. Alongside these practical concerns stand warnings about people who see religion as a source of profit.\n\nFirst Timothy is one of three letters commonly called the Pastoral Letters. Its instructions to a co-worker in Ephesus concern the way a whole congregation lives as the household of God.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The greeting names Paul and addresses Timothy as his child in the faith ([1 Timothy 1:1–4]). Some scholars understand the Pastoral Letters as Paul’s later correspondence. Others see their vocabulary and patterns of leadership as evidence of a later writer preserving Pauline teaching. The dates depend in part on that judgement."
+      },
+      {
+        "title": "History and use",
+        "text": "Timothy is charged with confronting speculative teaching in Ephesus. The writer hopes to visit but provides instructions in case of delay ([1 Timothy 3:14–16]). Public reading, exhortation and teaching are among Timothy’s responsibilities ([1 Timothy 4:12–16])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Personal testimony about mercy interrupts the opening warning ([1 Timothy 1:12–17]). Later, lists of qualifications make reputation, hospitality and conduct at home visible tests of fitness to care for a congregation ([1 Timothy 3:1–13])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Prayer extends even to rulers because God’s saving concern reaches across social ranks ([1 Timothy 2:1–6]). Godliness is associated with contentment. Those who possess wealth are charged to be generous and to place their hope in God ([1 Timothy 6:6–10], [1 Timothy 6:17–19])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The letter appeals to the creation of Adam and Eve in discussing teaching and authority ([Genesis 2:7–23], [1 Timothy 2:11–15]). Christian traditions differ over the scope of these instructions. A law about an ox at work also supports the provision made for elders ([Deuteronomy 25:4], [1 Timothy 5:17–18])."
+      }
     ],
-    "reference": "6:6-19",
-    "question": "Compare those who want to become rich with those who are already wealthy. What dangers and responsibilities does each group face?"
+    "outlineIntro": "The opening and closing charges to Timothy frame teaching about worship, leadership and household responsibilities.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "A charge in Ephesus",
+        "text": "Timothy is to resist speculative teaching and remember the mercy shown to Paul.",
+        "reference": "1 Timothy 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 2–3",
+        "title": "Prayer and oversight",
+        "text": "Directions for the assembled community lead to qualifications for overseers and deacons.",
+        "reference": "1 Timothy 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 4",
+        "title": "A teacher’s example",
+        "text": "Warnings about restrictions on food and marriage lead to instruction about Timothy’s own training and public work.",
+        "reference": "1 Timothy 4"
+      },
+      {
+        "label": "Part IV",
+        "range": "5:1–6:2",
+        "title": "Care and accountability",
+        "text": "The letter addresses generations, widows, elders and enslaved believers within the social conditions of its time.",
+        "reference": "1 Timothy 5:1–25"
+      },
+      {
+        "label": "Part V",
+        "range": "6:3–21",
+        "title": "Money and the trust received",
+        "text": "The contrast between greed and contentment leads to a final appeal to guard what has been entrusted to Timothy.",
+        "reference": "1 Timothy 6:3–21"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 Timothy. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1 Timothy · USCCB",
+        "url": "https://bible.usccb.org/bible/1timothy/0",
+        "note": "Timothy’s commission and the debate about the Pastoral Letters."
+      },
+      {
+        "title": "1 Timothy · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-timothy/",
+        "note": "Teaching, leadership and care within the household of God."
+      }
+    ],
+    "reference": "6:6-19"
   },
   "2 Timothy": {
-    "genre": "Pastoral letter",
-    "setting": "Writing as a prisoner who anticipates death, Paul urges Timothy to guard and pass on the gospel. Examples of loyalty and desertion give personal weight to the call to endure hardship and continue in Scripture.",
-    "outline": [
-      "1 Guarding the message",
-      "2–3 Endurance and faithful teaching",
-      "4 A final charge and personal requests"
+    "genre": "Pastoral farewell letter",
+    "setting": "A prisoner asks for a cloak before winter, along with books and especially parchments. He also wants Timothy to come. These requests for warmth, reading and companionship stand beside solemn words about a race completed and a life nearing its end.\n\nSecond Timothy carries a concern for what will survive the writer’s death. A faith remembered in Timothy’s mother and grandmother is to be entrusted to people able to teach others in turn.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The letter presents Paul addressing Timothy near the end of his ministry ([2 Timothy 1:1–5], [2 Timothy 4:6–8]). Traditionally read as Paul’s last surviving letter, it is also understood by some scholars as a later farewell composed in his name. The personal recollections are central to both readings."
+      },
+      {
+        "title": "History and use",
+        "text": "The account of Onesiphorus searching for Paul in Rome contrasts with memories of abandonment ([2 Timothy 1:15–18]). Timothy faces quarrels about words and claims that the resurrection has already taken place ([2 Timothy 2:14–18])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The form of a farewell brings past example and future responsibility together. Soldier, athlete and farmer each offer a different picture of sustained effort ([2 Timothy 2:1–7]). The closing list of absent and present companions gives the cost of endurance a personal setting."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The writer can be chained while God’s word remains free ([2 Timothy 2:8–13]). Faithful teaching includes patience and gentleness towards opponents ([2 Timothy 2:23–26]). The Scriptures Timothy has known since childhood give wisdom for salvation through faith in Christ and equip him for good work ([2 Timothy 3:14–17])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The charge to hand on teaching recalls Israel’s duty to tell the next generation about God’s works ([Psalm 78:1–7]). The letter explicitly remembers Jesus Christ as raised from the dead and descended from David ([2 Timothy 2:8]), in the line of the promise in [2 Samuel 7:12–16]."
+      }
     ],
-    "reference": "3:10-17",
-    "question": "What has Timothy learned from Paul’s life and from the sacred writings? What purposes for Scripture are named in verses 15–17?"
+    "outlineIntro": "Memories of earlier faith lead towards a final commission and an urgent request for a visit.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "A gift to rekindle",
+        "text": "Timothy is reminded of his family, his calling and those who stood by the prisoner.",
+        "reference": "2 Timothy 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "Entrusting the message",
+        "text": "Images of perseverance lead to practical directions for handling disputes.",
+        "reference": "2 Timothy 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "People and patterns to follow",
+        "text": "A picture of destructive conduct contrasts with Timothy’s knowledge of Paul’s life and the sacred writings.",
+        "reference": "2 Timothy 3"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 4",
+        "title": "A final charge",
+        "text": "The appeal to proclaim the word gives way to a farewell, travel arrangements and greetings.",
+        "reference": "2 Timothy 4"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 Timothy. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "2 Timothy · USCCB",
+        "url": "https://bible.usccb.org/bible/2timothy/0",
+        "note": "Paul’s imprisonment and the literary features of a farewell."
+      },
+      {
+        "title": "2 Timothy · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-2-timothy/",
+        "note": "Passing on the gospel amid suffering."
+      }
+    ],
+    "reference": "3:10-17"
   },
   "Titus": {
     "genre": "Pastoral letter",
-    "setting": "Titus has been left in Crete to appoint elders and address teaching that disrupts households. The letter repeatedly relates God’s saving kindness to the good works expected of believers in public and private life.",
-    "outline": [
-      "1 Elders and false teaching",
-      "2 Grace and everyday conduct",
-      "3 Mercy and good works"
+    "setting": "Titus has been left on Crete with unfinished work. Communities in different towns need elders, households have been unsettled by teachers seeking gain, and the conduct of believers matters to neighbours watching them.\n\nThe letter moves between these local concerns and two concentrated accounts of God’s kindness. Its repeated concern for good works rests on the conviction that the mercy of God can change the way a community lives.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul is named as sender and Titus as a child in a shared faith ([Titus 1:1–5]). As with the letters to Timothy, scholars differ over whether this is correspondence from Paul’s later ministry or instruction from a later representative of his tradition."
+      },
+      {
+        "title": "History and use",
+        "text": "The setting is a network of communities on Crete. The letter cites a harsh saying about Cretans in a dispute with particular teachers ([Titus 1:10–16]). Its polemical language cannot establish the character of an entire people. Plans for a winter at Nicopolis locate Titus within a travelling mission ([Titus 3:12–14])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Directions to different age groups and enslaved people reflect the social structure of ancient households. The writer then gathers these separate instructions into a shared account of grace as a teacher ([Titus 2:1–14])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Leaders must demonstrate self-control and hospitality. Believers are to remember their own former lives when dealing with others. God saves through mercy, and those who trust Him are to devote themselves to meeting real needs ([Titus 3:1–8])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The description of Christ forming a people for His own possession ([Titus 2:13–14]) echoes the language of Israel’s calling at Sinai ([Exodus 19:4–6]). In both settings, deliverance precedes the description of the people’s calling."
+      }
     ],
-    "reference": "3:1-8",
-    "question": "Why should believers show gentleness to others? How does the account of mercy distinguish the basis of salvation from its results?"
+    "outlineIntro": "Each chapter begins with responsibilities and gives reasons for the conduct it commends.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "Putting things in order",
+        "text": "The appointment of elders is set against the disruption caused by dishonest teaching.",
+        "reference": "Titus 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "Grace in the household",
+        "text": "Instructions for different members of the community lead to the hope of Christ’s appearing.",
+        "reference": "Titus 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "Kindness in public life",
+        "text": "The writer recalls God’s mercy, warns against fruitless quarrels and makes arrangements for fellow workers.",
+        "reference": "Titus 3"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Titus. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Titus · USCCB",
+        "url": "https://bible.usccb.org/bible/titus/0",
+        "note": "The mission in Crete and the place of Titus among the Pastoral Letters."
+      },
+      {
+        "title": "Titus · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-titus/",
+        "note": "Grace, leadership and good works."
+      }
+    ],
+    "reference": "3:1-8"
   },
   "Philemon": {
-    "genre": "Personal letter",
-    "setting": "Paul writes to Philemon and others, including a church meeting in a home, about Onesimus. The appeal concerns a relationship marked by slavery. Notice how Paul speaks of kinship in Christ, welcome and any debt Onesimus might owe.",
-    "outline": [
-      "vv. 1–7 Thanksgiving for Philemon",
-      "vv. 8–16 The appeal for Onesimus",
-      "vv. 17–25 Welcome, debt and closing greetings"
+    "genre": "Personal letter to a household church",
+    "setting": "Paul offers to put another man’s debt on his own account. The offer comes in a letter asking Philemon to receive Onesimus, an enslaved man whom Paul has come to regard as his own child during imprisonment.\n\nThe appeal is personal, yet a church gathered in a home is among those addressed. The response of a single household will show what it means to recognise a brother in Christ across a deep division of power.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Paul names Timothy with him, identifies himself as a prisoner and writes an undertaking in his own hand ([Philemon 1:1–3], [Philemon 1:19]). The location of his imprisonment is uncertain."
+      },
+      {
+        "title": "History and use",
+        "text": "Apphia, Archippus and the church in Philemon’s house hear the greeting. The letter leaves open how Onesimus came to Paul. A conditional offer to cover loss or debt does not establish that Onesimus stole anything ([Philemon 1:17–18])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Paul appeals through love while reminding Philemon of his authority. He plays on the meaning of Onesimus’ name, useful, in describing the change in their relationship ([Philemon 1:8–14]). His offer to pay is followed by a reminder of what Philemon owes him."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Paul asks Philemon to welcome Onesimus as he would welcome Paul himself, as a dearly loved brother ([Philemon 1:15–17]). The letter leaves the legal outcome unrecorded. Readers differ over whether the expectation that Philemon will do even more implies emancipation ([Philemon 1:21])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Israel’s law recalls slavery in Egypt when it instructs a household to provide generously for a freed servant ([Deuteronomy 15:12–15]). This offers a point of comparison for Paul’s appeal. He does not cite this law or specify a procedure for release."
+      }
     ],
-    "reference": "1:8-21",
-    "question": "What could Paul command, and why does he appeal instead? What does he offer to take upon himself?"
+    "outlineIntro": "The address widens to the household church before a personal appeal takes centre stage.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Verses 1–7",
+        "title": "A household greeted",
+        "text": "Paul thanks God for the way Philemon’s love has refreshed other believers.",
+        "reference": "Philemon 1:1–7"
+      },
+      {
+        "label": "Part II",
+        "range": "Verses 8–16",
+        "title": "An appeal for Onesimus",
+        "text": "Paul describes his bond with Onesimus and asks for a willing response from Philemon.",
+        "reference": "Philemon 1:8–16"
+      },
+      {
+        "label": "Part III",
+        "range": "Verses 17–25",
+        "title": "A debt and a welcome",
+        "text": "Paul offers to assume any debt, asks for lodging and sends greetings from fellow workers.",
+        "reference": "Philemon 1:17–25"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Philemon. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Philemon · USCCB",
+        "url": "https://bible.usccb.org/bible/philemon/0",
+        "note": "The addressees and the uncertainty about Onesimus’ circumstances."
+      },
+      {
+        "title": "Philemon · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-philemon/",
+        "note": "Paul’s appeal and the reception of Onesimus."
+      }
+    ],
+    "reference": "1:8-21"
   },
   "Hebrews": {
-    "genre": "Exhortation with a letter ending",
-    "setting": "An unnamed writer urges weary hearers to hold firmly to their confession. Israel’s Scriptures, priesthood and sacrifices provide the language for explaining Jesus’ work. Warnings against turning away alternate with invitations to draw near.",
-    "outline": [
-      "1–4 God speaks through His Son",
-      "5–10 Priesthood, covenant and sacrifice",
-      "11–13 Faith and endurance"
+    "genre": "Sermon with a letter ending",
+    "setting": "A community that once stood beside prisoners and endured the loss of property has grown weary. Some have stopped meeting together. The speaker asks them to remember their earlier courage and to look towards Jesus, who endured the cross.\n\nHebrews opens with God speaking through His Son. It takes readers into the wilderness, through the curtains of the tabernacle and into the company of people who lived by faith while waiting for promises to be fulfilled.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Hebrews names no author. Its closing lines mention Timothy and call the work a word of exhortation ([Hebrews 13:22–25]). The speaker belongs among those who received confirmation of the message from people who heard the Lord ([Hebrews 2:1–4]). Proposals about authorship remain uncertain."
+      },
+      {
+        "title": "History and use",
+        "text": "The traditional title gives no precise address. The hearers know Israel’s Scriptures and have suffered public humiliation and material loss ([Hebrews 10:32–36]). Greetings from people associated with Italy have prompted suggestions about Rome without settling the destination."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Exposition alternates with urgent appeals. The speaker hears the word today in an ancient psalm as an address to the present assembly ([Hebrews 3:7–15]). Extended comparisons between priests and offerings lead directly to invitations to draw near."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Jesus shares in human vulnerability and can help those being tested ([Hebrews 2:14–18]). As high priest He offers Himself once for all. Confidence to approach God carries a responsibility to encourage one another ([Hebrews 10:11–25]). Severe warnings about turning away stand alongside confidence in the hearers’ endurance."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Melchizedek appears briefly as priest and king in [Genesis 14:17–20]. A royal psalm speaks of a lasting priesthood in his order ([Psalm 110:4]). Hebrews brings the passages together to explain how Jesus, from Judah, can serve as priest ([Hebrews 7:11–25])."
+      }
     ],
-    "reference": "10:19-25",
-    "question": "What gives the hearers confidence to approach God? Which responsibilities towards one another follow from that confidence?"
+    "outlineIntro": "The outline follows the movement from the identity of the Son through His priestly work to the perseverance of the congregation.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "The Son and His brothers and sisters",
+        "text": "God speaks in the Son, who enters human suffering and death.",
+        "reference": "Hebrews 1"
+      },
+      {
+        "label": "Part II",
+        "range": "3:1–4:13",
+        "title": "A promise of rest",
+        "text": "Moses and the wilderness generation introduce a warning about refusing God’s voice.",
+        "reference": "Hebrews 3:1–19"
+      },
+      {
+        "label": "Part III",
+        "range": "4:14–7:28",
+        "title": "A priest who lives",
+        "text": "Jesus’ sympathy, obedience and enduring priesthood ground the invitation to approach God.",
+        "reference": "Hebrews 4:14–16"
+      },
+      {
+        "label": "Part IV",
+        "range": "8:1–10:18",
+        "title": "Covenant and sacrifice",
+        "text": "Jeremiah’s promise of a new covenant and the pattern of the sanctuary illuminate Christ’s offering.",
+        "reference": "Hebrews 8:1–13"
+      },
+      {
+        "label": "Part V",
+        "range": "10:19–12:29",
+        "title": "Endurance and faith",
+        "text": "An appeal to hold fast leads through a gallery of witnesses to Jesus and the assembly at Mount Zion.",
+        "reference": "Hebrews 10:19–39"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapter 13",
+        "title": "Life in the community",
+        "text": "Hospitality, care for prisoners, generosity and prayer accompany the closing blessing and greetings.",
+        "reference": "Hebrews 13"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Hebrews. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Hebrews · USCCB",
+        "url": "https://bible.usccb.org/bible/hebrews/0",
+        "note": "The anonymous speaker, hearers and rhetorical form."
+      },
+      {
+        "title": "Hebrews · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-hebrews/",
+        "note": "The priesthood of Jesus and the call to persevere."
+      }
+    ],
+    "reference": "10:19-25"
   },
   "James": {
-    "genre": "Letter of wisdom and exhortation",
-    "setting": "James addresses the twelve tribes in the dispersion. Trials, speech, favouritism and the use of wealth test whether hearing God’s word changes conduct. Watch for examples involving people with little social power.",
-    "outline": [
-      "1 Trials and hearing the word",
-      "2–3 Favouritism, faith and speech",
-      "4–5 Conflict, wealth and patient prayer"
+    "genre": "Wisdom letter",
+    "setting": "Two visitors enter an assembly. One wears gold and fine clothes. The other wears shabby clothes. The welcome each receives reveals what the congregation believes about honour, wealth and the command to love a neighbour.\n\nJames belongs to the group traditionally known as the General Letters. It brings the wisdom of Israel into the gathering of believers in Jesus. Trials, business plans, wages, illness and the damage done by a few words all become tests of an undivided loyalty to God.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The sender calls himself James, a servant of God and of the Lord Jesus Christ ([James 1:1]). Tradition identifies him with the brother of Jesus who held a leading place in Jerusalem ([Galatians 1:19], [Acts 15:13–21]). The brief greeting leaves that identification and the date open to discussion."
+      },
+      {
+        "title": "History and use",
+        "text": "The address to twelve tribes scattered abroad evokes Israel in dispersion. The letter pictures assemblies divided by wealth and fields where labourers have been denied their pay ([James 2:1–7], [James 5:1–6]). It names no single city."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Brief instructions expand into memorable images. A small rudder turns a large ship and a spark sets a forest ablaze. The tongue’s power to direct and destroy becomes visible before James describes the contradiction of blessing God and cursing people ([James 3:3–12])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God gives wisdom generously. Receiving His word calls for action on behalf of people in distress ([James 1:19–27]). The example of sending a hungry person away with kind words exposes a claim to faith that leaves a neighbour without food ([James 2:14–18])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "James reads Abraham’s trust in [Genesis 15:6] alongside his later willingness to offer Isaac ([Genesis 22:9–14]). He describes faith working with action and brought to completion through it ([James 2:20–24]). Rahab’s protection of the messengers supplies a second example."
+      }
     ],
-    "reference": "2:14-26",
-    "question": "What is missing from the response to a hungry person in verses 15–16? How does James describe the relationship between Abraham’s faith and actions?"
+    "outlineIntro": "Themes introduced in chapter 1 return in longer treatments. These headings follow the leading concern of each chapter.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "Trials and the word",
+        "text": "The pursuit of wisdom leads to an appeal to listen carefully and act on what is heard.",
+        "reference": "James 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "Neighbours and living faith",
+        "text": "Partiality in the assembly and neglect of the poor challenge claims to love and faith.",
+        "reference": "James 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "Teachers and the tongue",
+        "text": "Images of fire and water lead into a contrast between rivalry and peaceable wisdom.",
+        "reference": "James 3"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 4",
+        "title": "Conflicts and plans",
+        "text": "James traces quarrels to competing desires and challenges confidence in tomorrow’s profits.",
+        "reference": "James 4"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapter 5",
+        "title": "Waiting and prayer",
+        "text": "A warning to oppressive landowners leads to patience, prayer for the sick and care for those who wander.",
+        "reference": "James 5"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for James. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "James · USCCB",
+        "url": "https://bible.usccb.org/bible/james/0",
+        "note": "The address to the dispersed tribes and wisdom traditions."
+      },
+      {
+        "title": "James · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-james/",
+        "note": "Trials, speech and the relationship between faith and works."
+      }
+    ],
+    "reference": "2:14-26"
   },
   "1 Peter": {
-    "genre": "Letter",
-    "setting": "Believers scattered across provinces of Asia Minor are addressed as exiles. Their hope rests on Jesus’ resurrection. The letter considers how they can live honourably amid hostility and distinguishes suffering for doing good from suffering for wrongdoing.",
-    "outline": [
-      "1–2:10 Hope and identity",
-      "2:11–4:19 Conduct amid hostility",
-      "5 Shepherding and steadfastness"
+    "genre": "Letter to dispersed churches",
+    "setting": "Neighbours are surprised when familiar companions stop joining them in their former way of life. Surprise gives way to abuse. For believers learning to live with that estrangement, the opening of 1 Peter offers the language of a new birth and a lasting inheritance.\n\nThe letter travels across several provinces of Asia Minor. It addresses households and elders as well as whole congregations, bringing the suffering and resurrection of Jesus into the public pressures of ordinary life.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The greeting names Peter, an apostle of Jesus Christ. The closing mentions Silvanus in connection with the writing and sends greetings from Babylon, often understood as Rome ([1 Peter 1:1–2], [1 Peter 5:12–14]). Scholars differ on Silvanus’ role and whether Peter wrote directly or a later writer spoke in his tradition."
+      },
+      {
+        "title": "History and use",
+        "text": "The recipients are called exiles across Pontus, Galatia, Cappadocia, Asia and Bithynia. Their neighbours speak against them and question their changed behaviour ([1 Peter 2:11–12], [1 Peter 4:3–5]). The letter supplies no single imperial decree to explain all their experiences."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Images of birth, nourishment and a growing household lead into the picture of a sanctuary made of living stones ([1 Peter 2:1–10]). A series of instructions then places that shared identity in settings where people possess very different degrees of power."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Christ’s resurrection grounds living hope ([1 Peter 1:3–9]). The letter distinguishes suffering for doing good from the consequences of wrongdoing ([1 Peter 4:12–16]). Its words to enslaved people facing injustice give no authority to those who harm them. Elders are expressly warned against domination ([1 Peter 5:1–4])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The letter applies Israel’s language of priesthood and belonging at Sinai to its scattered readers ([Exodus 19:5–6], [1 Peter 2:9–10]). The account of Christ bearing sins and refusing retaliation draws on the suffering servant ([Isaiah 53:4–9], [1 Peter 2:21–25])."
+      }
     ],
-    "reference": "3:13-18",
-    "question": "What manner of speech should accompany an explanation of Christian hope? How does Peter connect unjust suffering with Christ’s example?"
+    "outlineIntro": "The early images of belonging prepare for instruction about life among neighbours and care within the church.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–2:10",
+        "title": "A new birth and a people",
+        "text": "Hope, holiness and love lead into the picture of a spiritual house built around Christ.",
+        "reference": "1 Peter 1:1–25"
+      },
+      {
+        "label": "Part II",
+        "range": "2:11–3:12",
+        "title": "Conduct among neighbours",
+        "text": "The writer addresses public authorities, enslaved household members, wives and husbands before appealing to everyone.",
+        "reference": "1 Peter 2:11–25"
+      },
+      {
+        "label": "Part III",
+        "range": "3:13–4:19",
+        "title": "A reason for hope",
+        "text": "Believers are called to answer with gentleness, serve each other and entrust themselves to God amid suffering.",
+        "reference": "1 Peter 3:13–22"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 5",
+        "title": "Shepherds and the flock",
+        "text": "Elders are to lead by example. The whole community is urged to remain watchful and humble.",
+        "reference": "1 Peter 5"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 Peter. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1 Peter · USCCB",
+        "url": "https://bible.usccb.org/bible/1peter/0",
+        "note": "Roman provinces, suffering and the closing greetings."
+      },
+      {
+        "title": "1 Peter · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-peter/",
+        "note": "Living hope and the identity of God’s people."
+      }
+    ],
+    "reference": "3:13-18"
   },
   "2 Peter": {
-    "genre": "Letter",
-    "setting": "The writer presents a farewell reminder to believers threatened by false teachers. The letter links knowledge of Christ with growth in character and answers those who mock the promise of His coming.",
-    "outline": [
-      "1 Growth and remembered testimony",
-      "2 False teachers",
-      "3 The Lord’s promise and patience"
+    "genre": "Farewell and warning letter",
+    "setting": "A teacher expects to die soon and wants his hearers to remember what he taught after he is gone. Others are already offering a different account of freedom and asking why the promised coming of the Lord seems so long delayed.\n\nSecond Peter answers through memories of Jesus’ glory, warnings from Israel’s past and a vision of a world where righteousness is at home. The writer’s first and last appeals both concern growth in the knowledge of Jesus.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The sender identifies himself as Simon Peter and recalls witnessing Jesus’ majesty ([2 Peter 1:1], [2 Peter 1:16–18]). Some interpreters accept direct Petrine authorship. Others understand the work as a later testament in Peter’s name, citing its literary relationships and treatment of the earlier generation."
+      },
+      {
+        "title": "History and use",
+        "text": "The writer recalls an earlier letter without naming the recipients’ location ([2 Peter 3:1–4]). References to a collection of Paul’s letters show that these communities read and disputed their meaning ([2 Peter 3:15–16])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The prospect of death gives the opening the character of a farewell ([2 Peter 1:12–15]). The central warnings share examples and language with Jude. Compare the waterless springs of [2 Peter 2:17] with the waterless clouds of [Jude 1:12]."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Teachers promise freedom while being mastered by corruption ([2 Peter 2:18–19]). The writer understands the apparent delay of judgement in terms of God’s patience and the opportunity for repentance. Hope for renewal calls for holy conduct now ([2 Peter 3:8–14])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The comparison of a thousand years with a passing day recalls [Psalm 90:4]. The promise of new heavens and a new earth takes up a prophetic hope expressed in [Isaiah 65:17–19]. These images encourage patient faithfulness without providing a formula for calculating dates."
+      }
     ],
-    "reference": "3:3-14",
-    "question": "How do the scoffers understand the passage of time? How does the writer interpret the delay, and what conduct does he urge?"
+    "outlineIntro": "The three chapters move from what the readers have received to what threatens them and what they await.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "A lasting reminder",
+        "text": "Growth in character, eyewitness testimony and the prophetic word form the writer’s legacy.",
+        "reference": "2 Peter 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "Promises that enslave",
+        "text": "Stories of judgement and rescue prepare for a denunciation of greed and exploitation.",
+        "reference": "2 Peter 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "Waiting for renewal",
+        "text": "The objection that nothing has changed meets a call to remember creation, judgement and God’s patience.",
+        "reference": "2 Peter 3"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 Peter. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "2 Peter · USCCB",
+        "url": "https://bible.usccb.org/bible/2peter/0",
+        "note": "The farewell setting, authorship debate and relationship with Jude."
+      },
+      {
+        "title": "2 Peter · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-2-peter/",
+        "note": "Apostolic testimony and the promised return of Christ."
+      }
+    ],
+    "reference": "3:3-14"
   },
   "1 John": {
     "genre": "Pastoral exhortation",
-    "setting": "The writer speaks of what was heard, seen and touched, then addresses a community shaken by division. Confession of Jesus Christ, obedience and love for fellow believers recur as connected signs of life with God.",
-    "outline": [
-      "1–2 Light, sin and the advocate",
-      "3–4 Love and discernment",
-      "5 Faith, testimony and assurance"
+    "setting": "The opening recalls what witnesses heard, saw and touched. Near the end the writer tells believers that he wants them to know they have eternal life. Between these passages a community shaken by the departure of former companions hears repeated calls to remain in what it received.\n\nFirst John brings together confession of Jesus Christ come in the flesh, honesty about sin and the practical care of a brother or sister in need.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The work gives no personal name in a greeting or signature. Its language of life, light and remaining closely resembles the Gospel of John ([John 1:1–14], [1 John 1:1–5]). Christian tradition links it with John the apostle. The precise relationship between the Gospel and the letters remains debated."
+      },
+      {
+        "title": "History and use",
+        "text": "Some members have gone out from the community ([1 John 2:18–27]). The writer contests claims about Jesus and warns readers to test spiritual teaching ([1 John 4:1–6]). The opponents’ full beliefs cannot be reconstructed from these warnings alone."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Family language and repeated contrasts give the work the sound of an address to people the writer knows. Light and darkness first describe fellowship with God and then the way a person treats a fellow believer ([1 John 2:7–11])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The writer rejects claims to be without sin and points those who sin to Jesus Christ as advocate ([1 John 1:8–10], [1 John 2:1–2]). Strong language about God’s children and sin challenges acceptance of wrongdoing as a way of life ([1 John 3:4–10]). God’s love takes the initiative in sending His Son ([1 John 4:7–12])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Cain’s murder of Abel supplies a picture of hatred within a family ([Genesis 4:3–10]). The letter sets that story beside Christ laying down His life and then describes the ordinary decision to share possessions with someone in need ([1 John 3:11–18])."
+      }
     ],
-    "reference": "4:7-21",
-    "question": "How does the writer say God made His love known? Why does a claim to love God conflict with hatred of a fellow believer?"
+    "outlineIntro": "The writer returns to the same subjects from different angles. These divisions mark changes of emphasis.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–2:2",
+        "title": "Life, light and confession",
+        "text": "Witness leads to fellowship. Walking in the light includes telling the truth about sin.",
+        "reference": "1 John 1:1–10"
+      },
+      {
+        "label": "Part II",
+        "range": "2:3–27",
+        "title": "Knowing and remaining",
+        "text": "Love for fellow believers and fidelity to the Son matter amid competing claims to know God.",
+        "reference": "1 John 2:3–27"
+      },
+      {
+        "label": "Part III",
+        "range": "2:28–3:24",
+        "title": "Children of God",
+        "text": "Hope of seeing Christ leads to teaching about righteousness, practical love and an accusing heart.",
+        "reference": "1 John 2:28–29"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 4",
+        "title": "Testing voices and recognising love",
+        "text": "Confession of Jesus and love for others flow from God’s prior action.",
+        "reference": "1 John 4"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapter 5",
+        "title": "Testimony and assurance",
+        "text": "The letter closes with faith in the Son, confidence in prayer and a warning about idols.",
+        "reference": "1 John 5"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 John. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1 John · USCCB",
+        "url": "https://bible.usccb.org/bible/1john/0",
+        "note": "The break within the community and the relationship to the Gospel of John."
+      },
+      {
+        "title": "1–3 John · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-3-john/",
+        "note": "Confession of Jesus, assurance and love for one another."
+      }
+    ],
+    "reference": "4:7-21"
   },
   "2 John": {
-    "genre": "Letter",
-    "setting": "The elder addresses the chosen lady and her children. The letter brings together a command to love one another and a warning about welcoming teachers who deny Jesus Christ coming in the flesh. The warning concerns participation in their work.",
-    "outline": [
-      "vv. 1–3 Truth and love",
-      "vv. 4–6 Walking in love",
-      "vv. 7–13 Discernment and hospitality"
+    "genre": "Letter to a household or church",
+    "setting": "A short greeting brings two households into view. The elder addresses a chosen lady and her children, and the children of her chosen sister send greetings at the close. Between them lies a decision about whom to welcome.\n\nSecond John joins the command to love one another to a warning about giving support to people who deny that Jesus Christ came in the flesh. The elder hopes to say more in person.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The writer calls himself the elder ([2 John 1:1–3]). The same title opens 3 John. Christian tradition associates both letters with John. Their shared vocabulary with 1 John places them in a related circle of teaching, although the writer supplies no further name."
+      },
+      {
+        "title": "History and use",
+        "text": "The chosen lady may be a woman and her household or a way of addressing a church and its members. The closing greetings fit either reading ([2 John 1:12–13]). A home could offer travelling teachers lodging and a place to speak."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The elder moves from joy at hearing how some of the children live to a request grounded in an old command. The repeated language of walking makes truth and love matters of conduct ([2 John 1:4–6])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Love is expressed in obedience. The warning about receiving a visitor concerns participation in the work of teachers described in the letter ([2 John 1:7–11]). The issue is the community’s responsibility for what its welcome helps to spread."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The command to love one’s neighbour in [Leviticus 19:17–18] forms part of the background to this appeal. The wording about loving one another particularly recalls Jesus’ farewell command in [John 13:34–35]. The elder describes it as teaching his readers already know."
+      }
     ],
-    "reference": "1:4-11",
-    "question": "Which teaching is at issue in verse 7? How does verse 11 explain the warning about extending a welcome?"
+    "outlineIntro": "The three movements are given by verse within the single chapter.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Verses 1–3",
+        "title": "A greeting in truth",
+        "text": "Love for the recipients is shared by others who know the truth.",
+        "reference": "2 John 1:1–3"
+      },
+      {
+        "label": "Part II",
+        "range": "Verses 4–6",
+        "title": "Walking in love",
+        "text": "Good news about the children leads to a reminder of the command received from the beginning.",
+        "reference": "2 John 1:4–6"
+      },
+      {
+        "label": "Part III",
+        "range": "Verses 7–13",
+        "title": "Travellers and a hoped-for visit",
+        "text": "The elder warns about supporting deceptive teaching and hopes to complete the conversation face to face.",
+        "reference": "2 John 1:7–13"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 John. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "2 John · USCCB",
+        "url": "https://bible.usccb.org/bible/2john/0",
+        "note": "The identity of the chosen lady and the elder."
+      },
+      {
+        "title": "1–3 John · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-3-john/",
+        "note": "Love, truth and the limits of hospitality."
+      }
+    ],
+    "reference": "1:4-11"
   },
   "3 John": {
-    "genre": "Personal letter",
-    "setting": "The elder commends Gaius for receiving travelling believers, even strangers. Diotrephes refuses to welcome them and obstructs others who wish to help. Hospitality becomes a way of sharing in the work of the truth.",
-    "outline": [
-      "vv. 1–4 Joy over Gaius",
-      "vv. 5–8 Supporting travellers",
-      "vv. 9–15 Contrasting examples and greetings"
+    "genre": "Personal letter of commendation",
+    "setting": "Travellers return with a report of the welcome they received from Gaius. Some were strangers to him. Elsewhere a man who wants first place refuses to receive visitors and drives out people who try to help.\n\nThird John gives a glimpse of the journeys, reputations and household decisions that sustained communication between early churches. A few lines of commendation could help the next traveller find an open door.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The writer calls himself the elder and names Gaius as his friend ([3 John 1:1–4]). The title and closing wish to speak in person recall [2 John 1:12]. The letter gives too little information to identify Gaius securely with others of that name in the New Testament."
+      },
+      {
+        "title": "History and use",
+        "text": "Those who travel for the sake of the Name receive no material support from the Gentiles they encounter ([3 John 1:5–8]). Their work depends on fellow believers who can provide food, lodging and help for the onward journey."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The writer arranges three portraits around a call to imitate what is good. Reports about Gaius and Demetrius carry weight because others can testify to their conduct. The elder also describes resistance to his own authority ([3 John 1:9–12])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Welcoming workers makes the host a participant in their service to the truth. Diotrephes uses exclusion to protect his position. The letter gives the elder’s account of the dispute and leaves its eventual resolution unrecorded."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Abraham’s hospitality to strangers at his tent offers an earlier picture of costly welcome ([Genesis 18:1–8]). Third John does not quote that scene. Its immediate concern is support for trustworthy messengers, complementing the caution about whom to support in [2 John 1:7–11]."
+      }
     ],
-    "reference": "1:5-12",
-    "question": "How does the elder explain the value of supporting the travellers? What does Diotrephes do to people who want to receive them?"
+    "outlineIntro": "The BSB includes the final greetings in verse 14. Some editions number those greetings as verse 15.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Verses 1–4",
+        "title": "News of Gaius",
+        "text": "The elder rejoices at testimony that his friend continues to walk in truth.",
+        "reference": "3 John 1:1–4"
+      },
+      {
+        "label": "Part II",
+        "range": "Verses 5–8",
+        "title": "Fellow workers",
+        "text": "Care for strangers and provision for their journey allow the host to share in their work.",
+        "reference": "3 John 1:5–8"
+      },
+      {
+        "label": "Part III",
+        "range": "Verses 9–14",
+        "title": "Contrasting examples",
+        "text": "The elder challenges Diotrephes’ conduct, commends Demetrius and sends personal greetings.",
+        "reference": "3 John 1:9–14"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 3 John. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "3 John · USCCB",
+        "url": "https://bible.usccb.org/bible/3john/0",
+        "note": "Local leadership and the support of travelling witnesses."
+      },
+      {
+        "title": "1–3 John · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-3-john/",
+        "note": "Gaius, Diotrephes and Demetrius within the letters of John."
+      }
+    ],
+    "reference": "1:5-12"
   },
   "Jude": {
     "genre": "Letter of warning and encouragement",
-    "setting": "Jude urges his readers to defend the faith because people within the community distort grace into permission for immoral conduct. Examples of judgement lead into instructions for remaining faithful and showing mercy.",
-    "outline": [
-      "vv. 1–4 The reason for writing",
-      "vv. 5–16 Warnings from earlier examples",
-      "vv. 17–25 Perseverance, mercy and praise"
+    "setting": "A writer who meant to celebrate a salvation shared with his readers finds himself sending an urgent warning instead. People have joined the community’s meals while treating God’s grace as permission to exploit others and indulge their own desires.\n\nJude calls the community to defend the faith entrusted to it. The letter’s fierce portraits of destructive teachers lead to a quieter appeal to pray, to show mercy to those in doubt and to trust the God who can keep His people from falling.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Jude introduces himself as a servant of Jesus Christ and brother of James ([Jude 1:1–2]). Tradition connects him with the Judas named among Jesus’ brothers in [Matthew 13:55]. The greeting does not say which James is meant. Its close parallels with 2 Peter have prompted debate about how the two works are related."
+      },
+      {
+        "title": "History and use",
+        "text": "No city is named. The readers share communal meals called love feasts and know stories from Israel’s Scriptures and other Jewish writings ([Jude 1:12–15]). The description of the newcomers comes from an author urgently opposing them."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Groups of three give the warning a memorable rhythm. Cain, Balaam and Korah appear together in one verse. Images of rainless clouds, fruitless trees and restless waves then expose the contrast between promise and outcome ([Jude 1:11–13])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Jude challenges the use of grace as an excuse for wrongdoing ([Jude 1:3–4]). The readers are to keep themselves in God’s love, help those in danger and exercise mercy with care. The closing praise entrusts them to God’s keeping ([Jude 1:20–25])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "The rebellion against Moses and Aaron in [Numbers 16:1–11] gives background to Jude’s mention of Korah. [Jude 1:14–15] also draws on a prophecy preserved in the Jewish work known as 1 Enoch. The brief account of Enoch in [Genesis 5:21–24] does not contain that speech."
+      }
     ],
-    "reference": "1:17-25",
-    "question": "What are the readers called to do for themselves and for others? How does the closing praise describe God’s ability to keep them?"
+    "outlineIntro": "The single chapter moves from the reason for writing through a series of warnings to an appeal and a blessing.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Verses 1–4",
+        "title": "A change of purpose",
+        "text": "The greeting leads into an urgent request to contend for the faith.",
+        "reference": "Jude 1:1–4"
+      },
+      {
+        "label": "Part II",
+        "range": "Verses 5–16",
+        "title": "Examples of judgement",
+        "text": "Ancient stories and images from nature expose the conduct of those troubling the community.",
+        "reference": "Jude 1:5–16"
+      },
+      {
+        "label": "Part III",
+        "range": "Verses 17–25",
+        "title": "Remembering and keeping",
+        "text": "The readers are called to remember apostolic warnings, care for others and give glory to God.",
+        "reference": "Jude 1:17–25"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Jude. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Jude · USCCB",
+        "url": "https://bible.usccb.org/bible/jude/0",
+        "note": "The identity of Jude and the use of Jewish traditions."
+      },
+      {
+        "title": "Jude · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-jude/",
+        "note": "The intruders, scriptural examples and closing appeal."
+      }
+    ],
+    "reference": "1:17-25"
   },
   "Revelation": {
     "genre": "Apocalypse, prophecy and letter",
-    "setting": "John addresses seven churches in Asia through visions filled with imagery from Israel’s Scriptures. The churches face pressure to compromise their worship and witness. Keep their circumstances in view when reading the visions of judgement and renewal.",
-    "outline": [
-      "1–3 Messages to seven churches",
-      "4–18 The throne, the Lamb and the fall of Babylon",
-      "19–22 Victory, judgement and new creation"
+    "setting": "John hears that a lion has conquered. When he turns his attention to the throne he sees a Lamb standing as though slain. The change from what John hears to what he sees gives readers a way to understand victory throughout Revelation.\n\nThe final book of the New Testament addresses seven churches in Roman Asia. Its visions move from the pressures of life in those cities to a renewed creation where God dwells with His people and death is gone.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The writer names himself John and describes being on Patmos because of the word of God and the testimony of Jesus ([Revelation 1:1–4], [Revelation 1:9–11]). An early tradition identifies him with John the apostle. The writer gives neither his father’s name nor an apostolic title. Many date it near the end of the first century, though earlier dates have also been proposed."
+      },
+      {
+        "title": "History and use",
+        "text": "The opening blessing envisages one person reading aloud to gathered listeners ([Revelation 1:3]). The churches face different pressures. Smyrna hears of imprisonment, Pergamum has lost a witness named Antipas, and prosperous Laodicea is blind to its need ([Revelation 2:8–13], [Revelation 3:14–22])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "An apocalypse is a work in which visions disclose what is hidden from ordinary sight. Revelation also calls itself prophecy and begins as a letter. It explains some symbols directly, identifying the lampstands as churches ([Revelation 1:20]). Readers differ over how the sequences of seals, trumpets and bowls relate in time."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The Lamb is worthy because His death has won a people from every nation ([Revelation 5:5–10]). The worship of God and the Lamb challenges the demands of violent powers. Babylon’s wealth includes a trade in human lives ([Revelation 18:11–13]). The final city receives the nations and offers healing ([Revelation 22:1–5])."
+      },
+      {
+        "title": "Connections with earlier Scripture",
+        "text": "Daniel sees kingdoms as beasts and a heavenly court judging their power ([Daniel 7:1–14]). Revelation combines features of those beasts in a single creature ([Revelation 13:1–8]). The river and tree of life recall both Eden and Ezekiel’s temple river ([Genesis 2:8–10], [Ezekiel 47:12])."
+      }
     ],
-    "reference": "5:1-14",
-    "question": "What does John hear about the Lion, and what does he see when he looks? Why does the song declare the Lamb worthy?"
+    "outlineIntro": "The ranges follow the order in which John reports his visions. They leave open the debated chronology of the events pictured.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–3",
+        "title": "The risen Christ and the churches",
+        "text": "John sees Christ among lampstands. Seven messages recognise local circumstances and call each church to hear.",
+        "reference": "Revelation 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 4–5",
+        "title": "The throne and the scroll",
+        "text": "Heavenly worship turns to the Lamb who alone can open the sealed scroll.",
+        "reference": "Revelation 4"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 6–11",
+        "title": "Seals and trumpets",
+        "text": "Scenes of judgement are interrupted by visions of a great multitude, a little scroll and two witnesses.",
+        "reference": "Revelation 6"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 12–14",
+        "title": "The dragon and the Lamb",
+        "text": "A woman and child, a dragon and two beasts reveal the conflict behind rival claims to worship.",
+        "reference": "Revelation 12"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 15–16",
+        "title": "The seven bowls",
+        "text": "A song of victory introduces the final plagues. The bowls expose persistent resistance to God.",
+        "reference": "Revelation 15"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapters 17–19",
+        "title": "Babylon falls",
+        "text": "Rulers and merchants lament the city that enriched them. Heaven rejoices and the marriage supper of the Lamb is announced.",
+        "reference": "Revelation 17"
+      },
+      {
+        "label": "Part VII",
+        "range": "Chapter 20",
+        "title": "The last judgement",
+        "text": "The vision of a thousand years leads to a final revolt, the defeat of the devil and judgement before a great white throne.",
+        "reference": "Revelation 20"
+      },
+      {
+        "label": "Part VIII",
+        "range": "Chapters 21–22",
+        "title": "All things made new",
+        "text": "John sees the holy city descend. A river flows from the throne, and the book closes with a prayer for Jesus to come.",
+        "reference": "Revelation 21"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Revelation. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Revelation · USCCB",
+        "url": "https://bible.usccb.org/bible/revelation/0",
+        "note": "The seven churches, Roman setting and symbolic language."
+      },
+      {
+        "title": "Revelation · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-revelation/",
+        "note": "The Lamb, Christian witness and the renewal of creation."
+      }
+    ],
+    "reference": "5:1-14"
   }
 }

@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, test, vi } from "vitest";
 import { ReaderPanels, type Reading } from "../components/ReaderPanels";
 import { theme } from "../components/theme";
-import { bibleBooks, normalizeBibleBookName, OLD_TESTAMENT_BOOKS } from "./bibleLibrary";
+import { bibleBooks, normalizeBibleBookName } from "./bibleLibrary";
 import { parseReaderJump } from "./readerNavigation";
 import { loadBookIntroduction as nativeGuide } from "./bookIntroductions.native";
 import guides from "../public/bible-introductions.json";
@@ -85,13 +85,21 @@ test("browsing another book and previewing its passage preserves the active read
     );
     await click("Ephesians");
     await click("Introduction to Ephesians");
-    expect(document.body.textContent).toContain(guides.Ephesians.setting);
-    expect(document.body.textContent).not.toContain(guides.Ephesians.question);
+    for (const paragraph of guides.Ephesians.setting.split("\n\n")) {
+      expect(document.body.textContent).toContain(paragraph);
+    }
+    await click("Expand all");
+    expect(document.body.textContent).toContain("Connections with earlier Scripture");
+    expect(document.body.textContent).toContain(guides.Ephesians.outline[0].text);
+    expect(document.body.textContent).toContain("Sources and further reading");
     expect(request).toHaveBeenCalledTimes(1);
     await click("Read Ephesians 2:1-10 · KJV");
     expect(request.mock.calls[1][0]).toContain("Ephesians%202%3A1-10?translation=kjv");
     expect(document.body.textContent).toContain("Verse 10");
     await click("Hide passage");
+    expect(document.body.textContent).toContain(guides.Ephesians.outline[0].text);
+    await click("Collapse all");
+    expect(document.body.textContent).not.toContain(guides.Ephesians.outline[0].text);
     await click("‹ Back to chapters");
     expect(document.body.textContent).toContain("1 of 6 read");
     expect(read).toEqual({ John: [1], Ephesians: [2] });
@@ -123,11 +131,8 @@ test("Psalms follows all five divisions and uses valid Scripture links", () => {
   for (const source of p.sources) expect(new URL(source.url).protocol).toBe("https:");
 });
 
-test("Old Testament guides have distinct disclosures, sources and working reader links", () => {
-  const books = Object.entries(guides).filter(([book]) => OLD_TESTAMENT_BOOKS.includes(book));
-  expect(books).toHaveLength(39);
-  for (const [book, guide] of books) {
-    if (!("sections" in guide)) throw new Error("Missing expanded introduction for " + book);
+test("all guides have distinct disclosures, sources and working reader links", () => {
+  for (const [book, guide] of Object.entries(guides)) {
     expect(guide, book).not.toHaveProperty("question");
     expect(guide.sections, book).toHaveLength(5);
     expect(guide.outlineIntro, book).toBeTruthy();

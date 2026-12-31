@@ -1,3 +1,6 @@
+import type { OtherFollowedBibleReadingPlanSummary } from "@/data/bibleReadingPlanView";
+import { PlanProgressHeader } from "./ActivePlanCard";
+import { theme } from "./theme";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
@@ -7,23 +10,6 @@ import { BIBLE_CHAPTER_COUNTS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from "
 import { AppButton, Eyebrow, colors } from "@/components/ui";
 
 type ReaderQuickListView = "recent" | "read";
-
-type FollowedReadingPlanSummary = {
-  id: string;
-  title: string;
-  reference: string;
-  label: string;
-  doneToday?: boolean;
-  doneTodayReference?: string;
-  doneTodayLabel?: string;
-  nextReadingLabel?: string;
-  overdue?: boolean;
-  completedCount: number;
-  dayCount: number;
-  remainingCount: number;
-  progressPercent: number;
-  complete: boolean;
-};
 
 type ReaderManagementProps = {
   styles: any;
@@ -57,7 +43,7 @@ type ReaderManagementProps = {
   activeBibleReadingPlanComplete: boolean;
   activeBibleReadingPlanOpen?: boolean;
   biblePlanStatus?: string;
-  otherActiveBibleReadingPlans?: FollowedReadingPlanSummary[];
+  otherActiveBibleReadingPlans?: OtherFollowedBibleReadingPlanSummary[];
   onOpenPlansTab: () => void;
   onOpenActivePlanReading: () => void;
   onOpenFollowedPlanReading: (planId: string) => void;
@@ -137,26 +123,56 @@ export function ReaderManagement({
   const [quickListView, setQuickListView] = useState<ReaderQuickListView>("recent");
   const activePlanDayCount = Array.isArray(activeBibleReadingPlan?.days) ? activeBibleReadingPlan.days.length : 0;
   const activePlanCompletedCount = Math.min(activeBibleReadingPlanCompletedCount, activePlanDayCount);
-  const activePlanRemainingCount = Math.max(0, activePlanDayCount - activePlanCompletedCount);
-  const activePlanProgressPercent = activePlanDayCount ? Math.min(100, (activePlanCompletedCount / activePlanDayCount) * 100) : 0;
-  const activePlanQuiet = !!activeBibleReadingPlanDoneToday && !activeBibleReadingPlanComplete;
-  const renderPlanDoneTodayRow = (label: string, nextReadingLabel: string) => (
-    <View style={[styles.bibleReadingPlanDoneRow, darkMode && styles.accountDarkInsetBox]}>
-      <View style={[styles.bibleReadingPlanDoneIcon, darkMode && styles.darkReadMobileReaderChapter]}>
-        <Ionicons name="checkmark" size={14} color={darkMode ? "#d4a768" : colors.oliveDark} />
+  const palette = darkMode ? theme.dark : theme.light;
+  const accent = darkMode ? theme.dark.bronze : theme.brand.navy;
+
+  function renderPlan(plan: Pick<OtherFollowedBibleReadingPlanSummary, "id" | "title" | "source" | "browseGroup">, {
+    completed, total, complete, reference, label, doneToday, doneLabel, nextLabel, openLabel, onOpen, message
+  }: {
+    completed: number;
+    total: number;
+    complete: boolean;
+    reference?: string;
+    label: string;
+    doneToday?: boolean;
+    doneLabel?: string;
+    nextLabel?: string;
+    openLabel: string;
+    onOpen: () => void;
+    message?: string;
+  }) {
+    const quiet = doneToday && !complete;
+    return (
+      <View key={plan.id} style={{ borderRadius: 16, borderWidth: 1, borderColor: palette.line, overflow: "hidden" }}>
+        <PlanProgressHeader plan={plan} completed={completed} total={total} dark={darkMode} phone={phoneLayout} />
+        <View style={{ padding: phoneLayout ? 12 : 18, gap: 6 }}>
+          {complete || quiet || !reference ? (
+            <>
+              <Text style={{ color: palette.ink, fontWeight: "700", fontSize: 16 }}>
+                {complete ? "Plan complete" : quiet ? doneLabel || "Today’s reading complete" : "No scheduled reading"}
+              </Text>
+              <Text style={{ color: palette.muted }}>
+                {quiet && reference ? nextLabel || `Next reading: ${reference}` : "Choose another plan or keep reviewing completed passages."}
+              </Text>
+            </>
+          ) : (
+            <Pressable accessibilityRole="button" accessibilityLabel={openLabel} onPress={onOpen}
+              style={({ pressed }) => ({ flexDirection: phoneLayout ? "column" : "row", alignItems: phoneLayout ? "stretch" : "center", gap: 12, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ gap: 4, flexGrow: 1, flexShrink: 1 }}>
+                <Text style={{ color: darkMode ? theme.dark.bronze : theme.light.bronzeText, fontWeight: "700", fontSize: 12, textTransform: "uppercase" }}>{label}</Text>
+                <Text style={{ color: palette.ink, fontWeight: "700", fontSize: 18 }}>{reference}</Text>
+                <Text style={{ color: palette.muted }}>{total - completed} remaining · {total} {total === 1 ? "day" : "days"}</Text>
+              </View>
+              <View style={{ backgroundColor: accent, minHeight: 44, paddingHorizontal: 18, justifyContent: "center", borderRadius: 24 }}>
+                <Text style={{ fontWeight: "700", color: darkMode ? theme.dark.page : theme.light.surface, textAlign: "center" }}>Read passage</Text>
+              </View>
+            </Pressable>
+          )}
+          {!!message && !quiet && <Text accessibilityLiveRegion="polite" style={{ color: accent }}>{message}</Text>}
+        </View>
       </View>
-      <View style={styles.bibleReadingPlanDoneTextBlock}>
-        <Text style={[styles.readerBookSectionTitle, darkMode && styles.accountDarkTitle]}>
-          {label || "Done today"}
-        </Text>
-        {!!nextReadingLabel && (
-          <Text style={[styles.readerReadChapterBookTitle, darkMode && styles.accountDarkMutedText]}>
-            {nextReadingLabel}
-          </Text>
-        )}
-      </View>
-    </View>
-  );
+    );
+  }
   const readChapterSections = [...OLD_TESTAMENT_BOOKS, ...NEW_TESTAMENT_BOOKS]
     .map((book) => ({
       book,
@@ -175,7 +191,7 @@ export function ReaderManagement({
           onChangeText={onBookmarkNoteDraftChange}
           placeholder="Add a note"
           multiline
-          placeholderTextColor={darkMode ? "#8f8678" : undefined}
+          placeholderTextColor={palette.muted}
           style={[styles.input, styles.readerBookmarkNoteInput, phoneLayout && styles.mobileReaderBookmarkNoteInput, darkMode && styles.accountDarkInput]}
         />
         <View style={styles.readerBookmarkNoteActions}>
@@ -322,7 +338,7 @@ export function ReaderManagement({
                     value={bookmarkSearch}
                     onChangeText={onBookmarkSearchChange}
                     placeholder={locked ? "Search bookmarks" : "Search bookmarks or notes"}
-                    placeholderTextColor={darkMode ? "#8f8678" : undefined}
+                    placeholderTextColor={palette.muted}
                     style={[styles.input, styles.readerBookmarkSearchInput, darkMode && styles.accountDarkInput]}
                   />
                   <Pressable
@@ -367,118 +383,21 @@ export function ReaderManagement({
 
           {activeBibleReadingPlan ? (
             <View style={styles.bibleReadingPlanStack}>
-              <View style={[styles.bibleReadingPlanPanel, activePlanQuiet && styles.compactBibleReadingPlanPanel, darkMode && styles.accountDarkSection]}>
-                <View style={styles.bibleReadingPlanHeader}>
-                  <View style={styles.bibleReadingPlanTitleBlock}>
-                    <Eyebrow>Reading Plan</Eyebrow>
-                    <Text numberOfLines={2} style={[styles.cardTitle, darkMode && styles.accountDarkTitle]}>
-                      {activeBibleReadingPlan.title}
-                    </Text>
-                  </View>
-                  <Text style={[styles.draftPill, styles.readingPlanCountPill, darkMode && styles.plansDarkDraftPill]}>
-                    {activePlanCompletedCount}/{activePlanDayCount}
-                  </Text>
-                </View>
-
-                {activeBibleReadingPlanToday ? (
-                  <>
-                    <View style={styles.planProgressTrack}>
-                      <View style={[styles.planProgressFill, activeBibleReadingPlanComplete && styles.completedPlanProgressFill, { width: `${activePlanProgressPercent}%` }]} />
-                    </View>
-                    {activePlanQuiet ? (
-                      renderPlanDoneTodayRow(activeBibleReadingPlanDoneTodayLabel || "Today’s reading complete", activeBibleReadingPlanNextReadingLabel || `Next reading: ${activeBibleReadingPlanToday.reference}`)
-                    ) : (
-                      <>
-                        <View style={styles.bibleReadingPlanMetaRow}>
-                          <Text style={[styles.bibleReadingPlanMetaChip, darkMode && styles.plansDarkDraftPill]}>
-                            {activeBibleReadingPlanComplete ? "Completed" : `${activePlanRemainingCount} remaining`}
-                          </Text>
-                          <Text style={[styles.bibleReadingPlanMetaChip, darkMode && styles.plansDarkDraftPill]}>
-                            {activePlanDayCount} day{activePlanDayCount === 1 ? "" : "s"}
-                          </Text>
-                        </View>
-
-                        <Pressable
-                          accessibilityRole={activeBibleReadingPlanComplete ? undefined : "button"}
-                          accessibilityLabel={activeBibleReadingPlanComplete ? undefined : `Open reading ${activeBibleReadingPlanToday.reference}`}
-                          onPress={activeBibleReadingPlanComplete ? undefined : onOpenActivePlanReading}
-                          style={[styles.bibleReadingPlanToday, !activeBibleReadingPlanComplete && styles.clickableBibleReadingPlanToday, darkMode && styles.accountDarkInsetBox]}
-                        >
-                          <View style={styles.bibleReadingPlanTodayHeader}>
-                            <View style={styles.bibleReadingPlanTodayTitleBlock}>
-                              <Text numberOfLines={2} style={[styles.readerBookSectionTitle, darkMode && styles.studyDarkAccentText]}>
-                                {activeBibleReadingPlanTodayLabel || (activeBibleReadingPlanComplete ? "Plan complete" : `Next reading: Day ${activeBibleReadingPlanToday.day}`)}
-                              </Text>
-                              <Text numberOfLines={2} style={[styles.readerReadChapterBookTitle, darkMode && styles.accountDarkTitle]}>
-                                {activeBibleReadingPlanComplete ? "Choose a new plan or keep reviewing." : activeBibleReadingPlanToday.reference}
-                              </Text>
-                            </View>
-                            <Ionicons name={activeBibleReadingPlanComplete ? "checkmark-circle" : "calendar-outline"} size={20} color={darkMode ? "#d4a768" : activeBibleReadingPlanComplete ? colors.oliveDark : colors.coral} />
-                          </View>
-                        </Pressable>
-                      </>
-                    )}
-                  {!!biblePlanStatus && !activePlanQuiet && (
-                    <Text style={[styles.bibleReadingPlanStatusText, darkMode && styles.studyDarkAccentText]}>{biblePlanStatus}</Text>
-                  )}
-                  </>
-                ) : (
-                  <Text style={[styles.muted, darkMode && styles.accountDarkMutedText]}>Choose another plan or keep reviewing completed passages.</Text>
-                )}
-              </View>
-              {otherActiveBibleReadingPlans.map((plan) => {
-                const planQuiet = !!plan.doneToday && !plan.complete;
-                return (
-                  <View key={plan.id} style={[styles.bibleReadingPlanPanel, planQuiet && styles.compactBibleReadingPlanPanel, darkMode && styles.accountDarkSection]}>
-                    <View style={styles.bibleReadingPlanHeader}>
-                      <View style={styles.bibleReadingPlanTitleBlock}>
-                        <Eyebrow>Reading Plan</Eyebrow>
-                        <Text numberOfLines={2} style={[styles.cardTitle, darkMode && styles.accountDarkTitle]}>
-                          {plan.title}
-                        </Text>
-                      </View>
-                      <Text style={[styles.draftPill, styles.readingPlanCountPill, darkMode && styles.plansDarkDraftPill]}>
-                        {plan.completedCount}/{plan.dayCount}
-                      </Text>
-                    </View>
-                    <View style={styles.planProgressTrack}>
-                      <View style={[styles.planProgressFill, plan.complete && styles.completedPlanProgressFill, { width: `${Math.min(100, Math.max(0, plan.progressPercent))}%` }]} />
-                    </View>
-                    {planQuiet ? (
-                      renderPlanDoneTodayRow(plan.doneTodayLabel || "Today’s reading complete", plan.nextReadingLabel || `Next reading: ${plan.reference}`)
-                    ) : (
-                      <>
-                        <View style={styles.bibleReadingPlanMetaRow}>
-                          <Text style={[styles.bibleReadingPlanMetaChip, darkMode && styles.plansDarkDraftPill]}>
-                            {plan.complete ? "Completed" : `${plan.remainingCount} remaining`}
-                          </Text>
-                          <Text style={[styles.bibleReadingPlanMetaChip, darkMode && styles.plansDarkDraftPill]}>
-                            {plan.dayCount} day{plan.dayCount === 1 ? "" : "s"}
-                          </Text>
-                        </View>
-                        <Pressable
-                          accessibilityRole={plan.complete ? undefined : "button"}
-                          accessibilityLabel={plan.complete ? undefined : `Open ${plan.title} reading ${plan.reference}`}
-                          onPress={plan.complete ? undefined : () => onOpenFollowedPlanReading(plan.id)}
-                          style={[styles.bibleReadingPlanToday, !plan.complete && styles.clickableBibleReadingPlanToday, darkMode && styles.accountDarkInsetBox]}
-                        >
-                          <View style={styles.bibleReadingPlanTodayHeader}>
-                            <View style={styles.bibleReadingPlanTodayTitleBlock}>
-                              <Text numberOfLines={2} style={[styles.readerBookSectionTitle, darkMode && styles.studyDarkAccentText]}>
-                                {plan.complete ? "Plan complete" : plan.overdue ? plan.label : `Next reading: ${plan.label}`}
-                              </Text>
-                              <Text numberOfLines={2} style={[styles.readerReadChapterBookTitle, darkMode && styles.accountDarkTitle]}>
-                                {plan.complete ? "Choose a new plan or keep reviewing." : plan.reference}
-                              </Text>
-                            </View>
-                            <Ionicons name={plan.complete ? "checkmark-circle" : "calendar-outline"} size={20} color={darkMode ? "#d4a768" : plan.complete ? colors.oliveDark : colors.coral} />
-                          </View>
-                        </Pressable>
-                      </>
-                    )}
-                  </View>
-                );
+              <Eyebrow>Reading plans</Eyebrow>
+              {renderPlan(activeBibleReadingPlan, {
+                completed: activePlanCompletedCount, total: activePlanDayCount, complete: activeBibleReadingPlanComplete,
+                reference: activeBibleReadingPlanToday?.reference,
+                label: activeBibleReadingPlanTodayLabel || `Next reading: Day ${activeBibleReadingPlanToday?.day}`,
+                doneToday: activeBibleReadingPlanDoneToday, doneLabel: activeBibleReadingPlanDoneTodayLabel,
+                nextLabel: activeBibleReadingPlanNextReadingLabel, message: activeBibleReadingPlanToday && biblePlanStatus,
+                openLabel: `Open reading ${activeBibleReadingPlanToday?.reference}`, onOpen: onOpenActivePlanReading
               })}
+              {otherActiveBibleReadingPlans.map(plan => renderPlan(plan, {
+                completed: plan.completedCount, total: plan.dayCount, complete: plan.complete,
+                reference: plan.reference, label: plan.overdue ? plan.label : `Next reading: ${plan.label}`,
+                doneToday: plan.doneToday, doneLabel: plan.doneTodayLabel, nextLabel: plan.nextReadingLabel,
+                openLabel: `Open ${plan.title} reading ${plan.reference}`, onOpen: () => onOpenFollowedPlanReading(plan.id)
+              }))}
             </View>
           ) : (
             <View style={[styles.bibleReadingPlanStarter, darkMode && styles.accountDarkSection]}>

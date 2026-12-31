@@ -9183,6 +9183,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       <ScrollView
         nativeID={!layoutReady ? "startup-content" : undefined}
         ref={appScrollRef}
+        showsVerticalScrollIndicator={tab !== "bible"}
         keyboardShouldPersistTaps={tab === "help" || tab === "memory" ? "handled" : undefined}
         accessibilityElementsHidden={phoneLayout && mobileMenuOpen}
         importantForAccessibility={phoneLayout && mobileMenuOpen ? "no-hide-descendants" : "auto"}
@@ -12264,7 +12265,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       {showMobileReaderSelectionDock && (
         <View ref={readerDockRef} onLayout={(event) => setReaderDockHeight(Math.ceil(event.nativeEvent.layout.height))}
           style={[styles.mobileReaderSelectionDock, readerDockDark && styles.bibleDarkMobileSelectionDock]}>
-          <ScrollView style={{ maxHeight: height * 0.6 }} keyboardShouldPersistTaps="handled">
+          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: height * 0.6 }} keyboardShouldPersistTaps="handled">
             {!showMobileReaderNoteEditor && <ReaderVerseActions mobile actions={readerSelectionActions} dark={readerDockDark} />}
             {!!readerMemoryStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, readerDockDark && styles.accountDarkMutedText]}>{readerMemoryStatus}</Text>}
             {currentSelectionBookmark && activeBookmarkNoteId === currentSelectionBookmark.id && (

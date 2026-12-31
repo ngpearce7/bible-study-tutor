@@ -8,9 +8,7 @@ export type BibleReadingPlanGroup = {
   plans: BibleReadingPlan[];
 };
 
-export type OtherFollowedBibleReadingPlanSummary = {
-  id: string;
-  title: string;
+export type OtherFollowedBibleReadingPlanSummary = Pick<BibleReadingPlan, "id" | "title" | "source" | "browseGroup"> & {
   reference: string;
   label: string;
   doneToday: boolean;
@@ -176,6 +174,8 @@ export function buildBibleReadingPlanView({
     return {
       id: plan.id,
       title: plan.title,
+      source: plan.source,
+      browseGroup: plan.browseGroup,
       reference: nextDay?.reference || "",
       label: dayLabel,
       doneToday,

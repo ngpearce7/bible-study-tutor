@@ -4,7 +4,6 @@ import type { BiblePassage, BibleVerse } from "@/data/biblePassage";
 import { readerChapterVerses } from "@/data/readerNavigation";
 import { compareRows } from "@/data/readerComparison";
 import type { Reading } from "./ReaderPanels";
-import { theme } from "./theme";
 
 type Edition = { id: "bsb" | "web" | "kjv"; label: string; name: string };
 type Props = {
@@ -84,10 +83,10 @@ export function ReaderComparison({
                 borderRadius: 10,
                 borderWidth: 1,
                 borderColor: c.line,
-                backgroundColor: choice === i ? theme.brand.navy : c.surface,
+                backgroundColor: choice === i ? reading.activeFill : c.surface,
               }}
             >
-              <Text style={{ fontWeight: "700", color: choice === i ? "white" : blue }}>{label}</Text>
+              <Text style={{ fontWeight: "700", color: choice === i ? reading.activeText : blue }}>{label}</Text>
             </Pressable>
           ))}
         </View>
@@ -125,7 +124,7 @@ export function ReaderComparison({
           </Pressable>
         )}
       </View>
-      <ScrollView key={String(selectedOnly)} contentContainerStyle={{ paddingBottom: 16 }}>
+      <ScrollView showsVerticalScrollIndicator={false} key={String(selectedOnly)} contentContainerStyle={{ paddingBottom: 16 }}>
         <Text style={{ color: c.muted, paddingBottom: 12, lineHeight: 20 }}>
           {editions.map((t) => t.label + " · " + t.name).join("\n")}
         </Text>

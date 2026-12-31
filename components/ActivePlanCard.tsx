@@ -26,11 +26,38 @@ type Props = {
   onStop: () => void;
 };
 
+export function PlanProgressHeader({ plan, completed, total, dark, phone }: {
+  plan: Pick<BibleReadingPlan, "id" | "title" | "source" | "browseGroup">;
+  completed: number;
+  total: number;
+  dark: boolean;
+  phone: boolean;
+}) {
+  const art = planArtwork(plan);
+  const ink = { color: dark ? theme.dark.ink : theme.light.ink };
+  const accent = dark ? theme.dark.bronze : theme.brand.navy;
+  return (
+    <View style={[s.header, phone && s.tight, { backgroundColor: dark ? art.night : art.paper }]}>
+      <Image accessible={false} source={art.image} style={phone ? s.smallArt : s.art} />
+      <View style={s.identity}>
+        <Text accessibilityRole="header" style={[s.title, phone && s.smallTitle, ink]}>{plan.title}</Text>
+        <View style={s.progress}>
+          <View accessibilityRole="progressbar" accessibilityLabel={plan.title + " reading progress"}
+            accessibilityValue={{ min: 0, max: total, now: completed, text: `${completed} of ${total} readings completed` }}
+            style={[s.track, { backgroundColor: dark ? "#ffffff30" : "#10233b20" }]}>
+            <View style={[s.fill, { backgroundColor: accent, width: `${total ? 100 * completed / total : 0}%` }]} />
+          </View>
+          <Text style={[s.count, ink]}>{completed}/{total}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function ActivePlanCard({
   plan, completed, next, nextLabel, selected, date, done, dark, phone, picker, guidance,
   onSelectDay, onRead, onStudy, onComplete, onUndo, onCatchUp, onStop
 }: Props) {
-  const art = planArtwork(plan);
   const colors = dark ? theme.dark : theme.light;
   const ink = { color: colors.ink };
   const muted = { color: colors.muted };
@@ -55,20 +82,7 @@ export function ActivePlanCard({
 
   return (
     <View style={[s.card, { borderColor: colors.line, backgroundColor: colors.surface }]}>
-      <View style={[s.header, phone && s.tight, { backgroundColor: dark ? art.night : art.paper }]}>
-        <Image accessible={false} source={art.image} style={phone ? s.smallArt : s.art} />
-        <View style={s.identity}>
-          <Text accessibilityRole="header" style={[s.title, phone && s.smallTitle, ink]}>{plan.title}</Text>
-          <View style={s.progress}>
-            <View accessibilityRole="progressbar" accessibilityLabel={plan.title + " reading progress"}
-              accessibilityValue={{ min: 0, max: total, now: completed, text: `${completed} of ${total} readings completed` }}
-              style={[s.track, { backgroundColor: dark ? "#ffffff30" : "#10233b20" }]}>
-              <View style={[s.fill, { backgroundColor: accent, width: `${100 * completed / total}%` }]} />
-            </View>
-            <Text style={[s.count, ink]}>{completed}/{total}</Text>
-          </View>
-        </View>
-      </View>
+      <PlanProgressHeader plan={plan} dark={dark} phone={phone} completed={completed} total={total} />
       <View style={[s.body, phone && s.tight]}>
         {picker}
         <View style={s.reading}>

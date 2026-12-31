@@ -84,7 +84,7 @@ export function useReading(profile: string, phone: boolean, appDark: boolean) {
   const palette = dark
     ? theme.dark
     : warm
-      ? { ...theme.light, surface: "#fff8e9", line: "#dfd1ba", ink: "#352817", muted: "#705c43" }
+      ? { ...theme.light, surface: "#fff8e9", page: "#f5ead5", soft: "#f3e7d0", line: "#dfd1ba", ink: "#352817", muted: "#705c43" }
       : theme.light;
   const size = prefs.size || (phone ? 18 : 22);
   return {
@@ -95,6 +95,8 @@ export function useReading(profile: string, phone: boolean, appDark: boolean) {
     palette,
     size,
     phone,
+    activeFill: dark ? theme.dark.bronze : theme.brand.navy,
+    activeText: dark ? theme.dark.page : theme.light.surface,
     blue: dark ? palette.ink : theme.brand.navy,
     accent: dark ? theme.dark.bronze : theme.light.bronzeText,
     maxWidth: prefs.width ? 970 : 735,
@@ -237,7 +239,7 @@ export function ReaderPanels({
           minHeight: kind === "segment" ? 37 : 44,
           paddingHorizontal: 4,
           borderRadius: 10,
-          backgroundColor: chosen ? theme.brand.navy : undefined,
+          backgroundColor: chosen ? reading.activeFill : undefined,
           borderWidth: kind === "segment" ? 0 : 1,
           borderColor: c.line,
           width:
@@ -249,7 +251,7 @@ export function ReaderPanels({
           style={{
             fontWeight: "600",
             fontSize: kind === "segment" ? 13 : 14,
-            color: chosen ? "white" : blue,
+            color: chosen ? reading.activeText : blue,
             textAlign: "center",
           }}
         >
@@ -266,7 +268,7 @@ export function ReaderPanels({
           flexDirection: "row",
           padding: 4,
           borderRadius: 13,
-          backgroundColor: dark ? theme.dark.raised : theme.light.soft,
+          backgroundColor: "soft" in c ? c.soft : c.raised,
         }}
       >
         {items.map((t, i) => button(t, () => fn(i), i === index, "segment"))}
@@ -295,7 +297,7 @@ export function ReaderPanels({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#10233b44",
+          backgroundColor: dark ? "#00000099" : "#10233b44",
           justifyContent: phone ? "flex-end" : "center",
           alignItems: !phone && settings ? "flex-end" : "center",
           paddingHorizontal: phone ? 0 : 32,
@@ -366,6 +368,7 @@ export function ReaderPanels({
             <ScrollView
               key={String(intro)}
               ref={scroll}
+              showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
             >
@@ -421,7 +424,7 @@ export function ReaderPanels({
                       <input
                         type="range"
                         aria-label="Text size"
-                        style={{ width: "80%", accentColor: theme.brand.navy }}
+                        style={{ width: "80%", accentColor: reading.activeFill }}
                         min={15}
                         max={32}
                         value={size}
@@ -452,8 +455,9 @@ export function ReaderPanels({
                         <Text style={{ color: c.ink, fontWeight: "600" }}>{name}</Text>
                         <Switch
                           accessibilityLabel={name}
-                          trackColor={{ true: theme.brand.navy }}
-                          thumbColor="white"
+                          trackColor={{ true: reading.activeFill, false: dark ? "#746e65" : "#8494a3" }}
+                          {...(Platform.OS === "web" ? { activeThumbColor: reading.activeText } : {})}
+                          thumbColor={dark && prefs[k] ? theme.dark.page : "white"}
                           value={prefs[k]}
                           onValueChange={(v) => change({ [k]: v })}
                         />

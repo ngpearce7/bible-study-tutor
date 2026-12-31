@@ -1,3 +1,4 @@
+import { theme } from "./theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -90,7 +91,11 @@ export function BibleSearchPanel({
   onSummaryLayout,
   renderResultActions
 }: BibleSearchPanelProps) {
-  const iconColor = darkMode ? "#d4a768" : colors.coral;
+  const selectedChip = darkMode
+    ? { backgroundColor: theme.dark.bronze, borderColor: theme.dark.bronze }
+    : styles.activeBibleSearchChip;
+  const selectedText = darkMode ? { color: theme.dark.page } : styles.activeBibleSearchChipText;
+  const iconColor = darkMode ? theme.dark.bronze : colors.coral;
   const mutedIconColor = darkMode ? "#bbb8b4" : colors.muted;
 
   function renderBookPicker(compact = false) {
@@ -132,9 +137,9 @@ export function BibleSearchPanel({
               <Pressable
                 key={item}
                 onPress={() => onSelectBook(item)}
-                style={[styles.bibleSearchSelectOption, book === item && styles.activeBibleSearchSelectOption]}
+                style={[styles.bibleSearchSelectOption, book === item && (darkMode ? selectedChip : styles.activeBibleSearchSelectOption)]}
               >
-                <Text style={[styles.bibleSearchSelectOptionText, darkMode && styles.accountDarkText, book === item && styles.activeBibleSearchChipText]}>{item}</Text>
+                <Text style={[styles.bibleSearchSelectOptionText, darkMode && styles.accountDarkText, book === item && selectedText]}>{item}</Text>
               </Pressable>
             ))}
           </View>
@@ -171,7 +176,7 @@ export function BibleSearchPanel({
               onChangeText={onQueryChange}
               onSubmitEditing={onRunSearch}
               placeholder="John 3:16, words or a theme"
-              placeholderTextColor={darkMode ? "#8f8678" : undefined}
+              placeholderTextColor={darkMode ? theme.dark.muted : theme.light.muted}
               style={[styles.input, styles.bibleSearchInput, phoneLayout && styles.phoneBibleSearchInput, darkMode && styles.accountDarkInput]}
             />
             <AppButton label="Search" onPress={onRunSearch} style={phoneLayout && styles.phoneBibleSearchButton} />
@@ -214,9 +219,9 @@ export function BibleSearchPanel({
                           accessibilityRole="button"
                           accessibilityLabel={`Search ${label}`}
                           onPress={() => onSelectScope(itemScope)}
-                          style={[styles.bibleSearchChip, styles.phoneBibleSearchChip, darkMode && styles.printDarkOptionChip, scope === itemScope && styles.activeBibleSearchChip]}
+                          style={[styles.bibleSearchChip, styles.phoneBibleSearchChip, darkMode && styles.printDarkOptionChip, scope === itemScope && selectedChip]}
                         >
-                          <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, scope === itemScope && styles.activeBibleSearchChipText]}>{label}</Text>
+                          <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, scope === itemScope && selectedText]}>{label}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -231,9 +236,9 @@ export function BibleSearchPanel({
                           accessibilityRole="button"
                           accessibilityLabel={`Use ${label} search mode`}
                           onPress={() => onSelectMode(itemMode)}
-                          style={[styles.bibleSearchChip, styles.phoneBibleSearchChip, darkMode && styles.printDarkOptionChip, mode === itemMode && styles.activeBibleSearchChip]}
+                          style={[styles.bibleSearchChip, styles.phoneBibleSearchChip, darkMode && styles.printDarkOptionChip, mode === itemMode && selectedChip]}
                         >
-                          <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, mode === itemMode && styles.activeBibleSearchChipText]}>{label}</Text>
+                          <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, mode === itemMode && selectedText]}>{label}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -252,9 +257,9 @@ export function BibleSearchPanel({
                 <Pressable
                   key={itemScope}
                   onPress={() => onSelectScope(itemScope)}
-                  style={[styles.bibleSearchChip, darkMode && styles.printDarkOptionChip, scope === itemScope && styles.activeBibleSearchChip]}
+                  style={[styles.bibleSearchChip, darkMode && styles.printDarkOptionChip, scope === itemScope && selectedChip]}
                 >
-                  <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, scope === itemScope && styles.activeBibleSearchChipText]}>{label}</Text>
+                  <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, scope === itemScope && selectedText]}>{label}</Text>
                 </Pressable>
               ))}
               <View style={styles.bibleSearchRefineRow}>
@@ -263,9 +268,9 @@ export function BibleSearchPanel({
                     <Pressable
                       key={itemMode}
                       onPress={() => onSelectMode(itemMode)}
-                      style={[styles.bibleSearchChip, styles.bibleSearchExactChip, darkMode && styles.printDarkOptionChip, mode === itemMode && styles.activeBibleSearchChip]}
+                      style={[styles.bibleSearchChip, styles.bibleSearchExactChip, darkMode && styles.printDarkOptionChip, mode === itemMode && selectedChip]}
                     >
-                      <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, mode === itemMode && styles.activeBibleSearchChipText]}>{label}</Text>
+                      <Text style={[styles.bibleSearchChipText, darkMode && styles.accountDarkMutedText, mode === itemMode && selectedText]}>{label}</Text>
                     </Pressable>
                   ))}
                 </View>

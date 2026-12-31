@@ -2,7 +2,7 @@ import {useEffect, useRef} from "react";
 import {ReaderPanels,useReading} from "./ReaderPanels";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
-import { Card } from "@/components/ui";
+import { Card, UIThemeContext } from "@/components/ui";
 import { BibleReaderControls } from "@/components/BibleReaderControls";
 import { ReaderManagement } from "@/components/BibleReaderNavigator";
 import { BibleReaderPassage } from "@/components/BibleReaderPassage";
@@ -45,6 +45,7 @@ export function BibleTab({
   activeBibleReadingPlanTodayLabel,
   activeBibleReadingPlanDoneToday,
   activeBibleReadingPlanDoneTodayLabel,
+  activeBibleReadingPlanNextReadingLabel,
   activeBibleReadingPlanCompletedCount,
   activeBibleReadingPlanComplete,
   activeBibleReadingPlanOpen,
@@ -203,6 +204,7 @@ export function BibleTab({
   const linkedVerseRange = !!(linkedChunk?.startVerse || linkedChunk?.endVerse);
 
   return (
+    <UIThemeContext.Provider value={bibleDarkMode}>
     <View style={[styles.bibleReaderLayout, compactLayout && styles.stackedLayout]}>
       {panel && (
         <ReaderPanels
@@ -263,6 +265,7 @@ export function BibleTab({
             activeBibleReadingPlanToday={activeBibleReadingPlanToday}
             activeBibleReadingPlanTodayLabel={activeBibleReadingPlanTodayLabel}
             activeBibleReadingPlanDoneToday={activeBibleReadingPlanDoneToday}
+            activeBibleReadingPlanNextReadingLabel={activeBibleReadingPlanNextReadingLabel}
             activeBibleReadingPlanDoneTodayLabel={activeBibleReadingPlanDoneTodayLabel}
             activeBibleReadingPlanCompletedCount={activeBibleReadingPlanCompletedCount}
             activeBibleReadingPlanComplete={activeBibleReadingPlanComplete}
@@ -408,5 +411,6 @@ export function BibleTab({
         />
       </Card>
     </View>
+    </UIThemeContext.Provider>
   );
 }

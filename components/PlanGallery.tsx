@@ -126,7 +126,7 @@ const introductions: Record<string, string> = {
   "beginner-bible": "Trace the Bible’s major themes through ten readings."
 };
 
-export function planArtwork(plan: BibleReadingPlan, group: Group = "paused"): Illustration {
+export function planArtwork(plan: Pick<BibleReadingPlan, "id" | "source" | "browseGroup">, group: Group = "paused"): Illustration {
   return plan.source === "custom" ? epistle : covers[plan.id] ?? categories[plan.browseGroup ?? group];
 }
 

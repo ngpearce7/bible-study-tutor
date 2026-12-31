@@ -88,13 +88,13 @@ export function ReaderContext({ book, chapter, translation, verses, reading, sel
           minHeight: 44,
           paddingHorizontal: 10,
           borderRadius: 10,
-          backgroundColor: selected ? blue : c.page,
+          backgroundColor: selected ? reading.activeFill : c.page,
           justifyContent: "center",
           alignItems: "center",
           minWidth: 44,
         }}
       >
-        <Text style={{ color: selected ? c.surface : blue, fontWeight: "700" }}>{label}</Text>
+        <Text style={{ color: selected ? reading.activeText : blue, fontWeight: "700" }}>{label}</Text>
       </Pressable>
     );
   }
@@ -112,7 +112,7 @@ export function ReaderContext({ book, chapter, translation, verses, reading, sel
             })
           : numbers.length > 1 && button(picker ? "Cancel" : "Choose verse", () => toggle(!picker))}
       </View>
-      <ScrollView key={reference + picker} contentContainerStyle={{ gap: 10, paddingVertical: 10 }}>
+      <ScrollView showsVerticalScrollIndicator={false} key={reference + picker} contentContainerStyle={{ gap: 10, paddingVertical: 10 }}>
         {picker ? (
           <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
             {numbers.map((n) =>
@@ -265,10 +265,10 @@ function OriginalLanguage({
                     alignItems: "center",
                     justifyContent: "center",
                     borderRadius: 10,
-                    backgroundColor: n === verse ? blue : c.page,
+                    backgroundColor: n === verse ? reading.activeFill : c.page,
                   }}
                 >
-                  <Text style={{ color: n === verse ? c.surface : blue, fontWeight: "700" }}>{n}</Text>
+                  <Text style={{ color: n === verse ? reading.activeText : blue, fontWeight: "700" }}>{n}</Text>
                 </Pressable>
               ))}
             </View>

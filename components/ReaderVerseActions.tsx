@@ -1,3 +1,4 @@
+import { theme } from "./theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -46,7 +47,7 @@ export function ReaderVerseActions({
     active = false,
     options: { name?: string; expanded?: boolean; primary?: boolean } = {},
   ) {
-    const color = active ? "white" : ink;
+    const color = active ? (dark ? theme.dark.page : theme.light.surface) : ink;
     return (
       <Pressable
         accessibilityRole="button"
@@ -63,7 +64,7 @@ export function ReaderVerseActions({
           alignItems: "center",
           justifyContent: "center",
           gap: 3,
-          backgroundColor: active ? "#244a70" : dark ? "#383634" : "#ebf3f8",
+          backgroundColor: active ? (dark ? theme.dark.bronze : theme.brand.navy) : dark ? theme.dark.raised : theme.light.soft,
           opacity: pressed ? 0.72 : 1,
         })}
       >

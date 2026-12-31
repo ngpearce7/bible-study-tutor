@@ -198,15 +198,106 @@
     "question": "How does the Lord address the friends after speaking to Job? What does He require them to do?"
   },
   "Psalms": {
-    "genre": "Songs and prayers",
-    "setting": "Five books of prayers and songs give voice to praise, grief, confession and hope. Each psalm has its own speaker and movement. Notice when a poet turns from speaking about God to addressing Him directly.",
+    "genre": "Hebrew poetry",
+    "setting": "The Hebrew name for Psalms, Tehillim, means “praises”. Yet these 150 poems give voice to grief as well as joy. In Psalm 137 a community weeps for Jerusalem. In Psalm 23 a single voice speaks of God as a shepherd who knows the path through danger.\n\nThe collection, also called the Psalter, opens with a blessing on the person who delights in the LORD’s instruction. It closes with a call for everything that breathes to praise Him.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The titles above many psalms are called superscriptions. In the Hebrew collection, 73 name David. Some connect a song with an episode in his life, as when he fled from Absalom ([Psalm 3]). Others name the sons of Korah ([Psalm 42]), Solomon ([Psalm 72]), Asaph ([Psalm 73]) or Moses ([Psalm 90]). Many psalms have no named author.\n\nThese ancient titles preserve associations with people, circumstances and musical traditions. The precise relationship of a named person to a particular song is sometimes uncertain. The titles are distinct from section headings supplied by modern Bible editors.\n\nSmaller collections came together over generations. A note at [Psalm 72:20] closes a collection of David’s prayers, yet later psalms such as [Psalm 86] also bear his name. The date and editors of the final collection are unknown."
+      },
+      {
+        "title": "History and worship",
+        "text": "The Psalms belong to the Writings, the third division of the Hebrew Bible. They preserve experiences from several periods of Israel’s history. [Psalm 2] celebrates a king installed in Zion. [Psalm 137] recalls the experience of the Babylonian exile, when captives far from Jerusalem were asked to sing the songs of Zion. [Psalm 126] recalls a reversal of Zion’s fortunes and asks God to bring further restoration. The events a poem remembers do not always establish when it was composed.\n\nIsrael sang praises at the temple. At its rededication under Hezekiah, the king and his officials called on the Levites to sing words associated with David and Asaph ([2 Chronicles 29:25–30]). The title of [Psalm 92] connects it with the Sabbath. In [Psalm 118:1–4], Israel, the priests and all who fear the LORD are each called to answer with the same refrain.\n\nThe Psalms continue to shape Jewish communal worship and personal prayer. Early Christians also prayed them together ([Acts 4:23–31]). Churches today sing, recite and pray them in many languages."
+      },
+      {
+        "title": "Genre and poetic form",
+        "text": "Hebrew poetry often sets two lines beside each other. The second may echo, sharpen or contrast with the first. In [Psalm 19:1] the heavens and the skies bear the same witness to their Maker. In [Psalm 1:3–4] a well-watered tree stands in contrast to windblown chaff.\n\nA psalm can move between several forms. [Psalm 13] begins in lament, asks God to intervene and ends in trust. [Psalm 88] leaves its grief unresolved. Both have a place in Israel’s prayer book.\n\nHymns celebrate God’s works ([Psalm 8]). Thanksgiving songs recount His deliverance ([Psalm 30]). Royal psalms concern the king ([Psalm 72]). Wisdom psalms teach a way of life ([Psalm 1]), and prayers of confession seek mercy ([Psalm 51]).\n\nSome poems have structures that are less visible in translation. The 22 stanzas of [Psalm 119] follow the Hebrew alphabet. Each stanza contains eight verses beginning with the same Hebrew letter."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "**God’s rule and human frailty.** The Creator gives human beings responsibility within His creation ([Psalm 8]). The eternal God remains a refuge for people whose lives pass quickly ([Psalm 90]).\n\n**Covenant and lament.** The promise to David gives the poet of [Psalm 89] grounds to protest when the king is brought low. The psalm holds praise for God’s faithfulness alongside anguish over apparent abandonment.\n\n**Mercy and renewal.** In [Psalm 51] the speaker asks for cleansing and a renewed heart. [Psalm 103] celebrates the compassion of the LORD, who remembers the frailty of those He made.\n\n**Trust and presence.** In [Psalm 23] the poet speaks about the Shepherd, then addresses Him directly in the valley. The danger remains, but the Shepherd is there."
+      },
+      {
+        "title": "Psalms and the New Testament",
+        "text": "Jesus and the early church drew on Israel’s prayers to speak about His suffering, resurrection and reign.\n\n**Suffering.** [Psalm 22] is the lament of a sufferer who calls for rescue and later praises God before the congregation. On the cross Jesus takes its opening cry on His lips ([Mark 15:33–39]).\n\n**Resurrection.** [Psalm 16:8–11] expresses confidence that God will preserve the speaker’s life in His presence. At Pentecost Peter quotes this passage and argues that David spoke ahead of the resurrection of Christ ([Acts 2:22–32]).\n\n**Kingship and priesthood.** [Psalm 110] joins a royal invitation to sit at God’s right hand with an oath concerning a priest. Peter applies the first to Jesus’ exaltation ([Acts 2:33–36]). Hebrews draws on the second to explain His enduring priesthood ([Hebrews 7:15–25])."
+      }
+    ],
+    "outlineIntro": "The five books are marked by closing expressions of praise, often called doxologies. Psalm 150 crowns the fifth book and the whole collection. The themes below describe each book’s emphasis. They are editorial summaries.",
     "outline": [
-      "1–2 An opening portrait of wisdom and kingship",
-      "3–145 Prayers of individuals and communities",
-      "146–150 A closing chorus of praise"
+      {
+        "label": "Book I",
+        "range": "Psalms 1–41",
+        "title": "Trust and deliverance",
+        "text": "The opening pair sets delight in God’s instruction beside the rule of His anointed king ([Psalm 1], [Psalm 2]). Many prayers associated with David follow. A blessing closes Book I ([Psalm 41:13]).",
+        "reference": "Psalm 1"
+      },
+      {
+        "label": "Book II",
+        "range": "Psalms 42–72",
+        "title": "Longing for God and a just king",
+        "text": "Songs associated with the sons of Korah open with longing for God ([Psalm 42]). The final prayer asks that the king defend the poor. Praise in [Psalm 72:18–19] precedes a collection note ([Psalm 72:20]).",
+        "reference": "Psalm 42"
+      },
+      {
+        "label": "Book III",
+        "range": "Psalms 73–89",
+        "title": "Faith amid national loss",
+        "text": "Asaph’s struggle with the prosperity of the wicked ([Psalm 73]) gives way to the community’s grief over a ruined sanctuary ([Psalm 74]). The final psalm laments the humiliation of the king before a brief blessing ([Psalm 89:52]).",
+        "reference": "Psalm 73"
+      },
+      {
+        "label": "Book IV",
+        "range": "Psalms 90–106",
+        "title": "The everlasting reign of God",
+        "text": "A prayer associated with Moses considers the brevity of life ([Psalm 90]). Songs proclaim the LORD as King ([Psalm 93]). The book ends with a plea to gather the scattered people and a blessing ([Psalm 106:47–48]).",
+        "reference": "Psalm 90"
+      },
+      {
+        "label": "Book V",
+        "range": "Psalms 107–150",
+        "title": "Restoration and praise",
+        "text": "The redeemed give thanks ([Psalm 107]). A long meditation on God’s instruction ([Psalm 119]) precedes the Songs of Ascents, Psalms 120–134. The last five psalms each begin and end with a call to praise the LORD ([Psalm 150]).",
+        "reference": "Psalm 107"
+      }
     ],
     "reference": "23:1-6",
-    "question": "Where does the psalmist begin speaking directly to the Shepherd? What reason does he give for courage in the valley?"
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Scripture and verse numbering. Public-domain text via Bible.helloao.org. Source headings distinguish the five books."
+      },
+      {
+        "title": "The Book of Psalms · USCCB",
+        "url": "https://bible.usccb.org/bible/psalms/0",
+        "note": "Superscriptions, worship, literary forms and numbering differences."
+      },
+      {
+        "title": "Introduction to the Psalms · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-the-psalms/",
+        "note": "Five-book structure, collections and literary themes."
+      },
+      {
+        "title": "The Book of Psalms · My Jewish Learning",
+        "url": "https://www.myjewishlearning.com/article/the-book-of-psalms/",
+        "note": "The Hebrew name Tehillim and the range of emotions in the collection."
+      },
+      {
+        "title": "Psalm 119 · USCCB",
+        "url": "https://bible.usccb.org/bible/psalms/119",
+        "note": "The Hebrew alphabet and the eight-verse stanzas."
+      },
+      {
+        "title": "Psalms · Sefaria",
+        "url": "https://www.sefaria.org/Psalms.1.1?lang2=en&with=About",
+        "note": "The Writings and the use of Psalms in Jewish prayer."
+      },
+      {
+        "title": "The Bible Book by Book · J. B. Tidwell",
+        "url": "https://www.gutenberg.org/ebooks/16290",
+        "note": "Historical comparison of the five divisions. Its proposed dates and labels are not adopted here."
+      }
+    ]
   },
   "Proverbs": {
     "genre": "Wisdom sayings and instruction",

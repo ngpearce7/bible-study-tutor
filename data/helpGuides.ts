@@ -144,8 +144,8 @@ export const helpGuides = defineGuides([
     keywords: "overview background genre introduction outline context",
     steps: [
       "Open Psalms and select Reader actions (…). You can also find a book’s introduction above its chapter numbers in the book picker.",
-      "Choose Introduction to Psalms. Read the setting and outline to see where your psalm fits within the book.",
-      "Choose Read beside the suggested reference. Read the passage with the question in mind, then choose Hide passage or close the panel to resume reading."
+      "Choose Introduction to Psalms. Expand a topic or one of the five books to explore its setting and themes.",
+      "Choose Read or select a linked reference to preview Scripture in your translation. Choose Hide passage to return to the introduction without moving your reading position."
     ]
   },
   {

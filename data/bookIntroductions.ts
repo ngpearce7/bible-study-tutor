@@ -3,9 +3,12 @@ import { fetchWithTimeout } from "./network";
 export type BookIntroduction = {
   genre: string;
   setting: string;
-  outline: string[];
+  sections?: { title: string; text: string }[];
+  outlineIntro?: string;
+  outline: (string | { label: string; range: string; title: string; text: string; reference: string })[];
+  sources?: { title: string; url: string; note: string }[];
   reference: string;
-  question: string;
+  question?: string;
 };
 
 let books: Record<string, BookIntroduction> | undefined;

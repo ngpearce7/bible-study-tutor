@@ -15,10 +15,10 @@ vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 
 test("all books have unique, book-specific introductions and valid study ranges", async () => {
   expect(Object.keys(guides)).toEqual(bibleBooks);
-  expect(new Set(Object.values(guides).map((g) => g.question)).size).toBe(66);
+  expect(new Set(Object.values(guides).map((g) => g.setting)).size).toBe(66);
   for (const [book, g] of Object.entries(guides)) {
     expect(g.outline.length).toBeGreaterThanOrEqual(3);
-    expect(g.question).toContain("?");
+    expect(g.genre).toBeTruthy();
     const ref = parseReaderJump(normalizeBibleBookName(book) + " " + g.reference);
     expect(ref, book).toMatchObject({ book, valid: true });
     expect(ref?.end).toBeGreaterThan(ref?.start || 0);
@@ -85,11 +85,13 @@ test("browsing another book and previewing its passage preserves the active read
     );
     await click("Ephesians");
     await click("Introduction to Ephesians");
-    expect(document.body.textContent).toContain(guides.Ephesians.question);
+    expect(document.body.textContent).toContain(guides.Ephesians.setting);
+    expect(document.body.textContent).not.toContain(guides.Ephesians.question);
     expect(request).toHaveBeenCalledTimes(1);
     await click("Read Ephesians 2:1-10 · KJV");
     expect(request.mock.calls[1][0]).toContain("Ephesians%202%3A1-10?translation=kjv");
     expect(document.body.textContent).toContain("Verse 10");
+    await click("Hide passage");
     await click("‹ Back to chapters");
     expect(document.body.textContent).toContain("1 of 6 read");
     expect(read).toEqual({ John: [1], Ephesians: [2] });
@@ -100,4 +102,23 @@ test("browsing another book and previewing its passage preserves the active read
     host.remove();
     vi.unstubAllGlobals();
   }
+});
+
+test("Psalms follows all five divisions and uses valid Scripture links", () => {
+  const p = guides.Psalms;
+  expect(p.outline.map((o) => o.range)).toEqual([
+    "Psalms 1–41",
+    "Psalms 42–72",
+    "Psalms 73–89",
+    "Psalms 90–106",
+    "Psalms 107–150",
+  ]);
+  const references = new Set(p.outline.map((o) => o.reference));
+  for (const part of [...p.sections, ...p.outline]) {
+    for (const match of part.text.matchAll(/\[([^\]]+)\]/g)) references.add(match[1]);
+  }
+  references.add("Psalm 23");
+  expect(references.size).toBe(41);
+  for (const ref of references) expect(parseReaderJump(ref)?.valid, ref).toBe(true);
+  for (const source of p.sources) expect(new URL(source.url).protocol).toBe("https:");
 });

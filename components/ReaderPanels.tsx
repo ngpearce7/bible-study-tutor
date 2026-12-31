@@ -320,7 +320,7 @@ export function ReaderPanels({
           style={{
             zIndex: 1,
             width: "100%",
-            maxWidth: comparing ? 1140 : settings || menu ? 405 : 620,
+            maxWidth: intro ? 1056 : comparing ? 1140 : settings || menu ? 405 : 620,
             maxHeight: "92%",
             backgroundColor: c.surface,
             borderRadius: 20,
@@ -330,12 +330,16 @@ export function ReaderPanels({
           }}
         >
           <View style={line}>
-            <Text
-              accessibilityRole="header"
-              style={{ flex: 1, fontSize: 21, fontWeight: "700", color: c.ink }}
-            >
-              {selected && !intro ? panel : title}
-            </Text>
+            {intro && selected ? (
+              button("‹ Back to chapters", () => setIntro(false))
+            ) : (
+              <Text
+                accessibilityRole="header"
+                style={{ flex: 1, fontSize: 21, fontWeight: "700", color: c.ink }}
+              >
+                {intro ? "Book introduction" : selected ? panel : title}
+              </Text>
+            )}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close reader panel"
@@ -425,10 +429,7 @@ export function ReaderPanels({
                   <ReaderActivity {...activity} reading={reading} history={history} open={open} button={button} segments={segments} />
                 </>
               ) : intro ? (
-                <>
-                  {selected && button("‹ Back to chapters", () => setIntro(false))}
-                  <BookIntroduction key={(selected || book) + translation} book={selected || book} reading={reading} translation={translation} label={label} button={button} />
-                </>
+                <BookIntroduction key={(selected || book) + translation} book={selected || book} reading={reading} translation={translation} label={label} button={button} />
               ) : settings ? (
                 <>
                   {label("Text size")}

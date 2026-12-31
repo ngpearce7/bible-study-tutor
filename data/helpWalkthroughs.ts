@@ -75,7 +75,7 @@ export const walkthroughs = {
   ],
   readerSelection: [
     { screen: "Bible · Mark 1", focus: "20", choices: ["16", "17", "18", "19", "20"] },
-    { screen: "Mark 1:16–20", focus: "Bookmark", sample: "Phone · More", choices: ["Context", "Compare", "Bookmark"] },
+    { screen: "Mark 1:16–20", focus: "Bookmark", sample: "Tap Bookmarked to remove", choices: ["Bookmark", "Note"] },
     { screen: "Verse toolbar", focus: "Highlight", choices: ["Study", "Highlight", "Note", "More"] },
     { screen: "Verse toolbar", focus: "Study", choices: ["Study", "Highlight", "Note", "More"] }
   ],

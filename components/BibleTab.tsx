@@ -209,7 +209,7 @@ export function BibleTab({
       {panel && (
         <ReaderPanels
           key={panel + readerProfile}
-          activity={{ profile: activityProfile, Boundary: activityBoundary, locked: notesLocked, bookmarks: bibleBookmarks, count: readBibleChapterCount }}
+          activity={{ removeBookmark: onRemoveBookmark, profile: activityProfile, Boundary: activityBoundary, locked: notesLocked, bookmarks: bibleBookmarks, count: readBibleChapterCount }}
           passageHistory={passageHistory}
           panel={panel}
           actions={{

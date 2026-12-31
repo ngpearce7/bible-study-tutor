@@ -27,13 +27,18 @@ test("mobile tools share one selection, retain saved states and close on a new r
   };
   try {
     await render();
-    expect(button("Bookmarked")).toBeNull();
+    expect(button("Remove bookmark for Psalm 23:1–3")?.getAttribute("aria-pressed")).toBe("true");
+    await click("Remove bookmark for Psalm 23:1–3");
+    expect(actions.bookmark).toHaveBeenCalledOnce();
+    actions.bookmarked = false;
+    await render();
+    expect(button("Bookmark Psalm 23:1–3")?.getAttribute("aria-pressed")).toBe("false");
     expect(button("More verse actions")?.getAttribute("aria-expanded")).toBe("false");
     await click("More verse actions");
     expect(button("Show fewer verse actions")?.getAttribute("aria-expanded")).toBe("true");
     for (const [label, handler] of [
       ["Passage context and cross-references", actions.context], ["Compare selected verses", actions.compare],
-      ["Bookmarked", actions.bookmark], ["In Memory", actions.memory], ["Print", actions.print],
+      ["In Memory", actions.memory], ["Print", actions.print],
       ["Study", actions.study], ["Edit note", actions.note], ["Undo last selection change", actions.undo],
     ] as const) {
       await click(label);
@@ -58,6 +63,8 @@ test("mobile tools share one selection, retain saved states and close on a new r
     expect(button("Highlight")).toBeNull();
     expect(button("Compare selected verses")).toBeTruthy();
     expect(button("Print")).toBeTruthy();
+    await click("Bookmark Psalm 23:1–3");
+    expect(actions.bookmark).toHaveBeenCalledTimes(2);
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();

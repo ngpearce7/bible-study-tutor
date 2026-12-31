@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { PanResponder, Pressable, Text, TextInput, View } from "react-native";
 
 import { BIBLE_CHAPTER_COUNTS, NEW_TESTAMENT_BOOKS, OLD_TESTAMENT_BOOKS } from "@/data/bibleLibrary";
-import { AppButton, Eyebrow, colors } from "@/components/ui";
+import { AppButton, colors } from "@/components/ui";
 
 type ReaderQuickListView = "recent" | "read";
 
@@ -120,11 +120,16 @@ export function ReaderManagement({
   onClearReadingProgress,
   onClearReadBook
 }: ReaderManagementProps) {
+  const [showSearch, setShowSearch] = useState(false);
   const [quickListView, setQuickListView] = useState<ReaderQuickListView>("recent");
   const activePlanDayCount = Array.isArray(activeBibleReadingPlan?.days) ? activeBibleReadingPlan.days.length : 0;
   const activePlanCompletedCount = Math.min(activeBibleReadingPlanCompletedCount, activePlanDayCount);
   const palette = darkMode ? theme.dark : theme.light;
   const accent = darkMode ? theme.dark.bronze : theme.brand.navy;
+
+  const selectedFill = { backgroundColor: accent, borderColor: accent };
+  const selectedInk = { color: darkMode ? theme.dark.page : theme.light.surface };
+  const heading = { fontSize: 15, fontWeight: "700" as const, color: palette.ink };
 
   function renderPlan(plan: Pick<OtherFollowedBibleReadingPlanSummary, "id" | "title" | "source" | "browseGroup">, {
     completed, total, complete, reference, label, doneToday, doneLabel, nextLabel, openLabel, onOpen, message
@@ -235,7 +240,7 @@ export function ReaderManagement({
               >
                 <View style={styles.readerBookmarkHeaderTitle}>
                   <Ionicons name={quickListView === "read" ? "checkmark-circle-outline" : "time-outline"} size={15} color={darkMode ? "#d4a768" : colors.coral} />
-                  <Text style={[styles.readerBookSectionTitle, darkMode && styles.studyDarkAccentText]}>{quickListView === "read" ? "Read chapters" : "Recent"}</Text>
+                  <Text style={heading}>Reading history</Text>
                 </View>
                 <View style={styles.readerBookmarkHeaderMeta}>
                   <Text style={[styles.readerBookmarkCount, darkMode && styles.accountDarkMutedText]}>{quickListCount}</Text>
@@ -255,10 +260,10 @@ export function ReaderManagement({
                         accessibilityLabel={`Show ${option.label.toLowerCase()}`}
                         accessibilityState={{ selected: quickListView === option.id }}
                         onPress={() => setQuickListView(option.id)}
-                        style={[styles.readerQuickListToggleButton, quickListView === option.id && styles.activeTranslationOption]}
+                        style={[styles.readerQuickListToggleButton, quickListView === option.id && selectedFill]}
                       >
-                        <Text style={[styles.readerQuickListToggleText, darkMode && styles.accountDarkMutedText, quickListView === option.id && styles.activeTranslationOptionText]}>{option.label}</Text>
-                        <Text style={[styles.readerQuickListToggleCount, darkMode && styles.accountDarkMutedText, quickListView === option.id && styles.activeTranslationOptionText]}>{option.count}</Text>
+                        <Text style={[styles.readerQuickListToggleText, darkMode && styles.accountDarkMutedText, quickListView === option.id && selectedInk]}>{option.label}</Text>
+                        <Text style={[styles.readerQuickListToggleCount, darkMode && styles.accountDarkMutedText, quickListView === option.id && selectedInk]}>{option.count}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -324,7 +329,7 @@ export function ReaderManagement({
               >
                 <View style={styles.readerBookmarkHeaderTitle}>
                   <Ionicons name="bookmark-outline" size={15} color={darkMode ? "#d4a768" : colors.coral} />
-                  <Text style={[styles.readerBookSectionTitle, darkMode && styles.studyDarkAccentText]}>Bookmarks & notes</Text>
+                  <Text style={heading}>Bookmarks & notes</Text>
                 </View>
                 <View style={styles.readerBookmarkHeaderMeta}>
                   <Text style={[styles.readerBookmarkCount, darkMode && styles.accountDarkMutedText]}>{bookmarks.length}</Text>
@@ -333,36 +338,52 @@ export function ReaderManagement({
               </Pressable>
               {!bookmarksCollapsed && (
                 <>
-                  <TextInput
+                  {bookmarks.length <= 3 && !bookmarkSearch && !showSearch ? (
+                    <Pressable accessibilityRole="button" onPress={() => setShowSearch(true)}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 }}>
+                      <Ionicons name="search-outline" color={accent} size={16} />
+                      <Text style={{ color: accent, fontWeight: "600" }}>{locked ? "Search bookmarks" : "Search bookmarks or notes"}</Text>
+                    </Pressable>
+                  ) : <TextInput
+                    autoFocus={showSearch}
+                    onBlur={() => setShowSearch(false)}
                     accessibilityLabel={locked ? "Search bookmarks" : "Search bookmarks or notes"}
                     value={bookmarkSearch}
                     onChangeText={onBookmarkSearchChange}
                     placeholder={locked ? "Search bookmarks" : "Search bookmarks or notes"}
                     placeholderTextColor={palette.muted}
                     style={[styles.input, styles.readerBookmarkSearchInput, darkMode && styles.accountDarkInput]}
-                  />
-                  <Pressable
+                  />}
+                  {(locked || bookmarkNotesOnly || (bookmarks.some(item => item.note?.trim()) && bookmarks.some(item => !item.note?.trim()))) && <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={bookmarkNotesOnly ? "Show all bookmarks" : "Show only bookmarks with notes"}
+                    aria-pressed={bookmarkNotesOnly}
+                    accessibilityLabel={locked ? "Unlock private notes to filter bookmarks" : bookmarkNotesOnly ? "Show all bookmarks" : "Show only bookmarks with notes"}
                     onPress={onToggleBookmarkNotesOnly}
-                    style={[styles.readerBookmarkFilterChip, darkMode && styles.homeDarkResumeButton, bookmarkNotesOnly && styles.activeReaderBookChip]}
+                    style={[styles.readerBookmarkFilterChip, darkMode && styles.homeDarkResumeButton, bookmarkNotesOnly && selectedFill]}
                   >
-                    <Ionicons name={bookmarkNotesOnly ? "document-text" : "document-text-outline"} size={14} color={bookmarkNotesOnly ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
-                    <Text style={[styles.readerBookmarkFilterText, darkMode && styles.homeDarkResumeButtonText, bookmarkNotesOnly && styles.activeReaderBookText]}>With notes</Text>
-                  </Pressable>
+                    <Ionicons name={bookmarkNotesOnly ? "document-text" : "document-text-outline"} size={14} color={bookmarkNotesOnly ? selectedInk.color : (darkMode ? "#d4a768" : colors.oliveDark)} />
+                    <Text style={[styles.readerBookmarkFilterText, darkMode && styles.homeDarkResumeButtonText, bookmarkNotesOnly && selectedInk]}>{locked ? "Unlock notes" : "With notes"}</Text>
+                  </Pressable>}
                   {visibleBookmarks.map((bookmark) => (
                     <View key={bookmark.id} style={styles.readerBookmarkItem}>
                       <View style={styles.readerBookmarkRow}>
                         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${bookmark.reference}`} onPress={() => onOpenBookmark(bookmark)} style={[styles.readerBookmarkOpen, darkMode && styles.accountDarkInsetBox]}>
-                          <Ionicons name={bookmark.bookmarked === false ? "document-text-outline" : "bookmark-outline"} size={14} color={bookmark.bookmarked === false ? (darkMode ? "#d4a768" : colors.oliveDark) : (darkMode ? "#d4a768" : colors.coral)} />
+                          <Ionicons name={bookmark.bookmarked === false ? "document-text-outline" : "bookmark"} size={14} color={bookmark.bookmarked === false ? (darkMode ? "#d4a768" : colors.oliveDark) : (darkMode ? "#d4a768" : colors.coral)} />
                           <Text style={[styles.readerBookmarkText, darkMode && styles.accountDarkTitle]}>{bookmark.reference}</Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" accessibilityLabel={`Edit note for ${bookmark.reference}`} onPress={() => onOpenBookmarkNote(bookmark)} style={[styles.readerBookmarkIconButton, darkMode && styles.homeDarkIconBubble, !locked && bookmark.note?.trim() && styles.activeBookmarkNoteButton]}>
-                          <Ionicons name={!locked && bookmark.note?.trim() ? "document-text" : "document-text-outline"} size={15} color={!locked && bookmark.note?.trim() ? "white" : (darkMode ? "#d4a768" : colors.oliveDark)} />
+                        <Pressable accessibilityRole="button"
+                          accessibilityLabel={`${locked ? "Unlock notes" : bookmark.note?.trim() ? "Edit note" : "Add note"} for ${bookmark.reference}`}
+                          onPress={() => onOpenBookmarkNote(bookmark)} style={styles.readerBookmarkRemove}>
+                          <Ionicons name={locked ? "lock-closed-outline" : bookmark.note?.trim() ? "document-text" : "document-text-outline"} size={17} color={accent} />
+                          <Text style={{ fontSize: 12, fontWeight: "600", color: accent }}>{locked ? "Unlock" : "Note"}</Text>
                         </Pressable>
-                        <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${bookmark.reference}`} onPress={() => onRemoveBookmark(bookmark.id)} style={styles.readerBookmarkRemove}>
-                          <Ionicons name="close-outline" size={15} color={colors.muted} />
-                        </Pressable>
+                        {bookmark.bookmarked !== false && (
+                          <Pressable accessibilityRole="button" accessibilityLabel={`Remove bookmark for ${bookmark.reference}`}
+                            onPress={() => onRemoveBookmark(bookmark.id)} style={styles.readerBookmarkRemove}>
+                            <Ionicons name="bookmark-outline" size={17} color={accent} />
+                            <Text style={{ fontSize: 12, fontWeight: "600", color: accent }}>Remove</Text>
+                          </Pressable>
+                        )}
                       </View>
                       {!locked && activeBookmarkNoteId === bookmark.id && renderEditor(bookmark)}
                     </View>
@@ -383,7 +404,7 @@ export function ReaderManagement({
 
           {activeBibleReadingPlan ? (
             <View style={styles.bibleReadingPlanStack}>
-              <Eyebrow>Reading plans</Eyebrow>
+              <Text accessibilityRole="header" style={heading}>Reading plans</Text>
               {renderPlan(activeBibleReadingPlan, {
                 completed: activePlanCompletedCount, total: activePlanDayCount, complete: activeBibleReadingPlanComplete,
                 reference: activeBibleReadingPlanToday?.reference,
@@ -401,8 +422,7 @@ export function ReaderManagement({
             </View>
           ) : (
             <View style={[styles.bibleReadingPlanStarter, darkMode && styles.accountDarkSection]}>
-              <Eyebrow>Reading Plans</Eyebrow>
-              <Text style={[styles.readerBookSectionTitle, darkMode && styles.accountDarkTitle]}>Choose a reading plan from the Plans tab.</Text>
+              <Text accessibilityRole="header" style={heading}>Reading plans</Text>
               <AppButton label="Browse plans" variant="secondary" onPress={onOpenPlansTab} style={darkMode && styles.homeDarkResumeButton} labelStyle={darkMode && styles.homeDarkResumeButtonText} />
             </View>
           )}

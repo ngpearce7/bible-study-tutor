@@ -153,7 +153,7 @@ export function BibleReaderPassage({
         <View style={styles.passageStatusBox}>
           <Text style={[styles.muted, darkMode && styles.accountDarkMutedText]}>{status}</Text>
         </View>
-        {!!memoryStatus && <Text style={styles.saveStatus}>{memoryStatus}</Text>}
+        {!!memoryStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, { color: reading.palette.muted }]}>{memoryStatus}</Text>}
       </>
     );
   }
@@ -363,7 +363,7 @@ export function BibleReaderPassage({
           <View
             style={{
               flexDirection: "row",
-              flexWrap: "wrap",
+              flexWrap: phoneLayout ? "nowrap" : "wrap",
               gap: 6,
               alignItems: "center",
               justifyContent: "space-between",
@@ -377,19 +377,25 @@ export function BibleReaderPassage({
               accessibilityRole="button"
               accessibilityLabel="Previous chapter at end"
               onPress={() => onMoveChapter(-1)}
-              style={{ alignItems: "center", justifyContent: "center", height: 44, width: 36 }}
+              style={{ alignItems: "center", justifyContent: "center", height: 44, width: 44 }}
             >
               <Ionicons name="chevron-back" size={18} color={blue} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={currentChapterBookmarked ? "Chapter bookmarked" : "Bookmark chapter"}
+              accessibilityLabel={currentChapterBookmarked ? "Remove chapter bookmark" : "Bookmark chapter"}
+              aria-pressed={currentChapterBookmarked}
               onPress={onBookmarkChapter}
-              style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 5 }}
+              style={{
+                minHeight: 44, flexDirection: phoneLayout ? "column" : "row", alignItems: "center",
+                justifyContent: "center", gap: 4, flex: phoneLayout ? 1 : undefined, borderRadius: 11,
+                backgroundColor: currentChapterBookmarked ? reading.palette.selected : undefined,
+                paddingHorizontal: phoneLayout ? 0 : 10,
+              }}
             >
               <Ionicons name={currentChapterBookmarked ? "bookmark" : "bookmark-outline"} size={18} color={blue} />
-              <Text style={{ fontWeight: "600", color: blue, fontSize: 13 }}>
-                {currentChapterBookmarked ? "Saved" : "Bookmark"}
+              <Text style={{ fontWeight: "600", color: blue, textAlign: "center", fontSize: phoneLayout ? 12 : 13 }}>
+                {currentChapterBookmarked ? "Bookmarked" : "Bookmark"}
               </Text>
             </Pressable>
             <Pressable
@@ -399,11 +405,13 @@ export function BibleReaderPassage({
               }
               onPress={onToggleChapterRead}
               style={{
-                backgroundColor: "#244a70",
+                backgroundColor: reading.activeFill,
                 borderRadius: 11,
                 minHeight: 44,
-                paddingHorizontal: 9,
-                flexDirection: "row",
+                paddingHorizontal: phoneLayout ? 0 : 9,
+                flexDirection: phoneLayout ? "column" : "row",
+                flex: phoneLayout ? 1 : undefined,
+                justifyContent: "center",
                 alignItems: "center",
                 gap: 5,
               }}
@@ -411,9 +419,9 @@ export function BibleReaderPassage({
               <Ionicons
                 name={currentChapterRead ? "checkmark-circle" : "checkmark-circle-outline"}
                 size={17}
-                color="white"
+                color={reading.activeText}
               />
-              <Text style={{ fontSize: 13, color: "white", fontWeight: "600" }}>
+              <Text style={{ fontSize: phoneLayout ? 12 : 13, textAlign: "center", color: reading.activeText, fontWeight: "600" }}>
                 {currentChapterRead ? "Mark unread" : "Mark as read"}
               </Text>
             </Pressable>
@@ -421,7 +429,7 @@ export function BibleReaderPassage({
               accessibilityRole="button"
               accessibilityLabel="Next chapter at end"
               onPress={() => onMoveChapter(1)}
-              style={{ alignItems: "center", justifyContent: "center", height: 44, width: 36 }}
+              style={{ alignItems: "center", justifyContent: "center", height: 44, width: 44 }}
             >
               <Ionicons name="chevron-forward" size={18} color={blue} />
             </Pressable>
@@ -571,7 +579,7 @@ export function BibleReaderPassage({
         </View>
       )}
 
-      {!!memoryStatus && <Text style={styles.saveStatus}>{memoryStatus}</Text>}
+      {!!memoryStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, { color: reading.palette.muted }]}>{memoryStatus}</Text>}
     </>
   );
 }

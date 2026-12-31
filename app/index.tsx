@@ -46,6 +46,7 @@ import { loadBibleReadingPlanIndex } from "@/data/bibleReadingPlanIndex";
 import { bibleSearchModeLabel, buildBibleSearchBookOptions, buildBibleSearchQueries, buildBibleSearchSections, dedupeBibleSearchResults, fetchBibleSearchResults, filterBibleSearchResultsForMode, formatSearchDuration, rankBibleSearchResults, type BibleSearchMode, type BibleSearchResult, type BibleSearchScope } from "@/data/bibleSearch";
 import { existingDeviceKey, getDeviceKey } from "@/data/deviceKey";
 import { CURRENT_TERMS_VERSION } from "@/data/accountTerms";
+import { canAddReaderEntry, readerEntries, savedBookmark, withoutBookmark } from "@/data/readerBookmarks";
 import { getActiveCheckinPartnerId, getPinnedJournalEntries, getStoredAppearanceMode, getStoredBibleBookmarks, getStoredBibleReadChapters, getStoredBibleReaderHistory, getStoredBibleReaderPosition, getStoredBibleReadingPlanProgress, getStoredBibleTranslation, getStoredCheckinPartners, getStoredCollapsedStudyPanels, getStoredCustomWritingPrompts, getStoredDevotionalTextSize, getStoredMemoryReviewSorts, getStoredStudyFocusMode, getStoredTutorCoachingEnabled, saveActiveCheckinPartnerId, savePinnedJournalEntries, saveStoredAppearanceMode, saveStoredBibleBookmarks, saveStoredBibleReadChapters, saveStoredBibleReaderHistory, saveStoredBibleReaderPosition, saveStoredBibleReadingPlanProgress, saveStoredBibleTranslation, saveStoredCheckinPartners, saveStoredCollapsedStudyPanels, saveStoredCustomWritingPrompts, saveStoredDevotionalTextSize, saveStoredMemoryReviewSorts, saveStoredStudyFocusMode, saveStoredTutorCoachingEnabled, type StoredAppearanceMode, type StoredBibleBookmark, type StoredBibleReadChapters, type StoredBibleReaderHistoryItem, type StoredCheckinPartner, type StoredDevotionalTextSize, type StoredMemoryReviewSort } from "@/data/feedbackPreferences";
 import { DEVOTIONAL_TEXT_SIZE_OPTIONS, DEVOTIONAL_TEXT_SIZE_STYLES } from "@/data/devotionalTypography";
 
@@ -2664,13 +2665,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       ? `${readerBibleReadingPlan.title} - Day ${readerActiveBibleReadingPlanDay.day}, ${readerActiveBibleReadingPlanDay.title || readerActiveBibleReadingPlanDay.reference}`
       : "";
   const readerLoadRequest = buildReaderLoadRequest(readerPlanReadingActive, readerPlanReading, `${readerBook} ${readerChapter}`, relatedPlanReturn?.reference, relatedPlanReturn?.wholeChapter);
-  const currentChapterBookmarked = bibleBookmarks.some((bookmark) => bookmark.reference === buildReaderStudyReference(readerBook, readerChapter, []) && bookmark.bookmarked !== false);
+  const chapterBookmark = savedBookmark(bibleBookmarks, buildReaderStudyReference(readerBook, readerChapter, []));
   const currentSelectionBookmark = selectedReaderVerses.length > 0
     ? bibleBookmarks.find((bookmark) => bookmark.reference === readerStudyReference)
     : undefined;
   const currentSelectionBookmarked =
     selectedReaderVerses.length > 0 && !!currentSelectionBookmark && currentSelectionBookmark.bookmarked !== false;
-  const filteredBibleBookmarks = shouldPrepareBibleUi ? bibleBookmarks
+  const readerBookmarks = useMemo(() => readerEntries(bibleBookmarks, activeBookmarkNoteId), [bibleBookmarks, activeBookmarkNoteId]);
+  const filteredBibleBookmarks = shouldPrepareBibleUi ? readerBookmarks
     .filter((bookmark) => {
       if (journalLocked) return bookmark.bookmarked !== false && bookmark.reference.toLowerCase().includes(bookmarkSearch.trim().toLowerCase());
       const query = bookmarkSearch.trim().toLowerCase();
@@ -7786,16 +7788,31 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
   }
 
+  function toggleReaderBookmark(verses: number[]) {
+    const existing = savedBookmark(bibleBookmarks, buildReaderStudyReference(readerBook, readerChapter, verses));
+    if (existing) removeBibleBookmark(existing.id);
+    else saveBibleBookmark(verses);
+  }
+
+  function hasReaderSpace(reference: string) {
+    if (canAddReaderEntry(readerBookmarks, reference)) return true;
+    setReaderMemoryStatus("All 30 bookmark and note spaces are in use. Open Manage reading to free a space.");
+    return false;
+  }
+
   function saveBibleBookmark(verses: number[] = [], book = readerBook, chapter = readerChapter) {
     if (deferGuestSave(actions => actions.saveBibleBookmark(verses, book, chapter))) return;
     const bookmark = buildBibleBookmark(verses, book, chapter);
     if (journalLocked) return void changeLockedBookmark(bookmark, false);
+    if (!hasReaderSpace(bookmark.reference)) return;
+    setReaderMemoryStatus("");
 
     setBibleBookmarks((current) => {
       const existing = current.find((item) => item.reference === bookmark.reference);
       const savedBookmark = { ...bookmark, id: existing?.id || bookmark.id, note: existing?.note, bookmarked: true };
-      const withoutDuplicate = current.filter((item) => item.reference !== bookmark.reference);
-      const next = [savedBookmark, ...withoutDuplicate].slice(0, 30);
+      const withoutDuplicate = readerEntries(current, activeBookmarkNoteId).filter(item => item.reference !== bookmark.reference);
+      if (withoutDuplicate.length >= 30) return current;
+      const next = [savedBookmark, ...withoutDuplicate];
       saveStoredBibleBookmarks(next).catch(() => undefined);
       persistBibleReaderState({ bookmarks: next });
       return next;
@@ -7811,9 +7828,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     const bookmark = existingBookmark || { ...buildBibleBookmark(selectedReaderVerses), bookmarked: false };
 
     if (!existingBookmark) {
+      if (!hasReaderSpace(bookmark.reference)) return;
       setBibleBookmarks((current) => {
-        const withoutDuplicate = current.filter((item) => item.reference !== bookmark.reference);
-        const next = [bookmark, ...withoutDuplicate].slice(0, 30);
+        const withoutDuplicate = readerEntries(current, activeBookmarkNoteId).filter(item => item.reference !== bookmark.reference);
+        if (withoutDuplicate.length >= 30) return current;
+        const next = [bookmark, ...withoutDuplicate];
         saveStoredBibleBookmarks(next).catch(() => undefined);
         persistBibleReaderState({ bookmarks: next });
         return next;
@@ -7842,18 +7861,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       if (bookmark) void changeLockedBookmark(bookmark, true);
       return;
     }
+    setReaderMemoryStatus("");
     setBibleBookmarks((current) => {
-      const next = current
-        .map((item) => item.id === bookmarkId ? { ...item, bookmarked: false } : item)
-        .filter((item) => item.bookmarked !== false || !!item.note?.trim());
+      const next = withoutBookmark(current, bookmarkId, activeBookmarkNoteId);
       saveStoredBibleBookmarks(next).catch(() => undefined);
       persistBibleReaderState({ bookmarks: next });
       return next;
     });
-    if (activeBookmarkNoteId === bookmarkId) {
-      setActiveBookmarkNoteId("");
-      setBookmarkNoteDraft("");
-    }
   }
 
   function openBookmarkNote(bookmark: StoredBibleBookmark) {
@@ -8389,7 +8403,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     reference: readerStudyReference,
     verses: selectedReaderVerses,
     bookmarked: currentSelectionBookmarked,
-    noted: !!currentSelectionBookmark?.note?.trim(),
+    noted: !journalLocked && !!currentSelectionBookmark?.note?.trim(),
     memorised: selectedReaderVersesAlreadyInMemory,
     clear: clearReaderSelection,
     compare: () => setReaderPanel("Compare translations"),
@@ -8401,7 +8415,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setSelectionUndo(undefined);
     } : undefined,
     study: openReaderChapterInStudy,
-    bookmark: () => saveBibleBookmark(selectedReaderVerses),
+    bookmark: () => toggleReaderBookmark(selectedReaderVerses),
     note: openSelectedReaderNote,
     print: openReaderWorksheetOptions,
     memory: saveSelectedReaderVersesToMemory,
@@ -10644,7 +10658,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               bibleTranslation={bibleTranslation}
               readBibleChapterCount={readBibleChapterCount}
               readBibleChapters={readBibleChapters}
-              bibleBookmarks={bibleBookmarks}
+              bibleBookmarks={readerBookmarks}
               bibleReaderHistory={bibleReaderHistory}
               readerHistoryCollapsed={readerHistoryCollapsed}
               bookmarksCollapsed={bookmarksCollapsed}
@@ -10750,12 +10764,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               selectedReaderVerses={selectedReaderVerses}
               verseHighlightColors={verseHighlightColors}
               currentChapterRead={currentChapterRead}
-              currentChapterBookmarked={currentChapterBookmarked}
+              currentChapterBookmarked={!!chapterBookmark}
               readerIconTooltip={readerIconTooltip}
               onStudyReaderChapter={openReaderChapterInStudy}
               onMoveReaderChapter={moveReaderChapter}
               onToggleChapterRead={toggleReaderChapterRead}
-              onBookmarkChapter={() => saveBibleBookmark()}
+              onBookmarkChapter={() => toggleReaderBookmark([])}
               onClearReadingProgress={clearBibleReadingProgress}
               readerIconHoverProps={readerIconHoverProps}
               hideReaderTooltip={hideReaderTooltip}
@@ -10799,7 +10813,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               }}
               onToggleVerse={(verse: number) => { setReaderFocus(false); toggleReaderVerse(verse); }}
               isVerseBookmarked={(verseNumber: number) => isReaderVerseBookmarked(verseNumber, bibleBookmarks, readerBook, readerChapter)}
-              isVerseNoted={(verseNumber: number) => isReaderVerseBookmarkNoted(verseNumber, bibleBookmarks, readerBook, readerChapter)}
+              isVerseNoted={(verseNumber: number) => !journalLocked && isReaderVerseBookmarkNoted(verseNumber, bibleBookmarks, readerBook, readerChapter)}
               />
             </Suspense>
           </TabErrorBoundary>

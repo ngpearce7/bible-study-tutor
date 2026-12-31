@@ -153,7 +153,7 @@ export const helpGuides = defineGuides([
     keywords: "select range save passage verse icon undo print worksheet toolbar",
     steps: [
       "Tap verse 16, then 20. Check that Mark 1:16–20 is selected. Tap a selected verse to remove it or use Undo when available.",
-      "Choose Bookmark to save a place. On a phone, tap More first. Choose Note to write an observation or Edit note to revise it.",
+      "Choose Bookmark to save the selection. To remove it, select the same verse or range and tap Bookmarked. Any note you added with Note stays saved.",
       "To mark the text, choose Highlight and a colour. To clear the colour, select the same verses and choose Highlight, then Remove.",
       "Choose Study for guided questions. On a phone, More also reveals Memory for practice and Print for worksheets. Choose Less to hide the extra actions. The × closes the selection toolbar."
     ]
@@ -193,10 +193,10 @@ export const helpGuides = defineGuides([
   {
     id: "bible-activity",
     topic: "Bible", title: "Where are my bookmarks, notes and recent chapters?", target: "bible", preview: "readerActivity",
-    keywords: "my bible activity saved recent history private notes locked",
+    keywords: "my bible activity saved recent history private notes locked remove bookmark manage reading",
     steps: [
-      "Open Reader actions (…) and choose My Bible activity. Choose Manage bookmarks, notes, progress & plans to edit notes, manage chapter marks or open a plan reading.",
-      "Choose Saved for bookmarks and notes. If notes are locked, unlock private notes before looking for them. Select a reference to reopen the passage.",
+      "Open Reader actions (…) and choose My Bible activity. For a shortcut to editing notes, chapter marks and reading plans, choose Manage reading directly from Reader actions.",
+      "In My Bible activity, choose Saved for bookmarks and notes. Remove bookmark keeps your note. If notes are locked, unlock private notes before looking for them. Select a reference to reopen the passage.",
       "Choose Recent to revisit a chapter you opened. Opening a chapter is different from marking it as read."
     ]
   },

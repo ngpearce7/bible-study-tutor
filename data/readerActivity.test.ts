@@ -17,6 +17,7 @@ test("activity opens references, respects locked notes and requires confirmation
   document.body.append(host);
   const root = createRoot(host);
   const open = vi.fn();
+  const removeBookmark = vi.fn();
   const profile = { profileId: "reader" as Id<"profiles"> };
   const location = { book: "John", chapter: 1, verse: 14 };
   page.mockReturnValue({ results: [{ ...location, color: "blue" }], status: "Exhausted" });
@@ -28,6 +29,7 @@ test("activity opens references, respects locked notes and requires confirmation
           locked,
           open,
           count: 3,
+          removeBookmark,
           Boundary: ({ children }) => h(Fragment, null, children),
           reading: { palette: theme.light } as Reading,
           history: [{ reference: "James 1" }],
@@ -72,6 +74,8 @@ test("activity opens references, respects locked notes and requires confirmation
     });
     await click("Saved");
     expect(host.textContent).not.toContain("private text");
+    await click("Remove bookmark for Mark 2");
+    expect(removeBookmark).toHaveBeenCalledWith("one");
     await click("Mark 2");
     expect(open).toHaveBeenLastCalledWith("Mark 2");
     await render(false);

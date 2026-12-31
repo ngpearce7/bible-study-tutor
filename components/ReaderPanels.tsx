@@ -383,6 +383,7 @@ export function ReaderPanels({
                   )}
                   {!!selection.length && action("albums-outline", "Passage history", () => actions.show("Passage history"))}
                   {action("time-outline", "My Bible activity", () => actions.show("My Bible activity"))}
+                  {action("settings-outline", "Manage reading", () => actions.show("Manage reading"))}
                   {action("help-circle-outline", "Reader help", () => { close(); actions.help(); })}
                   {[-1, 1].map(direction => {
                     const nav = actions.navigation;

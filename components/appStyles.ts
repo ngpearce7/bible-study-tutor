@@ -1209,7 +1209,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 5,
     justifyContent: "center",
-    minHeight: 30,
+    minHeight: 44,
     paddingHorizontal: 8,
     paddingVertical: 5
   },
@@ -1231,7 +1231,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: "row",
     gap: 6,
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: 9
   },
   readerHistoryText: {
@@ -1328,6 +1328,7 @@ export const styles = StyleSheet.create({
     fontWeight: "700"
   },
   readerBookmarkHeader: {
+    minHeight: 44,
     alignItems: "center",
     backgroundColor: colors.panel,
     borderColor: colors.line,
@@ -1359,10 +1360,12 @@ export const styles = StyleSheet.create({
     fontWeight: "700"
   },
   readerBookmarkSearchInput: {
+    marginBottom: 0,
     paddingHorizontal: 10,
     paddingVertical: 8
   },
   readerBookmarkFilterChip: {
+    minHeight: 44,
     alignItems: "center",
     alignSelf: "flex-start",
     backgroundColor: colors.panel,
@@ -1380,6 +1383,7 @@ export const styles = StyleSheet.create({
     fontWeight: "700"
   },
   readerBookmarkExpandButton: {
+    minHeight: 44,
     alignItems: "center",
     alignSelf: "flex-start",
     flexDirection: "row",
@@ -1401,6 +1405,7 @@ export const styles = StyleSheet.create({
     gap: 6
   },
   readerBookmarkOpen: {
+    minHeight: 44,
     alignItems: "center",
     backgroundColor: colors.panel,
     borderColor: colors.line,
@@ -1416,7 +1421,7 @@ export const styles = StyleSheet.create({
   readerBookmarkText: {
     color: colors.ink,
     flex: 1,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600"
   },
   readerBookmarkIconButton: {
@@ -1434,7 +1439,11 @@ export const styles = StyleSheet.create({
     borderColor: theme.brand.navy
   },
   readerBookmarkRemove: {
-    padding: 6
+    minHeight: 44,
+    minWidth: 48,
+    gap: 3,
+    alignItems: "center",
+    justifyContent: "center"
   },
   readerBookmarkNoteEditor: {
     gap: 8

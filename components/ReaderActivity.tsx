@@ -8,6 +8,7 @@ import type { Reading } from "./ReaderPanels";
 import { highlightChoices, VerseHighlightActions, type VerseHighlightColor } from "./VerseHighlightActions";
 
 export type ActivityData = {
+  removeBookmark?: (id: string) => void;
   profile?: { profileId: Id<"profiles">; clientKey?: string };
   Boundary: ComponentType<{ resetKey: string; fallback: ReactNode; children: ReactNode }>;
   locked: boolean;
@@ -30,8 +31,8 @@ export function ReaderActivity(props: ActivityData & Controls & { history: { ref
   return (
     <>
       <Text style={muted}>
-        {count} chapters read · {saved.length} bookmarks
-        {locked ? " · Notes locked" : " · " + notes.length + " notes"}
+        {count} chapter{count === 1 ? "" : "s"} read · {saved.length} bookmark{saved.length === 1 ? "" : "s"}
+        {locked ? " · Notes locked" : ` · ${notes.length} note${notes.length === 1 ? "" : "s"}`}
       </Text>
       {segments(["Highlights", "Saved", "Recent"], section, select)}
       {section === 0 ? (
@@ -49,7 +50,15 @@ export function ReaderActivity(props: ActivityData & Controls & { history: { ref
           {bookmarks.map((item) =>
             item.bookmarked !== false || (!locked && item.note) ? (
               <View key={item.id} style={{ gap: 6 }}>
-                {button(item.reference, () => open(item.reference))}
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <View style={{ flex: 1 }}>{button(item.reference, () => open(item.reference))}</View>
+                  {item.bookmarked !== false && props.removeBookmark && (
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Remove bookmark for ${item.reference}`}
+                      onPress={() => props.removeBookmark?.(item.id)} style={{ minHeight: 44, justifyContent: "center" }}>
+                      <Text style={{ color: reading.blue, fontWeight: "600" }}>Remove bookmark</Text>
+                    </Pressable>
+                  )}
+                </View>
                 {!locked && !!item.note && <Text style={{ color: reading.palette.ink }}>{item.note}</Text>}
               </View>
             ) : null,

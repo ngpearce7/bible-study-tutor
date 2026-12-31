@@ -88,11 +88,11 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       icon: "checkbox-outline",
       summary: `${context.selectedBibleVerseCount} verse${context.selectedBibleVerseCount === 1 ? " is" : "s are"} selected. Use the floating action bar to decide what to do with the selection.`,
       tips: [
-        ...(context.phoneLayout ? ["Tap More for Context, Compare, Bookmark, Memory and Print. Tap Less to return to the compact toolbar."] : []),
+        ...(context.phoneLayout ? ["Tap More for Context, Compare, Memory and Print. Tap Less to return to the compact toolbar."] : []),
         "Tap Study to open the selected verses in Guided Study.",
         "Tap Memory to save the selection for review.",
         "Tap Print to make a worksheet for pen-and-paper study.",
-        "Use Note for your own comment, or Bookmark when you simply want to return to the passage.",
+        "Choose Bookmark to save the passage. Tap Bookmarked to remove it and keep your note.",
         "Choose Context for related passages or Compare for other translations. Tap × to finish selecting."
       ]
     };
@@ -330,7 +330,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       summary: "Bible lets you read by book and chapter, follow today’s reading plan passage, search Scripture, select verses, add notes, bookmark passages, and launch a study.",
       tips: [
         "Select the book name to browse or enter a reference such as John 3:16. Choose Aa to adjust the text and colours on this device.",
-        "Use Bookmark or Mark as read at the end of a chapter. Open Reader actions (…) and choose My Bible activity for highlights, saved passages and recent reading.",
+        "Choose Bookmark at the end of a chapter to save it. Choose Bookmarked to remove it. Mark as read tracks your progress separately. Open Reader actions (…) and choose My Bible activity for highlights, saved passages and recent reading.",
         "If the passage belongs to your active reading plan, choose Mark complete for that day in Plans.",
         "Use Search Scripture to find exact words, phrases, themes, or questions.",
         "Select verses to study, memorise, print, annotate or bookmark them. Choose Context (under More on a phone), then Original language to explore words on Bible Hub."

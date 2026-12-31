@@ -10,6 +10,7 @@ type PilotServices = {
     choices: (prefs?: Record<string, unknown>) => import("./journalAccess").BrowseChoices | undefined;
     render: (unlock: () => void) => React.ReactNode;
   };
+  lockJournal?: () => void;
   unlockScreen?: (cancel: () => void, cancelLabel?: string) => React.ReactNode;
   encryptWrite: typeof import("./journalFields").encryptWrite;
   decryptRead: typeof import("./journalFields").decryptRead;

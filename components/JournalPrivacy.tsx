@@ -129,6 +129,7 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
 }>) {
   const writing = useWritingConsent(profile);
   const journal = useContext(JournalContext);
+  const { lock } = useContext(Control);
   const storageKey = "bst.locked-tabs.v1." + profile;
   const encryptionEnabled = !!unlockScreen || !!journal;
   const [choices, setChoices] = useState<BrowseChoices>();
@@ -175,7 +176,7 @@ function PilotServices({ profile, children, unlockScreen, unlockFields }: React.
     return result && (!web || process.env.EXPO_PUBLIC_ENABLE_COMMUNITY_CIRCLES === "false")
       ? { ...result, accountability: false } : result;
   }
-  return <PilotServicesContext.Provider value={{ writing, encryptWrite, decryptRead, unlockScreen,
+  return <PilotServicesContext.Provider value={{ writing, encryptWrite, decryptRead, unlockScreen, lockJournal: journal ? lock : undefined,
     browse: unlockScreen ? {
       choices: selection,
       render: unlock => <LockedBrowse profile={profile} unlock={unlock} />

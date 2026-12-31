@@ -18,6 +18,7 @@ import { usePracticeViewport } from "@/components/usePracticeViewport";
 import { useAutoHideNavigation } from "@/components/useAutoHideNavigation";
 import { useRefreshingValue } from "@/components/useRefreshingValue";
 import { useAppDarkMode } from "@/components/useAppDarkMode";
+import { PrivateNotesControl } from "@/components/PrivateNotesControl";
 import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from "@/data/noteTheme";
@@ -9061,6 +9062,19 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setPendingStudyWorksheetPrint(false);
     setTab("home");
   });
+  const notesControl = (visibleTab === "bible" || visibleTab === "memory") && (journalLocked || services?.lockJournal)
+    ? { locked: journalLocked, onUnlock: () => setUnlockRequest({ action: "unlock" }), onLock: services?.lockJournal }
+    : undefined;
+  const appearanceControl = (
+    <AppearanceControl mode={appearanceMode} dark={accountDarkMode} onChange={chooseAppearanceMode}
+      compact={!!notesControl && phoneLayout && width < 380} />
+  );
+  const headerTools = notesControl ? (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      {appearanceControl}
+      <PrivateNotesControl dark={accountDarkMode} {...notesControl} />
+    </View>
+  ) : appearanceControl;
   return (
     <TipContext.Provider value={(feature, children) => tipScope && (
       <TabErrorBoundary resetKey={feature} fallback={null}>
@@ -9131,7 +9145,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <Text style={[styles.mobileMenuTitle, accountDarkMode && styles.accountDarkTitle]}>Bible Study Tutor</Text>
             <Text style={[styles.mobileMenuSubtitle, accountDarkMode && styles.accountDarkMutedText]}>{visibleTab === "accountability" ? "Community" : visibleTab === "admin" ? "Admin insights" : visibleTab.charAt(0).toUpperCase() + visibleTab.slice(1)}</Text>
           </View>
-          <AppearanceControl mode={appearanceMode} dark={accountDarkMode} onChange={chooseAppearanceMode} />
+          {headerTools}
         </View>
       )}
 
@@ -9156,7 +9170,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           </View>
         </View>
 
-        {!phoneLayout && <AppearanceControl mode={appearanceMode} dark={accountDarkMode} onChange={chooseAppearanceMode} />}
+        {!phoneLayout && headerTools}
 
         <View style={[styles.tabs, compactLayout && styles.compactTabs]}>
           {([
@@ -9266,13 +9280,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           </View>
         )}
         {!["home", "study", "memory", "plans", "help", "bible", "accountability", "methods"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
-        {(browseTab === "bible" || browseTab === "memory") && (
-          <Pressable accessibilityRole="button" onPress={() => setUnlockRequest({ action: "unlock" })}
-            style={{ flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 6, minHeight: 44, paddingHorizontal: 10 }}>
-            <Ionicons name="lock-closed-outline" size={15} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />
-            <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Private notes locked · Unlock</Text>
-          </Pressable>
-        )}
         {browseTab === "accountability" && browse && <TabErrorBoundary resetKey={browseTab} fallback={<Text>Couldn’t load this tab. Try again or open Journal to unlock.</Text>}>
           {browse.render(() => requestFullAccess(true))}
         </TabErrorBoundary>}
@@ -10627,6 +10634,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               activityProfile={activeProfileId && deviceClientKey ? { profileId: activeProfileId, clientKey: isAuthenticated ? undefined : deviceClientKey } : undefined}
               activityBoundary={TabErrorBoundary}
               notesLocked={journalLocked}
+              notesControl={notesControl}
               passageHistory={{
                 ready: profileMatchesActiveState && storedBibleReadingPlanProgressHydrated && !readerSyncError,
                 anonymous,

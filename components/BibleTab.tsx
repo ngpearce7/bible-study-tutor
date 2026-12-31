@@ -14,7 +14,7 @@ export function BibleTab({
   onHelp,
   compactLayout,
   phoneLayout,
-  panel, setPanel, onReaderDarkChange, activityProfile, activityBoundary, notesLocked, passageHistory,
+  panel, setPanel, onReaderDarkChange, activityProfile, activityBoundary, notesLocked, notesControl, passageHistory,
   bibleDarkMode: appDark, readerProfile, focus, setFocus, onKeyword,
   relatedPassageReference,
   relatedPlanDay,
@@ -348,6 +348,7 @@ export function BibleTab({
         />}
 
         <BibleReaderControls
+          notesControl={notesControl}
           reading={reading} book={readerBook} chapter={readerChapter} openPanel={setPanel} focus={focus} setFocus={setFocus}
           styles={styles}
           darkMode={bibleDarkMode}

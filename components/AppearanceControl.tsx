@@ -3,14 +3,14 @@ import { Modal, Pressable, Text, View } from "react-native";
 import type { StoredAppearanceMode } from "@/data/feedbackPreferences";
 import { theme } from "./theme";
 
-export function AppearanceControl({ mode, dark, onChange }: {
-  mode: StoredAppearanceMode; dark: boolean; onChange: (mode: StoredAppearanceMode) => void;
+export function AppearanceControl({ mode, dark, onChange, compact }: {
+  compact?: boolean; mode: StoredAppearanceMode; dark: boolean; onChange: (mode: StoredAppearanceMode) => void;
 }) {
   const [open, setOpen] = useState(false);
   const ink = dark ? theme.dark.ink : theme.light.ink;
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="Change appearance" onPress={() => setOpen(true)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
-      <Text style={{ color: ink, fontSize: 13, fontWeight: "600" }}>Theme: {mode === "system" ? "Device" : mode === "dark" ? "Dark" : "Light"}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Change appearance" onPress={() => setOpen(true)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: compact ? 4 : 12, minWidth: 44, alignItems: "center" }}>
+      <Text style={{ color: ink, fontSize: 13, fontWeight: "600" }}>{!compact && "Theme: "}{mode === "system" ? "Device" : mode === "dark" ? "Dark" : "Light"}</Text>
     </Pressable>
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "center", alignItems: "center", padding: 24 }}>

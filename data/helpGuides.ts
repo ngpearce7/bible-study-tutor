@@ -543,7 +543,7 @@ export const helpGuides = defineGuides([
     topic: "Privacy", title: "How do I lock my journal or change auto-lock?", target: "account",
     keywords: "automatic timeout inactivity fifteen minutes idle sign out",
     steps: [
-      "Save unfinished writing. In Account → Privacy & data, choose Lock now to lock this session immediately.",
+      "Save unfinished writing. In Bible or Memory, tap the open padlock beside the theme and choose Lock now. Tap the closed padlock to unlock. In Bible focus mode, the padlock is beside Exit focus mode. You can also lock from Account → Privacy & data.",
       "To change the timer, unlock your journal and expand Auto-lock. Select Lock after 15 minutes to switch the inactivity timer on or off.",
       "Signing out or restarting locks the journal. With the timer off, anyone using your open session could read your writing until you lock it or leave the session."
     ]

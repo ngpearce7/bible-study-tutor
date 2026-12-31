@@ -3,9 +3,11 @@ import { normalizeBibleBookName } from "@/data/bibleLibrary";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 
+import { PrivateNotesControl } from "./PrivateNotesControl";
 import { colors } from "@/components/ui";
 
 type BibleReaderControlsProps = {
+  notesControl?: Omit<React.ComponentProps<typeof PrivateNotesControl>, "dark">;
   reading: Reading;
   book: string;
   chapter: number;
@@ -30,6 +32,7 @@ type BibleReaderControlsProps = {
 
 export function BibleReaderControls({
   styles,
+  notesControl,
   reading,
   book,
   chapter,
@@ -103,15 +106,18 @@ export function BibleReaderControls({
   return (
     <>
       {focus ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Exit focus mode"
-          onPress={() => setFocus(false)}
-          style={[row, { alignSelf: "flex-end", gap: 8, minHeight: 44 }]}
-        >
-          <Text style={{ color: blue, fontWeight: "600" }}>Exit focus mode</Text>
-          <Ionicons name="contract-outline" size={18} color={blue} />
-        </Pressable>
+        <View style={[row, { justifyContent: "flex-end" }]}>
+          {notesControl && <PrivateNotesControl dark={reading.dark} {...notesControl} />}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Exit focus mode"
+            onPress={() => setFocus(false)}
+            style={[row, { alignSelf: "flex-end", gap: 8, minHeight: 44 }]}
+          >
+            <Text style={{ color: blue, fontWeight: "600" }}>Exit focus mode</Text>
+            <Ionicons name="contract-outline" size={18} color={blue} />
+          </Pressable>
+        </View>
       ) : (
         <View
           style={[row, { borderBottomWidth: 1, borderColor: c.line, paddingBottom: phoneLayout ? 6 : 14 }]}

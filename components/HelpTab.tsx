@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { HelpCategories } from "./HelpCategories";
@@ -54,6 +54,12 @@ export function HelpTab({
   sendingFeedback
 }: any) {
   const linked = getHelpGuide(linkedHelpId);
+  const articleButton = useRef<View>(null);
+  useEffect(() => {
+    if (linkedHelpId !== "notification-centre") return;
+    const frame = requestAnimationFrame(() => articleButton.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [linkedHelpId]);
   const [filter, setFilter] = useState<HelpFilter>(linked?.topic ?? "Popular");
   const [query, setQuery] = useState("");
   const [feedbackAt, setFeedbackAt] = useState<string | null>(null);
@@ -213,7 +219,7 @@ export function HelpTab({
             : ["community-friends", "community-invites", "community-circles"].includes(guide.id) ? "connections" : undefined;
           return (
             <View key={guide.id} style={[layout.item, helpDarkMode && styles.helpDarkGuideItem]}>
-              <Pressable accessibilityRole="button" accessibilityLabel={guide.title} aria-expanded={open} accessibilityState={{ expanded: open }}
+              <Pressable ref={linked ? articleButton : undefined} accessibilityRole="button" accessibilityLabel={guide.title} aria-expanded={open} accessibilityState={{ expanded: open }}
                 style={layout.question} onPress={() => { setFeedbackAt(null); linked ? chooseFilter(linked.topic) : setExpandedHelpGuideTitle(open ? "" : guide.title); }}>
                 <Ionicons name={icon} size={19} color={accent} />
                 <Text style={[styles.helpGuideTitle, ink]}>{guide.title}</Text>

@@ -9120,6 +9120,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           communityEnabled={COMMUNITY_CIRCLES_ENABLED && isAuthenticated}
           profileId={notificationProfile}
           profileFailed={profileConnectionState === "error"}
+          checkingProfile={authLoading || profileConnectionState === "loading" || (isAuthenticated && !profileMatchesActiveState)}
+          savingDraft={hasStudyContent && (isSavingStudyDraft || saveStatus === "Saving draft...")}
           retryProfile={() => setProfileInitializationAttempt(attempt => attempt + 1)}
           readerPending={!!readerSyncError && profileMatchesActiveState}
           storageWarning={localStorageWarning && profileMatchesActiveState}

@@ -25,7 +25,7 @@ const render = (extra: Partial<ComponentProps<typeof NotificationCentre>> = {}) 
   previews: { visible: true, disabled: false, error: "", toggle: vi.fn() },
   badges: { visible: true, disabled: false, error: "", toggle: vi.fn() }, help: vi.fn(),
   profileId: "owner" as Id<"profiles">, dark: false, locked: false, communityEnabled: true, unread: false,
-  readerPending: false, storageWarning: false, profileFailed: false, draftFailed: false,
+  checkingProfile: false, savingDraft: false, readerPending: false, storageWarning: false, profileFailed: false, draftFailed: false,
   retryStorage: mock.retry, retryProfile: mock.retry, retryDraft: mock.retry,
   community: mock.community, unlock: vi.fn(), review: mock.review, ...extra
 })));
@@ -107,6 +107,7 @@ test("mark all and clear apply only to Community, even with a pending reader cop
   await click(button("Confirm clear"));
   expect(mock.manage).toHaveBeenCalledWith({ profileId: "owner", action: { kind: "clear", through: 7 } });
   expect(button("Review changes")).toBeDefined();
+  await click(button("Notification settings"));
   await click(button("Community preferences"));
   expect(mock.community).toHaveBeenCalledWith("preferences");
 });
@@ -131,7 +132,7 @@ test("quiet badges keep recovery visible and leave inbox items alone", async () 
   await click(bell());
   expect(bell().getAttribute("aria-label")).toBe("Notification Centre, Needs attention");
   expect(button("Review changes")).toBeDefined();
-  await click(button("Display & privacy"));
+  await click(button("Notification settings"));
   await click(document.querySelector<HTMLElement>('[aria-label="Community badges"]')!);
   expect(toggle).toHaveBeenCalledOnce();
   expect(mock.manage).not.toHaveBeenCalled();
@@ -162,4 +163,64 @@ test("display choices persist separately per profile and reset safely while lock
   expect(host.textContent).toBe("true,false");
   await click(host.querySelector("button")!);
   expect(host.textContent).toBe("true,true");
+});
+
+test("device offline overrides a stale socket and reconnect waits for the server and pending saves", async () => {
+  vi.useFakeTimers();
+  const guest = { communityEnabled: false };
+  await render(guest);
+  await click(bell());
+  expect(document.querySelector('[aria-modal="true"]')?.getAttribute("aria-label")).toBe("Notification Centre");
+  expect(document.body.textContent).toContain("all caught up");
+  await act(async () => { window.dispatchEvent(new Event("offline")); });
+  expect(document.body.textContent).toContain("Checking connection");
+  await act(async () => { vi.advanceTimersByTime(12000); });
+  expect(document.body.textContent).toContain("You’re offline");
+  mock.connected = false;
+  await render(guest);
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  expect(document.body.textContent).toContain("Reconnecting");
+  mock.connected = true;
+  await render({ ...guest, savingDraft: true });
+  expect(document.body.textContent).toContain("Waiting for changes");
+  expect(document.body.textContent).not.toContain("all caught up");
+  await render(guest);
+  expect(document.body.textContent).toContain("Connection restored");
+  await act(async () => { vi.advanceTimersByTime(8000); });
+  expect(document.body.textContent).toContain("all caught up");
+  expect(mock.retry).not.toHaveBeenCalled();
+  expect(mock.manage).not.toHaveBeenCalled();
+});
+
+test("read alerts stay collapsed and separate from new alerts without changing their status", async () => {
+  mock.query.mockReturnValue({ muted: [], recent: [
+    { id: 9, kind: "accepted", read: true, createdAt: 300 },
+    { id: 8, kind: "invite", read: false, createdAt: 200 }
+  ] });
+  await render({ unread: true });
+  await click(bell());
+  await act(async () => { await import("../components/CommunityNotifications"); });
+  expect(button("New friend invitation")).toBeDefined();
+  expect(button("Friend invitation accepted")).toBeUndefined();
+  expect(button("Earlier").getAttribute("aria-expanded")).toBe("false");
+  await click(button("Earlier"));
+  expect(button("Friend invitation accepted")).toBeDefined();
+  expect(button("Earlier").getAttribute("aria-expanded")).toBe("true");
+  expect(mock.manage).not.toHaveBeenCalled();
+  await click(button("Mark all as read"));
+  expect(mock.manage).toHaveBeenCalledWith({ profileId: "owner", action: { kind: "readAll", through: 9 } });
+});
+
+test("a loading, concealed or locked inbox never reports all caught up", async () => {
+  mock.query.mockReturnValue(undefined);
+  await render();
+  await click(bell());
+  expect(document.body.textContent).not.toContain("all caught up");
+  await render({ locked: true });
+  expect(document.body.textContent).not.toContain("all caught up");
+  await render({ previews: { visible: false, disabled: false, error: "", toggle: vi.fn() } });
+  expect(document.body.textContent).not.toContain("all caught up");
+  mock.query.mockReturnValue({ muted: [], recent: [] });
+  await render();
+  expect(document.body.textContent).toContain("all caught up");
 });

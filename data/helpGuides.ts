@@ -699,11 +699,11 @@ export const helpGuides = defineGuides([
     keywords: "notification center badge exclamation mark sync offline phone desktop reading plan pending changes drafts connection", preview: "notifications",
     steps: [
       "Open the Notification Centre using the bell at the top of the app. A number or dot indicates unread Community alerts. An exclamation mark means something on this device needs attention.",
-      "Under Needs attention, check the message before leaving the app. A lost connection retries automatically. If a study draft is waiting, keep it open and choose Retry draft sync when connected.",
+      "Under Needs attention, check the message before leaving the app. The app reconnects automatically. Connection restored means you’re connected again. Check that pending changes have saved before closing the app. If a study draft is waiting, keep it open and choose Retry draft sync when connected.",
       "If reading progress differs between devices, check that both use the same account. On the device with pending reader changes, choose Review changes or Unlock to review.",
       "When Reader changes need attention appears, Reload saved version discards this device’s pending reader copy. Keep this device copy instead replaces the saved version after confirmation. Check which copy includes your latest work before choosing.",
-      "Open Display & privacy to turn off Community badges or Show alert previews on this device. With previews off, select Show alerts this time to read them until you close the centre. Sync warnings stay visible until resolved.",
-      "Open Community preferences to change alert categories across devices. Turning a category off clears its alerts. Your posts, prayers and connections stay in place."
+      "Open Notification settings. Under Display & privacy, turn off Community badges or Show alert previews on this device. With previews off, select Show alerts this time to read them until you close the centre. Sync warnings stay visible until resolved.",
+      "Choose Notification settings → Community preferences to change alert categories across devices. Turning a category off clears its alerts. Your posts, prayers and connections stay in place."
     ]
   },
   {
@@ -713,9 +713,9 @@ export const helpGuides = defineGuides([
     steps: [
       "When badges are on, a dot beside Community or More means you have unread activity. Sign in, unlock your journal if needed and open the Notification Centre using the bell beside the theme control.",
       "An exclamation mark on the bell means something needs attention on this device. Check your connection or review pending reader changes. Resolved warnings disappear automatically.",
-      "Open an alert to view a post, prayer or your Friends list. Choose Mark all as read to remove the unread indicator. Repeated activity is grouped in a list of up to 25 alerts.",
+      "Unread alerts appear under New. Expand Earlier to revisit read alerts. Open an alert to view a post, prayer or your Friends list. Choose Mark all as read to remove the unread indicator. Repeated activity is grouped in a list of up to 25 alerts.",
       "In Connections, select Unread on a friend or circle card to see recent alerts. Open an alert to mark it as read. Circle activity appears with the group, even if the person is also a friend.",
-      "Choose Community preferences under the bell. Turning off an alert category clears its alerts on all your devices.",
+      "Under the bell, choose Notification settings → Community preferences. Turning off an alert category clears its alerts on all your devices.",
       "To mute one person, open Connections → My friends and select their name. This includes their activity in circles. To mute a circle, choose My private circles → the circle → Settings. Muting clears matching alerts and keeps your connections intact.",
       "Turn on Start encouragements privately to hide posting options until you choose who to share with. Save privately keeps the entry for you.",
       "Daily prayer reminder and Remember my layout apply to this device. The layout remembers your tab, activity filters and open prayer and sharing panels. It never chooses a recipient for you.",

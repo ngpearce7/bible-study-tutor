@@ -70,8 +70,8 @@ export function ConnectionActivity({ connection, muted, ...props }: Notification
   </Pressable>;
 }
 
-export function CommunityNotifications({ device, profileId, data, dark, openScripture, connections, close, scoped, preferences, settingsOnly }: Omit<NotificationProps, "device"> & {
-  device?: CommunityDevice; preferences?: () => void; settingsOnly?: boolean;
+export function CommunityNotifications({ device, profileId, data, dark, openScripture, connections, close, scoped, grouped, settingsOnly }: Omit<NotificationProps, "device"> & {
+  device?: CommunityDevice; grouped?: boolean; settingsOnly?: boolean;
   close: () => void; scoped?: boolean;
 }) {
   const palette = dark ? theme.dark : theme.light;
@@ -84,6 +84,8 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
   const [settings, setSettings] = useState(!!settingsOnly);
   const [clear, setClear] = useState<number>();
   const [focus, setFocus] = useState<Notice>();
+  const [earlier, setEarlier] = useState(false);
+  const [earlierLimit, setEarlierLimit] = useState(5);
   const [limit, setLimit] = useState(5);
   const recent = data?.recent ?? [];
   const through = recent[0]?.id ?? 0;
@@ -108,17 +110,33 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
       <Text style={link}>{label}</Text>
     </Pressable>;
   }
+  const current = grouped ? recent.filter(item => !item.read) : recent;
+  const past = grouped ? recent.filter(item => item.read) : [];
+  function renderNotice(item: Notice) {
+    const date = new Date(item.createdAt).toLocaleString();
+    return <Pressable key={item.id} accessibilityRole="button" disabled={busy} onPress={() => open(item)}
+      accessibilityLabel={(item.read ? "Read" : "Unread") + ", " + labels[item.kind] + ", " + date}
+      style={[s.item, s.row, { borderColor: palette.line }]}>
+      <Ionicons name={item.read ? "ellipse-outline" : "ellipse"} size={10} color={item.read ? palette.muted : accent} />
+      <View style={s.grow}>
+        <Text style={[s.link, { fontWeight: item.read ? "400" : "700", color: palette.ink }]}>{labels[item.kind]}</Text>
+        <Text style={muted}>{date}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={accent} />
+    </Pressable>;
+  }
+  if (grouped && data && !recent.length && !focus && !error && !allOff) return null;
   return <View style={[s.panel, { borderColor: palette.line, backgroundColor: palette.surface }]}>
     <View style={s.row}>
       <Text accessibilityRole="header" style={[s.title, s.grow, { color: palette.ink }]}>
-        {settings ? "Community preferences" : focus ? labels[focus.kind] : scoped ? "Recent alerts" : "Community"}
+        {settings ? "Community preferences" : focus ? labels[focus.kind] : scoped ? "Recent alerts" : grouped && current.length ? "New" : "Community"}
       </Text>
-      {!preferences && <Pressable accessibilityRole="button" accessibilityLabel={settingsOnly ? "Close Community preferences" : "Close notifications"} style={s.icon} onPress={close}>
+      {!grouped && <Pressable accessibilityRole="button" accessibilityLabel={settingsOnly ? "Close Community preferences" : "Close notifications"} style={s.icon} onPress={close}>
         <Ionicons name="close" size={22} color={accent} />
       </Pressable>}
     </View>
-    {!scoped && !focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Community preferences"
-      style={[s.row, s.action]} onPress={preferences ?? (() => { setSettings(true); setClear(undefined); })}>
+    {!grouped && !scoped && !focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Community preferences"
+      style={[s.row, s.action]} onPress={() => { setSettings(true); setClear(undefined); }}>
       <Ionicons name="options-outline" size={20} color={accent} />
       <Text style={[link, { flexShrink: 1 }]}>Community preferences</Text>
     </Pressable>}
@@ -149,22 +167,20 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
       {focus.requestId && <CommunityPrayers focusId={focus.requestId} profileId={profileId} dark={dark}
         openScripture={openScripture} connections={connections} friends={[]} circles={[]} />}
     </> : <>
-      {!recent.length && <Text style={muted}>{allOff ? "Notifications are off. Open Community preferences to turn them on." : "No notifications yet. New Community activity will appear here."}</Text>}
+      {!recent.length && <Text style={muted}>{allOff ? "Community alerts are off. Open Notification settings and choose Community preferences to turn them on." : "No notifications yet. New Community activity will appear here."}</Text>}
       {!scoped && recent.some(n => !n.read) && action("Mark all as read", () => change({ kind: "readAll", through }))}
-      {recent.slice(0, limit).map(item => {
-        const date = new Date(item.createdAt).toLocaleString();
-        return <Pressable key={item.id} accessibilityRole="button" disabled={busy} onPress={() => open(item)}
-          accessibilityLabel={(item.read ? "Read" : "Unread") + ", " + labels[item.kind] + ", " + date}
-          style={[s.item, s.row, { borderColor: palette.line }]}>
-          <Ionicons name={item.read ? "ellipse-outline" : "ellipse"} size={10} color={item.read ? palette.muted : accent} />
-          <View style={s.grow}>
-            <Text style={[s.link, { fontWeight: item.read ? "400" : "700", color: palette.ink }]}>{labels[item.kind]}</Text>
-            <Text style={muted}>{date}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={accent} />
-        </Pressable>;
-      })}
-      {limit < recent.length && action("Show more", () => setLimit(limit + 5))}
+      {current.slice(0, limit).map(renderNotice)}
+      {limit < current.length && action("Show more", () => setLimit(limit + 5))}
+      {!!past.length && <>
+        <Pressable accessibilityRole="button" accessibilityLabel={"Earlier, " + past.length + " read"}
+          accessibilityState={{ expanded: earlier }} aria-expanded={earlier}
+          style={[s.row, { minHeight: 44 }]} onPress={() => setEarlier(!earlier)}>
+          <Text style={[link, s.grow]}>Earlier ({past.length})</Text>
+          <Ionicons name={earlier ? "chevron-up" : "chevron-down"} size={18} color={accent} />
+        </Pressable>
+        {earlier && past.slice(0, earlierLimit).map(renderNotice)}
+        {earlier && earlierLimit < past.length && action("Show more earlier alerts", () => setEarlierLimit(earlierLimit + 5))}
+      </>}
       {!scoped && !!recent.length && (clear === undefined ? action("Clear Community notifications", () => setClear(through)) : <>
         <Text style={muted}>Clear these alerts from all your devices? Your Community posts and prayers will stay in place.</Text>
         <View style={[s.row, { flexWrap: "wrap" }]}>{action("Confirm clear", () => change({ kind: "clear", through: clear }))}{action("Cancel", () => setClear(undefined))}</View>

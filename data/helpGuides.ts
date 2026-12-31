@@ -122,7 +122,7 @@ export const helpGuides = defineGuides([
     steps: [
       "Choose Aa to open Reading preferences. Adjust the text size and typeface. On larger screens you can also change Reading width.",
       "Try Relaxed line spacing for more space between lines. Reading layout lets you switch between separate verses and paragraphs.",
-      "Choose an appearance. Turn off Highlights & annotations to hide your markings without deleting them. Choose Done. These settings apply to this profile on this device.",
+      "Choose an appearance. Turn on Words of Jesus in red to see speech marked by the translation’s editors. Markings can vary by edition. Turn off Highlights & annotations to hide your markings without deleting them. Choose Done. These settings apply to this profile on this device.",
       "Select the four outward arrows beside Aa to hide the reader controls. Choose Exit focus mode to bring them back."
     ]
   },

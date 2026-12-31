@@ -1,3 +1,4 @@
+import { serif } from "./scriptureType";
 import { PassageHistory, type HistoryAccess } from "./PassageHistory";
 import { ReaderActivity, type ActivityData } from "./ReaderActivity";
 import { BookIntroduction } from "./BookIntroduction";
@@ -17,7 +18,7 @@ import {
 import { parseReaderJump, readerChapterVerses } from "@/data/readerNavigation";
 import { theme } from "./theme";
 
-export const serif = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, serif" });
+export { serif };
 export type Panel =
   | "Manage reading"
   | "Verse note"
@@ -46,6 +47,7 @@ const defaults = {
   width: 0,
   appearance: 0,
   numbers: true,
+  redLetters: false,
   marks: true,
 };
 type Prefs = typeof defaults;
@@ -66,6 +68,7 @@ export function useReading(profile: string, phone: boolean, appDark: boolean) {
         }
         if (Number.isInteger(obj.size) && obj.size >= 15 && obj.size <= 32) value.size = obj.size;
         value.numbers = obj.numbers !== false;
+        value.redLetters = obj.redLetters === true;
         value.marks = obj.marks !== false;
         setSaved((prev) => (prev.key === key ? prev : { key, value }));
       })
@@ -449,11 +452,11 @@ export function ReaderPanels({
                       </View>
                     ),
                   )}
-                  {(["numbers", "marks"] as const).map((k, i) => {
-                    const name = i ? "Highlights & annotations" : "Verse numbers";
+                  {(["numbers", "redLetters", "marks"] as const).map((k) => {
+                    const name = { numbers: "Verse numbers", redLetters: "Words of Jesus in red", marks: "Highlights & annotations" }[k];
                     return (
                       <View key={k} style={line}>
-                        <Text style={{ color: c.ink, fontWeight: "600" }}>{name}</Text>
+                        <Text style={{ color: c.ink, fontWeight: "600", flexShrink: 1 }}>{name}</Text>
                         <Switch
                           accessibilityLabel={name}
                           trackColor={{ true: reading.activeFill, false: dark ? "#746e65" : "#8494a3" }}

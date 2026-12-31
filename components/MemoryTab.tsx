@@ -1313,7 +1313,7 @@ export function MemoryTab(props: any) {
                       {practicing ? (
                         <View style={[styles.inlineMemoryPractice, phoneLayout && styles.phoneInlineMemoryPractice, memoryDarkMode && styles.accountDarkInsetBox]}>
                           {mobilePractice && reviewProgress}
-                          <View style={[styles.memoryStepRow, memoryDarkMode && styles.accountDarkSegmentedRow]}>
+                          <View style={[styles.memoryStepRow, styles.memoryPracticeSteps, memoryDarkMode && styles.accountDarkSegmentedRow]}>
                             {["Read", "Fill", "Recall"].map((name, index) => {
                               const level = index + 1;
                               const current = level === memoryPracticeLevel;
@@ -1528,7 +1528,7 @@ export function MemoryTab(props: any) {
                         </View>
                       ) : (
                         <>
-                          <Text style={[styles.memoryVerseText, phoneLayout && styles.phoneMemoryVerseText, inCollection && { fontWeight: "400", maxWidth: 800 }, memoryDarkMode && styles.accountDarkText]}>{verse.verseText}</Text>
+                          <Text style={[styles.memoryVerseText, phoneLayout && styles.phoneMemoryVerseText, inCollection && { maxWidth: 800 }, memoryDarkMode && styles.accountDarkText]}>{verse.verseText}</Text>
                           <EncryptionBadge mode="saved" record={verse} dark={memoryDarkMode} label="Encrypted note" />
                           {verse.hasPrivateNote && <Pressable accessibilityRole="button" onPress={props.onUnlockNotes}>
                             <Text style={[styles.muted, memoryDarkMode && styles.accountDarkMutedText]}>Unlock to view note</Text>

@@ -1,3 +1,4 @@
+import { scriptureType } from "./scriptureType";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -120,7 +121,7 @@ export function CollectionVerseSummary({ dark, phone, expanded, translation, ver
         </View>
         <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={18} color={accent} />
       </View>
-      {!expanded && <Text numberOfLines={2} style={{ color: palette.ink, fontSize: 15, lineHeight: 23 }}>{verse.verseText}</Text>}
+      {!expanded && <Text numberOfLines={2} style={{ ...scriptureType, color: palette.ink, fontSize: 15, lineHeight: 23 }}>{verse.verseText}</Text>}
     </Pressable>
     {!expanded && <Pressable accessibilityRole="button" accessibilityLabel={"Practice " + verse.reference} onPress={practice}
       style={[s.row, { alignSelf: phone ? "flex-end" : "center", minHeight: 40, paddingHorizontal: 10, borderRadius: 20, backgroundColor: dark ? theme.dark.raised : theme.light.soft }]}>

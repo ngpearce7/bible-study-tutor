@@ -1,3 +1,4 @@
+import { scriptureType } from "./scriptureType";
 import { StyleSheet, Platform } from "react-native";
 import { colors } from "./ui";
 import { theme } from "./theme";
@@ -6200,7 +6201,7 @@ export const styles = StyleSheet.create({
   memoryVerseText: {
     color: colors.ink,
     fontSize: 16,
-    fontWeight: "600",
+    ...scriptureType,
     lineHeight: 24
   },
   phoneMemoryVerseText: {
@@ -6210,7 +6211,7 @@ export const styles = StyleSheet.create({
   memoryVersePreview: {
     color: colors.muted,
     fontSize: 13,
-    fontWeight: "600",
+    ...scriptureType,
     lineHeight: 18
   },
   memoryTranslationLabel: {
@@ -6297,7 +6298,7 @@ export const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 16,
     fontStyle: "italic",
-    fontWeight: "600",
+    ...scriptureType,
     lineHeight: 24,
     padding: 12
   },
@@ -6339,14 +6340,17 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     color: colors.ink,
     fontSize: 20,
-    fontWeight: "800",
+    ...scriptureType,
     lineHeight: 30,
     padding: 14
   },
   phoneMemoryPracticeText: {
-    fontSize: 17,
-    lineHeight: 26,
+    fontSize: 18,
+    lineHeight: 28,
     padding: 12
+  },
+  memoryPracticeSteps: {
+    marginTop: 12
   },
   memoryStepRow: {
     backgroundColor: colors.soft,
@@ -6395,7 +6399,7 @@ export const styles = StyleSheet.create({
   memoryPracticeWord: {
     color: colors.ink,
     fontSize: 18,
-    fontWeight: "800",
+    ...scriptureType,
     lineHeight: 32
   },
   cardTitle: {

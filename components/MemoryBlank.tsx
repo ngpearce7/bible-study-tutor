@@ -1,3 +1,4 @@
+import { scriptureType } from "./scriptureType";
 import { memo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInput as TextInputType } from "react-native";
 import {
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     color: colors.ink,
     fontSize: 16,
-    fontWeight: "800",
+    ...scriptureType,
     lineHeight: 25,
     minHeight: 32,
     paddingHorizontal: 4,

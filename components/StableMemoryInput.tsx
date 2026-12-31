@@ -1,3 +1,4 @@
+import { scriptureType } from "./scriptureType";
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
 
@@ -97,5 +98,5 @@ export function StableMemoryInputSlot({ index, inputProps, inputRef }: {
     onPress={() => controller.focus(index)}
     onLayout={() => controller.register(index, { node: node.current, props: inputProps })}
     style={inputProps.style as any}
-  ><Text style={{ opacity: activeIndex === index ? 0 : 1, color: "inherit" as any, fontSize: 16, fontWeight: "800", lineHeight: 25, textAlign: "center" }}>{inputProps.value || "\u00a0"}</Text></Pressable>;
+  ><Text style={{ opacity: activeIndex === index ? 0 : 1, color: "inherit" as any, fontSize: 16, ...scriptureType, lineHeight: 25, textAlign: "center" }}>{inputProps.value || "\u00a0"}</Text></Pressable>;
 }

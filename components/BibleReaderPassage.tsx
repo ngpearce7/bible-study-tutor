@@ -1,3 +1,5 @@
+import { loadRedLetterIndex } from "@/data/redLetterIndex";
+import { redLetterRanges, type RedLetterIndex } from "@/data/redLetterRanges";
 import type { Reading } from "./ReaderPanels";
 import { ContextTip } from "./ContextTip";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -125,6 +127,35 @@ export function BibleReaderPassage({
           : { gold: "#fff0c7", blue: "#e4f2fb", green: "#e6f2df" })[color]
       : undefined;
   }
+  const [speech, setSpeech] = useState<RedLetterIndex | null>();
+  useEffect(() => {
+    if (!prefs.redLetters || speech) return;
+    const controller = new AbortController();
+    loadRedLetterIndex(controller.signal).then(
+      (data) => { if (!controller.signal.aborted) setSpeech(data); },
+      () => { if (!controller.signal.aborted) setSpeech(null); },
+    );
+    return () => controller.abort();
+  }, [prefs.redLetters, !!speech]);
+
+  function verseText(v: BibleVerse) {
+    if (!prefs.redLetters || !speech || !passage?.translation_id) return v.text;
+    const ranges = redLetterRanges(speech, passage.translation_id, v);
+    if (!ranges.length) return v.text;
+    const parts = [];
+    let cursor = 0;
+    for (const [start, end] of ranges) {
+      if (start > cursor) parts.push(v.text.slice(cursor, start));
+      parts.push(
+        <Text key={start} style={{ color: reading.dark ? "#ffbaba" : "#941c28" }}>
+          {v.text.slice(start, end)}
+        </Text>,
+      );
+      cursor = end;
+    }
+    if (cursor < v.text.length) parts.push(v.text.slice(cursor));
+    return parts;
+  }
   function indicators(v: BibleVerse) {
     if (!prefs.marks) return null;
     const icons = [
@@ -243,7 +274,7 @@ export function BibleReaderPassage({
                   {prefs.numbers && (
                     <Text style={{ color: accent, fontWeight: "700", fontSize: reading.size * 0.65 }}>{v.verse} </Text>
                   )}
-                  {v.text}
+                  {verseText(v)}
                   {indicators(v)}{" "}
                 </>
               );
@@ -314,7 +345,7 @@ export function BibleReaderPassage({
                     {verse.verse}
                   </Text>
                 )}
-                <Text style={[text, { flex: 1 }]}>{verse.text}</Text>
+                <Text style={[text, { flex: 1 }]}>{verseText(verse)}</Text>
                 {selected && <Ionicons name="checkmark-circle" size={17} color={blue} />}
                 {icons?.some(Boolean) && <View style={styles.readerVerseIconRow}>{icons}</View>}
               </Pressable>
@@ -436,6 +467,7 @@ export function BibleReaderPassage({
           </View>
         ) : null}
         <Text style={[styles.translationNote, darkMode && styles.accountDarkMutedText]}>
+          {prefs.redLetters && speech === null && "Red lettering unavailable. Toggle it in Reading preferences to retry.\n"}
           {passage.translation_name} · {passage.translation_note || "Public Domain"}
         </Text>
       </View>

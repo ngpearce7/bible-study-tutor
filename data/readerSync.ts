@@ -31,3 +31,22 @@ export function createReaderSyncQueue() {
     }
   };
 }
+
+// While a previous reader edit awaits recovery, use only the account's plan
+// section. Never merge a new plan edit into the unopened recovery payload.
+export function createRecoveryPlanSync() {
+  const queue = createReaderSyncQueue();
+  let appliedRevision: number | undefined;
+  return {
+    accept(revision: number) {
+      if (revision === appliedRevision || !queue.acceptSnapshot(revision)) return false;
+      appliedRevision = revision;
+      return true;
+    },
+    ready() { return appliedRevision !== undefined; },
+    save<T>(readingPlanProgress: T, commit: (baseRevision: number, state: { readingPlanProgress: T }) => Promise<unknown>) {
+      if (appliedRevision === undefined) return Promise.reject(new Error("Plan progress is still loading"));
+      return queue.save(appliedRevision, revision => commit(revision, { readingPlanProgress }));
+    }
+  };
+}

@@ -24,7 +24,7 @@ export async function prepareWebAssets(root, plans) {
   await build({
     stdin: { resolveDir: root, contents: `
       export { ConvexAuthProvider, useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
-      export { ConvexReactClient, useAction, useConvex, useMutation, usePaginatedQuery, useQuery } from "convex/react";
+      export { ConvexReactClient, useAction, useConvex, useConvexConnectionState, useMutation, usePaginatedQuery, useQuery } from "convex/react";
       export { anyApi, componentsGeneric, getFunctionName } from "convex/server";
     ` },
     bundle: true, platform: "browser", format: "esm", external: ["react"],

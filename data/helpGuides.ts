@@ -698,7 +698,8 @@ export const helpGuides = defineGuides([
     topic: "Community", title: "How do I read or turn off Community notifications?", target: "accountability",
     keywords: "alerts badge bell mute unread notifications settings dot preferences privacy layout private encouragement prayer reminder",
     steps: [
-      "A dot beside Community or More means you have unread activity. Sign in, unlock your journal if needed and choose the bell in Community.",
+      "A dot beside Community or More means you have unread activity. Sign in, unlock your journal if needed and open the Notification Centre using the bell beside the theme control.",
+      "An exclamation mark on the bell means something needs attention on this device. Check your connection or review pending reader changes. Resolved warnings disappear automatically.",
       "Open an alert to view a post, prayer or your Friends list. Choose Mark all as read to remove the unread indicator. Repeated activity is grouped in a list of up to 25 alerts.",
       "In Connections, select Unread on a friend or circle card to see recent alerts. Open an alert to mark it as read. Circle activity appears with the group, even if the person is also a friend.",
       "Choose Community preferences under the bell. Turning off an alert category clears its alerts on all your devices.",

@@ -165,7 +165,15 @@ function CommunityContent(props: any) {
   const link = [ui.link, { color: accent }];
   const canShare = COMMUNITY_CIRCLES_ENABLED && isAuthenticated;
   const narrowHeader = useWindowDimensions().width < 365;
-  const [noticeOwner, setNoticeOwner] = useState<string>();
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
+  useEffect(() => {
+    if (!props.notificationTarget) return;
+    if (props.notificationTarget === "friends") shortcutUsed.current = true;
+    setQuickOpen(undefined);
+    setPreferencesOpen(props.notificationTarget === "preferences");
+    if (props.notificationTarget === "friends") setConnectionView("friends");
+    props.consumeNotificationTarget();
+  }, [props.notificationTarget]);
   const noticeProfile = canShare && props.communityProfileId;
   const notices = useQuery(api.community.notifications, noticeProfile ? { profileId: noticeProfile } : "skip");
   const [prayers, expandPrayers] = useState(!!props.fromPrayers);
@@ -179,7 +187,7 @@ function CommunityContent(props: any) {
     history: communityHistoryFilter, prayers, shared
   }, layout => {
     if (!shortcutUsed.current && !props.invitation && !checkinNote.trim() && !props.fromStudy && !props.fromPrayers && !props.fromConnections) setCommunitySubView(layout.view);
-    setConnectionView(layout.connections);
+    if (!shortcutUsed.current) setConnectionView(layout.connections);
     setFilter(layout.recent);
     setCommunityHistoryFilter(layout.history);
     setCommunityHistoryCircleId("all");
@@ -187,8 +195,7 @@ function CommunityContent(props: any) {
     expandShared(layout.shared);
   });
   const alerts = noticeProfile ? notices?.recent.filter(n => !n.read) ?? [] : [];
-  const unread = alerts.length;
-  const showNotices = !!noticeProfile && noticeOwner === noticeProfile;
+  const showPreferences = !!noticeProfile && preferencesOpen;
   const incoming = pendingCommunityFriendInvites.filter((friend: any) => friend.direction === "received").length;
   const circles = communityCircles || [];
   const submitDisabled = isSavingCheckin || !checkinNote.trim() || starters.some(([, starter]) => checkinNote.trim() === starter.trim());
@@ -211,7 +218,7 @@ function CommunityContent(props: any) {
   function compose(prayer: boolean) {
     shortcutUsed.current = true;
     setQuickOpen(undefined);
-    setNoticeOwner(undefined);
+    setPreferencesOpen(false);
     setCommunitySubView("encourage");
     if (prayer) {
       expandPrayers(true);
@@ -226,7 +233,7 @@ function CommunityContent(props: any) {
     return (
       <Pressable key={key} accessibilityRole="tab" aria-selected={selected}
         tabIndex={Platform.OS === "web" ? (selected ? 0 : -1) : undefined}
-        onPress={() => { setNoticeOwner(undefined); onPress(); }}
+        onPress={() => { setPreferencesOpen(false); onPress(); }}
         style={[ui.segment, key === "history" && { flex: 0.76 }, selected && { backgroundColor: communityDarkMode ? theme.dark.selected : theme.brand.navy }]}>
         <Text style={[ui.segmentText, { color: selected ? (communityDarkMode ? accent : "#fff") : palette.muted }]}>{label}</Text>
       </Pressable>
@@ -706,14 +713,6 @@ function CommunityContent(props: any) {
       <View style={[ui.row, narrowHeader && { gap: 3 }]}>
         <Text accessibilityRole="header" style={[ui.grow, { fontSize: narrowHeader ? 18 : 24, fontWeight: "700", color: palette.ink }]}>Community</Text>
         {contextHelpControl}
-        {!!noticeProfile && <Pressable accessibilityRole="button" aria-expanded={showNotices}
-          accessibilityLabel={`Community notifications, ${unread} unread`} style={[ui.add, showNotices && { backgroundColor: palette.selected, borderRadius: 22 }]}
-          onPress={() => setNoticeOwner(showNotices ? undefined : noticeProfile)}>
-          <Ionicons name={unread ? "notifications" : "notifications-outline"} size={21} color={accent} />
-          {unread > 0 && <View style={[ui.badge, { backgroundColor: communityDarkMode ? theme.dark.bronze : theme.light.bronzeText }]}>
-            <Text style={{ fontSize: 11, fontWeight: "700", color: palette.surface }}>{unread}</Text>
-          </View>}
-        </Pressable>}
         <Pressable accessibilityRole="button" accessibilityLabel={COMMUNITY_CIRCLES_ENABLED ? "Community quick actions" : "Write an encouragement"}
           aria-expanded={COMMUNITY_CIRCLES_ENABLED ? !!quickOpen : undefined} style={ui.add}
           onPress={() => COMMUNITY_CIRCLES_ENABLED ? setQuickOpen("menu") : compose(false)}>
@@ -722,7 +721,7 @@ function CommunityContent(props: any) {
       </View>
       {quickOpen && <ConnectionActions {...props} invitation={undefined} onSelect={setConnectionView}
         revealCircle={() => {
-          setNoticeOwner(undefined);
+          setPreferencesOpen(false);
           connections("circles");
           revealCircle();
         }}
@@ -732,9 +731,9 @@ function CommunityContent(props: any) {
           signIn: () => { setQuickOpen(undefined); setTab("account"); }
         }} />}
       {!!device.error && <Text accessibilityRole="alert" style={muted}>{device.error}</Text>}
-      {showNotices && <CommunityNotifications device={device} key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
-        data={notices} openScripture={setScripture} close={() => setNoticeOwner(undefined)}
-        connections={() => { setNoticeOwner(undefined); connections("friends"); }} />}
+      {showPreferences && <CommunityNotifications settingsOnly device={device} key={noticeProfile} profileId={noticeProfile} dark={communityDarkMode}
+        data={notices} openScripture={setScripture} close={() => setPreferencesOpen(false)}
+        connections={() => { setPreferencesOpen(false); connections("friends"); }} />}
       <View accessibilityRole="tablist" accessibilityLabel="Community sections" style={[ui.segments, inset]}
         {...(Platform.OS === "web" && { onKeyDown: (event: KeyboardEvent) => {
           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -755,7 +754,7 @@ function CommunityContent(props: any) {
       </View>
       {!!noticeProfile && props.connectionsReady && device.ready && !acceptedCommunityFriends.length &&
         !circles.length && !pendingCommunityFriendInvites.length && communitySubView === "encourage" &&
-        !showNotices && !writing && !prayers && !props.invitation && !props.fromStudy && (
+        !showPreferences && !writing && !prayers && !props.invitation && !props.fromStudy && (
         <ContextTip feature="community">
           <View style={[ui.chips, { marginTop: 6 }]}>
             <AppButton label="Add your first friend" onPress={() => setQuickOpen("friend")} />
@@ -764,7 +763,7 @@ function CommunityContent(props: any) {
           <ConnectionGuide dark={communityDarkMode} welcome />
         </ContextTip>
       )}
-      {device.due && !showNotices && communitySubView !== "encourage" && (
+      {device.due && !showPreferences && communitySubView !== "encourage" && (
         <Pressable accessibilityRole="button" style={[ui.row, ui.panel, inset]}
           onPress={() => { expandPrayers(true); setCommunitySubView("encourage"); }}>
           <Ionicons name="heart-outline" color={accent} size={19} />
@@ -936,6 +935,5 @@ const ui = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { paddingHorizontal: 12, borderRadius: 20, minHeight: 38, justifyContent: "center" },
   action: { minHeight: 40, justifyContent: "center" },
-  badge: { position: "absolute", right: 0, top: 0, borderRadius: 10, minWidth: 18, height: 18, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
   add: { width: 44, height: 44, alignItems: "center", justifyContent: "center" }
 });

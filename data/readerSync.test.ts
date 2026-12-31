@@ -54,3 +54,51 @@ test("late locked bookmark acknowledgement cannot rewind a newer phone completio
   expect(desktop.acceptSnapshot(2)).toBe(false);
   await desktop.save(3, async revision => { expect(revision).toBe(3); });
 });
+
+test("locked desktop shows Christmas Day 7 only until the phone completes it", async () => {
+  const { createRecoveryPlanSync } = await import("./readerSync");
+  const { seasonalReadingPlans } = await import("./seasonalReadingPlans");
+  const { buildBibleReadingPlanView } = await import("./bibleReadingPlanView");
+  const { lockedReaderState } = await import("./journalAccess");
+  const { normalizeBibleReadingPlanProgress } = await import("./bibleReadingPlanProgress");
+  const plan = seasonalReadingPlans.find(p => p.title.startsWith("Christmas"))!;
+  const sync = createRecoveryPlanSync();
+  function snapshot(revision: number, count: number) {
+    const locked = lockedReaderState({
+      bookmarks: [{ id: "a", reference: "John 1", book: "John", chapter: 1, createdAt: "2026-12-26", note: "private" }],
+      readingPlanProgress: {
+        activePlanId: plan.id, followedPlanIds: [plan.id], customPlans: [],
+        completedDays: plan.days.slice(0, count).map(d => plan.id + ":" + d.day),
+        startDates: { [plan.id]: "2026-12-26" }
+      }
+    });
+    expect(locked.bookmarks?.[0]).not.toHaveProperty("note");
+    const progress = normalizeBibleReadingPlanProgress(locked.readingPlanProgress)!;
+    expect(sync.accept(revision)).toBe(true);
+    return buildBibleReadingPlanView({
+      builtInPlans: [plan], customPlans: [], activePlanId: plan.id, followedPlanIds: progress.followedPlanIds!,
+      completedDayKeys: progress.completedDays, startDates: progress.startDates!,
+      selectedPlanId: plan.id, selectedDay: 7, todayDateKey: "2027-01-01",
+      addDaysToDateKey: (key, days) => new Date(Date.parse(key) + days * 86400000).toISOString().slice(0, 10)
+    });
+  }
+  expect(snapshot(8, 6).dueReadings[0].day).toMatchObject({ day: 7, reference: "John 1:14-18" });
+  const finished = snapshot(9, 7);
+  expect(finished.dueReadings).toEqual([]);
+  expect(finished.completedFollowedPlans).toEqual([plan]);
+  expect(sync.accept(8)).toBe(false);
+});
+
+test("plan saves during recovery send only plan data and wait for acknowledgement", async () => {
+  const { createRecoveryPlanSync } = await import("./readerSync");
+  const sync = createRecoveryPlanSync();
+  expect(sync.ready()).toBe(false);
+  expect(sync.accept(9)).toBe(true);
+  const progress = { completedDays: ["john:1"] };
+  await sync.save(progress, async (revision, patch) => {
+    expect(revision).toBe(9);
+    expect(patch).toEqual({ readingPlanProgress: progress });
+    expect(sync.accept(10)).toBe(false);
+  });
+  expect(sync.accept(10)).toBe(true);
+});

@@ -70,7 +70,8 @@ export function ConnectionActivity({ connection, muted, ...props }: Notification
   </Pressable>;
 }
 
-export function CommunityNotifications({ device, profileId, data, dark, openScripture, connections, close, scoped }: NotificationProps & {
+export function CommunityNotifications({ device, profileId, data, dark, openScripture, connections, close, scoped, preferences, settingsOnly }: Omit<NotificationProps, "device"> & {
+  device?: CommunityDevice; preferences?: () => void; settingsOnly?: boolean;
   close: () => void; scoped?: boolean;
 }) {
   const palette = dark ? theme.dark : theme.light;
@@ -80,7 +81,7 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
   const manage = useMutation(api.community.manageNotifications);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [settings, setSettings] = useState(false);
+  const [settings, setSettings] = useState(!!settingsOnly);
   const [clear, setClear] = useState<number>();
   const [focus, setFocus] = useState<Notice>();
   const [limit, setLimit] = useState(5);
@@ -110,20 +111,20 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
   return <View style={[s.panel, { borderColor: palette.line, backgroundColor: palette.surface }]}>
     <View style={s.row}>
       <Text accessibilityRole="header" style={[s.title, s.grow, { color: palette.ink }]}>
-        {settings ? "Community preferences" : focus ? labels[focus.kind] : scoped ? "Recent alerts" : "Notifications"}
+        {settings ? "Community preferences" : focus ? labels[focus.kind] : scoped ? "Recent alerts" : "Community"}
       </Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close notifications" style={s.icon} onPress={close}>
+      {!preferences && <Pressable accessibilityRole="button" accessibilityLabel={settingsOnly ? "Close Community preferences" : "Close notifications"} style={s.icon} onPress={close}>
         <Ionicons name="close" size={22} color={accent} />
-      </Pressable>
+      </Pressable>}
     </View>
     {!scoped && !focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Community preferences"
-      style={[s.row, s.action]} onPress={() => { setSettings(true); setClear(undefined); }}>
+      style={[s.row, s.action]} onPress={preferences ?? (() => { setSettings(true); setClear(undefined); })}>
       <Ionicons name="options-outline" size={20} color={accent} />
       <Text style={link}>Community preferences</Text>
     </Pressable>}
     {error && <Text accessibilityRole="alert" style={muted}>Couldn’t save that change. Check your connection and try again.</Text>}
-    {(settings || focus) && action("Back to notifications", () => { setFocus(undefined); setSettings(false); })}
-    {!data ? <Text style={muted}>Loading notifications…</Text> : settings ? <>
+    {!settingsOnly && (settings || focus) && action("Back to notifications", () => { setFocus(undefined); setSettings(false); })}
+    {!data ? <Text style={muted}>Loading notifications…</Text> : settings && device ? <>
       <PreferenceSwitch label="Start encouragements privately" dark={dark} on={!!data.privateFirst}
         disabled={busy} toggle={() => change({ kind: "privateFirst", enabled: !data.privateFirst })} />
       <Text style={muted}>When on, new encouragements start with Save privately on all devices. You can still choose to share each one.</Text>
@@ -164,7 +165,7 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
         </Pressable>;
       })}
       {limit < recent.length && action("Show more", () => setLimit(limit + 5))}
-      {!scoped && !!recent.length && (clear === undefined ? action("Clear notifications", () => setClear(through)) : <>
+      {!scoped && !!recent.length && (clear === undefined ? action("Clear Community notifications", () => setClear(through)) : <>
         <Text style={muted}>Clear these alerts from all your devices? Your Community posts and prayers will stay in place.</Text>
         <View style={s.row}>{action("Confirm clear", () => change({ kind: "clear", through: clear }))}{action("Cancel", () => setClear(undefined))}</View>
       </>)}

@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+import { act, createElement as el, type ComponentProps } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { NotificationCentre } from "../components/NotificationCentre";
+import type { Id } from "../convex/_generated/dataModel";
+
+const mock = vi.hoisted(() => ({
+  connected: true, query: vi.fn(), manage: vi.fn(), community: vi.fn(), review: vi.fn(), retry: vi.fn()
+}));
+vi.mock("convex/react", () => ({
+  useConvexConnectionState: () => ({ isWebSocketConnected: mock.connected, hasEverConnected: true, connectionRetries: 0 })
+}));
+vi.mock("react-native", () => vi.importActual("react-native-web"));
+vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
+vi.mock("./profileClient", () => ({ useQuery: mock.query, useMutation: () => mock.manage }));
+vi.mock("../components/CommunityPreferences", () => ({ PreferenceSwitch: () => null }));
+vi.mock("../components/CommunityReplies", () => ({ CommunityReplies: () => null }));
+vi.mock("../components/CommunityPrayers", () => ({ CommunityPrayers: () => null }));
+
+let root: ReturnType<typeof createRoot>;
+const host = document.createElement("div");
+const render = (extra: Partial<ComponentProps<typeof NotificationCentre>> = {}) => act(async () => root.render(el(NotificationCentre, {
+  profileId: "owner" as Id<"profiles">, dark: false, locked: false, communityEnabled: true, unread: false,
+  readerPending: false, storageWarning: false, profileFailed: false, draftFailed: false,
+  retryStorage: mock.retry, retryProfile: mock.retry, retryDraft: mock.retry,
+  community: mock.community, unlock: vi.fn(), review: mock.review, ...extra
+})));
+const bell = () => host.querySelector<HTMLElement>('[aria-label^="Notification Centre"]')!;
+const click = (item: HTMLElement) => act(async () => item.click());
+const button = (label: string) => Array.from(document.querySelectorAll<HTMLElement>('[role="button"]'))
+  .find(node => node.textContent === label || node.getAttribute("aria-label")?.includes(label))!;
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  mock.connected = true;
+  mock.query.mockImplementation((_, args) => args === "skip" ? undefined : ({
+    muted: [], recent: [{ id: 7, kind: "invite", read: false, createdAt: 123456 }]
+  }));
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+test("locked recovery exposes no Community activity or private draft status", async () => {
+  await render({ locked: true, unread: true, readerPending: true, draftFailed: true, dark: true });
+  expect(bell().getAttribute("aria-label")).toBe("Notification Centre, Needs attention");
+  await click(bell());
+  expect(mock.query.mock.calls.every(([, args]) => args === "skip")).toBe(true);
+  expect(document.body.textContent).not.toMatch(/friend invitation|Study draft/i);
+  await click(button("Unlock to review"));
+  expect(mock.review).toHaveBeenCalledOnce();
+  expect(mock.manage).not.toHaveBeenCalled();
+});
+
+test("short disconnects stay quiet and a persistent issue clears on reconnect", async () => {
+  vi.useFakeTimers();
+  mock.connected = false;
+  await render({ communityEnabled: false });
+  await act(async () => { vi.advanceTimersByTime(11999); });
+  expect(bell().getAttribute("aria-label")).toBe("Notification Centre");
+  await act(async () => { vi.advanceTimersByTime(1); });
+  expect(bell().getAttribute("aria-label")).toContain("Needs attention");
+  mock.connected = true;
+  await render({ communityEnabled: false });
+  expect(bell().getAttribute("aria-label")).toBe("Notification Centre");
+  await click(bell());
+  expect(document.body.textContent).toContain("Connection restored");
+});
+
+test("opening an invitation marks just that alert read and routes to Friends", async () => {
+  await render({ unread: true });
+  expect(bell().getAttribute("aria-label")).toContain("1 unread");
+  await click(bell());
+  await act(async () => { await import("../components/CommunityNotifications"); });
+  await click(button("New friend invitation"));
+  expect(mock.manage).toHaveBeenCalledWith({ profileId: "owner", action: { kind: "read", id: 7 } });
+  expect(mock.community).toHaveBeenCalledWith("friends");
+});
+
+test("device alerts remain independent of Community read and clear actions", async () => {
+  await render({ storageWarning: true, communityEnabled: false });
+  await click(bell());
+  await click(button("Retry opening drafts"));
+  expect(mock.retry).toHaveBeenCalledOnce();
+  expect(mock.manage).not.toHaveBeenCalled();
+  await render({ communityEnabled: false });
+  expect(document.body.textContent).not.toContain("Check local drafts");
+});
+
+test("mark all and clear apply only to Community, even with a pending reader copy", async () => {
+  await render({ unread: true, readerPending: true });
+  await click(bell());
+  await act(async () => { await import("../components/CommunityNotifications"); });
+  await click(button("Mark all as read"));
+  expect(mock.manage).toHaveBeenCalledWith({ profileId: "owner", action: { kind: "readAll", through: 7 } });
+  await click(button("Clear Community notifications"));
+  expect(mock.manage).toHaveBeenCalledTimes(1);
+  await click(button("Confirm clear"));
+  expect(mock.manage).toHaveBeenCalledWith({ profileId: "owner", action: { kind: "clear", through: 7 } });
+  expect(button("Review changes")).toBeDefined();
+  await click(button("Community preferences"));
+  expect(mock.community).toHaveBeenCalledWith("preferences");
+});

@@ -5,6 +5,13 @@ const config = getDefaultConfig(__dirname);
 // Give the production web minifier a second pass to fold code exposed by the first.
 if (process.env.BST_WEB_EXPORT === "1") {
   config.transformer.minifierConfig.compress.passes = 2;
+  // Use Metro's compact import transform only for exported web bundles.
+  const options = config.transformer.getTransformOptions;
+  config.transformer.getTransformOptions = async (...args) => {
+    const result = await options(...args);
+    result.transform.experimentalImportSupport = true;
+    return result;
+  };
 }
 const resolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {

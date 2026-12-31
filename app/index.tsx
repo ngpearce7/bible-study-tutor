@@ -19,6 +19,7 @@ import { useAutoHideNavigation } from "@/components/useAutoHideNavigation";
 import { useRefreshingValue } from "@/components/useRefreshingValue";
 import { useAppDarkMode } from "@/components/useAppDarkMode";
 import { PrivateNotesControl } from "@/components/PrivateNotesControl";
+import { NotificationCentre } from "@/components/NotificationCentre";
 import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from "@/data/noteTheme";
@@ -26,7 +27,7 @@ import { styles } from "@/components/appStyles";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
-import { createReaderSyncQueue } from "@/data/readerSync";
+import { createReaderSyncQueue, createRecoveryPlanSync } from "@/data/readerSync";
 import { clearRecoveryCache, hydratePrivateStorage, prepareLockedStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
 import { setStorageProfile, importLegacyDevicePreferences } from "@/data/feedbackPreferences";
 import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
@@ -1119,6 +1120,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [sendingFeedback, setSendingFeedback] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState("");
+  const [notificationTarget, setNotificationTarget] = useState<"friends" | "preferences">();
   const [communityGuideTarget, setCommunityGuideTarget] = useState<"prayers" | "connections">();
   const [linkedHelpId, setLinkedHelpId] = useState<HelpGuideId>();
   const [expandedHelpGuideTitle, setExpandedHelpGuideTitle] = useState("");
@@ -1140,7 +1142,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const browseTab = !fullAccess ? lockedBrowseTab(requestedTab, choices) : undefined;
   const awaitingUnlock = journalLocked && !browseTab && needsJournalUnlock(requestedTab);
   const [unlockRequest, setUnlockRequest] = useState<{
-    action: "unlock" | "selection" | "bookmark" | "filter" | "meditate" | "memory";
+    action: "notifications" | "unlock" | "selection" | "bookmark" | "filter" | "meditate" | "memory";
     id?: string;
   } | null>(null);
   const tab = awaitingUnlock || browseTab === "accountability" ? "home" : requestedTab;
@@ -1161,6 +1163,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => { if (guestBlocked) setGuestRequested(false); }, [guestBlocked]);
   const [profileConnectionState, setProfileConnectionState] = useState<ProfileConnectionState>("idle");
   const anonymous = !isAuthenticated && profileConnectionState === "anonymous";
+  const profileRetries = useRef(0);
   const [profileInitializationAttempt, setProfileInitializationAttempt] = useState(0);
   const [contextHelpOpen, setContextHelpOpen] = useState(false);
   const [methodsView, setMethodsView] = useState<MethodsHelpView>("library");
@@ -1407,7 +1410,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [readerPassage, setReaderPassage] = useState<BiblePassage | null>(null);
   const readerSyncQueue = useRef(createReaderSyncQueue());
   const [readerSyncError, setReaderSyncError] = useState("");
+  const recoveryPlans = useRef(createRecoveryPlanSync());
   const [readerSyncAttempt, setReaderSyncAttempt] = useState(0);
+  const [reviewReaderChanges, setReviewReaderChanges] = useState(false);
   const [replaceReaderArmed, setReplaceReaderArmed] = useState(false);
   const [readerStatus, setReaderStatus] = useState("Loading chapter...");
   const [readerMemoryStatus, setReaderMemoryStatus] = useState("");
@@ -1733,7 +1738,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         if (cancelled) return;
         setLocalStorageWarning(!recovered);
         setStorageProfile(String(nextProfileId), pilot);
-        if (pendingReader || readRecoveryValue(`bible-study-tutor-study-recovery-reader-${nextProfileId}`)) setReaderSyncError("This device has reader changes that were not confirmed saved. Choose which copy to keep.");
+        const pending = pendingReader || !!readRecoveryValue(`bible-study-tutor-study-recovery-reader-${nextProfileId}`);
+        setReaderSyncError(pending ? "This device has reader changes that were not confirmed saved. Choose which copy to keep." : "");
+        // Once unlocked, protect a real pending copy before another edit can replace it.
+        setReviewReaderChanges(pending && !journalLocked);
+        setReplaceReaderArmed(false);
         setProfileId(nextProfileId);
         setProfileAuthState(isAuthenticated);
         setProfileConnectionState("ready");
@@ -1749,6 +1758,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       cancelled = true;
     };
   }, [appInitializationAllowed, authLoading, accountName, ensureProfile, restoreGuest, isAuthenticated, guestBlocked, guestRequested, profileInitializationAttempt, pilot, journalLocked]);
+
+  // Retry a failed account connection twice. Never replay draft writes or
+  // create a new guest profile in response to a connection error.
+  useEffect(() => {
+    if (profileConnectionState === "ready" || profileConnectionState === "anonymous") profileRetries.current = 0;
+    if (!isAuthenticated || profileConnectionState !== "error" || profileRetries.current >= 2) return;
+    const timer = setTimeout(() => {
+      profileRetries.current++;
+      setProfileInitializationAttempt(attempt => attempt + 1);
+    }, profileRetries.current ? 10000 : 3000);
+    return () => clearTimeout(timer);
+  }, [isAuthenticated, profileConnectionState]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || profileConnectionState !== "error") return;
@@ -1918,6 +1939,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             setReaderBook(position.book); setReaderChapter(Math.min(Math.max(position.chapter, 1), BIBLE_CHAPTER_COUNTS[position.book] || 1));
           }
           const normalizedProgress = normalizeBibleReadingPlanProgress(progress);
+          recoveryPlans.current = createRecoveryPlanSync();
           setStoredBibleReadingPlanProgress(normalizedProgress || emptyBibleReadingPlanProgress());
           setReaderKey(journalKey);
           setStoredBibleReadingPlanProgressHydrated(true);
@@ -2074,7 +2096,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     previousActiveProfileIdRef.current = nextProfileKey;
     appliedBibleReaderProfileIdRef.current = "";
     appliedBibleReaderStateSignatureRef.current = "";
+    setReviewReaderChanges(false);
+    setReplaceReaderArmed(false);
     readerSyncQueue.current = createReaderSyncQueue();
+    recoveryPlans.current = createRecoveryPlanSync();
     loadedDraftRevisionRef.current = 0;
     setLoadedDraftKey("");
     setAnswers({});
@@ -2176,8 +2201,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const shouldRenderJournal = tab === "journal";
   const shouldRenderMemoryHistory = tab === "memory" && memoryView === "history";
   useEffect(() => {
+    if (tab !== "accountability") {
+      setCommunityReference(null);
+      setNotificationTarget(undefined);
+    }
+  }, [tab]);
+  useEffect(() => {
     setCommunityReference(null);
-  }, [tab, activeProfileId]);
+    setNotificationTarget(undefined);
+  }, [activeProfileId, journalLocked]);
   const communityNeedsMemory = tab === "accountability" && (
     !!communityReference || memoryAssignPrompt?.source === "accountability" || memoryCollectionPrompt?.source === "accountability"
   );
@@ -3309,9 +3341,29 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setMemoryBrowseFiltersOpen(false);
   }, [activeProfileId]);
 
+  function applyReadingPlanProgress(progress: StoredBibleReadingPlanProgress) {
+    setActiveBibleReadingPlanId(progress.activePlanId);
+    setFollowedBibleReadingPlanIds(progress.followedPlanIds || (progress.activePlanId ? [progress.activePlanId] : []));
+    setCompletedBibleReadingPlanDays(progress.completedDays);
+    setCustomBibleReadingPlans(progress.customPlans);
+    setBibleReadingPlanStartDates(progress.startDates || {});
+    setBibleReadingPlanCompletionDates(progress.completedPlanDates || {});
+    setBibleReadingPlanCompletionCounts(progress.completionCounts || {});
+    setAcknowledgedBibleReadingCareNotes(progress.acknowledgedCareNotes || []);
+  }
+
   useEffect(() => {
-    if (!profileMatchesActiveState || !isAuthenticated || !profile || readerSyncError) return;
+    if (!profileMatchesActiveState || !isAuthenticated || !profile) return;
     if (!storedBibleReadingPlanProgressHydrated || remoteBibleReaderState === undefined) return;
+    if (readerSyncError) {
+      if (!journalLocked) return;
+      // Leave both the local cache and the private recovery copy intact.
+      const progress = normalizeBibleReadingPlanProgress(remoteBibleReaderState?.readingPlanProgress);
+      if (progress && recoveryPlans.current.accept(remoteBibleReaderState?.revision ?? 0)) {
+        applyReadingPlanProgress(progress);
+      }
+      return;
+    }
     if (!readerSyncQueue.current.acceptSnapshot(remoteBibleReaderState?.revision ?? 0)) return;
     const syncedReaderState = normalizeSyncedBibleReaderState(remoteBibleReaderState);
     if (!syncedReaderState) {
@@ -3356,14 +3408,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
     if (syncedReaderState.readingPlanProgress) {
       const progress = syncedReaderState.readingPlanProgress;
-      setActiveBibleReadingPlanId(progress.activePlanId);
-      setFollowedBibleReadingPlanIds(progress.followedPlanIds || (progress.activePlanId ? [progress.activePlanId] : []));
-      setCompletedBibleReadingPlanDays(progress.completedDays);
-      setCustomBibleReadingPlans(progress.customPlans);
-      setBibleReadingPlanStartDates(progress.startDates || {});
-      setBibleReadingPlanCompletionDates(progress.completedPlanDates || {});
-      setBibleReadingPlanCompletionCounts(progress.completionCounts || {});
-      setAcknowledgedBibleReadingCareNotes(progress.acknowledgedCareNotes || []);
+      applyReadingPlanProgress(progress);
       saveStoredBibleReadingPlanProgress(progress).catch(() => undefined);
       setStoredBibleReadingPlanProgress(progress);
     } else {
@@ -3372,7 +3417,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         persistBibleReaderState({ readingPlanProgress: localProgress });
       }
     }
-  }, [activeProfileId, isAuthenticated, profile, profileMatchesActiveState, remoteBibleReaderState, storedBibleReadingPlanProgress, storedBibleReadingPlanProgressHydrated, readerSyncError, readerSyncAttempt]);
+  }, [activeProfileId, isAuthenticated, profile, profileMatchesActiveState, remoteBibleReaderState, storedBibleReadingPlanProgress, storedBibleReadingPlanProgressHydrated, readerSyncError, readerSyncAttempt, journalLocked]);
 
   useEffect(() => {
     if (!appearanceHydrated) return;
@@ -6926,6 +6971,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     acknowledgedCareNotes = acknowledgedBibleReadingCareNotes
   ) {
     const progress = currentBibleReadingPlanProgress(activePlanId, completedDays, customPlans, startDates, followedPlanIds, completedPlanDates, completionCounts, acknowledgedCareNotes);
+    if (journalLocked && readerSyncError) {
+      persistBibleReaderState({ readingPlanProgress: progress });
+      return;
+    }
     setStoredBibleReadingPlanProgress(progress);
     setStoredBibleReadingPlanProgressHydrated(true);
     saveStoredBibleReadingPlanProgress(progress).catch(() => undefined);
@@ -7316,7 +7365,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   function canEditReadingPlanDay() {
     if (anonymous) return true;
     if (readerSyncError) {
-      setBiblePlanStatus("Resolve the pending reader changes before changing this reading.");
+      if (journalLocked && profileMatchesActiveState && storedBibleReadingPlanProgressHydrated && remoteBibleReaderState && recoveryPlans.current.ready()) return true;
+      if (!journalLocked) setReviewReaderChanges(true);
+      setBiblePlanStatus("Review pending changes in the Notification Centre before changing this reading.");
       return false;
     }
     if (!profileMatchesActiveState || !storedBibleReadingPlanProgressHydrated ||
@@ -8246,7 +8297,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   function persistBibleReaderState(overrides: Partial<SyncedBibleReaderState> = {}) {
     if (!activeProfileId || !isAuthenticated || !profileMatchesActiveState || remoteBibleReaderState === undefined) return;
-    if (journalLocked && readerSyncError) return;
+    const planOnly = journalLocked && !!readerSyncError;
+    if (planOnly && !overrides.readingPlanProgress) return;
     const profileId = String(activeProfileId);
     const includesReadingPlanProgress = Object.prototype.hasOwnProperty.call(overrides, "readingPlanProgress");
     if (!includesReadingPlanProgress && appliedBibleReaderProfileIdRef.current !== profileId) return;
@@ -8299,6 +8351,23 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
 
     if (!Object.keys(stateForSave).length) return;
+    if (planOnly) {
+      const sync = recoveryPlans.current;
+      const progress = stateForSave.readingPlanProgress;
+      if (!progress || !sync.ready()) return;
+      void sync.save(progress, (baseRevision, patch) => saveBibleReaderState({
+        profileId: activeProfileId, baseRevision,
+        state: patch as Parameters<typeof saveBibleReaderState>[0]["state"]
+      })).then(() => {
+        if (recoveryPlans.current === sync) setReaderSyncAttempt(value => value + 1);
+      }).catch(() => {
+        if (recoveryPlans.current !== sync) return;
+        recoveryPlans.current = createRecoveryPlanSync();
+        setReaderSyncAttempt(value => value + 1);
+        setBiblePlanStatus("The plan change didn’t save. Check the latest progress and try again.");
+      });
+      return;
+    }
     const queue = readerSyncQueue.current;
     const recoveryKey = `bible-study-tutor-study-recovery-reader-${profileId}`;
     let previousRecovery: Record<string, unknown> = {};
@@ -8317,6 +8386,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       if (readerSyncQueue.current === queue) setReaderSyncAttempt(value => value + 1);
     }).catch(() => {
       if (readerSyncQueue.current !== queue) return;
+      recoveryPlans.current = createRecoveryPlanSync();
+      setReviewReaderChanges(true);
       setReaderSyncError("Your changes could not sync. Keep this screen open while choosing a copy. Another device may have changed the saved version.");
     });
   }
@@ -9019,6 +9090,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   // Keep the tab mounted and resume only once the decrypted data has arrived.
   useEffect(() => {
     if (!unlockRequest || journalLocked || !journalKey || !profileMatchesActiveState) return;
+    if (unlockRequest.action === "notifications") {
+      if (readerSyncError) setReviewReaderChanges(true);
+      return setUnlockRequest(null);
+    }
     if (tab !== "memory" && tab !== "bible") return setUnlockRequest(null);
     const { action, id } = unlockRequest;
     if ((action === "meditate" || action === "memory") && !memoryVerses) return;
@@ -9056,16 +9131,47 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const notesControl = (visibleTab === "bible" || visibleTab === "memory") && (journalLocked || services?.lockJournal)
     ? { locked: journalLocked, onUnlock: () => setUnlockRequest({ action: "unlock" }), onLock: services?.lockJournal }
     : undefined;
-  const appearanceControl = (
-    <AppearanceControl mode={appearanceMode} dark={accountDarkMode} onChange={chooseAppearanceMode}
-      compact={!!notesControl && phoneLayout && width < 380} />
-  );
-  const headerTools = notesControl ? (
-    <View style={{ flexDirection: "row", alignItems: "center" }}>
-      {appearanceControl}
-      <PrivateNotesControl dark={accountDarkMode} {...notesControl} />
+  const headerTools = (
+    <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap" }}>
+      <AppearanceControl mode={appearanceMode} dark={accountDarkMode} onChange={chooseAppearanceMode}
+        compact={phoneLayout ? width < (notesControl ? 480 : 410) : !!notesControl} />
+      {notesControl && <PrivateNotesControl dark={accountDarkMode} {...notesControl} />}
+      {layoutReady && <TabErrorBoundary resetKey={String(activeProfileId) + String(journalLocked)}
+        fallback={<Text style={{ color: accountDarkMode ? theme.dark.ink : theme.light.ink }}>Alerts unavailable</Text>}>
+        <NotificationCentre key={String(activeProfileId || "local") + String(journalLocked)}
+          dark={accountDarkMode} locked={journalLocked} unread={!!communityUnread}
+          communityEnabled={COMMUNITY_CIRCLES_ENABLED && isAuthenticated}
+          profileId={isAuthenticated && profileMatchesActiveState && !journalLocked ? activeProfileId : null}
+          profileFailed={profileConnectionState === "error"}
+          retryProfile={() => setProfileInitializationAttempt(attempt => attempt + 1)}
+          readerPending={!!readerSyncError && profileMatchesActiveState}
+          storageWarning={localStorageWarning && profileMatchesActiveState}
+          retryStorage={() => {
+            if (!activeProfileId || journalLocked) return;
+            const owner = String(activeProfileId);
+            void hydratePrivateStorage(owner, pilot).then(ok => {
+              if (previousActiveProfileIdRef.current === owner) setLocalStorageWarning(!ok);
+            }).catch(() => undefined);
+          }}
+          draftFailed={!journalLocked && profileMatchesActiveState && hasStudyContent && saveStatus.startsWith("Could not sync")}
+          retryDraft={() => { if (!isSavingStudyDraft) void saveCurrentStudyDraft(); }}
+          unlock={() => setUnlockRequest({ action: "notifications" })}
+          review={() => {
+            if (journalLocked) setUnlockRequest({ action: "notifications" });
+            else setReviewReaderChanges(true);
+          }}
+          community={destination => {
+            if (typeof destination === "string") {
+              setNotificationTarget(destination);
+              if (destination === "friends") setCommunitySubView("connections");
+            } else setCommunityReference(destination);
+            setTab("accountability");
+            setMobileMenuOpen(false);
+            appScrollRef.current?.scrollTo({ y: 0, animated: false });
+          }} />
+      </TabErrorBoundary>}
     </View>
-  ) : appearanceControl;
+  );
   return (
     <TipContext.Provider value={(feature, children) => tipScope && (
       <TabErrorBoundary resetKey={feature} fallback={null}>
@@ -9089,10 +9195,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       )}
       {unlockRequest && services?.unlockScreen && (
         <Modal visible animationType="fade" onRequestClose={() => setUnlockRequest(null)}>
-          {services.unlockScreen(() => setUnlockRequest(null), tab === "memory" ? "Back to Memory" : "Back to Bible")}
+          {services.unlockScreen(() => setUnlockRequest(null), unlockRequest.action === "notifications" ? "Back" : tab === "memory" ? "Back to Memory" : "Back to Bible")}
         </Modal>
       )}
-      <Modal visible={!journalLocked && !!readerSyncError} transparent animationType="fade" onRequestClose={() => {}}>
+      <Modal visible={!journalLocked && !unlockRequest && !!readerSyncError && reviewReaderChanges && profileMatchesActiveState} transparent animationType="fade" onRequestClose={() => {}}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.55)" }}>
         <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
         <Text accessibilityRole="header" style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Reader changes need attention</Text>
@@ -9103,7 +9209,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           setReplaceReaderArmed(false);
           readerSyncQueue.current = createReaderSyncQueue();
           appliedBibleReaderStateSignatureRef.current = "";
-          setReaderSyncError(""); setReaderSyncAttempt(value => value + 1);
+          setReviewReaderChanges(false); setReaderSyncError(""); setReaderSyncAttempt(value => value + 1);
         }} />
         <AppButton variant="secondary" label={replaceReaderArmed ? "Confirm replace saved version" : "Keep this device copy instead"} disabled={!activeProfileId || remoteBibleReaderState === undefined} onPress={async () => {
           if (!replaceReaderArmed) { setReplaceReaderArmed(true); return; }
@@ -9115,7 +9221,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             await saveBibleReaderState({ profileId: activeProfileId, state: state as Parameters<typeof saveBibleReaderState>[0]["state"], baseRevision: remoteBibleReaderState?.revision ?? 0 });
             removeRecoveryValue(key); readerSyncQueue.current = createReaderSyncQueue();
             appliedBibleReaderStateSignatureRef.current = "";
-            setReaderSyncError(""); setReplaceReaderArmed(false); setReaderSyncAttempt(value => value + 1);
+            setReviewReaderChanges(false); setReaderSyncError(""); setReplaceReaderArmed(false); setReaderSyncAttempt(value => value + 1);
           } catch { setReaderSyncError("Could not save the device copy. The saved version may have changed again. Your device copy is still available."); setReplaceReaderArmed(false); }
         }} />
         </ScrollView>
@@ -9256,21 +9362,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             claim={(start, utcOffsetMinutes) => claimSeasonalNotice({ profileId: activeProfileId, start, utcOffsetMinutes })}
             onPlan={viewSeasonalPlan} />
         )}
-        {journalLocked && !!readerSyncError && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Open Journal to unlock and resolve pending reader changes before syncing reading progress.</Text>}
-        {localStorageWarning && <Text accessibilityRole="alert" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>
-          Some local drafts could not be opened or protected. Check cloud saves before editing. Keep this device’s data and contact support if anything is missing.
-        </Text>}
-        {profileConnectionState === "error" && (
-          <View accessibilityRole="alert" style={[styles.connectionErrorBanner, accountDarkMode && styles.accountDarkInsetBox]}>
-            <View style={styles.connectionErrorCopy}>
-              <Text style={[styles.bodyStrong, accountDarkMode && styles.accountDarkText]}>Saving is temporarily unavailable</Text>
-              <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Your current screen still works. Check your connection, then retry before saving changes.</Text>
-            </View>
-            <AppButton label="Retry saving" variant="secondary" onPress={() => setProfileInitializationAttempt((attempt) => attempt + 1)} style={accountDarkMode && styles.homeDarkResumeButton} labelStyle={accountDarkMode && styles.homeDarkResumeButtonText} />
-          </View>
-        )}
         {!["home", "study", "memory", "plans", "help", "bible", "accountability", "methods"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
-        {browseTab === "accountability" && browse && <TabErrorBoundary resetKey={browseTab} fallback={<Text>Couldn’t load this tab. Try again or open Journal to unlock.</Text>}>
+        {browseTab === "accountability" && browse && <TabErrorBoundary resetKey={browseTab} fallback={<Text>Couldn’t load this tab. Please try again.</Text>}>
           {browse.render(() => requestFullAccess(true))}
         </TabErrorBoundary>}
         {visibleTab === "home" && (
@@ -11378,7 +11471,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               invitation={invite !== "invalid" && profileMatchesActiveState && activeProfileId ? invite : undefined}
               clearInvitation={clearInvite}
               fromPrayers={communityGuideTarget === "prayers"}
-              fromConnections={communityGuideTarget === "connections"}
+              notificationTarget={notificationTarget}
+              consumeNotificationTarget={() => setNotificationTarget(undefined)}
+              fromConnections={communityGuideTarget === "connections" || notificationTarget === "friends"}
               fromStudy={shareInsightPostedReady}
               communityProfileId={profileMatchesActiveState && !journalLocked ? activeProfileId : null}
               setScripture={setCommunityReference}

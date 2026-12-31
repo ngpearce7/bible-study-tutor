@@ -1,201 +1,1423 @@
 {
   "Genesis": {
     "genre": "Origins and family narrative",
-    "setting": "Genesis begins with God’s good creation. After violence and scattering spread through the human family, God calls Abram and promises blessing for all families through him. The promise passes through a family repeatedly divided against itself.",
-    "outline": [
-      "1–11 Creation, rebellion and scattering",
-      "12–36 Abraham, Isaac and Jacob",
-      "37–50 Joseph and his brothers in Egypt"
+    "setting": "A family leaves home carrying a promise that reaches far beyond its tents. Before Abram sets out, Genesis has already told of a world filled with life, a garden lost, a brother murdered and peoples scattered across the earth.\n\nThis opening book of the Torah, Israel’s five books of instruction, follows the promise through a succession of unlikely heirs. By the end, Jacob’s family has found food in Egypt, far from the land God promised.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Jewish and Christian tradition associates the Torah with Moses. Genesis itself names no writer. Repeated headings introduce the descendants or history of a family ([Genesis 11:27], [Genesis 37:2]). They give the book its shape without settling how its traditions were collected."
+      },
+      {
+        "title": "History and use",
+        "text": "The ancestors travel between Mesopotamia, Canaan and Egypt. Wells, grazing rights and family burial places matter deeply to people living as strangers ([Genesis 23:1–20]). Israel heard in these stories an account of its kinship with neighbouring peoples and its dependence on God for land and life."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Genealogies trace many lines before the narrative lingers over one household. Long scenes of dialogue let readers hear Joseph’s brothers debate his fate and later hear Judah offer himself for Benjamin ([Genesis 44:30–34])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God gives human beings dignity and responsibility in creation ([Genesis 1:26–31]). Violence spreads, yet God pledges His care for all living things ([Genesis 9:8–17]). His call to Abram carries blessing for all families ([Genesis 12:1–3]). Joseph eventually recognises God’s provision through an act his brothers intended for harm ([Genesis 50:20])."
+      },
+      {
+        "title": "Genesis and the New Testament",
+        "text": "Paul draws on the promise to Abraham to explain the inclusion of Gentiles by faith ([Galatians 3:6–9]). Hebrews remembers the ancestors as travellers who trusted God while still awaiting the fulfilment of His promises ([Hebrews 11:8–16])."
+      }
     ],
-    "reference": "50:15-21",
-    "question": "What do the brothers fear after Jacob dies? How does Joseph distinguish their intent from God’s purpose?"
+    "outlineIntro": "These divisions follow the narrowing focus from the whole earth to the household of Israel.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–11",
+        "title": "Creation and the nations",
+        "text": "The garden, flood and tower at Babel trace the spread of human rebellion alongside God’s preservation of life.",
+        "reference": "Genesis 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 12–25",
+        "title": "Abraham and Sarah",
+        "text": "A promised heir, a covenant and a burial field give substance to the promise. The closing scenes introduce Isaac’s sons.",
+        "reference": "Genesis 12"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 26–36",
+        "title": "Isaac, Jacob and Esau",
+        "text": "Disputes over blessing drive Jacob into exile. He returns with a new name and meets the brother he fears.",
+        "reference": "Genesis 26"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 37–50",
+        "title": "Joseph and his brothers",
+        "text": "A sale into slavery takes Joseph to Egypt. Famine brings the family together again, and Joseph dies looking towards a future departure.",
+        "reference": "Genesis 37"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Genesis. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Genesis · USCCB",
+        "url": "https://bible.usccb.org/bible/genesis/0",
+        "note": "The ancestral stories and the structure of Genesis."
+      },
+      {
+        "title": "Genesis · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-genesis/",
+        "note": "Creation, covenant and the family of Abraham."
+      }
+    ],
+    "reference": "50:15-21"
   },
   "Exodus": {
     "genre": "Deliverance and covenant",
-    "setting": "Pharaoh enslaves Israel and threatens its children. God hears the people and remembers His covenant. Their rescue leads to Sinai, where the question becomes how a holy God can dwell among them after their rebellion.",
-    "outline": [
-      "1–18 From slavery to the wilderness",
-      "19–24 Covenant at Sinai",
-      "25–40 The tabernacle, the calf and God’s presence"
+    "setting": "Two midwives refuse a king’s command to kill newborn boys. By the end of Exodus, the people whose children Pharaoh feared have built a sanctuary, and the glory of the LORD fills it.\n\nThe second book of the Torah follows Israel out of forced labour in Egypt to Mount Sinai. Freedom raises a new issue for a people accustomed to serving Pharaoh. The God who has heard their cries will now live among them.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The narrative records Moses writing covenant words and keeping a memorial ([Exodus 24:3–8], [Exodus 17:14]). Tradition associates the Torah with him. These notices concern particular writings and leave the history of the complete book open."
+      },
+      {
+        "title": "History and use",
+        "text": "Exodus names cities built under oppression but leaves the reigning Pharaoh unnamed ([Exodus 1:8–14]). Proposals for the date of the departure differ. The Passover meal gives successive households a way to tell their children the story of deliverance ([Exodus 12:24–27])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A prose account of the sea crossing gives way to song. Moses and the Israelites celebrate the victory, and Miriam leads the women with tambourines ([Exodus 15:1–21]). Later, repeated building instructions let readers compare the sanctuary with its design."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God identifies Himself as the deliverer before giving the commandments ([Exodus 20:1–17]). Memory of oppression shapes Israel’s treatment of strangers ([Exodus 23:9]). After the golden calf, Moses pleads for God’s presence, and the LORD declares His mercy and justice ([Exodus 34:5–9])."
+      },
+      {
+        "title": "Exodus and the New Testament",
+        "text": "Paul draws on the wilderness journey to warn the Corinthian church against presuming on its privileges ([1 Corinthians 10:1–13]). The Gospels place Jesus’ last meal with His disciples in the setting of Passover ([Luke 22:7–20])."
+      }
     ],
-    "reference": "19:1-8",
-    "question": "What does God remind Israel He has already done before He calls for obedience?"
+    "outlineIntro": "The journey changes direction at the sea and again at Sinai. The calf episode interrupts the building of the sanctuary.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–6",
+        "title": "A cry from Egypt",
+        "text": "God hears the slaves and commissions Moses. Pharaoh’s first response makes their labour harder.",
+        "reference": "Exodus 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 7–15",
+        "title": "Passover and the sea",
+        "text": "Successive blows against Egypt culminate in departure. Israel sings on the far shore and soon faces bitter water.",
+        "reference": "Exodus 7"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 16–18",
+        "title": "Bread and water",
+        "text": "Hunger, thirst and the weight of judging disputes reveal the needs of the travelling community.",
+        "reference": "Exodus 16"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 19–24",
+        "title": "Covenant at Sinai",
+        "text": "The people hear God’s words and enter a covenant sealed with blood.",
+        "reference": "Exodus 19"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 25–31",
+        "title": "A dwelling for God",
+        "text": "Instructions describe the tent, priesthood, furnishings and skilled work needed for worship.",
+        "reference": "Exodus 25"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapters 32–34",
+        "title": "Breach and renewal",
+        "text": "The calf threatens the future of the covenant. Moses intercedes and receives new tablets.",
+        "reference": "Exodus 32"
+      },
+      {
+        "label": "Part VII",
+        "range": "Chapters 35–40",
+        "title": "The tent completed",
+        "text": "Voluntary gifts and skilled labour supply the sanctuary. The cloud over it will guide Israel.",
+        "reference": "Exodus 35"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Exodus. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Exodus · USCCB",
+        "url": "https://bible.usccb.org/bible/exodus/0",
+        "note": "Egypt, Sinai and the sanctuary."
+      },
+      {
+        "title": "Exodus · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-exodus/",
+        "note": "Passover and the purpose of Israel’s deliverance."
+      }
+    ],
+    "reference": "19:1-8"
   },
   "Leviticus": {
     "genre": "Priestly instruction",
-    "setting": "The Lord speaks from the tent of meeting to a people among whom He dwells. Sacrifices, ritual purity and daily conduct all concern holiness. Notice that ordinary bodily conditions can cause ritual impurity without implying personal wrongdoing.",
-    "outline": [
-      "1–7 Offerings",
-      "8–16 Priests, purification and atonement",
-      "17–27 Holiness in worship and daily life"
+    "setting": "At the end of Exodus even Moses cannot enter the tent filled with God’s glory. Leviticus opens with the LORD calling to him from inside it. The instructions that follow concern everyone who lives near this holy presence.\n\nAt the centre of the Torah, Leviticus moves between altar and household, sanctuary and field. The same God who regulates the offerings also speaks about unpaid wages, honest weights and the grain left for a stranger.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Most sections present the LORD speaking to Moses, sometimes with Aaron ([Leviticus 11:1–2]). Priests must teach Israel to distinguish holy from common and clean from unclean ([Leviticus 10:8–11]). The book gives no account of how the instructions reached their final form."
+      },
+      {
+        "title": "History and use",
+        "text": "The setting is Sinai, yet many laws anticipate farming in the land ([Leviticus 19:23–25]). The festival calendar orders Israel’s year around harvest, remembrance and worship. The Day of Atonement provides an annual cleansing for people and sanctuary ([Leviticus 16:29–34])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Instructions often begin with a particular case and specify a response. Narrative interrupts the rules when Aaron’s sons die at the sanctuary ([Leviticus 10:1–7]). Their story gives weight to the distinctions the priests must teach."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Ritual uncleanness can follow ordinary bodily events such as childbirth ([Leviticus 12:1–8]). It does not by itself imply moral blame. Holiness also shapes the treatment of vulnerable neighbours, including resident foreigners ([Leviticus 19:9–18], [Leviticus 19:33–34])."
+      },
+      {
+        "title": "Leviticus and the New Testament",
+        "text": "Jesus places love of neighbour alongside love of God ([Mark 12:28–34]). Hebrews draws on the high priest’s annual entrance into the inner sanctuary to explain the significance of Christ’s sacrifice ([Hebrews 9:6–14])."
+      }
     ],
-    "reference": "19:9-18",
-    "question": "How do harvesting, paying workers and speaking about neighbours give substance to the command to love?"
+    "outlineIntro": "The Day of Atonement stands between instructions about impurity and a wider account of holy living.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–7",
+        "title": "Offerings",
+        "text": "Different gifts express thanksgiving, restore fellowship and address wrongdoing. Some cases also require restitution.",
+        "reference": "Leviticus 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 8–10",
+        "title": "Priests begin their work",
+        "text": "Ordination and the first offerings lead into a crisis in Aaron’s family.",
+        "reference": "Leviticus 8"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 11–15",
+        "title": "Clean and unclean",
+        "text": "Food, childbirth, skin conditions and discharges call for careful distinctions and paths back to participation.",
+        "reference": "Leviticus 11"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 16",
+        "title": "The Day of Atonement",
+        "text": "The high priest enters the inner sanctuary. A live goat carries confessed sins away.",
+        "reference": "Leviticus 16"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 17–26",
+        "title": "A holy people",
+        "text": "Laws about blood, neighbours, festivals and land culminate in blessings, warnings and a promise to remember the covenant.",
+        "reference": "Leviticus 17"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapter 27",
+        "title": "Gifts and vows",
+        "text": "The closing instructions govern the valuation and redemption of things dedicated to the LORD.",
+        "reference": "Leviticus 27"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Leviticus. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Leviticus · USCCB",
+        "url": "https://bible.usccb.org/bible/leviticus/0",
+        "note": "Sacrifice, purity and the work of priests."
+      },
+      {
+        "title": "Leviticus · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-leviticus/",
+        "note": "Holiness in worship and daily life."
+      }
+    ],
+    "reference": "19:9-18"
   },
   "Numbers": {
     "genre": "Wilderness narrative and law",
-    "setting": "Israel prepares to leave Sinai for the promised land. The censuses in chapters 1 and 26 frame the loss of a generation and the preparation of another. Even Moses must answer for how he represents God.",
-    "outline": [
-      "1–10 The camp sets out",
-      "11–25 Rebellion and its consequences",
-      "26–36 A new generation prepares to enter"
+    "setting": "An army is counted twice. Between the two lists lie a refusal to enter the land, years of wandering and the death of almost an entire generation of fighting men. Even Moses will see the land from outside.\n\nNumbers, the fourth book of the Torah, follows Israel from Sinai to the plains of Moab. The careful ordering of the camp contrasts with the disorder that repeatedly breaks out as the people travel.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The book attributes the record of stopping places to Moses ([Numbers 33:1–2]) and cites a collection called the Book of the Wars of the LORD ([Numbers 21:14–15]). Lists, poems and laws stand alongside narrative in the received Torah."
+      },
+      {
+        "title": "History and use",
+        "text": "Sinai, Kadesh and the plains opposite Jericho mark stages on the road. Israel’s later communities could trace the distribution of land to decisions recorded here, including the appeal of daughters whose father left no son ([Numbers 27:1–11])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Census lists frame the change of generations ([Numbers 26:63–65]). In the Balaam stories the scene shifts beyond the camp. Readers hear blessings pronounced over a people largely unaware of the king who wants them cursed ([Numbers 23:7–12])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The cloud governs movement and rest ([Numbers 9:15–23]). Fear of the land’s inhabitants leads to rebellion. God hears Moses’ plea for pardon, yet the rebels lose their opportunity to enter ([Numbers 14:13–24]). The promise survives their failure."
+      },
+      {
+        "title": "Numbers and the New Testament",
+        "text": "Jesus recalls the bronze serpent lifted up in the wilderness ([Numbers 21:4–9]) when speaking of the lifting up of the Son of Man and the life given to believers ([John 3:14–15])."
+      }
     ],
-    "reference": "14:13-24",
-    "question": "What does Moses appeal to in his plea? Which consequences remain after the Lord grants pardon?"
+    "outlineIntro": "Three geographical movements lead to a second count and preparations for settlement.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–10",
+        "title": "Leaving Sinai",
+        "text": "Tribes take their places around the sanctuary. The trumpets sound and the camp begins to move.",
+        "reference": "Numbers 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 11–14",
+        "title": "A generation turns back",
+        "text": "Complaints grow into a refusal to enter Canaan when the scouts report what they have seen.",
+        "reference": "Numbers 11"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 15–21",
+        "title": "Years in the wilderness",
+        "text": "Disputes over priesthood, deaths in Moses’ family and conflict over water mark the long journey.",
+        "reference": "Numbers 15"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 22–25",
+        "title": "Blessing and danger in Moab",
+        "text": "Balaam blesses Israel despite Balak’s demands. Israel then turns to the worship of Baal of Peor.",
+        "reference": "Numbers 22"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 26–36",
+        "title": "Preparing for inheritance",
+        "text": "A second census, a successor to Moses and arrangements for tribal boundaries prepare the people for life in the land.",
+        "reference": "Numbers 26"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Numbers. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Numbers · USCCB",
+        "url": "https://bible.usccb.org/bible/numbers/0",
+        "note": "The two censuses and the route to Moab."
+      },
+      {
+        "title": "Numbers · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-numbers/",
+        "note": "The camp and the generations of Israel."
+      }
+    ],
+    "reference": "14:13-24"
   },
   "Deuteronomy": {
-    "genre": "Covenant speeches",
-    "setting": "On the plains of Moab, Moses addresses Israel before the crossing of the Jordan. He retells their history so that a new generation will remember who gave them the land when they begin to enjoy its abundance.",
-    "outline": [
-      "1–11 Remembering the journey",
-      "12–26 Life in the land",
-      "27–34 Covenant renewal and Moses’ death"
+    "genre": "Covenant speeches and law",
+    "setting": "Moses stands east of the Jordan addressing people who will cross it without him. His listeners include children of the generation that left Egypt. He retells their parents’ failures and speaks to them as participants in the covenant made at Horeb.\n\nDeuteronomy closes the Torah with words intended to outlive their speaker. Israel is to repeat them at home, hear them in public and remember them when full barns make dependence on God easy to forget.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The book introduces speeches by Moses and records his writing of the law and a song ([Deuteronomy 31:9–13], [Deuteronomy 31:22]). A narrator recounts his death and looks back on his ministry ([Deuteronomy 34:5–12]). The timing of the book’s final arrangement remains debated."
+      },
+      {
+        "title": "History and use",
+        "text": "The speeches anticipate settled life, kingship and even exile. Public reading every seventh year includes children and resident foreigners. Daily recitation and teaching within families also carry the covenant across generations ([Deuteronomy 6:4–9])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Law appears inside an appeal for loyalty. Moses repeatedly moves from shared memory to a concrete command. Remembering slavery, for example, gives a reason to leave part of the harvest for others ([Deuteronomy 24:17–22])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God’s love explains His choice of a small people ([Deuteronomy 7:6–9]). Prosperity can breed the illusion of self-sufficiency ([Deuteronomy 8:11–18]). Even beyond the prospect of exile Moses speaks of return and of God changing hearts ([Deuteronomy 30:1–10])."
+      },
+      {
+        "title": "Deuteronomy and the New Testament",
+        "text": "Jesus answers temptation with words from Moses’ wilderness teaching ([Matthew 4:1–11]). He also names the command to love God with the whole self as the greatest commandment ([Matthew 22:34–40])."
+      }
     ],
-    "reference": "8:7-18",
-    "question": "Which good things could make Israel forget the Lord? What claim about its own power is Israel warned against?"
+    "outlineIntro": "The outline follows Moses’ addresses and the transfer of leadership. The central laws sit within the story of the covenant.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–4",
+        "title": "The road to Moab",
+        "text": "Moses recalls the failed entry and later victories, then warns against making images.",
+        "reference": "Deuteronomy 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 5–11",
+        "title": "Learning to love the LORD",
+        "text": "The commandments at Horeb lead into teaching about trust, memory and the dangers of prosperity.",
+        "reference": "Deuteronomy 5"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 12–26",
+        "title": "Ordering life in the land",
+        "text": "Worship, justice, leadership and care for the poor belong within a single covenant life.",
+        "reference": "Deuteronomy 12"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 27–30",
+        "title": "Choosing life",
+        "text": "Blessings and curses give solemn weight to the choice before Israel. Return remains possible after disobedience.",
+        "reference": "Deuteronomy 27"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 31–34",
+        "title": "Moses’ final acts",
+        "text": "Joshua receives his charge. Moses teaches a song, blesses the tribes and dies after seeing the land.",
+        "reference": "Deuteronomy 31"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Deuteronomy. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Deuteronomy · USCCB",
+        "url": "https://bible.usccb.org/bible/deuteronomy/0",
+        "note": "The speeches in Moab and the law collection."
+      },
+      {
+        "title": "Deuteronomy · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-deuteronomy/",
+        "note": "Remembrance, loyalty and life in the land."
+      }
+    ],
+    "reference": "8:7-18"
   },
   "Joshua": {
-    "genre": "Conquest and settlement narrative",
-    "setting": "Joshua leads Israel across the Jordan. The book recounts conflict, the allotment of land and a call to serve the Lord. Read the warfare commands within this particular account of Israel and the land, without turning them into a mandate for later communities.",
-    "outline": [
-      "1–12 Crossing and conflict",
-      "13–21 Tribal inheritances",
-      "22–24 Allegiance to the Lord"
+    "genre": "Narrative and land records",
+    "setting": "A river in flood separates Israel from the land promised to its ancestors. After the crossing, twelve stones stand as a memorial so that children who never saw the river stop can learn what happened there.\n\nJoshua opens the Former Prophets in the Hebrew Bible. Accounts of battles give way to long lists of towns. Together they tell how a promise to a travelling family became an inheritance with boundaries, neighbours and enduring obligations.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Joshua writes words in the Book of the Law of God at Shechem ([Joshua 24:25–27]). The account also describes his burial and the generation that outlived him ([Joshua 24:29–31]). The narrator who brought these materials together is unnamed."
+      },
+      {
+        "title": "History and use",
+        "text": "The story follows Moses’ death and precedes the judges. Allotments preserve memories of tribal identity. An altar beside the Jordan nearly divides the tribes until those living east of the river explain their concern for their descendants’ place in Israel ([Joshua 22:21–29])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The crossing recalls the sea crossing under Moses ([Joshua 4:19–24]). Summary statements of victory stand beside detailed notices of territory still unoccupied ([Joshua 11:23], [Joshua 13:1–6]). Campaigns and lasting settlement are distinct stages."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The book presents the wars as judgement in a particular setting. Its accounts of destruction are grave and supply no general authority for holy war. Rahab of Jericho finds refuge, while Achan brings judgement on Israel through disobedience ([Joshua 6:22–25], [Joshua 7:10–13])."
+      },
+      {
+        "title": "Joshua and the New Testament",
+        "text": "Hebrews honours Rahab’s faith in welcoming the spies ([Hebrews 11:31]). It also reads the later invitation of Psalm 95 as evidence that the rest associated with Joshua did not exhaust God’s promise ([Hebrews 4:7–11])."
+      }
     ],
-    "reference": "24:1-15",
-    "question": "List the actions God attributes to Himself in the opening speech. How do they prepare Israel for Joshua’s challenge?"
+    "outlineIntro": "Crossing, campaigns, inheritance and covenant renewal mark the principal movements.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–5",
+        "title": "Across the Jordan",
+        "text": "Joshua receives his commission. Rahab shelters the spies, and Israel celebrates Passover in the land.",
+        "reference": "Joshua 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 6–12",
+        "title": "Conflicts and treaties",
+        "text": "Jericho, Ai and the treaty with Gibeon introduce the accounts of the southern and northern campaigns.",
+        "reference": "Joshua 6"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 13–21",
+        "title": "Land for the tribes",
+        "text": "Boundaries, towns of refuge and towns for Levites give practical shape to the inheritance.",
+        "reference": "Joshua 13"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 22–24",
+        "title": "Loyalty across generations",
+        "text": "A dispute over an altar precedes Joshua’s farewell and the renewal of the covenant at Shechem.",
+        "reference": "Joshua 22"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Joshua. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Joshua · USCCB",
+        "url": "https://bible.usccb.org/bible/joshua/0",
+        "note": "The campaigns and tribal allotments."
+      },
+      {
+        "title": "Joshua · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-joshua/",
+        "note": "Land, rest and covenant loyalty."
+      }
+    ],
+    "reference": "24:1-15"
   },
   "Judges": {
-    "genre": "Narrative of Israel’s deliverers",
-    "setting": "After Joshua, Israel repeatedly abandons the Lord and falls under oppression. God raises deliverers, yet violence increasingly comes from within Israel itself. The narrator’s account of a deliverer’s actions does not imply approval of everything they do.",
-    "outline": [
-      "1–2 The pattern of rebellion",
-      "3–16 Deliverers and deepening disorder",
-      "17–21 Idolatry and civil war"
+    "genre": "Stories of deliverance",
+    "setting": "A woman sings of volunteers who risked their lives for Israel. Near the end of the book an army gathers again, this time to fight another tribe of Israel. The distance between those scenes measures how badly the ties between the tribes have frayed.\n\nJudges belongs to the Former Prophets. Its judges are local leaders, many remembered for rescuing their people in war. Their victories bring periods of peace but leave Israel’s deepest troubles unresolved.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The book names no author. Its repeated observation that Israel then had no king looks back on the period from a later vantage point ([Judges 17:6]). The precise stages of collection remain uncertain."
+      },
+      {
+        "title": "History and use",
+        "text": "The opening looks back to Joshua’s generation. Threats come from different neighbours in different regions. The stories give Israel a way to remember its fragmented life before the monarchy. The lengths of local periods of rule need not form a single uninterrupted national calendar."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A recurring sequence of disloyalty, oppression, distress and rescue sets expectations ([Judges 2:11–19]). The account of Deborah and Barak is followed by a song that names participants and absentees, giving the victory a communal voice ([Judges 5:13–18])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God takes pity on afflicted people. Their deliverers can themselves cause terrible suffering. Jephthah’s vow costs his daughter dearly ([Judges 11:30–40]). The closing accounts of violence against women and civil war expose the ruin of a community governed by private judgement ([Judges 21:25])."
+      },
+      {
+        "title": "Judges and the New Testament",
+        "text": "Hebrews includes Gideon, Barak, Samson and Jephthah among witnesses to faith ([Hebrews 11:32–34]). Its praise of trust in God leaves the book’s painful testimony about their decisions intact."
+      }
     ],
-    "reference": "2:11-23",
-    "question": "What moves the Lord to raise judges? What happens when each judge dies?"
+    "outlineIntro": "The central stories sit between two accounts of Israel’s predicament and two closing episodes of social collapse.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–3:6",
+        "title": "A generation loses its bearings",
+        "text": "Incomplete occupation and allegiance to other gods set the conditions for repeated conflict.",
+        "reference": "Judges 1:1–36"
+      },
+      {
+        "label": "Part II",
+        "range": "3:7–16:31",
+        "title": "Deliverers and their limits",
+        "text": "From Othniel to Samson, moments of courage sit alongside ambition, retaliation and loss.",
+        "reference": "Judges 3:7–31"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 17–21",
+        "title": "Worship and society unravel",
+        "text": "A stolen shrine and the destruction of a household lead into stories of tribal violence and desperate attempts to preserve Benjamin.",
+        "reference": "Judges 17"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Judges. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Judges · USCCB",
+        "url": "https://bible.usccb.org/bible/judges/0",
+        "note": "Regional leaders and the concluding narratives."
+      },
+      {
+        "title": "Judges · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-judges/",
+        "note": "Patterns of oppression and rescue."
+      }
+    ],
+    "reference": "2:11-23"
   },
   "Ruth": {
     "genre": "Family narrative",
-    "setting": "During the days of the judges, famine and bereavement leave Naomi facing an uncertain future. Ruth, her Moabite daughter-in-law, accompanies her to Bethlehem. Gleaning and the responsibilities of relatives become central to their survival.",
-    "outline": [
-      "1 Loss and return",
-      "2–3 Ruth and Boaz",
-      "4 Redemption and David’s ancestry"
+    "setting": "Naomi leaves Bethlehem during a famine and returns at the beginning of barley harvest. She describes herself as empty, although her widowed daughter-in-law Ruth has walked beside her all the way from Moab. By the end, Naomi holds a child and her neighbours celebrate the love Ruth has shown her.\n\nThis short book in the Hebrew Writings traces a family’s survival through the work of a foreign widow, the generosity of a landowner and a decision made at the town gate.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The writer is unknown. An explanation of an older sandal custom suggests some distance from the events ([Ruth 4:7–8]). The closing genealogy reaches David. Neither clue fixes the date of composition."
+      },
+      {
+        "title": "History and use",
+        "text": "The opening sets the story in the days of the judges. Gleaning allowed the poor and foreigners to gather grain left after harvest ([Leviticus 19:9–10]). Boaz extends that protection to Ruth and gives her safe access to his fields ([Ruth 2:8–16])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Dialogue carries the plot. Ruth seeks refuge under God’s wings in Boaz’s blessing ([Ruth 2:12]). At the threshing floor she asks Boaz to spread his covering over her ([Ruth 3:9]). The image links prayer to practical responsibility."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Ruth’s loyalty to Naomi involves leaving her people and embracing Naomi’s God ([Ruth 1:16–17]). A family redeemer, a relative able to protect the family’s interests, takes responsibility for land and lineage. The neighbours celebrate Ruth’s love as they welcome the child ([Ruth 4:13–17])."
+      },
+      {
+        "title": "Ruth and the New Testament",
+        "text": "Matthew names Ruth among the women in the ancestry of Jesus ([Matthew 1:3–6]). The genealogy continues the line through David that comes into view in the final verses of Ruth."
+      }
     ],
-    "reference": "2:8-16",
-    "question": "Boaz prays for Ruth’s reward from the Lord, under whose wings she has sought refuge. How do his instructions to the workers help provide for her?"
+    "outlineIntro": "Four scenes follow the family from the road to the gate of Bethlehem.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "The return",
+        "text": "After three deaths, Naomi heads home. Ruth chooses to accompany her.",
+        "reference": "Ruth 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "A field in Bethlehem",
+        "text": "Ruth gathers grain in a field belonging to a relative of Naomi’s husband.",
+        "reference": "Ruth 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "A request at night",
+        "text": "Boaz accepts responsibility for resolving Ruth’s request, acknowledging a nearer relative’s prior claim.",
+        "reference": "Ruth 3"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 4",
+        "title": "A name preserved",
+        "text": "A public agreement makes marriage possible. The family line leads to David.",
+        "reference": "Ruth 4"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Ruth. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Ruth · USCCB",
+        "url": "https://bible.usccb.org/bible/ruth/0",
+        "note": "Kinship obligations and the genealogy of David."
+      },
+      {
+        "title": "Ruth · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-ruth/",
+        "note": "Loyalty, harvest and redemption."
+      }
+    ],
+    "reference": "2:8-16"
   },
   "1 Samuel": {
-    "genre": "Narrative of early kingship",
-    "setting": "Hannah’s prayer introduces a pattern of God bringing down the powerful and raising the lowly. Israel’s demand for a king brings questions about whom its leaders will obey. Saul remains on the throne long after David is anointed.",
-    "outline": [
-      "1–7 Samuel and the ark",
-      "8–15 Saul’s kingship",
-      "16–31 David’s rise and Saul’s fall"
+    "genre": "Prophetic and royal narrative",
+    "setting": "A child listening in the sanctuary hears a voice his elders have failed to heed. Samuel grows up to anoint two kings, then grieves over the first before the second takes the throne.\n\nFirst Samuel begins the account of Israel’s monarchy in the Former Prophets. The cry of a childless woman at Shiloh and the demand of elders for a king both receive an answer. The consequences reach beyond either household or generation.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The two books of Samuel form one continuous work in the Hebrew tradition. Samuel records the rights of kingship ([1 Samuel 10:25]), but his death occurs before the story ends ([1 Samuel 25:1]). The work’s final narrator is anonymous."
+      },
+      {
+        "title": "History and use",
+        "text": "Pressure from the Philistines and the conduct of Samuel’s sons contribute to the setting of the royal experiment ([1 Samuel 8:1–9], [1 Samuel 13:19–22]). Israel preserved both a warning about royal power and an account of God providing a king."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Hannah’s song celebrates God’s power to raise the lowly and brings a king into view before one has appeared ([1 Samuel 2:1–10]). The contrasting careers of Saul and David give narrative form to these reversals."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The ark cannot be used to compel victory ([1 Samuel 4:1–11]). A king likewise remains answerable to God. Saul’s defence of his disobedience fails, while the choice of David challenges reliance on outward appearance ([1 Samuel 15:20–23], [1 Samuel 16:6–13])."
+      },
+      {
+        "title": "1 Samuel and the New Testament",
+        "text": "Mary’s song shares Hannah’s language of the lowly raised and the hungry fed ([Luke 1:46–55]). Jesus recalls David receiving sacred bread when His disciples are criticised for gathering grain on the Sabbath ([Mark 2:23–28])."
+      }
     ],
-    "reference": "16:1-13",
-    "question": "Why does Samuel initially favour Eliab? What does the Lord tell him about the limits of human judgement?"
+    "outlineIntro": "The lives of Samuel, Saul and David overlap. The divisions follow shifts in the main conflict.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–7",
+        "title": "Samuel and the ark",
+        "text": "The fall of Eli’s house and the return of the captured ark accompany Samuel’s emergence as a leader.",
+        "reference": "1 Samuel 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 8–15",
+        "title": "Israel receives a king",
+        "text": "Saul wins early victories but repeatedly disregards the word entrusted to Samuel.",
+        "reference": "1 Samuel 8"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 16–20",
+        "title": "A rival in the household",
+        "text": "David’s victories win public acclaim and Jonathan’s friendship while Saul grows suspicious.",
+        "reference": "1 Samuel 16"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 21–31",
+        "title": "A fugitive and a falling king",
+        "text": "David twice spares Saul. The king and three of his sons die in battle on Mount Gilboa.",
+        "reference": "1 Samuel 21"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 Samuel. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1–2 Samuel · USCCB",
+        "url": "https://bible.usccb.org/bible/1samuel/0",
+        "note": "The transition from judges to kings."
+      },
+      {
+        "title": "1–2 Samuel · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-2-samuel/",
+        "note": "Samuel, Saul and the rise of David."
+      }
+    ],
+    "reference": "16:1-13"
   },
   "2 Samuel": {
-    "genre": "Royal narrative",
-    "setting": "David becomes king over all Israel and brings the ark to Jerusalem. God promises him a continuing house. David’s abuse of royal power against Bathsheba and Uriah brings judgement that reaches into his own household.",
-    "outline": [
-      "1–10 David’s kingdom established",
-      "11–20 Sin and conflict in David’s house",
-      "21–24 Reflections on the reign"
+    "genre": "Court and prophetic narrative",
+    "setting": "David first appears here mourning the king who hunted him. Much later he mourns a son who tried to take his throne. Between these laments he unites Israel, brings the ark to Jerusalem and hears a promise about the future of his house.\n\nSecond Samuel continues the Former Prophets’ account of kingship. Its view extends from public victories to the private rooms where royal power does some of its greatest harm.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The anonymous continuation of Samuel preserves poems as well as court narratives. It cites the Book of Jashar in connection with David’s lament for Saul and Jonathan ([2 Samuel 1:17–27]). The surviving account does not identify its compiler."
+      },
+      {
+        "title": "History and use",
+        "text": "David rules first from Hebron and then from Jerusalem. Capturing the city and bringing the ark there give the tribes a political and worship centre ([2 Samuel 5:1–10], [2 Samuel 6:12–19]). The promise to his house shaped later hopes for a king."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Nathan draws David into judging a rich man who takes a poor man’s only lamb ([2 Samuel 12:1–9]). The story turns the king’s own verdict against him. Readers have already seen how David arranged Uriah’s death."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "David proposes a house for God and receives a promise of a house, a dynasty ([2 Samuel 7:8–16]). The promise includes discipline. Forgiveness leaves real consequences for David’s family, where Tamar’s protest against violence goes unheeded ([2 Samuel 13:11–22])."
+      },
+      {
+        "title": "2 Samuel and the New Testament",
+        "text": "The announcement to Mary draws on the promise of an enduring throne for David’s line ([Luke 1:30–33]). Acts links the hope of a descendant on that throne with the resurrection of Jesus ([Acts 2:29–36])."
+      }
     ],
-    "reference": "7:1-17",
-    "question": "What kind of house does David intend to build? What does the Lord mean when He promises to build David a house?"
+    "outlineIntro": "The closing chapters gather episodes and poems from across the reign.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–4",
+        "title": "Two royal houses",
+        "text": "David becomes king in Judah while Saul’s surviving house struggles to hold the northern tribes.",
+        "reference": "2 Samuel 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 5–10",
+        "title": "Jerusalem and the promise",
+        "text": "The united kingdom gains a capital. God sends Nathan with a promise, and David’s influence expands.",
+        "reference": "2 Samuel 5"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 11–20",
+        "title": "Violence within the house",
+        "text": "David takes Bathsheba and orders Uriah’s death. Family violence and Absalom’s revolt follow.",
+        "reference": "2 Samuel 11"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 21–24",
+        "title": "A reign reconsidered",
+        "text": "Famine, battles, songs and a census bring the costs of kingship and the need for mercy into focus.",
+        "reference": "2 Samuel 21"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 Samuel. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1–2 Samuel · USCCB",
+        "url": "https://bible.usccb.org/bible/1samuel/0",
+        "note": "David’s rule and the closing collection."
+      },
+      {
+        "title": "1–2 Samuel · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-2-samuel/",
+        "note": "The royal covenant and its consequences."
+      }
+    ],
+    "reference": "7:1-17"
   },
   "1 Kings": {
-    "genre": "Royal and prophetic narrative",
-    "setting": "Solomon builds the temple, yet his divided loyalties prepare the way for a divided kingdom. The narrator evaluates rulers of Israel and Judah by their faithfulness to the Lord, even when they appear politically successful.",
-    "outline": [
-      "1–11 Solomon and the temple",
-      "12–16 The divided kingdom",
-      "17–22 Elijah and the house of Ahab"
+    "genre": "Royal history",
+    "setting": "Two women come before Solomon with one living child. The king’s judgement wins the confidence of Israel. A generation later the people ask his son to lighten the burden Solomon imposed on them. His answer splits the kingdom.\n\nFirst Kings belongs to the Former Prophets. The riches of a court, the splendour of a temple and the survival of a widow during famine all figure in its account of what it means to govern under God.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Kings is a continuous history in two volumes. Its anonymous writers cite records of Solomon and the kings of both kingdoms ([1 Kings 11:41], [1 Kings 14:19–20], [1 Kings 14:29]). The work extends into the Babylonian exile."
+      },
+      {
+        "title": "History and use",
+        "text": "Jerusalem becomes the site of Solomon’s temple. After the division, Israel usually names the northern kingdom and Judah the southern. Jeroboam fears that pilgrimage to Jerusalem will erode his authority and establishes royal shrines ([1 Kings 12:26–33])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The narrator moves between kingdoms, dating each reign against the other. Longer prophetic scenes interrupt royal summaries. At Naboth’s vineyard the reader sees what a king’s desire means for a family with ancestral land ([1 Kings 21:1–19])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Solomon acknowledges that even heaven cannot contain God and asks Him to hear foreigners who pray towards the temple ([1 Kings 8:27–30], [1 Kings 8:41–43]). His later allegiance to other gods undercuts the loyalty his prayer commends."
+      },
+      {
+        "title": "1 Kings and the New Testament",
+        "text": "Jesus recalls Elijah’s provision for a widow outside Israel when His own town challenges Him ([Luke 4:24–26]). He also invokes the queen who travelled to hear Solomon’s wisdom ([Matthew 12:42])."
+      }
     ],
-    "reference": "12:1-20",
-    "question": "What relief do the people seek? Whose advice does Rehoboam follow, and how do the people respond?"
+    "outlineIntro": "The kingdom divides in chapter 12. The final movement concentrates on Ahab’s house.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "A disputed succession",
+        "text": "David’s declining strength sets rival claims to the throne in motion. Solomon consolidates power.",
+        "reference": "1 Kings 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–11",
+        "title": "Wisdom and disloyalty",
+        "text": "Solomon builds the temple and receives international honours. Forced labour and divided worship shadow his achievements.",
+        "reference": "1 Kings 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 12–16",
+        "title": "Two kingdoms",
+        "text": "Rehoboam loses the northern tribes. Rival sanctuaries and repeated coups shape the north.",
+        "reference": "1 Kings 12"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 17–22",
+        "title": "Prophets confront kings",
+        "text": "Elijah challenges Baal worship. Micaiah contradicts the royal prophets before Ahab’s final battle.",
+        "reference": "1 Kings 17"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 Kings. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1–2 Kings · USCCB",
+        "url": "https://bible.usccb.org/bible/1kings/0",
+        "note": "The evaluation of rulers in Kings."
+      },
+      {
+        "title": "1–2 Kings · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-2-kings/",
+        "note": "Solomon, the divided kingdom and Elijah."
+      }
+    ],
+    "reference": "12:1-20"
   },
   "2 Kings": {
-    "genre": "Royal and prophetic narrative",
-    "setting": "The ministries of Elijah and Elisha give way to accounts of Israel’s fall to Assyria and Judah’s exile in Babylon. The narrator repeatedly pauses to explain these losses in light of the covenant and the prophets’ warnings.",
-    "outline": [
-      "1–8 Elijah and Elisha",
-      "9–17 The northern kingdom falls",
-      "18–25 Judah and the fall of Jerusalem"
+    "genre": "Royal history and prophetic narrative",
+    "setting": "The book opens with a sick king sending messengers to consult a foreign god. It closes with a captive king receiving a place at a foreign table. Between them, two capitals fall and two populations suffer deportation.\n\nSecond Kings completes the account of monarchy in the Former Prophets. Alongside the decisions of kings, the stories of Elisha preserve the experiences of people a royal chronicle might overlook, including a widow in debt and a captive girl.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The narrator continues to cite royal records ([2 Kings 10:34], [2 Kings 20:20]). The release of Jehoiachin in Babylon gives a point after which the closing account could be written ([2 Kings 25:27–30]). The compiler is unnamed."
+      },
+      {
+        "title": "History and use",
+        "text": "Assyria captured Samaria in the late eighth century BC. Judah survived that crisis but fell to Babylon in the early sixth century. Readers living with exile received an explanation of national loss grounded in generations of covenant breach ([2 Kings 17:7–23])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The transfer of Elijah’s mantle introduces a series of encounters in which social rank is unsettled. A commander learns of a prophet through a captive and accepts his instructions at his servants’ urging ([2 Kings 5:1–14])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The book honours Hezekiah’s trust and Josiah’s return to the law. Even Josiah’s reforms cannot undo the legacy of bloodshed in Judah ([2 Kings 23:24–27]). The final act of kindness to a royal prisoner leaves the future open."
+      },
+      {
+        "title": "2 Kings and the New Testament",
+        "text": "Jesus recalls Naaman the Syrian receiving cleansing through Elisha ([Luke 4:27]). Matthew makes the deportation to Babylon a turning point in the genealogy leading to Jesus ([Matthew 1:11–17])."
+      }
     ],
-    "reference": "17:7-18",
-    "question": "Which warnings did Israel receive, and how does the narrator explain the people’s refusal to listen?"
+    "outlineIntro": "The fall of Samaria leaves Judah alone in the last part of the account.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–8",
+        "title": "Elijah and Elisha",
+        "text": "The prophetic ministry passes to Elisha. His work touches households, armies and royal courts.",
+        "reference": "2 Kings 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 9–17",
+        "title": "The northern kingdom falls",
+        "text": "Jehu destroys Ahab’s dynasty. Later rulers face Assyria, and Samaria falls after a siege.",
+        "reference": "2 Kings 9"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 18–23",
+        "title": "Judah’s reprieves and reforms",
+        "text": "Jerusalem survives invasion. Under Josiah a recovered law book leads to public covenant renewal.",
+        "reference": "2 Kings 18"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 24–25",
+        "title": "Jerusalem destroyed",
+        "text": "Babylon deports the court, burns the temple and appoints a governor. News of Jehoiachin ends the account.",
+        "reference": "2 Kings 24"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 Kings. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1–2 Kings · USCCB",
+        "url": "https://bible.usccb.org/bible/1kings/0",
+        "note": "The falls of Samaria and Jerusalem."
+      },
+      {
+        "title": "1–2 Kings · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-2-kings/",
+        "note": "Exile and the prophetic word."
+      }
+    ],
+    "reference": "17:7-18"
   },
   "1 Chronicles": {
-    "genre": "Genealogies and royal narrative",
-    "setting": "Beginning with Adam, the Chronicler traces Israel’s families and gives particular attention to David, the Levites and worship in Jerusalem. David’s preparations for a temple he will never build occupy much of the closing narrative.",
-    "outline": [
-      "1–9 Israel’s families",
-      "10–21 David and the ark",
-      "22–29 Preparing for the temple"
+    "genre": "Genealogies and royal history",
+    "setting": "A list beginning with Adam eventually arrives at the names of people living in Jerusalem after exile. Families, musicians, gatekeepers and soldiers all have a place in this account of Israel.\n\nFirst Chronicles belongs to the Hebrew Writings. Its retelling of David’s reign gives unusual space to the people and materials he assembles for a temple he will never build. The long lists around the story identify who belongs and who has work to do.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The anonymous writer of both volumes is often called the Chronicler. The work draws on material also found in Samuel and Kings and names records associated with Samuel, Nathan and Gad ([1 Chronicles 29:29–30]). The writer’s identity remains uncertain."
+      },
+      {
+        "title": "History and use",
+        "text": "The list of resettled inhabitants looks back on deportation to Babylon ([1 Chronicles 9:1–9]). For a community rebuilding its life under foreign rule, descent, service and worship provided ties to Israel before the exile."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Genealogy can carry a small story inside a list. A prayer interrupts the names of Judah’s descendants ([1 Chronicles 4:9–10]). Later, lists of musicians describe worship as skilled work handed down through families ([1 Chronicles 25:1–8])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The failed first attempt to move the ark makes the manner of worship a serious concern ([1 Chronicles 15:11–15]). David’s final prayer acknowledges that even Israel’s generous gifts already belong to God ([1 Chronicles 29:10–19])."
+      },
+      {
+        "title": "1 Chronicles and the New Testament",
+        "text": "The promise that David’s descendant will build a house begins with Solomon ([1 Chronicles 17:11–14], [1 Chronicles 22:6–10]). Luke takes up the theme of enduring Davidic kingship in announcing Jesus’ birth ([Luke 1:31–33])."
+      }
     ],
-    "reference": "29:10-19",
-    "question": "After the people give willingly, whom does David identify as the source of their gifts? What does he ask for Solomon?"
+    "outlineIntro": "The genealogies establish the larger family before the account turns to David and the temple.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–9",
+        "title": "From Adam to Jerusalem",
+        "text": "Israel’s tribes take their place among the nations. The record reaches families living in Jerusalem again.",
+        "reference": "1 Chronicles 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 10–16",
+        "title": "A king and a city",
+        "text": "Saul dies, David gains the support of Israel and the ark arrives in Jerusalem.",
+        "reference": "1 Chronicles 10"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 17–21",
+        "title": "Promise, war and a census",
+        "text": "The promise to David precedes victories and a disastrous census. A place of sacrifice emerges from the crisis.",
+        "reference": "1 Chronicles 17"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 22–29",
+        "title": "Preparing for Solomon",
+        "text": "David commissions his son, arranges temple service and gathers gifts for the work.",
+        "reference": "1 Chronicles 22"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 1 Chronicles. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1–2 Chronicles · USCCB",
+        "url": "https://bible.usccb.org/bible/1chronicles/0",
+        "note": "The Chronicler’s use of earlier histories."
+      },
+      {
+        "title": "1–2 Chronicles · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-2-chronicles/",
+        "note": "David and the organisation of worship."
+      }
+    ],
+    "reference": "29:10-19"
   },
   "2 Chronicles": {
-    "genre": "Temple and royal narrative",
-    "setting": "Solomon’s dedication of the temple gives readers a framework for the history of Judah’s kings. Watch for prayers, prophetic warnings and changes of heart. The book closes with permission to rebuild after exile.",
-    "outline": [
-      "1–9 Solomon’s reign",
-      "10–28 Judah’s kings and worship",
-      "29–36 Reforms, exile and Cyrus’s decree"
+    "genre": "Temple and royal history",
+    "setting": "Solomon kneels before an altar and asks God to hear even a defeated people praying from a distant land. By the end of the book that prospect has become Israel’s experience. A Persian king announces that the temple may be rebuilt.\n\nSecond Chronicles continues the history in the Hebrew Writings. It measures the reigns of Judah’s kings in part by what happens to worship in Jerusalem and to the people gathered there.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The same anonymous history that begins with Adam now follows Solomon and his successors. References to prophetic records occur throughout ([2 Chronicles 9:29], [2 Chronicles 26:22]). The conclusion looks back on the beginning of Persian rule."
+      },
+      {
+        "title": "History and use",
+        "text": "The narrative centres on Judah after the kingdom divides. Northern Israelites nevertheless receive invitations to celebrate Passover in Jerusalem ([2 Chronicles 30:1–12]). For readers after exile the story kept alive the idea of a worshipping community wider than Judah."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Prayers and speeches interpret events. Solomon’s dedication prayer anticipates defeat, famine and exile ([2 Chronicles 6:24–39]). Later accounts show kings and people responding to crises in very different ways."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God’s answer to Solomon concerns Israel, its land and this temple ([2 Chronicles 7:12–22]). Its promise of healing belongs to that covenant setting. Manasseh’s humiliation and prayer illustrate the possibility of mercy even after grave wrongdoing ([2 Chronicles 33:10–17])."
+      },
+      {
+        "title": "2 Chronicles and the New Testament",
+        "text": "Matthew traces Jesus’ descent through Solomon and the kings of Judah to the exile ([Matthew 1:6–12]). John gives the temple theme a further Christian significance when the disciples understand Jesus’ words about the sanctuary in light of His resurrection ([John 2:19–22])."
+      }
     ],
-    "reference": "7:11-22",
-    "question": "Who receives this answer to prayer? How do the temple, the land and the warnings of exile shape the promise in verse 14?"
+    "outlineIntro": "The temple’s construction, neglect, renewal and destruction give this account its shape.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–9",
+        "title": "Solomon’s temple",
+        "text": "Solomon seeks wisdom and completes the sanctuary. His fame draws a visitor from Sheba.",
+        "reference": "2 Chronicles 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 10–20",
+        "title": "Division and dependence",
+        "text": "Judah’s rulers face invasion and internal reform. Jehoshaphat leads the people in prayer.",
+        "reference": "2 Chronicles 10"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 21–28",
+        "title": "A threatened dynasty",
+        "text": "Joash survives a palace purge and repairs the temple. Under Ahaz its doors are shut.",
+        "reference": "2 Chronicles 21"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 29–35",
+        "title": "Worship restored",
+        "text": "Hezekiah and Josiah hold great Passovers. Between them, Manasseh’s long reign takes a surprising turn.",
+        "reference": "2 Chronicles 29"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapter 36",
+        "title": "Exile and permission to return",
+        "text": "Jerusalem falls after repeated warnings. Cyrus authorises a return to build.",
+        "reference": "2 Chronicles 36"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for 2 Chronicles. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "1–2 Chronicles · USCCB",
+        "url": "https://bible.usccb.org/bible/1chronicles/0",
+        "note": "The temple’s place in the Chronicler’s history."
+      },
+      {
+        "title": "1–2 Chronicles · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-1-2-chronicles/",
+        "note": "The kings of Judah and the return from exile."
+      }
+    ],
+    "reference": "7:11-22"
   },
   "Ezra": {
-    "genre": "Return and restoration narrative",
-    "setting": "Under Persian rule, groups of exiles return to Jerusalem. Rebuilding the altar and temple takes years. Ezra’s later arrival brings attention to teaching the law and difficult disputes over the boundaries of the restored community.",
-    "outline": [
-      "1–2 Return from exile",
-      "3–6 Rebuilding the temple",
-      "7–10 Ezra and the law"
+    "genre": "Return narrative and documents",
+    "setting": "As the foundations of the new temple are laid, some people shout for joy and others who remember the old temple weep. From a distance the sounds cannot be distinguished. That mingled response suits a book in which coming home proves complicated.\n\nEzra belongs with Nehemiah in the Hebrew Writings. It tells of worship restored after deportation and of a later attempt to order the community around the law of Moses.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Ezra and Nehemiah circulated as one work in Hebrew. The account shifts into Ezra’s own voice ([Ezra 7:27–28]). It also preserves lists and official correspondence. The person who assembled the whole is unnamed."
+      },
+      {
+        "title": "History and use",
+        "text": "Persian rule made return from Babylon possible. The temple was completed under Darius, decades before the arrival of Ezra in the usual reconstruction ([Ezra 6:13–18], [Ezra 7:1–10]). The sequence of Ezra’s and Nehemiah’s missions has been debated."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Parts of the correspondence appear in Aramaic, a language of imperial administration. Opponents appeal to the archives, and a search of records later supports the builders’ case ([Ezra 5:6–17], [Ezra 6:1–5])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The community understands restoration as mercy within continuing servitude ([Ezra 9:6–9]). The separation of families over foreign marriages is a painful response to fears of unfaithfulness ([Ezra 10:1–5]). The book leaves the experiences of the dismissed women and children largely untold."
+      },
+      {
+        "title": "Ezra and the New Testament",
+        "text": "Matthew remembers Zerubbabel in the family line after exile ([Matthew 1:12–13]). For Christian readers considering marriage, Paul directly addresses believers with an unbelieving spouse willing to remain with them ([1 Corinthians 7:12–16])."
+      }
     ],
-    "reference": "3:8-13",
-    "question": "Why do some people weep while others shout for joy at the same foundation ceremony?"
+    "outlineIntro": "Two periods of return are separated by the completion of the temple and a substantial interval.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "Permission and return",
+        "text": "Cyrus authorises rebuilding. A register records the households and temple servants who return.",
+        "reference": "Ezra 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–6",
+        "title": "An altar and a temple",
+        "text": "Worship resumes before the building is finished. Opposition, prophetic encouragement and royal decisions shape the work.",
+        "reference": "Ezra 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 7–8",
+        "title": "Ezra’s mission",
+        "text": "A scribe travels with royal authority, companions and gifts entrusted to their care.",
+        "reference": "Ezra 7"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 9–10",
+        "title": "A community in distress",
+        "text": "Ezra confesses communal guilt. An inquiry into marriages ends with a list of those involved.",
+        "reference": "Ezra 9"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Ezra. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Ezra · USCCB",
+        "url": "https://bible.usccb.org/bible/ezra/0",
+        "note": "Persian government and the returning community."
+      },
+      {
+        "title": "Ezra · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-ezra/",
+        "note": "Temple rebuilding and the teaching of Torah."
+      }
+    ],
+    "reference": "3:8-13"
   },
   "Nehemiah": {
-    "genre": "Memoir and restoration narrative",
-    "setting": "News of Jerusalem’s broken walls moves a royal cupbearer to pray and act. Opposition comes from outside the city, but exploitation also threatens the community from within. Rebuilt walls alone cannot secure lasting faithfulness.",
-    "outline": [
-      "1–7 Rebuilding the walls",
-      "8–10 Hearing the law and renewing commitments",
-      "11–13 Dedication and renewed problems"
+    "genre": "Memoir and communal history",
+    "setting": "A cupbearer at the Persian court receives news that Jerusalem’s gates are burned. Months later he rides out at night to examine the damage. A wall that seems beyond repair will go up in fifty-two days. Repairing the relationships inside it takes longer.\n\nNehemiah continues Ezra in the Hebrew Writings. Building records, prayers and public readings describe a community learning again how to live together in Jerusalem.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Much of the account speaks in the first person, including Nehemiah’s appeals to be remembered ([Nehemiah 5:14–19]). Registers and third-person narratives of public worship join these recollections. The final compiler of Ezra–Nehemiah remains unknown."
+      },
+      {
+        "title": "History and use",
+        "text": "Under Artaxerxes in the fifth century BC, Nehemiah serves as governor of Judah. Imperial permission offers protection but leaves the community subject to taxation. Some families mortgage their fields or lose children to debt slavery ([Nehemiah 5:1–5])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A list of builders takes readers around the wall, setting households beside tradespeople and officials ([Nehemiah 3:1–12]). A later procession turns the repaired wall into the route for choirs giving thanks ([Nehemiah 12:27–43])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Nehemiah challenges creditors who exploit their kin ([Nehemiah 5:6–13]). Public explanation of Scripture leads to tears, shared food and celebration ([Nehemiah 8:7–12]). The final disputes show how quickly solemn undertakings can unravel."
+      },
+      {
+        "title": "Nehemiah and the New Testament",
+        "text": "The covenant promises to release debts and support worship ([Nehemiah 10:31–39]). Acts describes another community arranging material provision for its members ([Acts 4:32–35]). The shared concern for people in need connects these accounts without equating their institutions."
+      }
     ],
-    "reference": "5:1-13",
-    "question": "How have fellow Jews contributed to the families’ distress? What concrete restitution does Nehemiah require?"
+    "outlineIntro": "The narrative widens from the walls to the people and ends with Nehemiah’s return to Jerusalem.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "From court to city",
+        "text": "Prayer precedes a request to the king. A night inspection leads to a public call to rebuild.",
+        "reference": "Nehemiah 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–7",
+        "title": "Work under pressure",
+        "text": "Builders face threats outside and economic injustice within. The completed city still needs inhabitants.",
+        "reference": "Nehemiah 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 8–10",
+        "title": "Hearing the law",
+        "text": "Ezra reads aloud. The people celebrate, confess their history and put commitments in writing.",
+        "reference": "Nehemiah 8"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 11–12",
+        "title": "A city inhabited",
+        "text": "Households settle in Jerusalem. Priests, Levites and singers take part in dedicating the wall.",
+        "reference": "Nehemiah 11"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapter 13",
+        "title": "Promises under strain",
+        "text": "Nehemiah returns to disputes about temple rooms, support for Levites, Sabbath trade and marriage.",
+        "reference": "Nehemiah 13"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Nehemiah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Nehemiah · USCCB",
+        "url": "https://bible.usccb.org/bible/nehemiah/0",
+        "note": "Jerusalem under Persian authority."
+      },
+      {
+        "title": "Nehemiah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-nehemiah/",
+        "note": "Rebuilding the walls and renewing the covenant."
+      }
+    ],
+    "reference": "5:1-13"
   },
   "Esther": {
-    "genre": "Court narrative",
-    "setting": "In the Persian court, a decree threatens the Jewish people throughout the empire. The Hebrew narrative never names God directly. Follow the timing of events, the risks Esther takes and the reversals remembered at Purim.",
-    "outline": [
-      "1–3 Esther becomes queen and Haman plots",
-      "4–7 Esther intervenes",
-      "8–10 Deliverance and remembrance"
+    "genre": "Court narrative and festival story",
+    "setting": "A royal decree sealed with a signet ring places Jewish communities across an empire under sentence of death. Their best hope is a queen who has kept her own Jewish identity secret and cannot approach the king safely without an invitation.\n\nEsther belongs to the Hebrew Writings. Its story moves between lavish banquets and public mourning before explaining why a threatened minority came to celebrate a festival of feasting and gifts.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The narrator is anonymous. Mordecai records events and sends letters about the festival ([Esther 9:20–23]). The book also mentions a royal archive. Neither notice identifies the writer of the whole."
+      },
+      {
+        "title": "History and use",
+        "text": "The story is set at Susa under the Persian king commonly identified as Xerxes I. It explains Purim, named after the lot cast to fix a day of destruction. The celebration includes sending food to neighbours and gifts to the poor ([Esther 9:24–28], [Esther 9:22])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A sleepless king orders records read at precisely the moment Haman plans Mordecai’s death ([Esther 6:1–11]). Reversals like this drive the narrative. The Hebrew form followed here differs from longer Greek forms that include explicit prayers."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The Hebrew narrative never names God. Its timing has led many readers to discern providence. Mordecai leaves Esther’s particular role open as she decides to risk her life ([Esther 4:13–17]). The violent defence that follows takes place under a specific imperial decree ([Esther 8:11–12])."
+      },
+      {
+        "title": "Esther and the New Testament",
+        "text": "Esther pleads for the lives of her people at personal risk ([Esther 7:1–6]). Christian readers may hear a related concern in Paul’s anguish for his own people ([Romans 9:1–5]). Paul makes no explicit appeal to Esther here."
+      }
     ],
-    "reference": "4:10-17",
-    "question": "What does Mordecai express confidence about, and what does he leave as a question concerning Esther’s position?"
+    "outlineIntro": "The two sets of banquets and the change in Mordecai’s fortunes frame the danger and its reversal.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "A queen in Susa",
+        "text": "Vashti loses her position. Esther enters the palace and Mordecai uncovers a plot.",
+        "reference": "Esther 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–5",
+        "title": "A decree and a decision",
+        "text": "Haman targets an entire people. Esther fasts and approaches the king.",
+        "reference": "Esther 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 6–8",
+        "title": "Honour reversed",
+        "text": "Mordecai is honoured, Haman falls and a second decree permits resistance.",
+        "reference": "Esther 6"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 9–10",
+        "title": "Deliverance remembered",
+        "text": "The Jews survive the appointed day. Letters establish Purim and the story closes with Mordecai’s standing.",
+        "reference": "Esther 9"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Esther. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Esther · USCCB",
+        "url": "https://bible.usccb.org/bible/esther/0",
+        "note": "Purim and the different forms of Esther."
+      },
+      {
+        "title": "Esther · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-esther/",
+        "note": "Life in the Persian court and narrative reversals."
+      }
+    ],
+    "reference": "4:10-17"
   },
   "Job": {
-    "genre": "Wisdom dialogue",
-    "setting": "The opening scenes tell readers things Job and his friends never hear. The friends increasingly treat suffering as evidence of guilt. Listen for the difference between their explanations, Job’s protests and God’s assessment of their words.",
-    "outline": [
-      "1–2 The losses of Job",
-      "3–37 Lament and debate",
-      "38–42 The Lord answers and Job responds"
+    "genre": "Wisdom dialogue and poetry",
+    "setting": "For seven days Job’s friends sit with him in silence. Once they begin to explain his losses, their comfort turns into accusation. The reader has heard a conversation in heaven that none of the speakers on earth has heard.\n\nJob belongs to the wisdom literature of the Hebrew Writings. It gives extraordinary space to a sufferer’s own words, including his longing for a hearing before the God he believes has wounded him.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The book names no writer. Job lives in Uz, offers sacrifices for his household and measures wealth in livestock ([Job 1:1–5]). These features of the story do not establish when its poetry and prose were composed."
+      },
+      {
+        "title": "History and use",
+        "text": "The setting extends beyond Israel. Ezekiel already knows Job as an example of righteousness ([Ezekiel 14:14]). Within Israel’s wisdom tradition the debates test familiar convictions about justice against suffering that resists explanation."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Prose introduces and closes the book. Between those scenes, poetry lets one image carry competing meanings. Eliphaz calls divine correction a blessing ([Job 5:17–18]). Job describes himself as a target for God’s arrows ([Job 6:4]). The speakers’ claims need to be heard separately."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God calls Job upright before the disasters ([Job 1:8]). The speeches from the whirlwind widen his view of creation without disclosing the heavenly conversation ([Job 38:1–11]). God rebukes the friends, and Job prays for them ([Job 42:7–10]). The restoration offers no timetable for other sufferers."
+      },
+      {
+        "title": "Job and the New Testament",
+        "text": "James remembers Job’s endurance and the Lord’s compassion ([James 5:10–11]). Reading that testimony alongside Job’s lament over the day of his birth ([Job 3:1–10]) leaves room for anguish within endurance."
+      }
     ],
-    "reference": "42:1-9",
-    "question": "How does the Lord address the friends after speaking to Job? What does He require them to do?"
+    "outlineIntro": "Changes of speaker guide this outline. The poem about wisdom stands between the debates and Job’s final defence.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "The testing of Job",
+        "text": "Loss follows loss. Three friends come to mourn with a man whose suffering they can scarcely recognise.",
+        "reference": "Job 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–27",
+        "title": "Complaint and dispute",
+        "text": "Job laments. His friends defend their account of justice, and accusations grow more pointed.",
+        "reference": "Job 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 28–31",
+        "title": "Wisdom and a final appeal",
+        "text": "A poem searches for wisdom. Job remembers his former life and stakes his integrity on a public hearing.",
+        "reference": "Job 28"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 32–37",
+        "title": "Elihu intervenes",
+        "text": "A younger speaker challenges both sides and suggests that suffering can instruct.",
+        "reference": "Job 32"
+      },
+      {
+        "label": "Part V",
+        "range": "38:1–42:6",
+        "title": "The LORD answers",
+        "text": "God describes a world beyond human mastery. Job responds to the One he had long wanted to encounter.",
+        "reference": "Job 38:1–41"
+      },
+      {
+        "label": "Part VI",
+        "range": "42:7–17",
+        "title": "Friends and family",
+        "text": "The friends need Job’s intercession. His fortunes are restored and his later years are recorded.",
+        "reference": "Job 42:7–17"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Job. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Job · USCCB",
+        "url": "https://bible.usccb.org/bible/job/0",
+        "note": "The dialogue, divine speeches and prose frame."
+      },
+      {
+        "title": "Job · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-job/",
+        "note": "The limits of the friends’ explanations."
+      }
+    ],
+    "reference": "42:1-9"
   },
   "Psalms": {
     "genre": "Hebrew poetry",
@@ -301,223 +1523,1566 @@
   },
   "Proverbs": {
     "genre": "Wisdom sayings and instruction",
-    "setting": "A parent urges a child to seek wisdom and fear the Lord. Later collections train readers to recognise which response fits a situation. Short sayings describe patterns in life and require discernment when applied.",
-    "outline": [
-      "1–9 Wisdom and folly call out",
-      "10–29 Collections of sayings",
-      "30–31 Agur, Lemuel and a portrait of wisdom"
+    "setting": "A parent warns a son about the company he keeps. Wisdom herself calls out at a busy intersection. A mother teaches a king to speak for those who have no voice. Proverbs takes instruction out of any single classroom and places it wherever choices are made.\n\nPart of the Hebrew Writings, this collection trains judgement through extended appeals, short sayings and portraits of people at work. Speech, money, friendship and power all belong to its field of vision.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Solomon’s name heads the book. One collection credits the men of Hezekiah with copying his sayings ([Proverbs 25:1]). Other headings introduce words of the wise, Agur and King Lemuel’s mother ([Proverbs 22:17], [Proverbs 30:1], [Proverbs 31:1])."
+      },
+      {
+        "title": "History and use",
+        "text": "Household teaching and royal service both appear. The opening includes inexperienced learners and those already wise among its audience ([Proverbs 1:1–6]). A lesson about a ruler’s table shows how even appetite can matter in court ([Proverbs 23:1–3])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Two adjacent sayings advise silence and speech in response to folly. Each names a different danger ([Proverbs 26:4–5]). Their placement asks for discernment about circumstances. A proverb describes a pattern of life and cannot guarantee an outcome in every case."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Reverence for the LORD grounds knowledge ([Proverbs 1:7]). Wisdom has public consequences. Contempt for a poor neighbour dishonours the Maker, and dishonest scales offend Him ([Proverbs 14:31], [Proverbs 11:1])."
+      },
+      {
+        "title": "Proverbs and the New Testament",
+        "text": "Romans draws on the instruction to feed a hungry enemy in its appeal to overcome evil with good ([Proverbs 25:21–22], [Romans 12:19–21]). Hebrews uses the language of parental discipline to encourage weary readers ([Hebrews 12:5–11])."
+      }
     ],
-    "reference": "26:4-5",
-    "question": "What different danger does each saying identify when deciding whether to answer a fool?"
+    "outlineIntro": "Headings identify several collections. The final poem is arranged according to the letters of the Hebrew alphabet.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–9",
+        "title": "Two invitations",
+        "text": "Parental speeches prepare the reader to distinguish the competing invitations of Wisdom and Folly.",
+        "reference": "Proverbs 1"
+      },
+      {
+        "label": "Part II",
+        "range": "10:1–22:16",
+        "title": "Sayings of Solomon",
+        "text": "Short observations contrast ways of speaking, working and living with neighbours.",
+        "reference": "Proverbs 10:1–32"
+      },
+      {
+        "label": "Part III",
+        "range": "22:17–24:34",
+        "title": "Words of the wise",
+        "text": "Direct counsel addresses the learner. A further collection begins at [Proverbs 24:23].",
+        "reference": "Proverbs 22:17–29"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 25–29",
+        "title": "Sayings copied under Hezekiah",
+        "text": "Counsel on kings, quarrels and restraint gives close attention to the exercise of power.",
+        "reference": "Proverbs 25"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapter 30",
+        "title": "Agur and the numbered sayings",
+        "text": "A confession of limited understanding leads into observations about creatures and human behaviour.",
+        "reference": "Proverbs 30"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapter 31",
+        "title": "Royal counsel and a portrait",
+        "text": "A mother warns against abuses of power. The closing poem celebrates a capable woman’s wisdom and work.",
+        "reference": "Proverbs 31"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Proverbs. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Proverbs · USCCB",
+        "url": "https://bible.usccb.org/bible/proverbs/0",
+        "note": "The individual collections and their audiences."
+      },
+      {
+        "title": "Proverbs · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-proverbs/",
+        "note": "Solomonic wisdom and the purpose of instruction."
+      }
+    ],
+    "reference": "26:4-5"
   },
   "Ecclesiastes": {
-    "genre": "Wisdom reflection",
-    "setting": "The Teacher examines work, pleasure and wisdom in a world where death overtakes everyone. Follow the tension between what people cannot secure for themselves and the ordinary gifts they can receive from God.",
-    "outline": [
-      "1–2 The search for lasting gain",
-      "3–11 Time, work and human limits",
-      "12 Remembering the Creator and the closing assessment"
+    "genre": "Wisdom reflections",
+    "setting": "One generation leaves and another arrives. Rivers pour into a sea that never fills. Against this background a teacher adds up the gains of a lifetime and considers what will happen when someone else inherits the results.\n\nEcclesiastes belongs to the Hebrew Writings. Its speaker surveys pleasure, learning, work and public injustice. His sharpest observations about death stand alongside repeated expressions of delight in a meal, companionship and the work of a day.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The title Qoheleth is often rendered Teacher or Preacher. The description of a son of David ruling in Jerusalem evokes Solomon ([Ecclesiastes 1:1], [Ecclesiastes 1:12–16]). His name never appears. Readers differ over the identity of the speaker and the relation of his words to the closing narrator."
+      },
+      {
+        "title": "History and use",
+        "text": "The Teacher observes royal courts, market dealings and worship at the house of God ([Ecclesiastes 5:1–10]). The closing portrait describes him weighing and arranging sayings for others, placing his observations in the communal work of teaching wisdom ([Ecclesiastes 12:9–11])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The Hebrew word hebel evokes breath or vapour. Its recurrence conveys how fleeting and elusive life can be. A poem pairs times of birth and death, grief and dancing, before describing the limits of human understanding ([Ecclesiastes 3:1–11])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Death frustrates the ambition to secure lasting gain through labour. Enjoyment of that labour can still be God’s gift ([Ecclesiastes 2:18–26]). The conclusion sets human action before God’s judgement without explaining every injustice the Teacher has seen ([Ecclesiastes 12:13–14])."
+      },
+      {
+        "title": "Ecclesiastes and the New Testament",
+        "text": "Jesus’ story of a landowner planning larger barns returns to a familiar predicament. The man who has secured his goods cannot secure another night of life ([Luke 12:16–21]). The parallel concerns the limits of accumulated wealth."
+      }
     ],
-    "reference": "2:18-26",
-    "question": "Why does the prospect of leaving his work to another trouble the Teacher? How does the language of gift change his perspective?"
+    "outlineIntro": "The Teacher returns to earlier subjects repeatedly. These headings follow changes of emphasis.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "The search for gain",
+        "text": "Wisdom, projects and pleasures are weighed against the prospect of death and an unknown heir.",
+        "reference": "Ecclesiastes 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–6",
+        "title": "Seasons and inequalities",
+        "text": "Reflections on time lead to observations about oppression, isolation, wealth and enjoyment.",
+        "reference": "Ecclesiastes 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 7–10",
+        "title": "Wisdom under pressure",
+        "text": "Sayings and examples explore grief, authority and the disproportionate harm a little folly can do.",
+        "reference": "Ecclesiastes 7"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 11–12",
+        "title": "Living within limits",
+        "text": "Uncertainty accompanies action. A poem about ageing leads to a final assessment of the Teacher’s words.",
+        "reference": "Ecclesiastes 11"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Ecclesiastes. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Ecclesiastes · USCCB",
+        "url": "https://bible.usccb.org/bible/ecclesiastes/0",
+        "note": "The voice of Qoheleth and the closing assessment."
+      },
+      {
+        "title": "Ecclesiastes · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-ecclesiastes/",
+        "note": "Work, enjoyment and human limits."
+      }
+    ],
+    "reference": "2:18-26"
   },
   "Song of Solomon": {
     "genre": "Love poetry",
-    "setting": "Lovers and companions speak in vivid images of gardens, vineyards, longing and delight. Changes of voice matter, and the identity of a speaker is sometimes uncertain. Read each image within the movement of the poem.",
-    "outline": [
-      "1–3 Desire and searching",
-      "4–6 Praise, absence and reunion",
-      "7–8 Mutual delight and the strength of love"
+    "setting": "A voice calls from outside as winter gives way to flowers and birdsong. Elsewhere a woman searches the streets at night for the one she loves. The Song moves freely between the joy of finding a beloved and the distress of losing sight of one.\n\nKnown also as the Song of Songs, this book in the Hebrew Writings celebrates human love through a series of poetic exchanges. A woman’s voice opens the exchanges and brings them to a close.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The opening associates the Song with Solomon ([Song of Solomon 1:1]). His name and royal imagery recur. The relationship of the king to the authorship and collection of these poems remains uncertain."
+      },
+      {
+        "title": "History and use",
+        "text": "The poems draw on vineyards, gardens, wedding celebrations and city life. Jewish interpreters have also read the lovers in relation to God and Israel. Christian interpreters have applied the imagery to Christ and the church. The lovers’ own delight and longing give these later readings their starting point."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Speakers change without the equivalent of modern stage directions. Repeated appeals to the daughters of Jerusalem provide points of recognition ([Song of Solomon 2:7], [Song of Solomon 3:5], [Song of Solomon 8:4]). Speaker labels in translations reflect editorial decisions."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The lovers express mutual belonging ([Song of Solomon 6:3]). A seal, a fire and waters unable to extinguish love convey its power. The poem dismisses the idea that wealth could buy it ([Song of Solomon 8:6–7])."
+      },
+      {
+        "title": "Song of Solomon and the New Testament",
+        "text": "Ephesians uses marriage to describe Christ’s love for the church ([Ephesians 5:25–32]). That broader biblical analogy helps explain Christian reception of the Song. Ephesians explicitly cites Genesis in this passage."
+      }
     ],
-    "reference": "8:5-7",
-    "question": "What do the images of fire and water suggest about love? What does the final comparison with wealth add?"
+    "outlineIntro": "Refrains and changing scenes suggest these groupings. They need not describe a single chronological courtship.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–2:7",
+        "title": "Longing and delight",
+        "text": "The lovers praise each other among images of perfume, vineyards and shade.",
+        "reference": "Song of Solomon 1:1–17"
+      },
+      {
+        "label": "Part II",
+        "range": "2:8–3:5",
+        "title": "A call and a search",
+        "text": "An invitation to come out into spring gives way to a search through the city at night.",
+        "reference": "Song of Solomon 2:8–17"
+      },
+      {
+        "label": "Part III",
+        "range": "3:6–5:1",
+        "title": "A procession and a garden",
+        "text": "A royal procession passes. Praise of the beloved unfolds into the imagery of an enclosed garden.",
+        "reference": "Song of Solomon 3:6–11"
+      },
+      {
+        "label": "Part IV",
+        "range": "5:2–8:4",
+        "title": "Absence and reunion",
+        "text": "A missed encounter leads to a painful search, questions from companions and renewed expressions of affection.",
+        "reference": "Song of Solomon 5:2–16"
+      },
+      {
+        "label": "Part V",
+        "range": "8:5–14",
+        "title": "The strength of love",
+        "text": "A plea to be held like a seal precedes scenes of family, vineyards and a final call to the beloved.",
+        "reference": "Song of Solomon 8:5–14"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Song of Solomon. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Song of Solomon · USCCB",
+        "url": "https://bible.usccb.org/bible/songofsongs/0",
+        "note": "The Song’s voices and Jewish and Christian reception."
+      },
+      {
+        "title": "Song of Solomon · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-the-song-of-solomon/",
+        "note": "The lovers, poetic imagery and the difficulty of dividing the Song."
+      }
+    ],
+    "reference": "8:5-7"
   },
   "Isaiah": {
     "genre": "Prophetic poetry and narrative",
-    "setting": "Isaiah opens with Judah and Jerusalem under judgement. The book moves from the Assyrian threat to words of comfort for exiles and hope for renewed creation. Watch how the holiness of God shapes both judgement and restoration.",
-    "outline": [
-      "1–39 Judah, the nations and Assyria",
-      "40–55 Comfort, return and the servant",
-      "56–66 Worship, justice and new creation"
+    "setting": "In a year marked by the death of a king, Isaiah sees the LORD enthroned. The sight of divine holiness makes him conscious of his own speech and the speech of his people. A coal touches his lips before he is sent to speak.\n\nThe book that bears his name ranges far beyond this scene in Jerusalem. Among the Latter Prophets, Isaiah carries readers from a city threatened by invading armies to a vision of nations streaming to Zion for instruction.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The heading names Isaiah son of Amoz and four kings of Judah ([Isaiah 1:1]). Readers differ over how the later chapters took shape. Some understand them as Isaiah’s foresight of distant events. Others see his message preserved and extended by later prophetic voices. The whole collection bears his name."
+      },
+      {
+        "title": "History and use",
+        "text": "In the eighth century BC, Judah faced pressure to join a coalition against Assyria ([Isaiah 7:1–9]). Later the book speaks comfort to a people facing the consequences of Babylonian conquest and names Cyrus as an agent of return ([Isaiah 40:1–11], [Isaiah 45:1–7])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "A love song about a vineyard becomes an accusation against its listeners. The owner’s care has yielded bloodshed where he looked for justice ([Isaiah 5:1–7]). Similar changes of voice carry the reader from courtroom to song and from grief to consolation."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The Holy One calls for justice for the vulnerable ([Isaiah 1:10–20]). Israel is called God’s servant ([Isaiah 41:8–10]), yet another servant passage describes a mission to restore Israel and bring light to nations ([Isaiah 49:5–6]). The servant’s suffering and vindication take centre stage in [Isaiah 53:1–12]."
+      },
+      {
+        "title": "Isaiah and the New Testament",
+        "text": "Luke presents Jesus reading Isaiah’s announcement of good news to the poor in Nazareth ([Isaiah 61:1–2], [Luke 4:16–21]). Acts describes Philip beginning with the suffering servant passage to tell an Ethiopian official about Jesus ([Acts 8:26–35])."
+      }
     ],
-    "reference": "1:10-20",
-    "question": "What conduct makes the people’s worship offensive to the Lord? Which changes does He call for?"
+    "outlineIntro": "The headings follow changes in audience and setting. Themes of holiness and Zion connect the different movements.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–12",
+        "title": "Judah under threat",
+        "text": "Isaiah’s call, the crisis facing Ahaz and hopes for a ruler from Jesse’s line culminate in thanksgiving.",
+        "reference": "Isaiah 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 13–27",
+        "title": "The nations and the earth",
+        "text": "Pronouncements about particular powers widen into visions of judgement, a banquet and victory over death.",
+        "reference": "Isaiah 13"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 28–35",
+        "title": "False refuges and a way home",
+        "text": "Warnings against reliance on Egypt give way to images of a flowering wilderness and returning captives.",
+        "reference": "Isaiah 28"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 36–39",
+        "title": "Hezekiah between empires",
+        "text": "Jerusalem survives Assyria’s threat. Visitors from Babylon prompt a warning of future loss.",
+        "reference": "Isaiah 36"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 40–55",
+        "title": "Comfort and the servant",
+        "text": "God announces a way through the wilderness. Servant poems explore calling, rejection and restoration.",
+        "reference": "Isaiah 40"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapters 56–66",
+        "title": "The future of Zion",
+        "text": "Conflict over worship and justice accompanies promises of welcome for outsiders and a renewed creation.",
+        "reference": "Isaiah 56"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Isaiah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Isaiah · USCCB",
+        "url": "https://bible.usccb.org/bible/isaiah/0",
+        "note": "The Assyrian crisis and later settings of the prophecies."
+      },
+      {
+        "title": "Isaiah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-isaiah/",
+        "note": "The Holy One of Israel, the servant and restoration."
+      }
+    ],
+    "reference": "1:10-20"
   },
   "Jeremiah": {
-    "genre": "Prophecy and personal lament",
-    "setting": "Jeremiah speaks as Judah faces Babylon and the loss of Jerusalem. His messages confront misplaced trust in the temple and promises of easy peace. Alongside judgement, God promises a new covenant with Israel and Judah.",
-    "outline": [
-      "1–25 Warnings to Judah",
-      "26–45 Conflict, consolation and Jerusalem’s fall",
-      "46–52 The nations and the aftermath of siege"
+    "genre": "Prophecy, lament and biography",
+    "setting": "A king cuts a scroll into strips as it is read and feeds them to a fire. A prophet dictates the words again. Elsewhere the same prophet buys a field while an invading army threatens the land, preserving the deed for a future beyond defeat.\n\nJeremiah belongs to the Latter Prophets. The book follows a messenger whose warnings sounded like treason to some of his neighbours and whose promises reached families already living in exile.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Jeremiah, a priest from Anathoth, receives his call during Josiah’s reign ([Jeremiah 1:1–10]). Baruch writes at his dictation. The replacement scroll includes additional material ([Jeremiah 36:27–32]). The book itself thus describes one stage in the growth of its written witness."
+      },
+      {
+        "title": "History and use",
+        "text": "Babylon deported people from Jerusalem before the city’s final destruction in 587 or 586 BC. Jeremiah’s letter tells those already displaced to build homes and seek the welfare of the city where they live ([Jeremiah 29:1–14]). The promised future extends beyond an immediate return."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Poems of personal anguish stand beside third-person stories of persecution ([Jeremiah 20:7–18], [Jeremiah 38:1–13]). The book often moves back to an earlier reign. Its arrangement lets readers compare responses to the same warning across time."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Jeremiah challenges confidence in a temple whose worshippers exploit strangers, orphans and widows ([Jeremiah 7:1–15]). God promises a new covenant with Israel and Judah in which His instruction is written on hearts and guilt forgiven ([Jeremiah 31:31–34])."
+      },
+      {
+        "title": "Jeremiah and the New Testament",
+        "text": "Hebrews quotes the promise to Israel and Judah at length in its account of Jesus’ priestly ministry ([Hebrews 8:6–13]). At the Last Supper Jesus speaks of the new covenant in connection with His death ([Luke 22:20])."
+      }
     ],
-    "reference": "29:1-14",
-    "question": "What are the exiles told to do while they wait? How does the seventy-year horizon shape the promise of a future?"
+    "outlineIntro": "This arrangement follows the Hebrew order used by the BSB. The ancient Greek version orders some material differently.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–25",
+        "title": "A call to turn back",
+        "text": "The call of Jeremiah introduces accusations against Judah, laments and warnings of Babylonian domination.",
+        "reference": "Jeremiah 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 26–29",
+        "title": "Competing messages",
+        "text": "A temple trial, a broken yoke and letters to the exiles bring conflicting claims about God’s word into public view.",
+        "reference": "Jeremiah 26"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 30–33",
+        "title": "Hope beyond siege",
+        "text": "Promises of restoration accompany the purchase of a field at Anathoth.",
+        "reference": "Jeremiah 30"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 34–45",
+        "title": "The city falls",
+        "text": "Broken commitments, a burned scroll and the fall of Jerusalem lead to a troubled flight to Egypt.",
+        "reference": "Jeremiah 34"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 46–51",
+        "title": "Words about the nations",
+        "text": "Messages to surrounding peoples culminate in an extended judgement against Babylon itself.",
+        "reference": "Jeremiah 46"
+      },
+      {
+        "label": "Part VI",
+        "range": "Chapter 52",
+        "title": "A record of loss",
+        "text": "A closing account records destruction and deportation, then the release of Jehoiachin.",
+        "reference": "Jeremiah 52"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Jeremiah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Jeremiah · USCCB",
+        "url": "https://bible.usccb.org/bible/jeremiah/0",
+        "note": "Jeremiah’s ministry and the book’s arrangement."
+      },
+      {
+        "title": "Jeremiah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-jeremiah/",
+        "note": "Exile and the promise of a new covenant."
+      }
+    ],
+    "reference": "29:1-14"
   },
   "Lamentations": {
     "genre": "Poems of communal grief",
-    "setting": "Five poems mourn Jerusalem’s destruction. The city speaks as a bereaved woman, other voices bear witness, and the community appeals to God. Read the expressions of hope alongside the pain that continues after them.",
-    "outline": [
-      "1–2 The city mourns",
-      "3 Affliction and remembered mercy",
-      "4–5 Devastation and a communal plea"
+    "setting": "A city once crowded with people sits alone like a widow. Soon the city herself begins to speak. She asks those passing by to look at her suffering, and she calls on God to see what has happened to her children.\n\nLamentations gathers five poems in the Hebrew Writings. The voices move between accusation, confession, remembrance and prayer. A moment of hope at the centre leaves plenty of room for grief in the poems that follow.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The Hebrew poems name no author. A longstanding tradition links them to Jeremiah, who is remembered as composing laments for Josiah ([2 Chronicles 35:25]). That notice concerns the king’s death and does not identify the writer of these poems."
+      },
+      {
+        "title": "History and use",
+        "text": "The destruction of Jerusalem by Babylon in the early sixth century BC lies behind the images of starvation, ruined gates and an empty sanctuary ([Lamentations 2:6–12]). The first-person plural of the last poem gives a devastated community words to pray together."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The first four poems follow the Hebrew alphabet. In the third, successive groups of three verses begin with the same letter. The fifth keeps the count of twenty-two verses without the alphabetical sequence. These disciplined forms hold together memories of chaos."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The speaker remembers God’s compassion even while recalling affliction ([Lamentations 3:17–33]). The community confesses sin and still asks why God seems to have forgotten it ([Lamentations 5:15–22]). The last lines leave the appeal for restoration hanging."
+      },
+      {
+        "title": "Lamentations and the New Testament",
+        "text": "Luke describes Jesus weeping as He approaches Jerusalem and foresees a siege ([Luke 19:41–44]). The grief recalls the earlier city laments, although Luke describes a different crisis centuries after the Babylonian destruction."
+      }
     ],
-    "reference": "3:17-33",
-    "question": "What does the speaker remember in verses 19–20, and what does he deliberately call to mind next?"
+    "outlineIntro": "Each chapter is a complete poem. The speakers change within poems as well as between them.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "A widow speaks",
+        "text": "A narrator describes the abandoned city. Jerusalem appeals for a witness to her pain.",
+        "reference": "Lamentations 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "A sanctuary in ruins",
+        "text": "Images of divine anger give way to a plea to cry out for hungry children.",
+        "reference": "Lamentations 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "One sufferer among many",
+        "text": "Personal testimony turns towards hope, communal self-examination and a plea for justice.",
+        "reference": "Lamentations 3"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 4",
+        "title": "A world overturned",
+        "text": "The poem contrasts former prosperity with the physical toll of siege.",
+        "reference": "Lamentations 4"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapter 5",
+        "title": "A people petition God",
+        "text": "The survivors name their losses and ask the everlasting King to restore them.",
+        "reference": "Lamentations 5"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Lamentations. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Lamentations · USCCB",
+        "url": "https://bible.usccb.org/bible/lamentations/0",
+        "note": "The five poems and the voices of Jerusalem."
+      },
+      {
+        "title": "Lamentations · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-lamentations/",
+        "note": "The destruction of Jerusalem and the alphabetic form."
+      }
+    ],
+    "reference": "3:17-33"
   },
   "Ezekiel": {
-    "genre": "Prophetic visions and symbolic actions",
-    "setting": "Ezekiel receives visions among the exiles in Babylon. God’s glory departs from a defiled temple and later returns in a vision of renewal. Repeated calls to recognise the Lord connect the book’s warnings and promises.",
-    "outline": [
-      "1–24 Judgement on Jerusalem",
-      "25–32 Oracles against the nations",
-      "33–48 Restoration and renewed worship"
+    "genre": "Prophetic visions and symbolic acts",
+    "setting": "By a canal in Babylonia a displaced priest sees living creatures, wheels and a throne above them. Far from Jerusalem’s sanctuary he falls before the glory of the God of Israel.\n\nEzekiel belongs to the Latter Prophets. Its visions follow the departure of that glory from a defiled temple and its eventual return. Between those scenes the prophet learns that Jerusalem has fallen and hears a promise of life for people who think their hope has vanished.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The opening identifies Ezekiel son of Buzi, a priest among the exiles ([Ezekiel 1:1–3]). Much of the book speaks in his own voice. Dated reports locate visions and messages across years of ministry. Their arrangement sometimes follows subject rather than date."
+      },
+      {
+        "title": "History and use",
+        "text": "Ezekiel counts time from King Jehoiachin’s deportation in 597 BC. Elders visit him in exile ([Ezekiel 8:1–4]). A fugitive eventually brings news of Jerusalem’s fall ([Ezekiel 33:21–22]), changing what restoration can mean to the survivors."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Ezekiel builds a model siege and later packs baggage in public ([Ezekiel 4:1–3], [Ezekiel 12:1–11]). These enacted messages invite the exiles to recognise what is about to happen to the city they left behind."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God holds people responsible for their own conduct ([Ezekiel 18:19–23]). He also promises cleansing, a new heart and His Spirit ([Ezekiel 36:22–28]). The vision of dry bones explicitly addresses the despair of the house of Israel ([Ezekiel 37:11–14])."
+      },
+      {
+        "title": "Ezekiel and the New Testament",
+        "text": "Ezekiel’s river flows from the sanctuary, bringing life to barren places ([Ezekiel 47:1–12]). Revelation takes up the river and healing trees in its vision of the city where God and the Lamb reign ([Revelation 22:1–5])."
+      }
     ],
-    "reference": "37:1-14",
-    "question": "Whom do the dry bones represent according to verse 11? How does the vision answer their complaint?"
+    "outlineIntro": "The report of Jerusalem’s fall marks the turn towards restoration. The departure and return of glory link the outer sections.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–3",
+        "title": "A watchman commissioned",
+        "text": "A vision by the canal and a scroll to be eaten prepare Ezekiel to address a resistant people.",
+        "reference": "Ezekiel 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 4–24",
+        "title": "Jerusalem under judgement",
+        "text": "Enacted warnings and visions expose violence and idolatry. The glory leaves the city.",
+        "reference": "Ezekiel 4"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 25–32",
+        "title": "The surrounding powers",
+        "text": "Messages against neighbouring nations give particular space to Tyre and Egypt.",
+        "reference": "Ezekiel 25"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 33–39",
+        "title": "A people restored",
+        "text": "The shepherd image, dry bones and joined sticks promise care and reunion. Gog’s invasion meets divine resistance.",
+        "reference": "Ezekiel 33"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 40–48",
+        "title": "God dwells among them",
+        "text": "A guided tour of a temple leads into worship, a life-giving river and a new distribution of land.",
+        "reference": "Ezekiel 40"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Ezekiel. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Ezekiel · USCCB",
+        "url": "https://bible.usccb.org/bible/ezekiel/0",
+        "note": "The exiles, dated visions and temple imagery."
+      },
+      {
+        "title": "Ezekiel · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-ezekiel/",
+        "note": "God’s glory, judgement and renewal."
+      }
+    ],
+    "reference": "37:1-14"
   },
   "Daniel": {
-    "genre": "Court stories and apocalyptic visions",
-    "setting": "Judean exiles serve foreign kings while facing pressure to compromise their worship. Later visions portray empires as beasts and ask how long oppression will last. Attend to the explanations given within the visions before proposing further identifications.",
-    "outline": [
-      "1–6 Faithfulness in royal courts",
-      "7–9 Kingdoms, visions and prayer",
-      "10–12 Conflict and final hope"
+    "genre": "Court stories and visions",
+    "setting": "Four young men taken to Babylon receive new names and an education for imperial service. They learn to read the literature of the court. Soon the court depends on one of them to read a dream that none of its experts can explain.\n\nDaniel stands in the Hebrew Writings and among the prophets in many Christian Bibles. Tales of public faithfulness lead into visions of empires so predatory that they appear as beasts.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The first half usually speaks about Daniel. The visions largely speak in his voice ([Daniel 7:1–3]). Traditional readings attribute the book to the sixth-century exile. Many scholars place its final form during the persecution under Antiochus IV in the second century BC. The relation of the stories to the visions remains debated."
+      },
+      {
+        "title": "History and use",
+        "text": "The story moves through Babylonian and Persian rule. The account of a desecrated sanctuary and suppression of worship has close parallels with events under Antiochus ([Daniel 11:29–35]). Readers living under coercion could recognise the cost of loyalty to God."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The book moves from Hebrew to Aramaic during [Daniel 2:4] and returns to Hebrew in chapter 8. Its visions use symbolic images with explanations inside the narrative. A statue seen by a king and beasts seen by Daniel offer differing perspectives on imperial power ([Daniel 2:31–45], [Daniel 7:15–18])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Daniel’s companions trust God even without assurance of rescue ([Daniel 3:16–18]). The final vision looks beyond death to resurrection and judgement ([Daniel 12:1–3]). The promise reaches people for whom faithfulness has meant losing their lives."
+      },
+      {
+        "title": "Daniel and the New Testament",
+        "text": "In Daniel a figure like a son of man receives authority from the Ancient of Days ([Daniel 7:9–14]). Jesus draws on this vision when speaking before the high priest ([Mark 14:60–64]). Daniel also describes the holy ones sharing in the kingdom ([Daniel 7:27])."
+      }
     ],
-    "reference": "7:9-18",
-    "question": "What changes when the court sits in judgement? How does the explanation in verses 16–18 help interpret the vision?"
+    "outlineIntro": "The BSB’s twelve chapters move from court narratives to visions. The divisions below follow scenes and changes of speaker.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "Learning in exile",
+        "text": "A test over food precedes the revelation of a dream about successive kingdoms.",
+        "reference": "Daniel 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–6",
+        "title": "Allegiance under pressure",
+        "text": "A furnace, a humbled king, writing on a wall and a lions’ den expose the limits of royal decrees.",
+        "reference": "Daniel 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 7–8",
+        "title": "Beasts and kingdoms",
+        "text": "A heavenly court sits in judgement. A second vision interprets a ram and a goat in relation to empires.",
+        "reference": "Daniel 7"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 9",
+        "title": "Confession and an answer",
+        "text": "Reading Jeremiah leads Daniel to pray for Jerusalem. Gabriel brings a message about seventy sevens.",
+        "reference": "Daniel 9"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 10–12",
+        "title": "Conflict and awakening",
+        "text": "A final revelation describes warfare, persecution and a promise that reaches beyond the grave.",
+        "reference": "Daniel 10"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Daniel. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Daniel · USCCB",
+        "url": "https://bible.usccb.org/bible/daniel/0",
+        "note": "Imperial persecution and the historical setting of the visions. The BSB follows the shorter twelve-chapter form."
+      },
+      {
+        "title": "Daniel · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-daniel/",
+        "note": "The court narratives and the kingdom of God."
+      }
+    ],
+    "reference": "7:9-18"
   },
   "Hosea": {
-    "genre": "Prophetic poetry and symbolic narrative",
-    "setting": "Hosea addresses the northern kingdom, often called Ephraim. Images of a broken marriage and a parent caring for a child express the pain of Israel’s unfaithfulness. Listen for the movement between accusation and compassion.",
-    "outline": [
-      "1–3 Hosea’s household and Israel",
-      "4–10 Charges against the people and leaders",
-      "11–14 Compassion and the call to return"
+    "genre": "Prophetic poetry and family narrative",
+    "setting": "A child receives the name of a valley stained by royal bloodshed. Two more children receive names announcing the loss of mercy and belonging. Later the book imagines those names reversed and a broken relationship renewed.\n\nHosea opens the Book of the Twelve, the shorter prophetic books transmitted together in Hebrew. Its words to the northern kingdom draw on marriage, parenthood and farming to describe a people who have forgotten the source of their life.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The heading places Hosea son of Beeri in the reigns of Jeroboam son of Jehoash and several kings of Judah ([Hosea 1:1]). The family accounts shift between third and first person. The text gives little basis for reconstructing a complete domestic history."
+      },
+      {
+        "title": "History and use",
+        "text": "In the eighth century BC Israel faced political upheaval and growing Assyrian power. Hosea often calls the northern kingdom Ephraim. He pictures it flying between Egypt and Assyria in search of help ([Hosea 7:8–12])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The children’s names carry a public message ([Hosea 1:3–9]). Marriage imagery portrays covenant betrayal and the possibility of renewed commitment ([Hosea 2:14–23]). The language of punishment in this metaphor gives no licence for abuse within a household."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The LORD seeks faithful love and knowledge of Him ([Hosea 6:4–6]). In a different image He remembers teaching a child to walk. Compassion interrupts the announcement of disaster without denying the reality of Israel’s rebellion ([Hosea 11:1–11])."
+      },
+      {
+        "title": "Hosea and the New Testament",
+        "text": "Hosea looks back to Israel’s exodus from Egypt. Matthew takes up that memory in recounting Jesus’ return from Egypt ([Matthew 2:13–15]). Jesus also invokes Hosea’s words about mercy when challenged over His table companions ([Matthew 9:10–13])."
+      }
     ],
-    "reference": "11:1-11",
-    "question": "What care does God recall giving Israel, and how does the language change when He asks how He could give Ephraim up?"
+    "outlineIntro": "The opening family accounts introduce accusations and promises that recur throughout the poetry.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–3",
+        "title": "Names and a marriage",
+        "text": "Hosea’s household becomes a sign to Israel. Words of rejection give way to promises of renewed belonging.",
+        "reference": "Hosea 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 4–10",
+        "title": "A case against Israel",
+        "text": "Priests, rulers and people are charged with violence, false worship and misplaced trust in alliances.",
+        "reference": "Hosea 4"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 11–13",
+        "title": "A child and a contested past",
+        "text": "Memories of Egypt and Jacob expose the long history of dependence and resistance.",
+        "reference": "Hosea 11"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 14",
+        "title": "Words for returning",
+        "text": "The people are given words of confession. Images of blossom and fruit describe healing.",
+        "reference": "Hosea 14"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Hosea. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Hosea · USCCB",
+        "url": "https://bible.usccb.org/bible/hosea/0",
+        "note": "The northern kingdom and Hosea’s family imagery."
+      },
+      {
+        "title": "Hosea · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-hosea/",
+        "note": "Covenant disloyalty and restoration."
+      }
+    ],
+    "reference": "11:1-11"
   },
   "Joel": {
     "genre": "Prophetic lament and promise",
-    "setting": "A locust disaster has stripped fields and disrupted worship in Judah. Joel summons the community to lament and return to the Lord. The day of the Lord becomes a theme of both danger and deliverance.",
-    "outline": [
-      "1 Ruined crops and lament",
-      "2 Alarm, return and the promise of the Spirit",
-      "3 Judgement and refuge"
+    "setting": "A devastated harvest has consequences all the way from the vine to the altar. Farmers have lost their livelihood, priests lack offerings, and even the animals cry out for water. Joel calls young and old to gather in response.\n\nWithin the Book of the Twelve, Joel turns a disaster in Judah into an announcement of the day of the LORD. The prospect of that day brings alarm, a call to return and a promise reaching across social boundaries.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The opening identifies Joel son of Pethuel ([Joel 1:1]). No reigning king is named. Temple worship and references to other nations have led to several proposals for the date, including a setting after the exile. The evidence does not fix a year."
+      },
+      {
+        "title": "History and use",
+        "text": "Priests, elders and households in Judah share the loss of grain and wine. Joel supplies words for priests to pray between the porch and the altar ([Joel 2:15–17]). The opening command to tell children makes the disaster part of communal memory."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Successive waves of locusts strip the land ([Joel 1:2–4]). Military images of advancing ranks and trembling cities intensify the description ([Joel 2:1–11]). Readers differ on how closely this army corresponds to the locusts."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God’s gracious character grounds the appeal for a return of the heart ([Joel 2:12–14]). Hope includes renewed fields and the gift of His Spirit to daughters and sons, servants and elders ([Joel 2:28–32]). The nations also face judgement for trading human lives ([Joel 3:1–8])."
+      },
+      {
+        "title": "Joel and the New Testament",
+        "text": "At Pentecost Peter quotes Joel to explain why a gathered crowd hears people proclaim God’s works in many languages ([Acts 2:14–21]). Paul applies the promise about calling on the Lord to Jew and Gentile alike ([Romans 10:9–13])."
+      }
     ],
-    "reference": "2:12-17",
-    "question": "Why does Joel call for torn hearts? How does the question in verse 14 qualify what the people can presume?"
+    "outlineIntro": "The BSB uses three chapters. In four-chapter editions, chapter 3 begins at BSB 2:28 and chapter 4 at BSB 3:1.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "A harvest destroyed",
+        "text": "A call to lament passes from one group to another as the land dries up.",
+        "reference": "Joel 1"
+      },
+      {
+        "label": "Part II",
+        "range": "2:1–17",
+        "title": "An alarm in Zion",
+        "text": "A trumpet sounds before an approaching host. A second call summons the whole community to prayer.",
+        "reference": "Joel 2:1–17"
+      },
+      {
+        "label": "Part III",
+        "range": "2:18–32",
+        "title": "Restored land and poured-out Spirit",
+        "text": "Food returns to the people. A wider promise reaches beyond the recovery of the harvest.",
+        "reference": "Joel 2:18–32"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 3",
+        "title": "The nations gathered",
+        "text": "God calls the nations to account and promises to dwell in Zion.",
+        "reference": "Joel 3"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Joel. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Joel · USCCB",
+        "url": "https://bible.usccb.org/bible/joel/0",
+        "note": "Locusts, worship and the day of the LORD. Chapter divisions differ from the BSB."
+      },
+      {
+        "title": "Joel · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-joel/",
+        "note": "The national crisis and the outpouring of the Spirit."
+      }
+    ],
+    "reference": "2:12-17"
   },
   "Amos": {
     "genre": "Prophetic oracles and visions",
-    "setting": "Amos confronts the northern kingdom with the gap between its religious celebrations and the treatment of the poor. The opening accusations against neighbouring nations draw Israel into hearing a charge against itself.",
-    "outline": [
-      "1–2 The nations and Israel",
-      "3–6 Privilege, injustice and judgement",
-      "7–9 Visions and the restoration of David’s fallen shelter"
+    "setting": "The first accusations fall on Israel’s neighbours. One city after another hears a verdict for atrocities in war. When the same words finally turn towards Israel, they expose the sale of vulnerable people for the price of a pair of sandals.\n\nAmos belongs to the Book of the Twelve. A man from Judah addresses a prosperous northern kingdom where full sanctuaries coexist with dishonest trading, corrupt courts and homes furnished at the expense of the poor.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Amos is introduced among the shepherds of Tekoa ([Amos 1:1]). In his dispute with Amaziah he describes tending livestock and sycamore figs before the LORD sent him to Israel ([Amos 7:10–17]). Another voice narrates that dispute."
+      },
+      {
+        "title": "History and use",
+        "text": "The heading places the ministry under Uzziah of Judah and Jeroboam II of Israel in the eighth century BC. At Bethel the priest treats Amos’s message as a threat to a royal sanctuary. The city gate, where disputes were heard, becomes a test of public justice ([Amos 5:10–15])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The repeated pattern of charges against nation after nation draws Israel into hearing its own indictment ([Amos 2:4–8]). Later Amos reports visions in which he pleads for small, vulnerable Jacob ([Amos 7:1–6])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Being known by God intensifies Israel’s accountability ([Amos 3:1–2]). Songs and offerings cannot compensate for injustice ([Amos 5:21–24]). The closing image of a fallen shelter raised again holds out hope for David’s house and a ravaged land ([Amos 9:11–15])."
+      },
+      {
+        "title": "Amos and the New Testament",
+        "text": "At the Jerusalem council James appeals to the restoration of David’s fallen shelter in defence of welcoming Gentiles ([Acts 15:13–19]). His quotation follows wording close to the ancient Greek version, which differs from the Hebrew wording reflected in the BSB at [Amos 9:12]."
+      }
     ],
-    "reference": "5:10-24",
-    "question": "What happens to the poor at the city gate? How does that help explain the Lord’s response to the people’s songs?"
+    "outlineIntro": "The first speeches address nations. The focus then narrows to Israel before a series of visions.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "Judgement comes closer",
+        "text": "Charges of cruelty abroad lead to charges of oppression within Israel.",
+        "reference": "Amos 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–6",
+        "title": "The cost of complacency",
+        "text": "Warnings and funeral songs expose the gap between lavish worship and life at the city gate.",
+        "reference": "Amos 3"
+      },
+      {
+        "label": "Part III",
+        "range": "7:1–9:10",
+        "title": "Visions and resistance",
+        "text": "Amos intercedes, meets opposition at Bethel and sees the end of false security.",
+        "reference": "Amos 7:1–17"
+      },
+      {
+        "label": "Part IV",
+        "range": "9:11–15",
+        "title": "A shelter rebuilt",
+        "text": "Repaired walls, replanted vineyards and abundant harvests close the book.",
+        "reference": "Amos 9:11–15"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Amos. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Amos · USCCB",
+        "url": "https://bible.usccb.org/bible/amos/0",
+        "note": "Social conditions and the confrontation at Bethel."
+      },
+      {
+        "title": "Amos · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-amos/",
+        "note": "The sequence of accusations and visions."
+      }
+    ],
+    "reference": "5:10-24"
   },
   "Obadiah": {
-    "genre": "Prophetic oracle",
-    "setting": "Obadiah addresses Edom over its conduct when Jerusalem was attacked. The accusation moves from standing aloof to profiting from disaster and blocking escape. Edom’s fate is then set within the coming day of the Lord.",
-    "outline": [
-      "vv. 1–9 Edom’s pride",
-      "vv. 10–14 Violence against a brother people",
-      "vv. 15–21 The day of the Lord and Zion"
+    "genre": "Prophetic vision",
+    "setting": "People stand at a crossroads waiting to intercept fugitives from Jerusalem. What makes this betrayal especially bitter is the identity of those waiting. Edom is addressed as a brother of Jacob.\n\nThe shortest book in the Old Testament belongs to the Book of the Twelve. Its vision begins among the high rocky refuges of Edom and ends on Mount Zion with a declaration about the LORD’s rule.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The opening gives the name Obadiah and calls the message a vision ([Obadiah 1:1]). It supplies no family or royal dates. The opening lines share language with [Jeremiah 49:14–16]. How the two passages came to share this material is uncertain."
+      },
+      {
+        "title": "History and use",
+        "text": "Edom lay to the south-east of Judah. The family language recalls Jacob and Esau ([Genesis 36:1]). Many readers connect the attack on Jerusalem with the Babylonian destruction in the sixth century BC. The poem itself leaves the attackers unnamed."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Repeated descriptions of the day of disaster move from standing aside to gloating, plundering and cutting off escape ([Obadiah 1:10–14]). The sequence shows how spectators become participants."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Edom trusts its heights and allies. The coming day of the LORD extends the principle of answering for one’s deeds to all nations ([Obadiah 1:15–16]). Survivors on Zion receive a promise of restoration, and the final claim to sovereignty belongs to God ([Obadiah 1:17–21])."
+      },
+      {
+        "title": "Obadiah and the New Testament",
+        "text": "Revelation also announces that dominion belongs to the Lord and His Christ ([Revelation 11:15]). This is a shared theme of divine kingship. Obadiah’s own words first address the betrayal of a people in flight."
+      }
     ],
-    "reference": "1:10-16",
-    "question": "Which actions made Edom like the attackers? How does verse 15 connect Edom’s conduct with its judgement?"
+    "outlineIntro": "All three parts belong to one chapter. The ranges are verse numbers.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Verses 1–9",
+        "title": "Security overturned",
+        "text": "Height, wealth, allies and wisdom all fail to protect Edom.",
+        "reference": "Obadiah 1:1–9"
+      },
+      {
+        "label": "Part II",
+        "range": "Verses 10–14",
+        "title": "Violence against a brother",
+        "text": "Jerusalem’s calamity becomes an opportunity for profit at the expense of survivors.",
+        "reference": "Obadiah 1:10–14"
+      },
+      {
+        "label": "Part III",
+        "range": "Verses 15–21",
+        "title": "A wider day of reckoning",
+        "text": "The horizon expands to all nations before returning to the land and Mount Zion.",
+        "reference": "Obadiah 1:15–21"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Obadiah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Obadiah · USCCB",
+        "url": "https://bible.usccb.org/bible/obadiah/0",
+        "note": "Edom’s conduct during Jerusalem’s defeat."
+      },
+      {
+        "title": "Obadiah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-obadiah/",
+        "note": "Kinship, pride and reversal."
+      }
+    ],
+    "reference": "1:10-16"
   },
   "Jonah": {
-    "genre": "Prophetic narrative",
-    "setting": "A prophet flees a commission to Nineveh. Sailors and Ninevites respond to danger while Jonah objects to God’s mercy. The book closes with a question that invites readers to examine the grounds of Jonah’s anger.",
-    "outline": [
-      "1–2 Flight, storm and prayer",
-      "3 Nineveh responds",
-      "4 Jonah disputes God’s compassion"
+    "genre": "Prophetic narrative and prayer",
+    "setting": "A prophet boards a ship headed away from his assignment. Pagan sailors pray, a great fish obeys God and the people of a foreign capital respond to a remarkably brief warning. The prophet himself finds God’s mercy almost unbearable.\n\nJonah stands among the Twelve, yet most of its space goes to the story of the messenger. It ends with God speaking about the people and animals of Nineveh. Jonah’s answer is never recorded.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The book names Jonah son of Amittai ([Jonah 1:1–3]). A prophet of that name appears during Jeroboam II’s reign ([2 Kings 14:23–25]). The narrative gives no author or date of writing. Interpreters differ over its historical and literary character."
+      },
+      {
+        "title": "History and use",
+        "text": "Nineveh was a major Assyrian city. For Israelite hearers familiar with Assyrian violence, the prospect of mercy for such a city could be deeply unsettling. The royal proclamation specifically calls for the abandonment of violence ([Jonah 3:6–9])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Two commissions begin parallel movements. Sailors and Ninevites each respond to danger with more urgency than Jonah. His prayer inside the fish celebrates deliverance ([Jonah 2:1–9]). His later prayer protests the deliverance of others ([Jonah 4:1–3])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God sees the city turn from evil and relents ([Jonah 3:10]). A plant that gives shade and then dies exposes the contrast between Jonah’s concern for his own comfort and God’s concern for a city ([Jonah 4:5–11])."
+      },
+      {
+        "title": "Jonah and the New Testament",
+        "text": "Jesus invokes Jonah’s time in the fish when speaking of His own burial. He also holds up Nineveh’s repentance as a challenge to those who hear Him ([Matthew 12:38–41])."
+      }
     ],
-    "reference": "4:1-11",
-    "question": "What reason does Jonah give for fleeing? How does the Lord use Jonah’s concern for the plant to question his attitude to Nineveh?"
+    "outlineIntro": "The repeated call to go to Nineveh divides two journeys. Each chapter brings a different response to God.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "Flight by sea",
+        "text": "The storm endangers the crew. The sailors reluctantly throw Jonah overboard.",
+        "reference": "Jonah 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "Prayer from the depths",
+        "text": "Jonah remembers sinking and gives thanks that his life has been brought up from the pit.",
+        "reference": "Jonah 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "A city responds",
+        "text": "The second commission takes Jonah to Nineveh. Fasting spreads through the city.",
+        "reference": "Jonah 3"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 4",
+        "title": "Outside the city",
+        "text": "Jonah waits for an outcome. God uses a plant, a worm and a wind to expose his priorities.",
+        "reference": "Jonah 4"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Jonah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Jonah · USCCB",
+        "url": "https://bible.usccb.org/bible/jonah/0",
+        "note": "Narrative irony and the city of Nineveh."
+      },
+      {
+        "title": "Jonah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-jonah/",
+        "note": "The prophet’s flight and God’s compassion."
+      }
+    ],
+    "reference": "4:1-11"
   },
   "Micah": {
-    "genre": "Prophetic oracles",
-    "setting": "Micah names Samaria and Jerusalem as he confronts land seizure, corrupt leadership and false assurances of safety. Promises of a restored people stand beside a covenant case in which the Lord recalls His saving acts.",
-    "outline": [
-      "1–3 Judgement and failed leadership",
-      "4–5 Hope for Zion and a ruler",
-      "6–7 The Lord’s case and His mercy"
+    "genre": "Prophetic accusation and hope",
+    "setting": "Men lie awake planning to take fields and houses. By morning they have the power to carry out their plans. Later Micah pictures a world in which each person can sit under a vine and a fig tree without fear.\n\nMicah belongs to the Book of the Twelve. The distance between those two scenes gives a measure of the change needed in Samaria and Jerusalem, the capitals named in its opening line.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The heading places Micah of Moresheth under Jotham, Ahaz and Hezekiah ([Micah 1:1]). Generations later, elders defending Jeremiah recalled Micah’s warning about Jerusalem and the response it drew from Hezekiah ([Jeremiah 26:16–19])."
+      },
+      {
+        "title": "History and use",
+        "text": "Assyria’s expansion in the eighth century BC threatened towns throughout the region. Micah’s lament names vulnerable towns of Judah ([Micah 1:8–16]). The danger within comes from powerful people who dispossess households of their inheritance ([Micah 2:1–5])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Repeated calls to hear introduce major speeches. In a courtroom scene the mountains witness the LORD’s case. A recital of rescue from Egypt precedes a response that imagines increasingly costly offerings ([Micah 6:1–8])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "Justice, faithful love and humility answer God’s prior kindness. Corrupt leaders cannot rely on the presence of a sanctuary ([Micah 3:9–12]). The closing prayer grounds hope in the God who forgives and keeps His promises to the ancestors ([Micah 7:18–20])."
+      },
+      {
+        "title": "Micah and the New Testament",
+        "text": "Micah looks for a ruler from Bethlehem who will shepherd a threatened people ([Micah 5:2–5]). Matthew reports that the chief priests and scribes draw on this passage when Herod asks about the Messiah’s birthplace ([Matthew 2:1–6])."
+      }
     ],
-    "reference": "6:1-8",
-    "question": "What has the Lord already done for His people? How does that history frame the escalating offerings and the answer in verse 8?"
+    "outlineIntro": "Three calls to hear introduce movements from accusation towards hope.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapters 1–2",
+        "title": "Capitals and households",
+        "text": "Disaster approaches the cities. Those taking family land face loss, while a scattered flock is promised reunion.",
+        "reference": "Micah 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapters 3–5",
+        "title": "Leaders and a shepherd",
+        "text": "Corrupt leadership brings ruin. A vision of peace among nations and a ruler from Bethlehem opens a different future.",
+        "reference": "Micah 3"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 6–7",
+        "title": "A case and a plea for mercy",
+        "text": "God recalls His faithfulness. The book moves through lament towards confidence in His forgiveness.",
+        "reference": "Micah 6"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Micah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Micah · USCCB",
+        "url": "https://bible.usccb.org/bible/micah/0",
+        "note": "Judah’s leadership and the address to both capitals."
+      },
+      {
+        "title": "Micah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-micah/",
+        "note": "Judgement, restoration and the ruler from Bethlehem."
+      }
+    ],
+    "reference": "6:1-8"
   },
   "Nahum": {
-    "genre": "Prophetic poetry",
-    "setting": "Nahum announces the downfall of Nineveh, the centre of Assyrian power. The same news means relief for those under its yoke and ruin for a city accused of bloodshed. Track whom the prophet addresses as the voice changes.",
-    "outline": [
-      "1 The Lord and the oppressor",
-      "2 The assault on Nineveh",
-      "3 The case against the city"
+    "genre": "Prophetic poetry against Nineveh",
+    "setting": "A messenger crosses the mountains bringing news of peace to Judah. Across the horizon another city hears the clash of chariots and the crack of whips. The same event sounds very different to an empire and to the people who have lived under its armies.\n\nNahum, one of the Twelve, announces the downfall of Nineveh. It gives forceful expression to the relief of those who have endured the violence of Assyrian rule.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The heading describes a vision of Nahum of Elkosh ([Nahum 1:1]). The location of Elkosh is uncertain. The poet treats the capture of Thebes in Egypt as a known event ([Nahum 3:8–10]). Assyria sacked Thebes in 663 BC, and Nineveh fell in 612 BC. These events provide the usual historical frame."
+      },
+      {
+        "title": "History and use",
+        "text": "Assyria had conquered the northern kingdom and invaded Judah. The invitation to resume Judah’s festivals imagines release from that threat ([Nahum 1:12–15]). The closing verse pictures other peoples applauding the end of relentless cruelty ([Nahum 3:19])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "An opening hymn pictures mountains trembling before God. Short bursts of sound and movement then draw hearers into a city under attack ([Nahum 2:3–8]). A lion’s den becomes an image of wealth taken by predatory force ([Nahum 2:11–13])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The LORD is slow to anger, a refuge and a judge ([Nahum 1:2–8]). The poem’s disturbing images of public humiliation belong to its denunciation of an imperial city. They offer no model for the treatment of captives or victims."
+      },
+      {
+        "title": "Nahum and the New Testament",
+        "text": "Revelation depicts another violent city brought down and voices in heaven praising God’s judgement ([Revelation 18:21–24], [Revelation 19:1–2]). The parallel concerns imperial violence and accountability. Revelation calls its city Babylon."
+      }
     ],
-    "reference": "1:7-15",
-    "question": "How does the announcement to Judah in verse 15 relate to the promise to break the yoke in verse 13?"
+    "outlineIntro": "The first chapter shifts between audiences. The next two concentrate on the besieged capital.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "Refuge and reckoning",
+        "text": "A hymn to God’s power leads to a promise that Judah’s yoke will be broken.",
+        "reference": "Nahum 1"
+      },
+      {
+        "label": "Part II",
+        "range": "Chapter 2",
+        "title": "The city breached",
+        "text": "Chariots race through streets. A city that once accumulated plunder is emptied.",
+        "reference": "Nahum 2"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapter 3",
+        "title": "A record of cruelty",
+        "text": "The city’s violence and the precedent of Thebes lead to a final lament over a wound that cannot heal.",
+        "reference": "Nahum 3"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Nahum. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Nahum · USCCB",
+        "url": "https://bible.usccb.org/bible/nahum/0",
+        "note": "Nineveh, Thebes and Assyrian power."
+      },
+      {
+        "title": "Nahum · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-nahum/",
+        "note": "The fall of the city and relief for Judah."
+      }
+    ],
+    "reference": "1:7-15"
   },
   "Habakkuk": {
     "genre": "Prophetic dialogue and prayer",
-    "setting": "Habakkuk protests violence and the failure of justice. God’s answer raises a second problem for the prophet because the invading Babylonians are themselves violent. The closing prayer gives voice to trust amid fear.",
-    "outline": [
-      "1 The prophet’s complaints",
-      "2 The answer and woes against oppression",
-      "3 A prayer of trust"
+    "setting": "A prophet cries out because violence goes unchecked and the law has lost its force. The answer creates another difficulty. The people coming to execute judgement are even more ruthless than those whose injustice prompted the cry.\n\nHabakkuk belongs to the Book of the Twelve. Its central conversation gives readers both sides of a dispute about God’s government of the world. A song at the end remembers deliverance while anticipating a harvest that may never come.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The opening identifies Habakkuk as a prophet, and the final chapter bears his name as a prayer ([Habakkuk 1:1], [Habakkuk 3:1]). No king or hometown is supplied. Musical instructions at the end suggest performance with stringed instruments ([Habakkuk 3:19])."
+      },
+      {
+        "title": "History and use",
+        "text": "The rise of the Chaldeans, the Babylonian power described as sweeping through other lands, points towards the late seventh or early sixth century BC ([Habakkuk 1:5–11]). Judah faced the prospect of domination by a new empire."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Habakkuk pictures himself on watch, waiting to hear a response ([Habakkuk 2:1–3]). A series of cries of woe then gives conquered peoples a voice against the conqueror. Stones and beams themselves testify against wealth built on violence ([Habakkuk 2:9–12])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The proud person’s appetite is set beside the life of the righteous by faith ([Habakkuk 2:4–5]). Trust does not silence the prophet’s protest. He still trembles when he resolves to rejoice in God even if crops and flocks fail ([Habakkuk 3:16–19])."
+      },
+      {
+        "title": "Habakkuk and the New Testament",
+        "text": "Paul cites the saying about the righteous in his account of the gospel ([Romans 1:16–17]). Hebrews draws on the vision’s appointed time and the same saying to encourage endurance under pressure ([Hebrews 10:35–39])."
+      }
     ],
-    "reference": "3:16-19",
-    "question": "Which losses does the prophet imagine? What remains the ground of his joy even if those losses occur?"
+    "outlineIntro": "A second complaint carries the dialogue into chapter 2. The final chapter is a prayer in its own right.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–11",
+        "title": "Violence and an unexpected answer",
+        "text": "A protest about failed justice receives an announcement of Babylon’s advance.",
+        "reference": "Habakkuk 1:1–11"
+      },
+      {
+        "label": "Part II",
+        "range": "1:12–2:5",
+        "title": "Waiting for a reply",
+        "text": "The prophet protests the invader’s cruelty. God instructs him to write a vision whose fulfilment awaits its time.",
+        "reference": "Habakkuk 1:12–17"
+      },
+      {
+        "label": "Part III",
+        "range": "2:6–20",
+        "title": "The victims speak",
+        "text": "Five cries of woe expose plunder, exploitation, bloodshed, humiliation and idolatry.",
+        "reference": "Habakkuk 2:6–20"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapter 3",
+        "title": "A prayer with music",
+        "text": "A vision of God marching to save His people leads to trembling and a confession of trust.",
+        "reference": "Habakkuk 3"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Habakkuk. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Habakkuk · USCCB",
+        "url": "https://bible.usccb.org/bible/habakkuk/0",
+        "note": "The Chaldeans and the movement from complaint to prayer."
+      },
+      {
+        "title": "Habakkuk · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-habakkuk/",
+        "note": "Faith amid injustice and invasion."
+      }
+    ],
+    "reference": "3:16-19"
   },
   "Zephaniah": {
-    "genre": "Prophetic warnings and songs",
-    "setting": "During Josiah’s reign, Zephaniah warns Judah about idolatry, complacency and the approaching day of the Lord. The focus widens to the nations before returning to Jerusalem and a humbled people among whom God dwells.",
-    "outline": [
-      "1 Judgement on Judah",
-      "2 Seeking the Lord and warnings to nations",
-      "3 Jerusalem rebuked and restored"
+    "genre": "Prophecy of judgement and renewal",
+    "setting": "Jerusalem’s residents hear that their city will be searched by lamplight. The search will expose people so settled in comfort that they assume the LORD will do nothing. By the end of the book the same city hears that God is in her midst, rejoicing over her with singing.\n\nZephaniah stands among the Twelve. Its announcement of the day of the LORD moves from the whole earth to individual streets and back to peoples far beyond Judah.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The heading traces Zephaniah’s ancestry back four generations to a man named Hezekiah ([Zephaniah 1:1]). It does not give that ancestor a royal title. Identification with King Hezekiah is possible but uncertain."
+      },
+      {
+        "title": "History and use",
+        "text": "The prophet speaks during Josiah’s reign in seventh-century Judah. Practices involving Baal and worship of the heavenly host appear alongside divided allegiance to the LORD ([Zephaniah 1:4–6]). The relationship of these speeches to the stages of Josiah’s reforms is unclear."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "The opening sweep through creatures of land, sky and sea sounds like creation coming undone ([Zephaniah 1:2–3]). Cries from named districts bring the threat close to Jerusalem’s merchants and comfortable households ([Zephaniah 1:10–13])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The call to seek humility leaves rescue in God’s hands ([Zephaniah 2:1–3]). The survivors are described by truthful speech and reliance on His name. Those shamed and scattered are gathered, and the city can sing again ([Zephaniah 3:12–20])."
+      },
+      {
+        "title": "Zephaniah and the New Testament",
+        "text": "Paul also uses the image of the day of the Lord arriving amid claims of security ([1 Thessalonians 5:1–8]). This shared prophetic language serves his appeal to a Christian community to stay awake in faith, love and hope."
+      }
     ],
-    "reference": "3:12-20",
-    "question": "What characterises the people who remain? Which actions of the Lord give Zion reason to sing?"
+    "outlineIntro": "The focus moves out from Judah to neighbouring peoples and back to Jerusalem.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–2:3",
+        "title": "A day drawing near",
+        "text": "Warnings reach the palace and market. The humble are called to seek the LORD.",
+        "reference": "Zephaniah 1:1–18"
+      },
+      {
+        "label": "Part II",
+        "range": "2:4–15",
+        "title": "Nations around Judah",
+        "text": "The horizon moves from Philistine cities to Moab, Ammon, Cush and Assyria.",
+        "reference": "Zephaniah 2:4–15"
+      },
+      {
+        "label": "Part III",
+        "range": "3:1–8",
+        "title": "The rebellious city",
+        "text": "Officials, judges, prophets and priests face scrutiny. Jerusalem has failed to learn from the fate of other cities.",
+        "reference": "Zephaniah 3:1–8"
+      },
+      {
+        "label": "Part IV",
+        "range": "3:9–20",
+        "title": "Speech and song restored",
+        "text": "Peoples worship together, a humble community finds rest and the displaced come home.",
+        "reference": "Zephaniah 3:9–20"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Zephaniah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Zephaniah · USCCB",
+        "url": "https://bible.usccb.org/bible/zephaniah/0",
+        "note": "Josiah’s reign and the foreign nations."
+      },
+      {
+        "title": "Zephaniah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-zephaniah/",
+        "note": "The day of the LORD and the surviving community."
+      }
+    ],
+    "reference": "3:12-20"
   },
   "Haggai": {
     "genre": "Dated prophetic messages",
-    "setting": "After the exile, the people of Judah have returned to their own houses while the temple lies in ruins. Haggai addresses both leaders and people, challenging their priorities and encouraging those discouraged by the rebuilding.",
-    "outline": [
-      "1 The call to rebuild",
-      "2:1–9 Courage for the builders",
-      "2:10–23 Purity, blessing and Zerubbabel"
+    "setting": "People have put roofs over their own heads while the house of the LORD lies in ruins. Harvests disappoint, wages disappear and the community has decided that the time to rebuild has yet to come. Haggai challenges that decision.\n\nAmong the Twelve, Haggai gives an unusually precise record of a few months of public ministry. His messages reach a governor, a high priest and a whole community. The record includes their response and the day work begins.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "Dated notices introduce words delivered through Haggai and describe him in the third person ([Haggai 1:1], [Haggai 1:12–15]). The prophet also appears alongside Zechariah in the account of rebuilding in [Ezra 5:1–2]. The book names no separate editor."
+      },
+      {
+        "title": "History and use",
+        "text": "The second year of Darius I places the messages in 520 BC. Judah was under Persian rule. Some hearers could remember the earlier sanctuary, and comparison with its glory discouraged the builders ([Haggai 2:1–5])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "Haggai asks priests for rulings about how holiness and impurity pass from one thing to another ([Haggai 2:10–14]). A practical exchange about food and clothing becomes an assessment of the community’s work and offerings."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The central assurance to the builders is God’s presence ([Haggai 1:13]). Their poor harvests receive a particular prophetic explanation here. That explanation cannot be assumed for every crop failure. The closing promise to Zerubbabel uses a signet ring, an emblem of authority ([Haggai 2:20–23])."
+      },
+      {
+        "title": "Haggai and the New Testament",
+        "text": "Hebrews draws on the promise that God will shake the heavens and the earth ([Haggai 2:6–9]). It urges gratitude and reverence in those receiving a kingdom that cannot be shaken ([Hebrews 12:25–29])."
+      }
     ],
-    "reference": "2:1-9",
-    "question": "How does the memory of the former temple affect the builders? What reason does the Lord give them to keep working?"
+    "outlineIntro": "Four messages are marked by dates. The final two come on the same day.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "Chapter 1",
+        "title": "Work begins",
+        "text": "Haggai challenges the community’s priorities. Leaders and people respond and return to work.",
+        "reference": "Haggai 1"
+      },
+      {
+        "label": "Part II",
+        "range": "2:1–9",
+        "title": "Courage for the builders",
+        "text": "Memories of the former temple meet an assurance of God’s presence and a promise of peace.",
+        "reference": "Haggai 2:1–9"
+      },
+      {
+        "label": "Part III",
+        "range": "2:10–19",
+        "title": "A ruling and a promise",
+        "text": "A priestly ruling leads into a review of failed harvests and the promise of blessing.",
+        "reference": "Haggai 2:10–19"
+      },
+      {
+        "label": "Part IV",
+        "range": "2:20–23",
+        "title": "A word to Zerubbabel",
+        "text": "The upheaval of kingdoms forms the setting for a personal word to Judah’s governor.",
+        "reference": "Haggai 2:20–23"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Haggai. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Haggai · USCCB",
+        "url": "https://bible.usccb.org/bible/haggai/0",
+        "note": "The rebuilding of the temple under Darius."
+      },
+      {
+        "title": "Haggai · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-haggai/",
+        "note": "The leaders, the people and renewed worship."
+      }
+    ],
+    "reference": "2:1-9"
   },
   "Zechariah": {
     "genre": "Prophetic visions and oracles",
-    "setting": "In the rebuilding community after exile, Zechariah calls the people to return to the Lord. Visions concern Jerusalem, the priesthood and the temple. Later oracles develop images of a king, shepherds and the Lord’s reign.",
-    "outline": [
-      "1–6 Night visions and leadership",
-      "7–8 Fasting and justice",
-      "9–14 Kingship, conflict and restoration"
+    "setting": "Horsemen report that the earth is quiet. For a community living among the ruins of Jerusalem, the report brings little comfort. An angel asks how long the city must wait for mercy. The answer promises that builders will again stretch a measuring line across it.\n\nZechariah belongs to the Twelve. Early visions attend to a temple under construction and leaders facing an immense task. Later poems picture a humble king, rejected shepherds and nations gathering to worship.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The opening identifies Zechariah son of Berechiah, son of Iddo ([Zechariah 1:1]). The dated messages in chapters 1–8 differ in style from the collections introduced in [Zechariah 9:1] and [Zechariah 12:1]. Readers differ over the authorship and date of those later chapters."
+      },
+      {
+        "title": "History and use",
+        "text": "The early messages begin in 520 BC under Darius I. Zechariah and Haggai encouraged work on the temple. A delegation later asks about fasting in memory of past disaster, bringing the community’s treatment of vulnerable people into the discussion ([Zechariah 7:1–14])."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "An interpreting angel helps the prophet understand night visions. A high priest in stained clothing receives clean garments ([Zechariah 3:1–7]). A lampstand and olive trees accompany a message about the Spirit’s work through Zerubbabel ([Zechariah 4:1–10])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "God calls the descendants of exiles to return to Him. Renewed Jerusalem is pictured through elderly residents sitting safely in the streets and children playing there ([Zechariah 8:3–8]). The final vision extends worship beyond the city’s own people ([Zechariah 14:16–21])."
+      },
+      {
+        "title": "Zechariah and the New Testament",
+        "text": "Matthew draws on the humble king riding a donkey when narrating Jesus’ entrance into Jerusalem ([Zechariah 9:9–10], [Matthew 21:1–9]). Jesus applies the image of a struck shepherd and scattered sheep to His disciples’ desertion ([Zechariah 13:7], [Mark 14:27])."
+      }
     ],
-    "reference": "7:1-14",
-    "question": "The delegation asks about fasting. What does the Lord ask in return, and how does the conduct of earlier generations bear on the answer?"
+    "outlineIntro": "Dated messages give way to two collections introduced by separate headings. Images recur across these divisions.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–6",
+        "title": "A call to return",
+        "text": "The fate of an earlier generation gives urgency to the opening appeal.",
+        "reference": "Zechariah 1:1–6"
+      },
+      {
+        "label": "Part II",
+        "range": "1:7–6:15",
+        "title": "Visions in the night",
+        "text": "Visions of restoration, cleansing and judgement lead to a symbolic crowning of Joshua the high priest.",
+        "reference": "Zechariah 1:7–21"
+      },
+      {
+        "label": "Part III",
+        "range": "Chapters 7–8",
+        "title": "From fasting to feasting",
+        "text": "An inquiry about mourning leads to teaching about justice and a future of shared celebration.",
+        "reference": "Zechariah 7"
+      },
+      {
+        "label": "Part IV",
+        "range": "Chapters 9–11",
+        "title": "A king and shepherds",
+        "text": "A king announces peace. A shepherd’s rejected care exposes the cost of destructive leadership.",
+        "reference": "Zechariah 9"
+      },
+      {
+        "label": "Part V",
+        "range": "Chapters 12–14",
+        "title": "Jerusalem and the nations",
+        "text": "Siege, mourning and cleansing precede a vision of the LORD as King over all the earth.",
+        "reference": "Zechariah 12"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Zechariah. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Zechariah · USCCB",
+        "url": "https://bible.usccb.org/bible/zechariah/0",
+        "note": "Dated visions and the distinct later collections."
+      },
+      {
+        "title": "Zechariah · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-zechariah/",
+        "note": "Temple restoration and the coming king."
+      }
+    ],
+    "reference": "7:1-14"
   },
   "Malachi": {
     "genre": "Prophetic disputes",
-    "setting": "With temple worship underway, Malachi presents exchanges in which priests and people question God’s accusations. The disputes expose contempt in worship and broken faith in community life. Listen for the questions that introduce each reply.",
-    "outline": [
-      "1:1–2:9 Love and dishonoured worship",
-      "2:10–3:15 Faithlessness and justice",
-      "3:16–4:6 Remembrance and the coming day"
+    "setting": "The altar is in use, the priests are at work and the people doubt that God loves them. The first words of Malachi bring that doubt into the open. Other objections follow as the prophet speaks about damaged offerings, broken commitments and the apparent success of wrongdoers.\n\nMalachi closes the Book of the Twelve. Its last lines look back to the instruction given through Moses and forward to the coming of Elijah.",
+    "sections": [
+      {
+        "title": "Authorship and composition",
+        "text": "The heading attributes the message to Malachi ([Malachi 1:1]). The Hebrew name means my messenger, a phrase that also appears in [Malachi 3:1]. Readers differ over whether the heading preserves a personal name or a title. The book supplies no biography."
+      },
+      {
+        "title": "History and use",
+        "text": "The temple is functioning and a governor is in office ([Malachi 1:6–10]). These details fit Judah under Persian rule after the rebuilding of the temple. The book speaks to priests and households whose expectations of justice remain unmet."
+      },
+      {
+        "title": "Genre and literary form",
+        "text": "An assertion is followed by an imagined objection and a reply. When the people challenge the value of serving God, the response includes a scene of people speaking together and being remembered before Him ([Malachi 3:13–18])."
+      },
+      {
+        "title": "Key theological themes",
+        "text": "The demand for honour at the altar reaches into marriage and public life. God witnesses betrayal of a spouse and promises judgement against those who withhold wages or mistreat strangers ([Malachi 2:13–16], [Malachi 3:5]). His coming will also purify those who serve at the sanctuary."
+      },
+      {
+        "title": "Malachi and the New Testament",
+        "text": "Jesus applies the words about a messenger preparing the way to John the Baptist ([Matthew 11:7–15]). Luke describes John’s ministry in the spirit and power of Elijah, echoing the promise of reconciliation between generations ([Malachi 4:5–6], [Luke 1:16–17])."
+      }
     ],
-    "reference": "1:6-14",
-    "question": "Why does the Lord ask whether the governor would accept these offerings? What does the comparison reveal about honour?"
+    "outlineIntro": "This outline groups related disputes and follows the four chapters of the BSB. Some editions place the last six verses at the end of chapter 3.",
+    "outline": [
+      {
+        "label": "Part I",
+        "range": "1:1–5",
+        "title": "Love disputed",
+        "text": "The opening exchange recalls Jacob and Esau in response to Israel’s doubts about divine love.",
+        "reference": "Malachi 1:1–5"
+      },
+      {
+        "label": "Part II",
+        "range": "1:6–2:9",
+        "title": "Honour at the altar",
+        "text": "Defective offerings and partial teaching call the priests’ conduct into question.",
+        "reference": "Malachi 1:6–14"
+      },
+      {
+        "label": "Part III",
+        "range": "2:10–16",
+        "title": "Covenant betrayal",
+        "text": "The prophet connects communal faithlessness with betrayal within marriage.",
+        "reference": "Malachi 2:10–16"
+      },
+      {
+        "label": "Part IV",
+        "range": "2:17–3:12",
+        "title": "Justice and return",
+        "text": "A messenger prepares the way. A call to return reaches the community’s provision for the storehouse.",
+        "reference": "Malachi 2:17"
+      },
+      {
+        "label": "Part V",
+        "range": "3:13–4:6",
+        "title": "A day of distinction",
+        "text": "The apparent advantage of arrogance will end. The closing appeal recalls Moses and promises the coming of Elijah.",
+        "reference": "Malachi 3:13–18"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Berean Standard Bible",
+        "url": "https://berean.bible/licensing.htm",
+        "note": "Primary text and numbering for Malachi. Public-domain edition via Bible.helloao.org."
+      },
+      {
+        "title": "Malachi · USCCB",
+        "url": "https://bible.usccb.org/bible/malachi/0",
+        "note": "Worship and social life after the exile. Some editions include chapter 4 in chapter 3."
+      },
+      {
+        "title": "Malachi · ESV Global Study Bible",
+        "url": "https://www.esv.org/resources/esv-global-study-bible/introduction-to-malachi/",
+        "note": "The disputes and the coming messenger."
+      }
+    ],
+    "reference": "1:6-14"
   },
   "Matthew": {
     "genre": "Gospel",

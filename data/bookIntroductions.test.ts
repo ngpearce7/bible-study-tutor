@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, test, vi } from "vitest";
 import { ReaderPanels, type Reading } from "../components/ReaderPanels";
 import { theme } from "../components/theme";
-import { bibleBooks, normalizeBibleBookName } from "./bibleLibrary";
+import { bibleBooks, normalizeBibleBookName, OLD_TESTAMENT_BOOKS } from "./bibleLibrary";
 import { parseReaderJump } from "./readerNavigation";
 import { loadBookIntroduction as nativeGuide } from "./bookIntroductions.native";
 import guides from "../public/bible-introductions.json";
@@ -121,4 +121,31 @@ test("Psalms follows all five divisions and uses valid Scripture links", () => {
   expect(references.size).toBe(41);
   for (const ref of references) expect(parseReaderJump(ref)?.valid, ref).toBe(true);
   for (const source of p.sources) expect(new URL(source.url).protocol).toBe("https:");
+});
+
+test("Old Testament guides have distinct disclosures, sources and working reader links", () => {
+  const books = Object.entries(guides).filter(([book]) => OLD_TESTAMENT_BOOKS.includes(book));
+  expect(books).toHaveLength(39);
+  for (const [book, guide] of books) {
+    if (!("sections" in guide)) throw new Error("Missing expanded introduction for " + book);
+    expect(guide, book).not.toHaveProperty("question");
+    expect(guide.sections, book).toHaveLength(5);
+    expect(guide.outlineIntro, book).toBeTruthy();
+    const keys = [...guide.sections.map((s) => s.title), ...guide.outline.map((o) => o.label)];
+    expect(new Set(keys).size, book).toBe(keys.length);
+    for (const part of guide.outline) {
+      expect(part.range && part.title && part.text, book).toBeTruthy();
+      expect(parseReaderJump(part.reference), part.reference).toMatchObject({ valid: true, book });
+    }
+    for (const prose of [guide.setting, ...[...guide.sections, ...guide.outline].map((s) => s.text)]) {
+      for (const [, ref] of prose.matchAll(/\[([^\]]+)\]/g)) {
+        expect(parseReaderJump(ref)?.valid, book + " links to " + ref).toBe(true);
+      }
+    }
+    expect(guide.sources.length, book).toBeGreaterThanOrEqual(3);
+    for (const source of guide.sources) {
+      expect(source.title && source.note, book).toBeTruthy();
+      expect(new URL(source.url).protocol).toBe("https:");
+    }
+  }
 });

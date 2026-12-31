@@ -31,6 +31,7 @@ test("private sign-in migrates a real draft, authenticates a fresh client and re
   const proof = { verifier: verifier(key.code, profile) };
   const draftId = await admin.mutation(api.study.saveDraft, { profileId: profile, passage: "John 1", methodId: "soap",
     methodName: "SOAP", stepIndex: 0, answers: [{ stepTitle: "Prayer", answer: "Synthetic test draft" }] });
+  if (typeof draftId !== "string") throw Error("Legacy draft save must return an ID");
   await admin.mutation(api.journal.checkStudies, { profile });
   await admin.mutation(api.journal.checkStudies, { profile });
   await admin.mutation(api.journal.enable, { profile, ...proof });

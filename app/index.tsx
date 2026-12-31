@@ -28,6 +28,8 @@ import { styles } from "@/components/appStyles";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
+import { createDraftSync, draftRevision, isDraftConflict } from "@/data/draftRevision";
+import { comparePlans, readReaderPatch } from "@/data/readerRecovery";
 import { createReaderSyncQueue, createRecoveryPlanSync } from "@/data/readerSync";
 import { clearRecoveryCache, hydratePrivateStorage, prepareLockedStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
 import { setStorageProfile, importLegacyDevicePreferences } from "@/data/feedbackPreferences";
@@ -534,6 +536,7 @@ type StudyMethodState = {
   reviewReadActionTomorrow: boolean;
 };
 type StudyRecoveryDraft = {
+  baseRevision?: string;
   version: 1;
   profileId: string;
   studyKey: string;
@@ -589,6 +592,7 @@ function readStudyRecoveryDraft(profileId: string, currentStudyKey: string): Stu
       version: 1,
       profileId,
       studyKey: currentStudyKey,
+      baseRevision: typeof parsed.baseRevision === "string" ? parsed.baseRevision : undefined,
       passage: parsed.passage.slice(0, 160),
       methodId: parsed.methodId.slice(0, 80),
       stepIndex: Math.max(0, Math.min(20, Math.round(parsed.stepIndex))),
@@ -1414,7 +1418,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const recoveryPlans = useRef(createRecoveryPlanSync());
   const [readerSyncAttempt, setReaderSyncAttempt] = useState(0);
   const [reviewReaderChanges, setReviewReaderChanges] = useState(false);
-  const [replaceReaderArmed, setReplaceReaderArmed] = useState(false);
+  const [readerChoice, setReaderChoice] = useState<{ choice: string; snapshot: object } | null>(null);
+  useEffect(() => { if (journalLocked || !reviewReaderChanges) setReaderChoice(null); }, [journalLocked, reviewReaderChanges]);
+  const [readerSaving, setReaderSaving] = useState(false);
+  const resolvingReader = useRef(false);
   const [readerStatus, setReaderStatus] = useState("Loading chapter...");
   const [readerMemoryStatus, setReaderMemoryStatus] = useState("");
   const [readerPlanReading, setReaderPlanReading] = useState<ReaderPlanReading | null>(null);
@@ -1543,7 +1550,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const previousActiveProfileIdRef = useRef("");
   const appliedBibleReaderProfileIdRef = useRef("");
   const appliedBibleReaderStateSignatureRef = useRef("");
-  const loadedDraftRevisionRef = useRef(0);
+  const archiveRevision = useRef<string | undefined>(undefined);
   const isHydratingDraftRef = useRef(false);
   const suppressStudyDraftSaveRef = useRef(false);
   const pendingStudyTransitionActionRef = useRef<(() => void) | null>(null);
@@ -1741,7 +1748,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         setReaderSyncError(pending ? "This device has reader changes that were not confirmed saved. Choose which copy to keep." : "");
         // Once unlocked, protect a real pending copy before another edit can replace it.
         setReviewReaderChanges(pending && !journalLocked);
-        setReplaceReaderArmed(false);
+        setReaderChoice(null);
         setProfileId(nextProfileId);
         setProfileAuthState(isAuthenticated);
         setProfileConnectionState("ready");
@@ -2096,10 +2103,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     appliedBibleReaderProfileIdRef.current = "";
     appliedBibleReaderStateSignatureRef.current = "";
     setReviewReaderChanges(false);
-    setReplaceReaderArmed(false);
+    setReaderChoice(null);
     readerSyncQueue.current = createReaderSyncQueue();
     recoveryPlans.current = createRecoveryPlanSync();
-    loadedDraftRevisionRef.current = 0;
+    archiveRevision.current = undefined;
     setLoadedDraftKey("");
     setAnswers({});
     setSkippedStudySteps({});
@@ -2436,6 +2443,27 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     ? method.detail : undefined;
   const answerKey = studyStepKey(method.id, step.id);
   const currentStudyKey = studyKey(passage, method.id);
+  const draftSync = useMemo(() => createDraftSync(), [activeProfileId, currentStudyKey, journalLocked]);
+  const activeDraftSync = useRef(draftSync);
+  activeDraftSync.current = draftSync;
+  const [conflictedDraft, setConflictedDraft] = useState<typeof draftSync | null>(null);
+  const [draftReview, setDraftReview] = useState<typeof draftSync | null>(null);
+  const [draftChoice, setDraftChoice] = useState("");
+  const [draftRefresh, setDraftRefresh] = useState(0);
+  const draftConflict = conflictedDraft === draftSync && draftSync.conflict;
+  function pauseDraft() {
+    if (activeDraftSync.current !== draftSync) return;
+    draftSync.pause();
+    setConflictedDraft(draftSync);
+    setSaveStatus("Could not sync. Review the two drafts before saving.");
+    cancelPendingStudyTransition();
+  }
+  function reviewOrRetryDraft() {
+    if (draftSync.conflict) {
+      setDraftChoice("");
+      setDraftReview(draftSync);
+    } else if (!isSavingStudyDraft) void saveCurrentStudyDraft();
+  }
   const sessionAnswers = method.steps.map((item, index) => ({
     stepId: item.id,
     stepTitle: item.title,
@@ -3435,12 +3463,21 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (savedDraft === undefined) return;
     if (studyPhase === "saved") return;
 
-    const draftRevision = savedDraft ? ((savedDraft as any).updatedAt || 0) : 0;
-    const recoveryDraft = activeProfileId ? readStudyRecoveryDraft(String(activeProfileId), currentStudyKey) : null;
+    if (journalLocked || draftSync.pending || draftSync.conflict || suppressStudyDraftSaveRef.current) return;
+    const revision = draftRevision(savedDraft ?? null);
     const sameStudyAlreadyLoaded = loadedDraftKey === currentStudyKey;
-    if (sameStudyAlreadyLoaded && draftRevision > 0 && draftRevision <= loadedDraftRevisionRef.current) return;
-
-    if (recoveryDraft && recoveryDraft.updatedAt > draftRevision) {
+    if (sameStudyAlreadyLoaded && draftSync.base === revision) return;
+    if (draftSync.dirty) {
+      if (draftSync.base === undefined && !savedDraft) {
+        draftSync.adopt("new");
+        void saveCurrentStudyDraft();
+      } else if (draftSync.base !== revision) pauseDraft();
+      return;
+    }
+    const recoveryDraft = activeProfileId ? readStudyRecoveryDraft(String(activeProfileId), currentStudyKey) : null;
+    if (recoveryDraft) {
+      draftSync.adopt(recoveryDraft.baseRevision ?? "new");
+      draftSync.dirty = true;
       isHydratingDraftRef.current = false;
       setAnswers(normalizeStudyAnswerMap(method.id, recoveryDraft.answers));
       setPassageMarkups(markupRecordsToMap(recoveryDraft.passageMarkups));
@@ -3453,16 +3490,17 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setStudyMethodState(recoveryDraft.methodState);
       setStepIndex(Math.min(recoveryDraft.stepIndex, Math.max(0, method.steps.length - 1)));
       setStudyPhase("study");
-      loadedDraftRevisionRef.current = recoveryDraft.updatedAt;
+      if (draftSync.base !== revision) pauseDraft();
       setLoadedDraftKey(currentStudyKey);
-      setSaveStatus("Recovered unsaved work from this device. Saving when connected...");
+      if (!draftSync.conflict) setSaveStatus("Recovered unsaved work from this device. Saving when connected...");
       setShareNote(recoveryDraft.shareNote);
       return;
     }
 
+    const firstLoad = draftSync.base === undefined;
+    draftSync.adopt(revision);
     if (!savedDraft) {
-      if (sameStudyAlreadyLoaded) return;
-      loadedDraftRevisionRef.current = 0;
+      if (sameStudyAlreadyLoaded && firstLoad) return;
       isHydratingDraftRef.current = true;
       setAnswers({});
       setSkippedStudySteps({});
@@ -3491,11 +3529,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setStudyMethodState(normalizeStudyMethodState(savedDraft.methodState));
     setStepIndex(pickResumeStepIndex(savedDraft.answers, savedDraft.stepIndex, savedDraft.methodId));
     setStudyPhase("study");
-    loadedDraftRevisionRef.current = draftRevision;
     setLoadedDraftKey(currentStudyKey);
     setSaveStatus(`Welcome back${firstName ? `, ${firstName}` : ""}. Your draft is restored.`);
     setShareNote(savedDraft.shareNote || "");
-  }, [activeProfileId, currentStudyKey, firstName, loadedDraftKey, method, savedDraft]);
+  }, [activeProfileId, currentStudyKey, firstName, loadedDraftKey, method, savedDraft, draftSync, draftRefresh, journalLocked]);
 
   useEffect(() => {
     setDetectedScriptureReference("");
@@ -3780,7 +3817,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [passageText?.verses, selectedVerseKeys]);
 
   useEffect(() => {
-    if (loadedDraftKey !== currentStudyKey || suppressStudyDraftSaveRef.current) return;
+    if (journalLocked || loadedDraftKey !== currentStudyKey || suppressStudyDraftSaveRef.current) return;
     if (isHydratingDraftRef.current) {
       isHydratingDraftRef.current = false;
       return;
@@ -3791,9 +3828,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return;
     }
 
+    draftSync.dirty = true;
+    draftSync.edit++;
     const recoveryUpdatedAt = Date.now();
     if (activeProfileId) {
       saveStudyRecoveryDraft({
+        baseRevision: draftSync.base,
         version: 1,
         profileId: String(activeProfileId),
         studyKey: currentStudyKey,
@@ -3810,6 +3850,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       }).catch(() => setSaveStatus("Device storage is unavailable. Keep this screen open until your draft syncs."));
     }
 
+    if (draftSync.conflict) return;
+    if (draftSync.base === undefined) {
+      setSaveStatus("Changes are kept on this device while checking the saved draft.");
+      return;
+    }
     setSaveStatus(activeProfileId ? "Saving draft..." : "Changes are kept on this screen until saving reconnects.");
     const timeout = setTimeout(() => {
       studyDraftSaveTimerRef.current = null;
@@ -3821,7 +3866,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       clearTimeout(timeout);
       if (studyDraftSaveTimerRef.current === timeout) studyDraftSaveTimerRef.current = null;
     };
-  }, [anonymous, guestBlocked, answers, currentStudyKey, hasStudyContent, loadedDraftKey, method.id, passage, passageMarkupRecords, passageText, shareNote, skippedStepIds, skippedStepTitles, activeProfileId, stepIndex, studyMethodState]);
+  // A passage text fetch alone must not turn a restored draft into a pending edit.
+  }, [anonymous, guestBlocked, answers, currentStudyKey, hasStudyContent, loadedDraftKey, method.id, passage, passageMarkups, passageMarkupNotes, shareNote, skippedStepIds, skippedStepTitles, activeProfileId, stepIndex, studyMethodState]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
@@ -3844,8 +3890,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   async function saveCurrentStudyDraft(recoveryUpdatedAt = Date.now()) {
     if (!hasStudyContent) return true;
 
+    if (journalLocked || draftSync !== activeDraftSync.current || draftSync.conflict) return false;
+    draftSync.dirty = true;
+    const edit = draftSync.edit;
     const recoveryDraft: StudyRecoveryDraft | null = activeProfileId
       ? {
+          baseRevision: draftSync.base,
           version: 1,
           profileId: String(activeProfileId),
           studyKey: currentStudyKey,
@@ -3861,7 +3911,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           updatedAt: recoveryUpdatedAt
         }
       : null;
-    const recoveryPersisted = recoveryDraft ? await saveStudyRecoveryDraft(recoveryDraft).then(() => true, () => false) : false;
+    const persisted = recoveryDraft ? saveStudyRecoveryDraft(recoveryDraft).then(() => true, () => false) : Promise.resolve(false);
 
     if (!activeProfileId) {
       setSaveStatus("Changes are kept on this screen until saving reconnects.");
@@ -3870,27 +3920,39 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
     setIsSavingStudyDraft(true);
     setSaveStatus("Saving draft...");
-    const savePromise = saveDraft({
-      profileId: activeProfileId,
-      passage: passage.trim() || "Selected passage",
-      passageReference: passageText?.reference,
-      passageText: passageText?.text,
-      translationName: passageText?.translation_name,
-      passageMarkups: passageMarkupRecords,
-      methodId: method.id,
-      methodName: method.name,
-      shareNote: shareNote.trim() || undefined,
-      skippedStepTitles: skippedStepTitles.length ? skippedStepTitles : undefined,
-      skippedStepIds: skippedStepIds.length ? skippedStepIds : undefined,
-      methodState: hasStudyMethodState ? studyMethodState : undefined,
-      stepIndex,
-      answers: sessionAnswers
+    const savePromise = draftSync.save(async expectedDraft => {
+      if (activeDraftSync.current !== draftSync) throw Error("Study changed");
+      const result = await saveDraft({
+        expectedDraft,
+        profileId: activeProfileId,
+        passage: passage.trim() || "Selected passage",
+        passageReference: passageText?.reference,
+        passageText: passageText?.text,
+        translationName: passageText?.translation_name,
+        passageMarkups: passageMarkupRecords,
+        methodId: method.id,
+        methodName: method.name,
+        shareNote: shareNote.trim() || undefined,
+        skippedStepTitles: skippedStepTitles.length ? skippedStepTitles : undefined,
+        skippedStepIds: skippedStepIds.length ? skippedStepIds : undefined,
+        methodState: hasStudyMethodState ? studyMethodState : undefined,
+        stepIndex,
+        answers: sessionAnswers
+      });
+      if (typeof result === "string") throw Error("Draft revision unavailable");
+      return result;
     });
     studyDraftSavePromiseRef.current = savePromise;
 
     try {
       await savePromise;
-      loadedDraftRevisionRef.current = Date.now();
+      if (activeDraftSync.current !== draftSync) return false;
+      if (edit !== draftSync.edit) {
+        const next = readStudyRecoveryDraft(String(activeProfileId), currentStudyKey);
+        if (next) void saveStudyRecoveryDraft({ ...next, baseRevision: draftSync.base }).catch(() => undefined);
+        return false;
+      }
+      draftSync.dirty = false;
       clearStudyRecoveryDraft(String(activeProfileId), currentStudyKey, recoveryUpdatedAt);
       const newerRecovery = readStudyRecoveryDraft(String(activeProfileId), currentStudyKey);
       if (!newerRecovery || newerRecovery.updatedAt <= recoveryUpdatedAt) {
@@ -3898,6 +3960,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       }
       return true;
     } catch (error) {
+      if (activeDraftSync.current !== draftSync) return false;
+      if (isDraftConflict(error)) { pauseDraft(); return false; }
+      const recoveryPersisted = await persisted;
       if (error instanceof WritingSyncOff) {
         setSaveStatus(recoveryPersisted ? "Draft saved on this device. Writing sync is off in Account → Privacy & data." : "Writing sync is off. Keep this screen open to avoid losing changes.");
         return recoveryPersisted;
@@ -3910,12 +3975,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       if (studyDraftSavePromiseRef.current === savePromise) {
         studyDraftSavePromiseRef.current = null;
         setIsSavingStudyDraft(false);
+        setDraftRefresh(value => value + 1);
       }
     }
   }
 
   async function completeSession() {
     if (isCompletingStudy) return;
+    if (draftSync.conflict) return reviewOrRetryDraft();
     if (!hasStudyWork) {
       const firstWritingStepIndex = method.steps.findIndex((item) => item.responseType === "text");
       if (firstWritingStepIndex >= 0) goToStudyStep(firstWritingStepIndex);
@@ -3939,7 +4006,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     let savedSessionId: any = null;
 
     try {
+      if (draftSync.conflict || activeDraftSync.current !== draftSync) throw Error("DRAFT_CONFLICT");
       savedSessionId = await saveSession({
+        expectedDraft: draftSync.base ?? "new",
         profileId: activeProfileId,
         localDayKey: localDateKey(),
         passage,
@@ -3956,10 +4025,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     } catch (error) {
       suppressStudyDraftSaveRef.current = false;
       setIsCompletingStudy(false);
+      if (isDraftConflict(error)) return pauseDraft();
       setSaveStatus(error instanceof WritingSyncOff ? "Study not submitted. Enable writing sync in Account to save it to Journal." : "We could not save your study. Your writing is still here—check your connection and try again.");
       return;
     }
 
+    draftSync.adopt("new");
+    draftSync.dirty = false;
     let readActionReviewAt: number | undefined;
     let readActionReviewFailed = false;
     if (method.id === "read" && studyMethodState.reviewReadActionTomorrow) {
@@ -4011,6 +4083,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function resumeDraft(draft: any) {
+    if (draftSync.conflict) return reviewOrRetryDraft();
+    if (currentStudyKey === studyKey(draft.passage, draft.methodId) && draftSync.dirty) {
+      setTab("study");
+      return;
+    }
+    // Opening a saved draft is a read. Wait for its subscription before saving edits.
+    isHydratingDraftRef.current = true;
     resumeStudy({
       passage: draft.passage,
       methodId: draft.methodId,
@@ -4166,6 +4245,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function requestStudyTransition(description: string, action: () => void) {
+    if (draftSync.conflict) return reviewOrRetryDraft();
     if (!hasStudyContent || studyPhase === "saved") {
       action();
       return;
@@ -4192,21 +4272,33 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     studyDraftSaveTimerRef.current = null;
     const saved = await saveCurrentStudyDraft();
     if (saved) runPendingStudyTransition();
+    else if (draftSync.conflict) cancelPendingStudyTransition();
   }
 
   async function discardAndContinueStudyTransition() {
     suppressStudyDraftSaveRef.current = true;
     if (studyDraftSaveTimerRef.current) clearTimeout(studyDraftSaveTimerRef.current);
     studyDraftSaveTimerRef.current = null;
-    const pendingSave = studyDraftSavePromiseRef.current;
-    const pendingDraftId = pendingSave ? await pendingSave.catch(() => null) : null;
-    const draftId = savedDraft?._id || pendingDraftId;
-    if (activeProfileId && draftId) {
-      await deleteDraftMutation({ profileId: activeProfileId, draftId: draftId as any }).catch(() => undefined);
+    try {
+      await studyDraftSavePromiseRef.current;
+      if (draftSync !== activeDraftSync.current) return;
+      if (draftSync.conflict || (draftSync.base === undefined && savedDraft)) return pauseDraft();
+      const expectedDraft = draftSync.base;
+      if (activeProfileId && expectedDraft && expectedDraft !== "new") {
+        await deleteDraftMutation({ profileId: activeProfileId, draftId: expectedDraft.split(":")[0] as Id<"drafts">, expectedDraft });
+      }
+      if (draftSync !== activeDraftSync.current) return;
+      draftSync.dirty = false;
+      draftSync.adopt("new");
+      if (activeProfileId) clearStudyRecoveryDraft(String(activeProfileId), currentStudyKey);
+      runPendingStudyTransition();
+    } catch (error) {
+      if (isDraftConflict(error)) return pauseDraft();
+      cancelPendingStudyTransition();
+      setSaveStatus("Could not sync. Your draft is still here. Try again when connected.");
+    } finally {
+      suppressStudyDraftSaveRef.current = false;
     }
-    if (activeProfileId) clearStudyRecoveryDraft(String(activeProfileId), currentStudyKey);
-    runPendingStudyTransition();
-    suppressStudyDraftSaveRef.current = false;
   }
 
   function clearStudyWorkspace() {
@@ -5408,9 +5500,17 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   async function deleteDraft(draftId: any) {
     if (!activeProfileId) return;
-    await deleteDraftMutation({ profileId: activeProfileId, draftId });
+    const expectedDraft = archiveRevision.current;
+    if (!expectedDraft || !expectedDraft.startsWith(String(draftId) + ":")) return;
+    try {
+      await deleteDraftMutation({ profileId: activeProfileId, draftId, expectedDraft });
+    } catch {
+      setPendingArchiveDraftId("");
+      setJournalDeleteStatus("Draft not removed. Check the latest copy and try again.");
+      return;
+    }
     setPendingArchiveDraftId("");
-    if (savedDraft?._id === draftId) resetCurrentStudy();
+    if (savedDraft?._id === draftId && !draftSync.dirty && !draftSync.pending) resetCurrentStudy();
   }
 
   async function deleteJournalEntry(entry: any) {
@@ -9093,6 +9193,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
   });
 
+  const recoveryKey = `bible-study-tutor-study-recovery-reader-${activeProfileId}`;
+  const reviewingReader = !journalLocked && !unlockRequest && !!readerSyncError && reviewReaderChanges && profileMatchesActiveState;
+  const rawReader = reviewingReader ? readRecoveryValue(recoveryKey) : null;
+  type ReaderPatch = Parameters<typeof saveBibleReaderState>[0]["state"];
+  const devicePatch = readReaderPatch<ReaderPatch>(rawReader);
+  const { readingPlanProgress: devicePlan, ...nonPlanPatch } = devicePatch ?? {};
+  const savedPlan = remoteBibleReaderState?.readingPlanProgress;
+  const comparison = devicePlan && savedPlan ? comparePlans(devicePlan, savedPlan) : null;
+  const readerRevision = remoteBibleReaderState?.revision ?? 0;
+  const otherSections = Object.keys(devicePatch ?? {}).filter(key => key !== "readingPlanProgress");
+  // Only retain the identity of the reviewed snapshot, never bookmark text in the confirmation.
+  const readerSnapshot = useMemo(() => ({}), [activeProfileId, readerRevision, rawReader, reviewingReader]);
   if (awaitingUnlock && (!browse || choices || requestedTab === "journal" || requestedTab === "study" || profileConnectionState === "error") && services?.unlockScreen) return services.unlockScreen(() => {
     requestFullAccess(false);
     setPendingHomeMemoryReviewProfileId("");
@@ -9102,6 +9214,70 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const notesControl = (visibleTab === "bible" || visibleTab === "memory") && (journalLocked || services?.lockJournal)
     ? { locked: journalLocked, onUnlock: () => setUnlockRequest({ action: "unlock" }), onLock: services?.lockJournal }
     : undefined;
+  function readerOption(choice: string, label: string, patch?: ReaderPatch) {
+    const armed = readerChoice?.choice === choice && readerChoice.snapshot === readerSnapshot;
+    return <AppButton variant={armed ? "primary" : "secondary"} label={armed ? "Confirm · " + label : label}
+      disabled={readerSaving || !activeProfileId || remoteBibleReaderState === undefined}
+      onPress={async () => {
+        if (resolvingReader.current || !activeProfileId || !reviewingReader) return;
+        if (readRecoveryValue(recoveryKey) !== rawReader) {
+          setReaderChoice(null);
+          setReaderSyncError("The device copy changed. Review the latest changes.");
+          return;
+        }
+        if (!armed) { setReaderChoice({ choice, snapshot: readerSnapshot }); return; }
+        resolvingReader.current = true;
+        setReaderSaving(true);
+        const queue = readerSyncQueue.current;
+        try {
+          if (patch) await saveBibleReaderState({ profileId: activeProfileId, state: patch, baseRevision: readerRevision });
+          if (queue !== readerSyncQueue.current || previousActiveProfileIdRef.current !== String(activeProfileId)) return;
+          if (readRecoveryValue(recoveryKey) !== rawReader) {
+            setReaderSyncError("New device changes are waiting. Review them before continuing.");
+            return;
+          }
+          removeRecoveryValue(recoveryKey);
+          readerSyncQueue.current = createReaderSyncQueue();
+          recoveryPlans.current = createRecoveryPlanSync();
+          appliedBibleReaderStateSignatureRef.current = "";
+          setReviewReaderChanges(false);
+          setReaderSyncError("");
+          setReaderSyncAttempt(value => value + 1);
+        } catch {
+          if (queue === readerSyncQueue.current) setReaderSyncError("Could not save. Check your connection and review the latest copies. Your device changes are still here.");
+        } finally {
+          setReaderChoice(null);
+          setReaderSaving(false);
+          resolvingReader.current = false;
+        }
+      }} />;
+  }
+
+  const reviewingDraft = !reviewingReader && draftConflict && draftReview === draftSync && !journalLocked && !unlockRequest && profileMatchesActiveState;
+  function draftOption(device: boolean, label: string) {
+    const revision = draftRevision(savedDraft ?? null);
+    const token = [device, revision, draftSync.edit].join("/");
+    const armed = token === draftChoice;
+    return <AppButton variant={armed ? "primary" : "secondary"} label={armed ? "Confirm · " + label : label}
+      disabled={!activeProfileId || savedDraft === undefined || isSavingStudyDraft || (device && !hasStudyContent)}
+      onPress={() => {
+        if (!activeProfileId || !reviewingDraft || !draftSync.conflict || draftSync.pending) return;
+        if (!armed) { setDraftChoice(token); return; }
+        if (studyDraftSaveTimerRef.current) clearTimeout(studyDraftSaveTimerRef.current);
+        setDraftReview(null);
+        setConflictedDraft(null);
+        draftSync.adopt(revision);
+        if (device) {
+          void saveCurrentStudyDraft();
+        } else {
+          draftSync.dirty = false;
+          clearStudyRecoveryDraft(String(activeProfileId), currentStudyKey);
+          setLoadedDraftKey("");
+          setDraftRefresh(value => value + 1);
+        }
+      }} />;
+  }
+
   const headerTools = (
     <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap" }}>
       <AppearanceControl mode={appearanceMode} dark={accountDarkMode} onChange={chooseAppearanceMode}
@@ -9132,8 +9308,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               if (previousActiveProfileIdRef.current === owner) setLocalStorageWarning(!ok);
             }).catch(() => undefined);
           }}
-          draftFailed={!journalLocked && profileMatchesActiveState && hasStudyContent && saveStatus.startsWith("Could not sync")}
-          retryDraft={() => { if (!isSavingStudyDraft) void saveCurrentStudyDraft(); }}
+          draftConflict={draftConflict}
+          draftFailed={!journalLocked && profileMatchesActiveState && (draftConflict || (hasStudyContent && saveStatus.startsWith("Could not sync")))}
+          retryDraft={reviewOrRetryDraft}
           unlock={() => setUnlockRequest({ action: "notifications" })}
           review={() => {
             if (journalLocked) setUnlockRequest({ action: "notifications" });
@@ -9177,33 +9354,54 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           {services.unlockScreen(() => setUnlockRequest(null), unlockRequest.action === "notifications" ? "Back" : tab === "memory" ? "Back to Memory" : "Back to Bible")}
         </Modal>
       )}
-      <Modal visible={!journalLocked && !unlockRequest && !!readerSyncError && reviewReaderChanges && profileMatchesActiveState} transparent animationType="fade" onRequestClose={() => {}}>
+      {reviewingDraft && <Modal visible transparent animationType="fade" onRequestClose={() => setDraftReview(null)}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.55)" }}>
-        <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <Text accessibilityRole="header" style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Reader changes need attention</Text>
-        <Text accessibilityRole="alert" style={[styles.body, accountDarkMode && styles.accountDarkText]}>{readerSyncError}</Text>
-        <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>This concerns your Bible reader and reading-plan changes. Your memory verses and rhythm are stored separately.</Text>
-        <AppButton label="Reload saved version" disabled={!activeProfileId || remoteBibleReaderState === undefined} onPress={() => {
-          removeRecoveryValue(`bible-study-tutor-study-recovery-reader-${activeProfileId}`);
-          setReplaceReaderArmed(false);
-          readerSyncQueue.current = createReaderSyncQueue();
-          appliedBibleReaderStateSignatureRef.current = "";
-          setReviewReaderChanges(false); setReaderSyncError(""); setReaderSyncAttempt(value => value + 1);
-        }} />
-        <AppButton variant="secondary" label={replaceReaderArmed ? "Confirm replace saved version" : "Keep this device copy instead"} disabled={!activeProfileId || remoteBibleReaderState === undefined} onPress={async () => {
-          if (!replaceReaderArmed) { setReplaceReaderArmed(true); return; }
-          if (!activeProfileId || remoteBibleReaderState === undefined) return;
-          const key = `bible-study-tutor-study-recovery-reader-${activeProfileId}`;
-          try {
-            const state: unknown = JSON.parse(readRecoveryValue(key) || "null");
-            if (!state || typeof state !== "object" || Array.isArray(state)) throw new Error("No device copy");
-            await saveBibleReaderState({ profileId: activeProfileId, state: state as Parameters<typeof saveBibleReaderState>[0]["state"], baseRevision: remoteBibleReaderState?.revision ?? 0 });
-            removeRecoveryValue(key); readerSyncQueue.current = createReaderSyncQueue();
-            appliedBibleReaderStateSignatureRef.current = "";
-            setReviewReaderChanges(false); setReaderSyncError(""); setReplaceReaderArmed(false); setReaderSyncAttempt(value => value + 1);
-          } catch { setReaderSyncError("Could not save the device copy. The saved version may have changed again. Your device copy is still available."); setReplaceReaderArmed(false); }
-        }} />
-        </ScrollView>
+          <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
+            <Text accessibilityRole="header" style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Review Study drafts</Text>
+            <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>{passage} · {method.name}</Text>
+            {[
+              { label: "This device", answers: sessionAnswers, shareNote, passageMarkups: passageMarkupRecords, methodState: studyMethodState, stepIndex },
+              { ...savedDraft, label: "Saved copy" }
+            ].map(copy => <View key={copy.label} style={{ gap: 6 }}>
+              <Text style={[styles.bold, accountDarkMode && styles.accountDarkTitle]}>{copy.label}</Text>
+              {copy.answers ? <>
+                <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Step {(copy.stepIndex ?? 0) + 1} · {copy.passageMarkups?.length ?? 0} highlights</Text>
+                <Text selectable style={[styles.body, accountDarkMode && styles.accountDarkText]}>{[copy.methodState?.focusText, ...copy.answers.map((item: { answer: string }) => item.answer), copy.shareNote, ...(copy.passageMarkups ?? []).map((mark: PassageMarkupRecord) => mark.note)].filter(Boolean).join("\n\n") || "No written responses"}</Text>
+              </> : <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>{savedDraft === undefined ? "Checking saved copy…" : "This draft was completed or removed elsewhere."}</Text>}
+            </View>)}
+            <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Confirming keeps only the chosen draft, including its highlights and notes. Copy any writing you want to keep first. Completed studies stay in Journal.</Text>
+            {draftOption(false, savedDraft ? "Use saved draft" : "Discard device draft")}
+            {draftOption(true, savedDraft ? "Replace saved draft" : "Save as a new draft")}
+            <AppButton variant="secondary" label="Decide later" onPress={() => setDraftReview(null)} />
+          </ScrollView>
+        </View>
+      </Modal>}
+      <Modal visible={reviewingReader} transparent animationType="fade" onRequestClose={() => { if (!readerSaving) { setReviewReaderChanges(false); setReaderChoice(null); } }}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20, backgroundColor: "rgba(0,0,0,0.55)" }}>
+          <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
+            <Text accessibilityRole="header" style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Review reader changes</Text>
+            <Text accessibilityRole="alert" style={[styles.body, accountDarkMode && styles.accountDarkText]}>{readerSyncError}</Text>
+            {devicePlan && <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>
+              Completed days across plans · {devicePlan.completedDays.length} on this device · {savedPlan?.completedDays.length ?? 0} saved
+              {comparison && `\n${comparison.deviceOnly.length} only on this device · ${comparison.savedOnly.length} only in the saved copy`}
+            </Text>}
+            {comparison?.combined && <>
+              <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Combine all checked days, including any you unchecked on one device. Other unsynced reader changes on this device will be discarded.</Text>
+              {readerOption("combine", "Combine completed days", { readingPlanProgress: comparison.combined })}
+            </>}
+            {!!comparison?.deviceOnly.length && !comparison.combined && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>We could not verify matching schedules for these days. Choose a copy to keep.</Text>}
+            {remoteBibleReaderState === undefined ? <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Checking saved changes…</Text>
+              : remoteBibleReaderState && (!devicePlan || savedPlan) ? <>
+                <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Reloading discards the pending changes on this device.</Text>
+                {readerOption("reload", "Reload saved version")}
+              </> : <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>No matching saved copy is available to reload.</Text>}
+            {devicePatch && <>
+              <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>The device copy replaces saved {[...(devicePlan ? ["plans and progress"] : []), ...otherSections.map(key => key === "bookmarks" ? "bookmarks and notes" : key === "readChapters" ? "chapters read" : key)].join(", ")}. Changes unique to those saved sections will be lost.</Text>
+              {devicePlan && savedPlan && otherSections.length > 0 && readerOption("exceptPlans", "Use device changes except plans", nonPlanPatch)}
+              {readerOption("device", "Use device copy", devicePatch)}
+            </>}
+            <AppButton variant="secondary" disabled={readerSaving} label="Decide later" onPress={() => { setReviewReaderChanges(false); setReaderChoice(null); }} />
+          </ScrollView>
         </View>
       </Modal>
       {!focusedReader && (phoneLayout || !layoutReady) && (
@@ -10492,9 +10690,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <Text accessibilityLiveRegion="polite" aria-live="polite" style={[styles.saveStatus, studyDarkMode && styles.accountDarkMutedText]}>
                       {isSavingStudyDraft ? "Saving draft..." : saveStatus}
                     </Text>
-                    {saveStatus.startsWith("Could not sync") && (
-                      <Pressable accessibilityRole="button" accessibilityLabel="Retry saving study draft" onPress={() => void saveCurrentStudyDraft()} style={[styles.studySaveRetryButton, studyDarkMode && styles.homeDarkResumeButton]}>
-                        <Text style={[styles.studySaveRetryText, studyDarkMode && styles.homeDarkResumeButtonText]}>Retry save</Text>
+                    {(draftConflict || saveStatus.startsWith("Could not sync")) && (
+                      <Pressable accessibilityRole="button" accessibilityLabel={draftConflict ? "Review drafts" : "Retry saving study draft"} onPress={reviewOrRetryDraft} style={[styles.studySaveRetryButton, studyDarkMode && styles.homeDarkResumeButton]}>
+                        <Text style={[styles.studySaveRetryText, studyDarkMode && styles.homeDarkResumeButtonText]}>{draftConflict ? "Review drafts" : "Retry save"}</Text>
                       </Pressable>
                     )}
                   </View>
@@ -12189,7 +12387,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               resumeDraft={resumeDraft}
               pendingArchiveDraftId={pendingArchiveDraftId}
               deleteDraft={deleteDraft}
-              setPendingArchiveDraftId={setPendingArchiveDraftId}
+              setPendingArchiveDraftId={(id: string) => {
+                const row = visibleDrafts.find((item: any) => item._id === id);
+                archiveRevision.current = row ? draftRevision(row) : undefined;
+                setPendingArchiveDraftId(id);
+              }}
               showHighlightsSection={showHighlightsSection}
               highlightJournalEntries={highlightJournalEntries}
               activeReflectionEntryId={activeReflectionEntryId}

@@ -31,6 +31,7 @@ test("preflight refuses oversized multilingual writing without changing the orig
   const { db, first, profile, check, enable, draft } = await fixture();
   const answers = Array.from({ length: 20 }, (_, i) => ({ stepTitle: "Step " + i, answer: "祈".repeat(12000) }));
   const id = await first.mutation(api.study.saveDraft, { ...draft("John 1", ""), answers });
+  if (typeof id !== "string") throw Error("Legacy draft save must return an ID");
   const before = await db.run(ctx => ctx.db.get(id));
   expect(await check()).toBe("continue");
   expect(await check()).toBe("oversized");
@@ -62,12 +63,14 @@ test("a recovered key resumes across devices, retries are harmless and every rec
   const otherProfile = await other.mutation(api.study.ensureProfile, { clientKey: "other-synthetic-device" });
   await other.mutation(api.journal.setWritingConsent, { profileId: otherProfile, allowed: true, version: WRITING_CONSENT_VERSION });
   const otherDraft = await other.mutation(api.study.saveDraft, { ...draft("Luke 2", "Other account"), profileId: otherProfile });
+  if (typeof otherDraft !== "string") throw Error("Legacy draft save must return an ID");
   const untouched = await db.run(ctx => ctx.db.get(otherDraft));
   await expect(other.mutation(api.journal.checkStudies, { profile })).rejects.toThrow();
   const originals = new Map<string, string>();
   for (let i = 0; i < 27; i++) {
     const text = "PRIVATE-CANARY-" + i + " 🙏\nΕἰρήνη שלום 祈り " + "a".repeat(i === 3 ? 11500 : 3);
     const id = await first.mutation(api.study.saveDraft, draft("Psalm " + (i + 1), text));
+    if (typeof id !== "string") throw Error("Legacy draft save must return an ID");
     originals.set(id, text);
   }
   for (let i = 0; i < 5; i++) expect(await check()).toBe(i === 4 ? "ready" : "continue");

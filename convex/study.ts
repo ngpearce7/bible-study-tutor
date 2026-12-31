@@ -7,7 +7,16 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { assertProfileCanWrite, enforceRecentLimit } from "./security";
 import { journalDay, recordJournalChange, adjustStudyTotals, recordStudyActivity } from "./statisticsModel";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
+import { draftRevision } from "../data/draftRevision";
+
+// Keep the legacy response for installed clients. A guarded edit must refer
+// to exactly the draft that was displayed, including the no-draft case.
+function checkDraft(expected: string | undefined, draft: Doc<"drafts"> | null) {
+  if (expected !== undefined && expected !== draftRevision(draft)) {
+    throw new ConvexError("DRAFT_CONFLICT");
+  }
+}
 
 const passageMarkup = v.object({
   key: v.string(),
@@ -202,6 +211,7 @@ export const ensureProfile = mutation({
 
 export const saveSession = mutation({
   args: {
+    expectedDraft: v.optional(v.string()),
     journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
@@ -292,6 +302,7 @@ export const saveSession = mutation({
       )
       .first();
 
+    checkDraft(args.expectedDraft, draft);
     if (draft) await ctx.db.delete(draft._id);
 
     return sessionId;
@@ -300,6 +311,7 @@ export const saveSession = mutation({
 
 export const saveDraft = mutation({
   args: {
+    expectedDraft: v.optional(v.string()),
     journalVersion: v.optional(v.literal(1)),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
@@ -362,7 +374,10 @@ export const saveDraft = mutation({
         q.eq("profileId", args.profileId).eq("passage", cleaned.passage).eq("methodId", cleaned.methodId)
       )
       .first();
-    const now = Date.now();
+    checkDraft(args.expectedDraft, existing);
+    const now = Math.max(Date.now(), (existing?.updatedAt ?? 0) + 1);
+    const result = (id: Id<"drafts">) => args.expectedDraft === undefined
+      ? id : { id, revision: draftRevision({ _id: id, updatedAt: now }) };
 
     if (existing) {
       await ctx.db.patch(existing._id, {
@@ -381,14 +396,14 @@ export const saveDraft = mutation({
         answers: cleaned.answers,
         updatedAt: now
       });
-      return existing._id;
+      return result(existing._id);
     }
 
-    return await ctx.db.insert("drafts", {
+    return result(await ctx.db.insert("drafts", {
       ...cleaned,
       createdAt: now,
       updatedAt: now
-    });
+    }));
   }
 });
 
@@ -433,6 +448,7 @@ export const recentDrafts = query({
 
 export const deleteDraft = mutation({
   args: {
+    expectedDraft: v.optional(v.string()),
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
     draftId: v.id("drafts")
@@ -444,6 +460,7 @@ export const deleteDraft = mutation({
     const draft = await ctx.db.get(args.draftId);
     if (!draft || draft.profileId !== args.profileId) return false;
 
+    checkDraft(args.expectedDraft, draft);
     await ctx.db.delete(args.draftId);
     return true;
   }

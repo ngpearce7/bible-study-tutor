@@ -27,6 +27,7 @@ type Props = {
   checkingProfile: boolean;
   savingDraft: boolean;
   draftFailed: boolean;
+  draftConflict?: boolean;
   retryDraft: () => void;
   retryProfile: () => void;
   retryStorage: () => void;
@@ -124,8 +125,8 @@ export function NotificationCentre(props: Props) {
               </View>}
               {draftFailed && <View style={card}>
                 <Text style={title}>Study draft waiting to sync</Text>
-                <Text style={body}>Keep this screen open until the draft saves.</Text>
-                {action("Retry draft sync", props.retryDraft)}
+                <Text style={body}>{props.draftConflict ? "Two copies need review before syncing can continue." : "Keep this screen open until the draft saves."}</Text>
+                {props.draftConflict ? action("Review drafts", () => leave(props.retryDraft)) : action("Retry draft sync", props.retryDraft)}
               </View>}
               {storageWarning && <View style={card}>
                 <Text style={title}>Check local drafts</Text>

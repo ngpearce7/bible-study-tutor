@@ -6,6 +6,8 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { CommunityReference } from "@/data/communityScripture";
 import { useQuery } from "@/data/profileClient";
+import type { useNotificationPreference } from "@/data/useNotificationPreference";
+import { PreferenceSwitch } from "./CommunityPreferences";
 import { theme } from "./theme";
 
 const Inbox = lazy(() => import("./CommunityNotifications").then(m => ({ default: m.CommunityNotifications })));
@@ -14,6 +16,9 @@ type Props = {
   dark: boolean;
   profileId: Id<"profiles"> | null;
   unread: boolean;
+  badges: ReturnType<typeof useNotificationPreference>;
+  previews: ReturnType<typeof useNotificationPreference>;
+  help: () => void;
   locked: boolean;
   communityEnabled: boolean;
   readerPending: boolean;
@@ -46,14 +51,17 @@ export function NotificationCentre(props: Props) {
   const { dark, locked, communityEnabled, readerPending, storageWarning, profileFailed, community } = props;
   const profileId = communityEnabled && !locked ? props.profileId : null;
   const [open, setOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const showInbox = props.previews.visible || revealed;
   const [hadConnectionIssue, setHadConnectionIssue] = useState(false);
   const offline = useConnectionNotice();
   useEffect(() => {
     if (offline) setHadConnectionIssue(true);
   }, [offline]);
-  const data = useQuery(api.community.notifications, profileId && (open || props.unread) ? { profileId } : "skip");
-  const unread = profileId ? data?.recent.filter(item => !item.read).length : 0;
-  const count = unread ?? (props.unread ? 1 : 0);
+  const data = useQuery(api.community.notifications, profileId && showInbox && (open || (props.badges.visible && props.unread)) ? { profileId } : "skip");
+  const unread = profileId ? (props.previews.visible ? data?.recent.filter(item => !item.read).length : undefined) : 0;
+  const count = props.badges.visible ? (unread ?? (props.unread ? 1 : 0)) : 0;
   const draftFailed = !locked && props.draftFailed;
   const attention = offline || profileFailed || readerPending || storageWarning || draftFailed;
   const palette = dark ? theme.dark : theme.light;
@@ -61,7 +69,11 @@ export function NotificationCentre(props: Props) {
   const bronze = dark ? theme.dark.bronze : theme.light.bronzeText;
   const title = [styles.title, { color: palette.ink }];
   const body = [styles.body, { color: palette.muted }];
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    setRevealed(false);
+    setSettings(false);
+  };
   function leave(action: () => void) { close(); action(); }
   function action(label: string, onPress: () => void) {
     return <Pressable accessibilityRole="button" onPress={onPress} style={styles.action}>
@@ -71,7 +83,7 @@ export function NotificationCentre(props: Props) {
   const card = [styles.card, { backgroundColor: dark ? theme.dark.raised : theme.light.soft }];
   return <>
     <Pressable accessibilityRole="button" aria-expanded={open}
-      accessibilityLabel={["Notification Centre", attention && "Needs attention", count && (unread === undefined ? "Unread Community alerts" : count + " unread Community alerts")].filter(Boolean).join(", ")}
+      accessibilityLabel={["Notification Centre", attention && "Needs attention", count && (unread === undefined ? "Unread Community alerts" : count + (count === 1 ? " unread Community alert" : " unread Community alerts"))].filter(Boolean).join(", ")}
       onPress={() => setOpen(true)} style={styles.icon}>
       <Ionicons name={count || attention ? "notifications" : "notifications-outline"} size={21} color={accent} />
       {!!count && <View style={[styles.badge, { backgroundColor: bronze }]}>
@@ -86,6 +98,9 @@ export function NotificationCentre(props: Props) {
         <View accessibilityLabel="Notification Centre" accessibilityViewIsModal style={[styles.sheet, { backgroundColor: palette.surface }]}>
           <View style={[styles.row, { borderBottomColor: palette.line }]}>
             <Text accessibilityRole="header" style={[title, { flex: 1, fontSize: 20 }]}>Notification Centre</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Notification Centre help" onPress={() => leave(props.help)} style={styles.icon}>
+              <Ionicons name="help-circle-outline" size={23} color={accent} />
+            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Close Notification Centre" onPress={close} style={styles.icon}>
               <Ionicons name="close" size={23} color={accent} />
             </Pressable>
@@ -114,7 +129,11 @@ export function NotificationCentre(props: Props) {
                 {action(locked ? "Unlock to check drafts" : "Retry opening drafts", locked ? () => leave(props.unlock) : props.retryStorage)}
               </View>}
             </>}
-            {profileId ? <Suspense fallback={<Text style={body}>Loading Community…</Text>}>
+            {profileId && !showInbox ? <View style={card}>
+              <Text accessibilityRole="header" style={title}>Community</Text>
+              {action("Show alerts this time", () => setRevealed(true))}
+              {action("Community preferences", () => leave(() => community("preferences")))}
+            </View> : profileId ? <Suspense fallback={<Text style={body}>Loading Community…</Text>}>
               <Inbox profileId={profileId} data={data} dark={dark} close={close}
                 preferences={() => leave(() => community("preferences"))}
                 connections={() => leave(() => community("friends"))}
@@ -123,9 +142,25 @@ export function NotificationCentre(props: Props) {
               <Text accessibilityRole="header" style={title}>Community</Text>
               {action("Unlock Community alerts", () => leave(props.unlock))}
             </View> : null}
+            {profileId && <View>
+              <Pressable accessibilityRole="button" aria-expanded={settings}
+                onPress={() => setSettings(!settings)} style={styles.settingRow}>
+                <Text style={[styles.title, { color: accent, flex: 1 }]}>Display &amp; privacy</Text>
+                <Ionicons name={settings ? "chevron-up" : "chevron-down"} size={18} color={accent} />
+              </Pressable>
+              {settings && <>
+                <PreferenceSwitch label="Community badges" dark={dark}
+                  on={props.badges.visible} disabled={props.badges.disabled} toggle={props.badges.toggle} />
+                <Text style={body}>Show unread activity on the bell and navigation tabs on this device. Sync warnings stay visible.</Text>
+                <PreferenceSwitch label="Show alert previews" dark={dark}
+                  on={props.previews.visible} disabled={props.previews.disabled}
+                  toggle={() => { setRevealed(false); void props.previews.toggle(); }} />
+                <Text style={body}>Turn off to hide Community alerts until you choose to show them. The bell uses a dot instead of a count when badges are on.</Text>
+                {!!(props.badges.error || props.previews.error) && <Text accessibilityRole="alert" style={body}>{props.badges.error || props.previews.error}</Text>}
+              </>}
+            </View>}
             <View style={{ gap: 5 }}>
-              <Text accessibilityRole="header" style={title}>Activity</Text>
-              <Text accessibilityLiveRegion="polite" style={body}>{hadConnectionIssue && !offline && !profileFailed
+              <Text accessibilityLiveRegion="polite" style={body}>{hadConnectionIssue && !attention
                 ? "Connection restored on this device." : attention ? "Issues clear automatically when resolved." : "No sync issues reported on this device."}</Text>
             </View>
           </ScrollView>
@@ -144,6 +179,7 @@ const styles = StyleSheet.create({
   content: { padding: 14, gap: 14 },
   title: { fontWeight: "700", fontSize: 17 },
   body: { fontSize: 14, lineHeight: 21 },
+  settingRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
   action: { minHeight: 44, justifyContent: "center" },
   card: { padding: 14, borderRadius: 14, gap: 6 }
 });

@@ -120,7 +120,7 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
     {!scoped && !focus && !settings && <Pressable accessibilityRole="button" accessibilityLabel="Community preferences"
       style={[s.row, s.action]} onPress={preferences ?? (() => { setSettings(true); setClear(undefined); })}>
       <Ionicons name="options-outline" size={20} color={accent} />
-      <Text style={link}>Community preferences</Text>
+      <Text style={[link, { flexShrink: 1 }]}>Community preferences</Text>
     </Pressable>}
     {error && <Text accessibilityRole="alert" style={muted}>Couldn’t save that change. Check your connection and try again.</Text>}
     {!settingsOnly && (settings || focus) && action("Back to notifications", () => { setFocus(undefined); setSettings(false); })}
@@ -167,7 +167,7 @@ export function CommunityNotifications({ device, profileId, data, dark, openScri
       {limit < recent.length && action("Show more", () => setLimit(limit + 5))}
       {!scoped && !!recent.length && (clear === undefined ? action("Clear Community notifications", () => setClear(through)) : <>
         <Text style={muted}>Clear these alerts from all your devices? Your Community posts and prayers will stay in place.</Text>
-        <View style={s.row}>{action("Confirm clear", () => change({ kind: "clear", through: clear }))}{action("Cancel", () => setClear(undefined))}</View>
+        <View style={[s.row, { flexWrap: "wrap" }]}>{action("Confirm clear", () => change({ kind: "clear", through: clear }))}{action("Cancel", () => setClear(undefined))}</View>
       </>)}
     </>}
   </View>;
@@ -183,5 +183,5 @@ const s = StyleSheet.create({
   link: { fontSize: 14, fontWeight: "700", lineHeight: 20 },
   muted: { fontSize: 13, lineHeight: 19 },
   item: { borderTopWidth: 1, paddingVertical: 10, minHeight: 48 },
-  action: { alignSelf: "flex-start", minHeight: 42, justifyContent: "center" }
+  action: { alignSelf: "flex-start", maxWidth: "100%", minHeight: 44, justifyContent: "center" }
 });

@@ -2,6 +2,7 @@
 import { act, createElement as el, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useNotificationPreference } from "./useNotificationPreference";
 import { NotificationCentre } from "../components/NotificationCentre";
 import type { Id } from "../convex/_generated/dataModel";
 
@@ -14,13 +15,15 @@ vi.mock("convex/react", () => ({
 vi.mock("react-native", () => vi.importActual("react-native-web"));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("./profileClient", () => ({ useQuery: mock.query, useMutation: () => mock.manage }));
-vi.mock("../components/CommunityPreferences", () => ({ PreferenceSwitch: () => null }));
+
 vi.mock("../components/CommunityReplies", () => ({ CommunityReplies: () => null }));
 vi.mock("../components/CommunityPrayers", () => ({ CommunityPrayers: () => null }));
 
 let root: ReturnType<typeof createRoot>;
 const host = document.createElement("div");
 const render = (extra: Partial<ComponentProps<typeof NotificationCentre>> = {}) => act(async () => root.render(el(NotificationCentre, {
+  previews: { visible: true, disabled: false, error: "", toggle: vi.fn() },
+  badges: { visible: true, disabled: false, error: "", toggle: vi.fn() }, help: vi.fn(),
   profileId: "owner" as Id<"profiles">, dark: false, locked: false, communityEnabled: true, unread: false,
   readerPending: false, storageWarning: false, profileFailed: false, draftFailed: false,
   retryStorage: mock.retry, retryProfile: mock.retry, retryDraft: mock.retry,
@@ -106,4 +109,57 @@ test("mark all and clear apply only to Community, even with a pending reader cop
   expect(button("Review changes")).toBeDefined();
   await click(button("Community preferences"));
   expect(mock.community).toHaveBeenCalledWith("preferences");
+});
+
+test("private previews require an explicit reveal on every opening and use a dot", async () => {
+  await render({ unread: true, previews: { visible: false, disabled: false, error: "", toggle: vi.fn() } });
+  expect(bell().getAttribute("aria-label")).toBe("Notification Centre, Unread Community alerts");
+  await click(bell());
+  expect(mock.query.mock.calls.every(([, args]) => args === "skip")).toBe(true);
+  await click(button("Show alerts this time"));
+  await act(async () => { await import("../components/CommunityNotifications"); });
+  expect(button("New friend invitation")).toBeDefined();
+  await click(button("Close Notification Centre"));
+  await click(bell());
+  expect(button("New friend invitation")).toBeUndefined();
+  expect(mock.manage).not.toHaveBeenCalled();
+});
+
+test("quiet badges keep recovery visible and leave inbox items alone", async () => {
+  const toggle = vi.fn();
+  await render({ readerPending: true, unread: true, badges: { visible: false, disabled: false, error: "", toggle } });
+  await click(bell());
+  expect(bell().getAttribute("aria-label")).toBe("Notification Centre, Needs attention");
+  expect(button("Review changes")).toBeDefined();
+  await click(button("Display & privacy"));
+  await click(document.querySelector<HTMLElement>('[aria-label="Community badges"]')!);
+  expect(toggle).toHaveBeenCalledOnce();
+  expect(mock.manage).not.toHaveBeenCalled();
+});
+
+test("display choices persist separately per profile and reset safely while locked", async () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => saved.set(key, value),
+    removeItem: (key: string) => saved.delete(key)
+  });
+  function Settings({ owner }: { owner: string | null }) {
+    const badges = useNotificationPreference(owner, "badges");
+    const previews = useNotificationPreference(owner, "previews");
+    return el("button", { onClick: previews.toggle }, [badges.visible, previews.visible].join(","));
+  }
+  const load = (owner: string | null) => act(async () => root.render(el(Settings, { owner })));
+  await load("first");
+  expect(host.textContent).toBe("true,true");
+  await click(host.querySelector("button")!);
+  expect(host.textContent).toBe("true,false");
+  await load(null);
+  expect(host.textContent).toBe("false,false");
+  await load("second");
+  expect(host.textContent).toBe("true,true");
+  await load("first");
+  expect(host.textContent).toBe("true,false");
+  await click(host.querySelector("button")!);
+  expect(host.textContent).toBe("true,true");
 });

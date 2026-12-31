@@ -9,6 +9,14 @@ export type WalkthroughFrame = {
 };
 
 export const walkthroughs = {
+  notifications: [
+    { screen: "App header", kind: "toolbar", focus: "Notification Centre" },
+    { screen: "Notification Centre", kind: "status", focus: "Needs attention" },
+    { screen: "Reader changes on this device", focus: "Review changes" },
+    { screen: "Reader changes need attention", kind: "status", focus: "Reader changes need attention" },
+    { screen: "Notification Centre", kind: "options", focus: "Display & privacy" },
+    { screen: "Community", focus: "Community preferences" }
+  ],
   compareMethods: [
     { screen: "Methods", sample: "Explore methods", focus: "Compare" },
     { screen: "Compare methods", sample: "OIA", focus: "Change" },

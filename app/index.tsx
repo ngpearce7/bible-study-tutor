@@ -19,6 +19,7 @@ import { useAutoHideNavigation } from "@/components/useAutoHideNavigation";
 import { useRefreshingValue } from "@/components/useRefreshingValue";
 import { useAppDarkMode } from "@/components/useAppDarkMode";
 import { PrivateNotesControl } from "@/components/PrivateNotesControl";
+import { useNotificationPreference } from "@/data/useNotificationPreference";
 import { NotificationCentre } from "@/components/NotificationCentre";
 import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
@@ -1454,7 +1455,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [customBiblePlanReferences, setCustomBiblePlanReferences] = useState<string[]>([]);
   const [customBiblePlanStatus, setCustomBiblePlanStatus] = useState("");
   const [biblePlanStatus, setBiblePlanStatus] = useState("");
-  const [readingCompletionNotice, setReadingCompletionNotice] = useState<{ planTitle: string; day: number; progress: string; nextReading: string } | null>(null);
   const [featuredPlanId, setFeaturedPlanId] = useState("");
   useEffect(() => {
     if (!featuredPlanId || tab === "plans") return;
@@ -1525,7 +1525,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const memoryBlankFocusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const memoryBlankVisibilityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const planCelebrationPulse = useRef(new Animated.Value(0)).current;
-  const readingCompletionNoticeOpacity = useRef(new Animated.Value(0)).current;
   const planCelebrationParticles = useRef(Array.from({ length: 12 }, () => new Animated.Value(0))).current;
   const accountLegalYRef = useRef(0);
   const bibleSearchSummaryYRef = useRef(0);
@@ -2192,9 +2191,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const shouldLoadStudyLists = profileMatchesActiveState && (tab === "account" || tab === "journal");
   const shouldLoadDueStudyReviews = profileMatchesActiveState && (tab === "home" || tab === "journal");
   const shouldLoadEncouragements = profileMatchesActiveState && (tab === "account" || tab === "accountability" || tab === "journal");
-  const communityUnread = useQuery(api.community.hasUnread,
-    COMMUNITY_CIRCLES_ENABLED && isAuthenticated && profileMatchesActiveState && activeProfileId && !journalLocked
-      ? { profileId: activeProfileId } : "skip");
+  const notificationProfile = COMMUNITY_CIRCLES_ENABLED && isAuthenticated && profileMatchesActiveState && !journalLocked ? activeProfileId : null;
+  const badges = useNotificationPreference(notificationProfile, "badges");
+  const previews = useNotificationPreference(notificationProfile, "previews");
+  const hasUnread = useQuery(api.community.hasUnread,
+    badges.visible && notificationProfile ? { profileId: notificationProfile } : "skip");
+  const communityUnread = badges.visible && hasUnread;
   const shouldLoadCommunityConnections = COMMUNITY_CIRCLES_ENABLED && profileMatchesActiveState && isAuthenticated && (tab === "accountability" || tab === "study");
   const shouldLoadAccountDeletionRequest = profileMatchesActiveState && tab === "account";
   const shouldLoadCurrentStudyDraft = profileMatchesActiveState && (tab === "study" || !!loadedDraftKey);
@@ -4846,7 +4848,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setSelectedFriendId(friend._id);
       setTargetFriendIds((current) => current.some((id) => String(id) === String(friend._id)) ? current : [...current, friend._id]);
       setCommunityTargetType("friend");
-      setFriendStatus(`${friend.name} is now a friend.`);
+      setFriendStatus("");
     } catch {
       setFriendStatus("Could not accept that friend invite.");
     }
@@ -4865,7 +4867,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setPendingFriendRemoveId(null);
       if (String(selectedFriendId) === String(friend._id)) setSelectedFriendId(null);
       setTargetFriendIds((current) => current.filter((id) => String(id) !== String(friend._id)));
-      setFriendStatus(`${friend.name} removed.`);
+      setFriendStatus("");
     } catch {
       setFriendStatus("Could not remove that friend.");
     }
@@ -4930,7 +4932,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       await removeCommunityPost({ profileId: activeProfileId, postId });
       setFocusedCommunityItemId("");
-      setCommunityStatus("Shared encouragement removed.");
+      setCommunityStatus("");
     } catch {
       setCommunityStatus("Could not remove that shared encouragement.");
     }
@@ -4961,7 +4963,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       await updateCommunityPost({ profileId: activeProfileId, postId: post._id, note: nextNote });
       cancelEditCommunityPost();
-      setCommunityStatus("Shared post updated.");
+      setCommunityStatus("");
     } catch {
       setCommunityStatus("Could not update that shared post.");
     } finally {
@@ -4986,7 +4988,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       await deleteCheckinMutation({ profileId: activeProfileId, checkinId: checkin._id });
       setPendingCheckinDeleteId(null);
       setFocusedCommunityItemId("");
-      setCommunityStatus("Encouragement removed.");
+      setCommunityStatus("");
     } catch {
       setCommunityStatus("Could not remove that encouragement.");
     }
@@ -5021,7 +5023,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setCommunityStatus(
         Array.isArray(checkin.sharedTo) && checkin.sharedTo.length > 0
           ? journalKey ? "Private encouragement updated. Edit shared posts separately." : "Encouragement and shared post updated."
-          : "Encouragement updated."
+          : ""
       );
     } catch (error) {
       setCommunityStatus(error instanceof WritingSyncOff ? error.message : "Could not update that encouragement.");
@@ -5493,7 +5495,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       await updateCheckin({ profileId: activeProfileId, checkinId: entry._id, note: nextNote });
       cancelEditJournalEntry();
-      setJournalStatus(journalKey && entry.sharedTo?.length ? "Private entry updated. Edit shared posts separately." : "Journal entry updated");
+      setJournalStatus(journalKey && entry.sharedTo?.length ? "Private entry updated. Edit shared posts separately." : "");
     } catch (error) {
       setJournalStatus(error instanceof WritingSyncOff ? error.message : "Could not save this entry.");
     } finally {
@@ -5604,7 +5606,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setCustomWritingPrompts(nextPrompts);
     saveStoredCustomWritingPrompts(nextPrompts).catch(() => undefined);
     persistUiPreference("customWritingPrompts", nextPrompts);
-    setWritingPromptStatus("Starter saved");
+    setWritingPromptStatus("");
     return true;
   }
 
@@ -5613,7 +5615,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setCustomWritingPrompts(nextPrompts);
     saveStoredCustomWritingPrompts(nextPrompts).catch(() => undefined);
     persistUiPreference("customWritingPrompts", nextPrompts);
-    setWritingPromptStatus("Starter removed");
+    setWritingPromptStatus("");
   }
 
   async function scheduleStudyReview(sessionId: any, preset?: StudyReviewPreset, customDaysInput = customStudyReviewDays) {
@@ -6480,7 +6482,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setCollectionMemoryVerseId("");
       setMemoryCollectionDraft("");
       setMemoryMoreVerseId("");
-      setMemoryStatus(`${verse.reference} collections updated.`);
+      setMemoryStatus("");
       return true;
     } catch {
       setMemoryStatus(`Could not update collections for ${verse.reference}.`);
@@ -7431,24 +7433,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       persistBibleReadingPlanProgress(planId, next, customBibleReadingPlans, bibleReadingPlanStartDates, followedBibleReadingPlanIds, nextCompletionDates, nextCompletionCounts);
       return next;
     });
-    const nextStatus = nextState.nextIncomplete
-      ? `${planDay.reference} completed. Next reading: ${nextState.nextIncomplete.reference}.`
-      : `${plan?.title || "Reading plan"} complete.`;
-    setBiblePlanStatus(nextStatus);
-    if (tab === "bible" && plan && !planJustCompleted) {
-      const completedCount = plan.days.filter((day) => nextState.completedDays.includes(bibleReadingPlanDayKey(planId, day.day))).length;
-      const nextDateKey = nextState.nextIncomplete && bibleReadingPlanStartDates[planId]
-        ? addDaysToDateKey(bibleReadingPlanStartDates[planId], nextState.nextIncomplete.day - 1)
-        : "";
-      setReadingCompletionNotice({
-        planTitle: plan.title,
-        day: planDay.day,
-        progress: `${completedCount} of ${plan.days.length} readings finished`,
-        nextReading: nextState.nextIncomplete
-          ? `Next reading: ${nextDateKey ? `${formatPlanDayRelativeDate(nextDateKey).toLowerCase()} · ` : ""}Day ${nextState.nextIncomplete.day}`
-          : ""
-      });
-    }
+    setBiblePlanStatus("");
     const completedFocusedReading = readerPlanReading?.planId === planId && readerPlanReading.day === planDay.day;
     setReaderPlanReading((current) => current?.planId === planId && current.day === planDay.day ? null : current);
     if (completedFocusedReading) scrollReaderToTop();
@@ -7478,7 +7463,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       persistBibleReadingPlanProgress(planId, next, customBibleReadingPlans, bibleReadingPlanStartDates, followedBibleReadingPlanIds, nextCompletionDates);
       return next;
     });
-    setBiblePlanStatus(`Day ${planDay.day} is no longer marked complete.`);
+    setBiblePlanStatus("");
     trackUsage("bible_reading_plan_day_uncompleted", { reference: planDay.reference, tab: "plans", book: planDay.readerBook, chapter: planDay.readerChapter });
   }
 
@@ -7831,7 +7816,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       await readerSyncQueue.current.save(remoteBibleReaderState?.revision ?? 0, baseRevision =>
         saveBibleReaderState({ profileId: activeProfileId, state: {}, baseRevision, bookmarkChange: { bookmark, remove } }), "server-only");
-      setReaderMemoryStatus(remove ? "Bookmark removed" : "Bookmark saved");
+      setReaderMemoryStatus("");
     } catch (error) {
       setReaderMemoryStatus(String(error).includes("Bookmark limit") ? "Remove a bookmark before adding another." : "Bookmark couldn’t sync. Please try again.");
     }
@@ -8405,7 +8390,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       if (!selected && current.length >= 5) {
         setMemoryMilestoneStatus("Goal swapped in. You can track up to five at a time.");
       } else {
-        setMemoryMilestoneStatus("Milestones updated.");
+        setMemoryMilestoneStatus("");
       }
 
       if (activeProfileId) {
@@ -8561,20 +8546,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     if (!completedBibleReadingPlanDaySet.has(missedDayKey)) return;
     setPendingBiblePlanReadAhead(null);
   }, [completedBibleReadingPlanDaySet, pendingBiblePlanReadAhead]);
-
-  useEffect(() => {
-    if (!readingCompletionNotice) return;
-    readingCompletionNoticeOpacity.setValue(0);
-    Animated.timing(readingCompletionNoticeOpacity, { toValue: 1, duration: 220, useNativeDriver: true }).start();
-    const hideTimer = setTimeout(() => {
-      Animated.timing(readingCompletionNoticeOpacity, { toValue: 0, duration: 350, useNativeDriver: true })
-        .start(({ finished }) => { if (finished) setReadingCompletionNotice(null); });
-    }, 4500);
-    return () => {
-      clearTimeout(hideTimer);
-      readingCompletionNoticeOpacity.stopAnimation();
-    };
-  }, [readingCompletionNotice, readingCompletionNoticeOpacity]);
 
   useEffect(() => {
     if (!devotionalTextSizeOptionsOpen) return;
@@ -9139,9 +9110,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       {layoutReady && <TabErrorBoundary resetKey={String(activeProfileId) + String(journalLocked)}
         fallback={<Text style={{ color: accountDarkMode ? theme.dark.ink : theme.light.ink }}>Alerts unavailable</Text>}>
         <NotificationCentre key={String(activeProfileId || "local") + String(journalLocked)}
-          dark={accountDarkMode} locked={journalLocked} unread={!!communityUnread}
+          dark={accountDarkMode} locked={journalLocked} unread={!!communityUnread} badges={badges} previews={previews}
+          help={() => {
+            setExpandedHelpGuideTitle("");
+            setLinkedHelpId("notification-centre");
+            setTab("help");
+            setMobileMenuOpen(false);
+          }}
           communityEnabled={COMMUNITY_CIRCLES_ENABLED && isAuthenticated}
-          profileId={isAuthenticated && profileMatchesActiveState && !journalLocked ? activeProfileId : null}
+          profileId={notificationProfile}
           profileFailed={profileConnectionState === "error"}
           retryProfile={() => setProfileInitializationAttempt(attempt => attempt + 1)}
           readerPending={!!readerSyncError && profileMatchesActiveState}
@@ -12348,24 +12325,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             </Pressable>
           ))}
         </View>
-        </Animated.View>
-      )}
-
-      {tab === "bible" && readingCompletionNotice && (
-        <Animated.View
-          pointerEvents="none"
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={[styles.readingCompletionToast, phoneLayout && styles.phoneReadingCompletionToast, bibleDarkMode && styles.readingCompletionToastDark, { opacity: readingCompletionNoticeOpacity }]}
-        >
-          <View style={[styles.readingCompletionToastIcon, bibleDarkMode && styles.readingCompletionToastIconDark]}>
-            <Ionicons name="checkmark" size={20} color={bibleDarkMode ? "#d4a768" : colors.oliveDark} />
-          </View>
-          <View style={styles.readingCompletionToastCopy}>
-            <Text style={[styles.readingCompletionToastTitle, bibleDarkMode && styles.accountDarkTitle]}>Day {readingCompletionNotice.day} complete</Text>
-            <Text style={[styles.readingCompletionToastText, bibleDarkMode && styles.accountDarkMutedText]}>{readingCompletionNotice.planTitle} · {readingCompletionNotice.progress}</Text>
-            {!!readingCompletionNotice.nextReading && <Text style={[styles.readingCompletionToastText, bibleDarkMode && styles.accountDarkMutedText]}>{readingCompletionNotice.nextReading}</Text>}
-          </View>
         </Animated.View>
       )}
 

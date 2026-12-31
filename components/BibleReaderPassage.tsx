@@ -144,9 +144,9 @@ export function BibleReaderPassage({
   function titles(layout: Layout) {
     if (!layout.superscription && !layout.headings.length) return null;
     return (
-      <View style={{ gap: 10, paddingVertical: 10 }}>
+      <View style={{ gap: 10, paddingTop: layout.superscription ? 0 : 10, paddingBottom: 10 }}>
         {!!layout.superscription && (
-          <Text style={[text, { fontStyle: "italic", textAlign: "center" }]}>{layout.superscription}</Text>
+          <Text style={[text, { color: reading.palette.muted, fontStyle: "italic", textAlign: "center" }]}>{layout.superscription}</Text>
         )}
         {layout.headings.map((title, i) => (
           <Text key={i} accessibilityRole="header" style={headingStyle}>{title}</Text>
@@ -300,7 +300,11 @@ export function BibleReaderPassage({
         style={[
           styles.readerPassageBox,
           styles.openSection,
-          {width:"100%",alignSelf:"center",maxWidth:reading.maxWidth,paddingHorizontal:0,paddingVertical:phoneLayout?4:10,gap:phoneLayout?6:9},
+          {
+            width: "100%", alignSelf: "center", maxWidth: reading.maxWidth, paddingHorizontal: 0,
+            paddingTop: rows[0].layout.superscription ? 0 : phoneLayout ? 4 : 10,
+            paddingBottom: phoneLayout ? 4 : 10, gap: phoneLayout ? 6 : 9,
+          },
         ]}
       >
         {paragraph ? groups.map(group => (

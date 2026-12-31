@@ -228,8 +228,9 @@ export function ReaderPanels({
     t: string,
     fn: () => void,
     chosen = false,
-    kind: "book" | "num" | "segment" | "full" = "full",
+    kind: "num" | "segment" | "full" = "full",
     name = t,
+    completed = false,
   ) {
     return (
       <Pressable
@@ -248,7 +249,7 @@ export function ReaderPanels({
           borderWidth: kind === "segment" ? 0 : 1,
           borderColor: c.line,
           width:
-            kind === "book" ? (phone ? "48%" : "32%") : kind === "num" ? (phone ? "14%" : "9%") : undefined,
+            kind === "num" ? (phone ? "14%" : "9%") : undefined,
           flex: kind === "segment" ? 1 : undefined,
         }}
       >
@@ -262,6 +263,12 @@ export function ReaderPanels({
         >
           {t}
         </Text>
+        {completed && (
+          <View aria-hidden style={{
+            position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3,
+            backgroundColor: chosen ? reading.activeText : accent,
+          }} />
+        )}
       </Pressable>
     );
   }
@@ -327,7 +334,7 @@ export function ReaderPanels({
               accessibilityRole="header"
               style={{ flex: 1, fontSize: 21, fontWeight: "700", color: c.ink }}
             >
-              {title}
+              {selected && !intro ? panel : title}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -491,37 +498,65 @@ export function ReaderPanels({
                 </>
               ) : (
                 <>
-                  <TextInput
-                    accessibilityLabel="Find a Bible book, reference or words"
-                    placeholder="Book, chapter, reference or words"
-                    placeholderTextColor={c.muted}
-                    autoCorrect={false}
-                    value={query}
-                    onChangeText={(v) => {
-                      setNumber(0);
-                      setSelected("");
-                      setQuery(v);
-                    }}
-                    onSubmitEditing={submit}
-                    returnKeyType="search"
-                    style={{
-                      fontSize: 16,
-                      minHeight: 48,
-                      padding: 12,
-                      color: c.ink,
-                      borderWidth: 1,
-                      borderColor: c.line,
-                      borderRadius: 12,
-                    }}
-                  />
+                  <View>
+                    <TextInput
+                      accessibilityLabel="Find a Bible book, reference or words"
+                      placeholder="Book, reference or words"
+                      placeholderTextColor={c.muted}
+                      autoCorrect={false}
+                      value={query}
+                      onChangeText={(v) => {
+                        setNumber(0);
+                        setSelected("");
+                        setQuery(v);
+                      }}
+                      onSubmitEditing={submit}
+                      returnKeyType="search"
+                      style={{
+                        fontSize: 16,
+                        minHeight: 48,
+                        paddingLeft: 42,
+                        paddingRight: 10,
+                        color: c.ink,
+                        borderWidth: 1,
+                        borderColor: c.line,
+                        borderRadius: 12,
+                      }}
+                    />
+                    <View pointerEvents="none" aria-hidden style={{ position: "absolute", left: 12, top: 0, bottom: 0, justifyContent: "center" }}>
+                      <Ionicons name="search-outline" size={20} color={c.muted} />
+                    </View>
+                  </View>
                   {q
                     ? button(jump ? "Open " + q : "Search Scripture for “" + q + "”", () => open(q), true)
                     : null}
                   {selected ? (
                     <>
-                      {button(number ? "‹ Chapters" : "‹ Books", () =>
-                        number ? setNumber(0) : setSelected(""),
-                      )}
+                      <View style={line}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={number ? "Back to chapters" : "Back to books"}
+                          onPress={() => number ? setNumber(0) : setSelected("")}
+                          style={{ ...line, width: number ? 92 : 74, justifyContent: "flex-start", gap: 4 }}
+                        >
+                          <Ionicons name="chevron-back" size={17} color={blue} />
+                          <Text style={{ fontWeight: "600", color: blue }}>{number ? "Chapters" : "Books"}</Text>
+                        </Pressable>
+                        <Text accessibilityRole="header" style={{ flex: 1, fontWeight: "700", textAlign: "center", color: c.ink }}>
+                          {title}
+                        </Text>
+                        {number ? <View style={{ width: 92 }} /> : (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={"Introduction to " + selected}
+                            onPress={() => setIntro(true)}
+                            style={{ ...line, width: 74, justifyContent: "flex-end", gap: 5 }}
+                          >
+                            <Ionicons name="book-outline" size={17} color={blue} />
+                            <Text style={{ color: blue, fontWeight: "600" }}>Intro</Text>
+                          </Pressable>
+                        )}
+                      </View>
                       {number ? (
                         <>
                           {button("Read whole chapter", () => open(title), true)}
@@ -542,22 +577,20 @@ export function ReaderPanels({
                         </>
                       ) : (
                         <>
-                          {button("Introduction to " + selected, () => setIntro(true))}
-                          {label("Choose a chapter")}
-                          <Text style={{ color: c.muted }}>
-                            {read[selected]?.length || 0} of {BIBLE_CHAPTER_COUNTS[selected]} read · ✓ marks a
-                            read chapter
+                          <Text style={{ color: c.muted, fontSize: 13 }}>
+                            {read[selected]?.length || 0} of {BIBLE_CHAPTER_COUNTS[selected]} read · A dot marks a read chapter.
                           </Text>
                           <View style={row}>
                             {Array.from({ length: BIBLE_CHAPTER_COUNTS[selected] }, (_, i) => {
                               const n = i + 1,
                                 done = read[selected]?.includes(n);
                               return button(
-                                n + (done ? "✓" : ""),
+                                String(n),
                                 () => setNumber(n),
                                 selected === book && chapter === n,
                                 "num",
                                 selected + " chapter " + n + (done ? ", read" : ""),
+                                done,
                               );
                             })}
                           </View>
@@ -572,12 +605,24 @@ export function ReaderPanels({
                             <>
                               {label("Recent passages")}
                               <View style={row}>
-                                {history.slice(1, 4).map((item) =>
-                                  button(item.reference, () => {
-                                    close();
-                                    openRecent(item);
-                                  }),
-                                )}
+                                {history.slice(1, 4).map((item) => (
+                                  <Pressable
+                                    key={item.reference}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={item.reference}
+                                    onPress={() => {
+                                      close();
+                                      openRecent(item);
+                                    }}
+                                    style={({ pressed }) => ({
+                                      ...line, gap: 6, maxWidth: "100%", paddingHorizontal: 11, borderRadius: 24,
+                                      backgroundColor: pressed ? c.selected : "soft" in c ? c.soft : c.raised,
+                                    })}
+                                  >
+                                    <Ionicons name="time-outline" size={16} color={blue} />
+                                    <Text style={{ flexShrink: 1, color: blue, fontSize: 13, fontWeight: "600" }}>{item.reference}</Text>
+                                  </Pressable>
+                                ))}
                               </View>
                             </>
                           )}
@@ -586,7 +631,30 @@ export function ReaderPanels({
                         </>
                       )}
                       <View style={row}>
-                        {books.map((b) => button(b, () => chooseBook(b), b === book, "book"))}
+                        {books.map((b) => (
+                          <Pressable
+                            key={b}
+                            accessibilityRole="button"
+                            accessibilityLabel={b}
+                            accessibilityState={{ selected: b === book }}
+                            onPress={() => chooseBook(b)}
+                            style={({ pressed }) => ({
+                              ...line,
+                              width: phone ? "48%" : "32%",
+                              paddingHorizontal: 10,
+                              paddingVertical: 6,
+                              borderRadius: 10,
+                              borderWidth: 1,
+                              borderColor: c.line,
+                              backgroundColor: b === book
+                                ? reading.warm ? "#f3dfbc" : c.selected
+                                : pressed ? ("soft" in c ? c.soft : c.raised) : c.surface,
+                            })}
+                          >
+                            <Text style={{ flex: 1, color: blue, fontSize: 14, fontWeight: "600" }}>{b}</Text>
+                            <Ionicons name="chevron-forward" size={15} color={blue} />
+                          </Pressable>
+                        ))}
                       </View>
                     </>
                   )}

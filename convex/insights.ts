@@ -1914,6 +1914,7 @@ async function localProfileHasSavedContent(ctx: QueryCtx | MutationCtx, profileI
   if (legacy && ((legacy.history?.length ?? 0) > 0 || Object.values(legacy.readChapters ?? {}).some((chapters) => chapters.length > 0) || (legacy.bookmarks?.length ?? 0) > 0 || legacy.readingPlanProgress?.activePlanId || (legacy.readingPlanProgress?.followedPlanIds?.length ?? 0) > 0 || (legacy.readingPlanProgress?.completedDays?.length ?? 0) > 0 || (legacy.readingPlanProgress?.customPlans?.length ?? 0) > 0)) return true;
   const reader = await ctx.db.query("bibleReaderStates").withIndex("by_profile", (q) => q.eq("profileId", profileId)).first();
   if (reader && ((reader.history?.length ?? 0) > 0 || Object.values(reader.readChapters ?? {}).some((chapters) => chapters.length > 0) || reader.activePlanId || (reader.followedPlanIds?.length ?? 0) > 0 || Object.keys(reader.completedPlanDates ?? {}).length > 0)) return true;
+  if (await ctx.db.query("personalEntries").withIndex("by_profile", q => q.eq("profileId", profileId)).first()) return true;
   const [sessions, drafts, checkins, memoryVerses, memoryHistory, feedback, circles, members, requestedFriends, receivedFriends, posts, reactions, deletionRequests, bookmarks, highlights, customPlans, completions] = await Promise.all([
     ctx.db.query("sessions").withIndex("by_profile", (q) => q.eq("profileId", profileId)).take(1),
     ctx.db.query("drafts").withIndex("by_profile", (q) => q.eq("profileId", profileId)).take(1),
@@ -2196,6 +2197,7 @@ async function cleanupProfilePhase(ctx: MutationCtx, job: Doc<"cleanupJobs">) {
   } else if (phase === "drafts") {
     if (await deleteProfileBatch(ctx, "drafts", "by_profile", profileId)) return false;
   } else if (phase === "checkins") {
+    if (await deleteProfileBatch(ctx, "personalEntries", "by_profile", profileId)) return false;
     if (await deleteProfileBatch(ctx, "checkins", "by_profile", profileId)) return false;
   } else if (phase === "memoryVerses") {
     if (await deleteProfileBatch(ctx, "memoryVerses", "by_profile", profileId)) return false;
@@ -2258,7 +2260,7 @@ async function cleanupProfilePhase(ctx: MutationCtx, job: Doc<"cleanupJobs">) {
 
 async function deleteProfileBatch(
   ctx: MutationCtx,
-  table: "communityNotifications" | "communityReplies" | "communityReactions" | "communityMembers" | "sessions" | "drafts" | "checkins" | "memoryVerses" | "memoryHistory" | "feedback" | "usageEvents" | "securityEvents" | "bibleBookmarks" | "bibleVerseHighlights" | "customBibleReadingPlans" | "bibleReadingPlanCompletions" | "studyDailyStats" | "adminNotificationState",
+  table: "communityNotifications" | "communityReplies" | "communityReactions" | "communityMembers" | "sessions" | "drafts" | "personalEntries" | "checkins" | "memoryVerses" | "memoryHistory" | "feedback" | "usageEvents" | "securityEvents" | "bibleBookmarks" | "bibleVerseHighlights" | "customBibleReadingPlans" | "bibleReadingPlanCompletions" | "studyDailyStats" | "adminNotificationState",
   index: string,
   profileId: Id<"profiles">
 ) {

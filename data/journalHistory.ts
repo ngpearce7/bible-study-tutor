@@ -1,4 +1,5 @@
 export type JournalSource =
+  | "personalEntries"
   | "sessions"
   | "drafts"
   | "checkins"
@@ -6,6 +7,7 @@ export type JournalSource =
 export type JournalFilter =
   | "archive"
   | "all"
+  | "personal"
   | "pinned"
   | "drafts"
   | "studies"
@@ -19,6 +21,8 @@ export function includesJournalSource(
   source: JournalSource,
 ) {
   switch (filter) {
+    case "personal":
+      return source === "personalEntries";
     case "studies":
     case "meditations":
     case "reviews":

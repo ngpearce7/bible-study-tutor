@@ -96,7 +96,7 @@ test("locking Journal skips every archive page, hides cached results and blocks 
   try {
     await act(async () => root.render(createElement(PilotServicesContext.Provider, { value: services }, createElement(Probe))));
     expect(container.textContent).toBe("[[],[],[]]");
-    expect(paginated.mock.calls.map(call => call[1])).toEqual(Array(5).fill("skip"));
+    expect(paginated.mock.calls.map(call => call[1])).toEqual(Array(6).fill("skip"));
     await expect(archive()).rejects.toThrow("Unlock");
     expect(mutate).not.toHaveBeenCalled();
   } finally { paginated.mockReset(); await act(async () => root.unmount()); }
@@ -119,7 +119,7 @@ test("history pages advance automatically for search, stay scoped to filters and
     expect(loaded).toEqual(["sessions","drafts"]);
     loaded.length = 0;
     await act(async () => root.render(createElement(Probe, {filter:"all",scan:true})));
-    expect(loaded).toEqual(["sessions","drafts","checkins","communityPosts"]);
+    expect(loaded).toEqual(["sessions","drafts","checkins","communityPosts","personalEntries"]);
     const services = { unlockScreen: () => null } as unknown as React.ContextType<typeof PilotServicesContext>;
     loaded.length = 0;
     await act(async () => root.render(createElement(PilotServicesContext.Provider, { value: services }, createElement(Probe, {filter:"all",scan:true}))));

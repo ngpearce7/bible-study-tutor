@@ -60,3 +60,10 @@ test("filters scan only the sources that can contribute matches", () => {
     sources,
   );
 });
+
+test("personal writing appears only in relevant Journal views", () => {
+  for (const filter of ["all", "archive", "pinned", "personal"] as const)
+    expect(includesJournalSource(filter, "personalEntries")).toBe(true);
+  expect(includesJournalSource("personal", "checkins")).toBe(false);
+  expect(includesJournalSource("studies", "personalEntries")).toBe(false);
+});

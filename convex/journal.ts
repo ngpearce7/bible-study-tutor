@@ -1,3 +1,5 @@
+import { parsePersonalWriting, personalEnvelopeLimit } from "../data/personalEntry";
+import { enforceRecentLimit } from "./security";
 import { recordJournalChange } from "./statisticsModel";
 import { studyFits } from "../data/journalFormat";
 import { authorizeProfileAccess } from "./profileAccess";
@@ -7,9 +9,9 @@ import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
 import { v, type Infer } from "convex/values";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { assertProfileCanWrite } from "./security";
-import { ciphertext, privateNote, hasJournalAccount, requireWritingConsent, restoredWriting } from "./privateFields";
+import { requireWriteVersion, ciphertext, privateNote, hasJournalAccount, requireWritingConsent, restoredWriting } from "./privateFields";
 
 async function owner(ctx: QueryCtx) {
   const id = await getAuthUserId(ctx);
@@ -85,7 +87,7 @@ async function pending(ctx: QueryCtx, p: Doc<"profiles">) {
   if (!p.legacyNotesSealed && p.bibleReaderState?.bookmarks?.length) {
     return { kind: "legacy" as const, row: p.bibleReaderState.bookmarks };
   }
-  for (const kind of ["sessions", "drafts", "checkins", "memoryVerses", "bibleBookmarks"] as const) {
+  for (const kind of ["sessions", "drafts", "checkins", "personalEntries", "memoryVerses", "bibleBookmarks"] as const) {
     const row = await ctx.db.query(kind).withIndex("by_private_version", q =>
       q.eq("profileId", p._id).eq("privateVersion", undefined)).first();
     if (row) return { kind, row };
@@ -136,7 +138,7 @@ export const replace = mutation({
         await ctx.db.patch(item.row._id, { ...fields, passageText: undefined });
       }
     } else if ("note" in item.row && item.row.note) {
-      const limit = item.kind === "checkins" ? 4000 : item.kind === "memoryVerses" ? 2000 : 1200;
+      const limit = item.kind === "personalEntries" ? personalEnvelopeLimit : item.kind === "checkins" ? 4000 : item.kind === "memoryVerses" ? 2000 : 1200;
       await ctx.db.patch(item.row._id, { privateVersion: 1, note: privateNote(true, ciphertext(body), limit)! });
     } else {
       await ctx.db.patch(item.row._id, { privateVersion: 1 });
@@ -175,7 +177,7 @@ async function reversal(ctx: QueryCtx, hash: string) {
   requireWritingConsent(p);
   const entries = [];
   let size = 0;
-  for (const kind of ["sessions", "drafts", "checkins", "memoryVerses", "bibleBookmarks"] as const) {
+  for (const kind of ["sessions", "drafts", "checkins", "personalEntries", "memoryVerses", "bibleBookmarks"] as const) {
     for await (const row of ctx.db.query(kind).withIndex("by_private_version", q => q.eq("profileId", p._id))) {
       if (row.privateVersion !== 1) throw Error("Incomplete journal");
       const entry = { kind, id: row._id, body: "answers" in row ? row.sealedStudy || "" : row.note || "",
@@ -238,7 +240,8 @@ async function commitDisable(ctx: MutationCtx, args: Infer<typeof restoredWritin
       } else await ctx.db.patch(entry.id, { ...fields, passageText: content.passageText });
     } else {
       const note = restoredNote(entry.body, body);
-      await ctx.db.patch(entry.id, { privateVersion: undefined, note: entry.kind === "checkins" ? note : note || undefined });
+      if (entry.kind === "personalEntries") parsePersonalWriting(note);
+      await ctx.db.patch(entry.id, { privateVersion: undefined, note: entry.kind === "checkins" || entry.kind === "personalEntries" ? note : note || undefined });
     }
   }
   const bookmarks = p.bibleReaderState?.bookmarks?.map((b, i) => ({ ...b, note: restoredNote(legacy[i], args.legacy[i]) || undefined }));
@@ -258,4 +261,52 @@ export const disableWithCredential = internalMutation({
   args: { writing: restoredWriting, verified: verifiedCredential },
   returns: v.null(),
   handler: (ctx, { writing, verified }) => commitDisable(ctx, writing, verified)
+});
+
+const personalTarget = v.object({ entryId: v.id("personalEntries"), revision: v.number() });
+
+async function currentPersonalEntry(ctx: MutationCtx, profileId: Id<"profiles">, target: Infer<typeof personalTarget>) {
+  const row = await ctx.db.get(target.entryId);
+  if (!row || row.profileId !== profileId || row.revision !== target.revision) return null;
+  return row;
+}
+
+export const savePersonalEntry = mutation({
+  args: { ...consentProfile, journalVersion: v.optional(v.literal(1)), note: v.string(), target: v.optional(personalTarget) },
+  returns: v.union(v.id("personalEntries"), v.null()),
+  handler: async (ctx, args) => {
+    const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    assertProfileCanWrite(profile);
+    requireWritingConsent(profile);
+    requireWriteVersion(profile, args.journalVersion);
+    if (!profile.journalVerifier) {
+      if (args.note.length > personalEnvelopeLimit) throw Error("Personal entry too large");
+      parsePersonalWriting(args.note);
+    }
+    const note = privateNote(!!profile.journalVerifier, args.note, personalEnvelopeLimit);
+    if (!note) throw Error("Missing personal entry");
+    const fields = { note, privateVersion: profile.journalVerifier ? 1 as const : undefined, updatedAt: Date.now() };
+    if (args.target) {
+      const row = await currentPersonalEntry(ctx, args.profileId, args.target);
+      if (!row) return null;
+      await ctx.db.patch(row._id, { ...fields, revision: row.revision + 1 });
+      return row._id;
+    }
+    const recent = await ctx.db.query("personalEntries").withIndex("by_profile", q => q.eq("profileId", args.profileId)).order("desc").take(30);
+    await enforceRecentLimit(ctx, args.profileId, recent, "createdAt", { max: 30, windowMs: 60000, label: "Personal entry" });
+    return ctx.db.insert("personalEntries", { ...fields, profileId: args.profileId, createdAt: fields.updatedAt, revision: 1 });
+  }
+});
+
+export const deletePersonalEntry = mutation({
+  args: { ...consentProfile, target: personalTarget },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    assertProfileCanWrite(profile);
+    const row = await currentPersonalEntry(ctx, args.profileId, args.target);
+    if (!row) return false;
+    await ctx.db.delete(row._id);
+    return true;
+  }
 });

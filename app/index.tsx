@@ -1045,6 +1045,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const dismissEmailVerificationNotice = useMutation(api.emailVerification.dismissEmailVerificationNotice);
   const requestEmailChange = useAction(api.emailVerification.requestEmailChange);
   const confirmEmailChange = useMutation(api.emailVerification.confirmEmailChange);
+  const savePersonalEntry = useMutation(api.journal.savePersonalEntry, services?.writing.request);
+  const deletePersonalEntry = useMutation(api.journal.deletePersonalEntry);
   const saveCheckin = useMutation(api.accountability.saveCheckin, services?.writing.request);
   const deleteCheckinMutation = useMutation(api.accountability.deleteCheckin);
   const updateCheckin = useMutation(api.accountability.updateCheckin, services?.writing.request);
@@ -2833,6 +2835,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return true;
   }) : [];
   const baseJournalEntries = shouldRenderJournal ? [
+    ...(archiveOpen || journalFilter === "all" || journalFilter === "pinned" || journalFilter === "personal" ? journalPages.personalEntries : []),
     ...(journalFilter === "reviews" ? dueStudyReviews || [] : []),
     ...(archiveOpen || journalFilter === "all" || journalFilter === "pinned" || journalFilter === "studies" || journalFilter === "meditations" ? journalSessionEntries : []),
     ...(archiveOpen || journalFilter === "all" || journalFilter === "pinned" || journalFilter === "checkins" ? checkins || [] : [])
@@ -2879,6 +2882,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const showJournalEmptyState = !showDraftsSection && !showHighlightsSection && journalEntries.length === 0;
   const journalFilterOptions: { key: JournalFilter; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { key: "all", label: "All", icon: "albums-outline" },
+    { key: "personal", label: "Personal", icon: "journal-outline" },
     { key: "pinned", label: "Pinned", icon: "star-outline" },
     { key: "drafts", label: "Drafts", icon: "create-outline" },
     { key: "studies", label: "Studies", icon: "reader-outline" },
@@ -5539,7 +5543,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setIsDeletingJournalEntry(true);
     setJournalDeleteStatus("Deleting journal entry...");
     try {
-      if (entry.answers) {
+      if (entry.itemType === "personal") {
+        const removed = await deletePersonalEntry({profileId:activeProfileId, target:{entryId:entry._id, revision:entry.revision}});
+        if (!removed) {
+          setPendingDeleteJournalEntryId("");
+          setJournalDeleteStatus("This entry changed or was removed. Check the latest version before deleting.");
+          return;
+        }
+      } else if (entry.answers) {
         await deleteSessionMutation({ profileId: activeProfileId, sessionId: entry._id });
       } else {
         await deleteCheckinMutation({ profileId: activeProfileId, checkinId: entry._id });
@@ -12365,6 +12376,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.journalCard, journalDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>Loading journal...</Text></Card>}>
               <LazyJournalTab
+              key={String(activeProfileId) + ":" + journalLocked}
+              personalAvailable={profileMatchesActiveState && !journalLocked}
+              writingPromptVisible={!!writing.dialog?.props.visible}
+              savePersonal={(note: string, target?: {entryId: Id<"personalEntries">; revision: number}) =>
+                savePersonalEntry({profileId:activeProfileId, note, target})}
               contextHelpControl={renderContextHelpButton()}
               pickResumeStepIndex={pickResumeStepIndex}
               translation={bibleTranslation}
@@ -12385,7 +12401,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               journalFilter={journalFilter}
               journalLoading={journalFilter === "reviews" ? reviewSample === undefined || (reviewOverflow && journalPages.loading) : journalPages.loading}
               loadMoreJournal={journalPages.hasMore && !scanHistory && journalFilter !== "reviews" ? () => setFullHistory(true) : undefined}
-              changeArchive={(entryId: Id<"sessions" | "drafts" | "checkins" | "communityPosts">, archived: boolean) => setJournalArchived({ profileId: activeProfileId, entryId, archived })}
+              changeArchive={(entryId: Id<"personalEntries" | "sessions" | "drafts" | "checkins" | "communityPosts">, archived: boolean) => setJournalArchived({ profileId: activeProfileId, entryId, archived })}
               setJournalFilter={setRememberedJournalFilter}
               journalFilterOptions={journalFilterOptions}
               totalSavedHighlightCount={totalSavedHighlightCount}
@@ -12438,7 +12454,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               journalEntries={journalEntries}
               groupedJournalEntries={groupedJournalEntries}
               pinnedEntryIds={pinnedEntryIds}
-              activePinCount={archiveOpen || !journalPages.pinsComplete ? undefined : [...(sessions || []), ...(checkins || [])].filter(row => pinnedEntryIds.has(String(row._id))).length}
+              activePinCount={archiveOpen || !journalPages.pinsComplete ? undefined : [...(sessions || []), ...(checkins || []), ...journalPages.personalEntries].filter(row => pinnedEntryIds.has(String(row._id))).length}
               isMemoryMeditationEntry={isMemoryMeditationEntry}
               editingJournalEntryId={editingJournalEntryId}
               activeStudyReviewId={activeStudyReviewId}
@@ -15096,7 +15112,7 @@ function uiPlanSelectedDay(preferences: UiPreferenceMap) {
 }
 
 function isJournalFilterValue(value: unknown): value is JournalFilter {
-  return value === "archive" || value === "all" ||
+  return value === "personal" || value === "archive" || value === "all" ||
     value === "pinned" ||
     value === "drafts" ||
     value === "studies" ||
@@ -15490,6 +15506,7 @@ function buildPassagePresets(methodId: string) {
 }
 
 function buildJournalGuideText(filter: JournalFilter, highlightCount: number) {
+  if (filter === "personal") return "Personal entries are private writing. Add a Scripture reference to find an entry by book and chapter.";
   if (filter === "archive") return "Restore an entry to return it to your Journal. Scheduled reviews and shared posts stay active.";
   if (filter === "reviews") return "Scheduled study reviews bring older notes back so you can notice what has changed.";
   if (filter === "highlights") {
@@ -15586,8 +15603,8 @@ function buildJournalCalendarItems({
     ...entries.map((entry) => {
       return {
         id: `entry:${entry._id}`,
-        title: entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement"),
-        status: entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
+        title: entry.itemType === "personal" ? entry.title || entry.passage || "Personal entry" : entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement"),
+        status: entry.itemType === "personal" ? "Personal" : entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
         timestamp: journalEntryTimestamp(entry)
       };
     })
@@ -15649,8 +15666,8 @@ function buildJournalScriptureItems({
     ...entries.map((entry) => {
       return {
         id: `entry:${entry._id}`,
-        title: entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement"),
-        status: entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
+        title: entry.itemType === "personal" ? entry.title || entry.passage || "Personal entry" : entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement"),
+        status: entry.itemType === "personal" ? "Personal" : entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
         timestamp: journalEntryTimestamp(entry),
         references: journalReferenceTextForItem(entry, "entry")
       };
@@ -15883,6 +15900,7 @@ function matchesJournalSearch(entry: any, searchTerm: string) {
   if (!searchTerm) return true;
 
   const searchable = [
+    entry.title,
     entry.passage,
     entry.passageReference,
     entry.methodName,

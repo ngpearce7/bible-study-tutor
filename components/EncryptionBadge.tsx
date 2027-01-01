@@ -32,8 +32,8 @@ export function EncryptionBadge(props: Props) {
       <View style={s.overlay}>
         <ScrollView style={[s.panel, { backgroundColor: props.dark ? "#202a31" : "#fff" }]} contentContainerStyle={s.content}>
           <Text accessibilityRole="header" style={[s.heading, { color }]}>Encrypted writing</Text>
-          <Text style={[s.body, { color: props.dark ? "#f0f4f6" : "#23374a" }]}>Your device encrypts private study answers, drafts, review notes, encouragements, bookmark notes and memory notes before syncing. The lock doesn’t confirm that syncing has finished.</Text>
-          <Text style={[s.body, { color: props.dark ? "#f0f4f6" : "#23374a" }]}>Shared copies, passage references, saved verse text and dates are outside journal encryption. A shared copy can still be read by its recipients.</Text>
+          <Text style={[s.body, { color: props.dark ? "#f0f4f6" : "#23374a" }]}>Your device encrypts personal entries (including titles and references), private study answers, drafts, review notes, encouragements, bookmark notes and memory notes before syncing. The lock doesn’t confirm that syncing has finished.</Text>
+          <Text style={[s.body, { color: props.dark ? "#f0f4f6" : "#23374a" }]}>Shared copies, passage references outside personal entries, saved verse text and dates are outside journal encryption. A shared copy can still be read by its recipients.</Text>
           <Pressable accessibilityRole="button" onPress={close} style={s.close}><Text style={s.closeText}>Close</Text></Pressable>
         </ScrollView>
       </View>

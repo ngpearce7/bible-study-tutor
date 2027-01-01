@@ -33,6 +33,9 @@ export function encryptWrite(key: JournalKey | null, name: string, row: Row): Ro
     case "study:completeStudyReview":
       check();
       return { ...row, journalVersion: 1, reviewNote: note(key, "review", row.reviewNote) };
+    case "journal:savePersonalEntry":
+      check();
+      return { ...row, journalVersion: 1, note: note(key, "personalEntries", row.note) };
     case "accountability:saveCheckin":
     case "accountability:updateCheckin":
     case "memory:saveVerse":
@@ -52,6 +55,7 @@ export function decryptRead(key: JournalKey | null, name: string, value: any): a
   const decode = (row: Row) => {
     if (name === "accountability:recentCheckins" && row.itemType === "communityPost") return row;
     if (row.profileId !== key.profile || row.privateVersion !== 1) throw Error("Journal update required");
+    if (name === "journal:personalEntries") return { ...row, note: readNote(key, "personalEntries", row.note) };
     if (name === "accountability:recentCheckins" || name === "memory:list") {
       return { ...row, note: readNote(key, name === "memory:list" ? "memoryVerses" : "checkins", row.note) };
     }
@@ -64,6 +68,7 @@ export function decryptRead(key: JournalKey | null, name: string, value: any): a
     case "study:recentSessions":
     case "study:dueStudyReviews":
     case "study:recentDrafts":
+    case "journal:personalEntries":
     case "memory:list":
     case "accountability:recentCheckins": return value.map(decode);
     case "accountability:bibleReaderState":

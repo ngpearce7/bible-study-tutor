@@ -1050,7 +1050,7 @@ export const setJournalArchived = mutation({
   args: {
     profileId: v.id("profiles"),
     clientKey: v.optional(v.string()),
-    entryId: v.union(v.id("sessions"), v.id("drafts"), v.id("checkins"), v.id("communityPosts")),
+    entryId: v.union(v.id("sessions"), v.id("drafts"), v.id("checkins"), v.id("personalEntries"), v.id("communityPosts")),
     archived: v.boolean()
   },
   returns: v.null(),
@@ -1072,7 +1072,7 @@ export const journalPage = query({
   args: {
     clientKey: v.optional(v.string()),
     profileId: v.id("profiles"),
-    source: v.union(v.literal("sessions"), v.literal("drafts"), v.literal("checkins"), v.literal("communityPosts")),
+    source: v.union(v.literal("sessions"), v.literal("drafts"), v.literal("checkins"), v.literal("personalEntries"), v.literal("communityPosts")),
     archived: v.boolean(),
     paginationOpts: paginationOptsValidator
   },
@@ -1089,6 +1089,10 @@ export const journalPage = query({
         q => q.eq("profileId", profileId).eq("journalArchived", flag)).order("desc").paginate(paginationOpts);
     }
     assertProfileCanWrite(profile);
+    if (source === "personalEntries") {
+      return ctx.db.query("personalEntries").withIndex("by_profileId_and_journalArchived_and_createdAt",
+        q => q.eq("profileId", profileId).eq("journalArchived", flag)).order("desc").paginate(paginationOpts);
+    }
     if (source === "checkins") {
       return ctx.db.query("checkins").withIndex("by_profileId_and_journalArchived_and_createdAt",
         q => q.eq("profileId", profileId).eq("journalArchived", flag)).order("desc").paginate(paginationOpts);

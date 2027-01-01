@@ -263,6 +263,18 @@ export default defineSchema({
     .index("by_profile", ["profileId"])
     .index("by_profile_updated", ["profileId", "updatedAt"])
     .index("by_profile_passage_method", ["profileId", "passage", "methodId"]),
+  personalEntries: defineTable({
+    profileId: v.id("profiles"),
+    note: v.string(),
+    privateVersion: v.optional(v.literal(1)),
+    journalArchived: v.optional(v.literal(true)),
+    revision: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number()
+  })
+    .index("by_profile", ["profileId"])
+    .index("by_private_version", ["profileId", "privateVersion"])
+    .index("by_profileId_and_journalArchived_and_createdAt", ["profileId", "journalArchived", "createdAt"]),
   checkins: defineTable({
     journalArchived: v.optional(v.literal(true)),
     privateVersion: v.optional(v.literal(1)),

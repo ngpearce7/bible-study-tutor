@@ -1,4 +1,5 @@
 import { JournalContext, PilotServicesContext } from "./journalContext";
+import { personalCard } from "./personalEntry";
 import { includesJournalSource, type JournalFilter, type JournalSource } from "./journalHistory";
 import { useCallback, useEffect, useMemo, useContext } from "react";
 import { api } from "../convex/_generated/api";
@@ -41,6 +42,7 @@ export function useMutation<F extends FunctionReference<"mutation">>(reference: 
   const encryptWrite = services?.encryptWrite;
   const locked = !!services?.unlockScreen;
   return useCallback(async (args: FunctionArgs<F>) => {
+    if (locked && (functionName === "journal:savePersonalEntry" || functionName === "journal:deletePersonalEntry")) throw Error("Unlock your journal first.");
     if (locked && functionName === "study:setJournalArchived") throw Error("Unlock your journal to change the archive.");
     if (locked && functionName === "accountability:saveBibleReaderState") {
       if ("bookmarks" in args.state) throw Error("Unlock your journal to change bookmarks.");
@@ -74,7 +76,7 @@ function useJournalPage<S extends JournalSource>(profileId: Id<"profiles"> | nul
   const services = useContext(PilotServicesContext);
   const key = useContext(JournalContext);
   const enabled = !!profileId && !services?.unlockScreen;
-  const size = source === "sessions" || source === "drafts" ? 12 : 50;
+  const size = source === "checkins" || source === "communityPosts" ? 50 : 12;
   const page = usePaginatedQuery(api.study.journalPage, enabled
     ? credentialArgs(api.study.journalPage, { profileId, archived, source })
     : "skip", { initialNumItems: size });
@@ -90,7 +92,7 @@ function useJournalPage<S extends JournalSource>(profileId: Id<"profiles"> | nul
   const decoded = useMemo(() => new WeakMap<object, Row>(), [profileId, key, enabled, decode, archived, source]);
   const rows = useMemo(() => {
     if (!enabled) return [];
-    const name = source === "sessions" ? "study:recentSessions" : source === "drafts" ? "study:recentDrafts" : "accountability:recentCheckins";
+    const name = source === "personalEntries" ? "journal:personalEntries" : source === "sessions" ? "study:recentSessions" : source === "drafts" ? "study:recentDrafts" : "accountability:recentCheckins";
     // journalPage returns a union, narrowed by the source requested above.
     const records = (reviewsOnly ? page.results.filter(row => "reviewStatus" in row && row.reviewStatus === "scheduled") : page.results) as Row[];
     if (!decode || !key) return records;
@@ -111,18 +113,21 @@ export function useJournalPages(
   const drafts = useJournalPage(profileId, archived, "drafts", scan && include("drafts"));
   const checkins = useJournalPage(profileId, archived, "checkins", scan && include("checkins"));
   const posts = useJournalPage(profileId, archived, "communityPosts", scan && include("communityPosts"));
+  const personal = useJournalPage(profileId, archived, "personalEntries", scan && include("personalEntries"));
+  const personalEntries = useMemo(() => personal.rows.map(personalCard), [personal.rows]);
   const olderReviews = useJournalPage(reviewOverflow ? profileId : null, true, "sessions", reviewOverflow, true);
-  const relevant = [sessions, drafts, checkins, posts].filter(p => include(p.source));
+  const relevant = [sessions, drafts, checkins, posts, personal].filter(p => include(p.source));
   if (reviewOverflow) relevant.push(olderReviews);
   const more = relevant.filter(p => p.status === "CanLoadMore");
   return {
+    personalEntries,
     sessions: sessions.rows,
     drafts: drafts.rows,
     archivedReviews: olderReviews.rows,
     checkins: [...checkins.rows, ...posts.rows].sort((a, b) => b.createdAt - a.createdAt),
     loading: !!profileId && relevant.some(p => p.status === "LoadingFirstPage" || p.status === "LoadingMore"
       || (scan && p.status === "CanLoadMore")),
-    pinsComplete: [sessions, checkins, posts].every(p => p.status === "Exhausted"),
+    pinsComplete: [sessions, checkins, posts, personal].every(p => p.status === "Exhausted"),
     highlightsComplete: [sessions, drafts].every(p => p.status === "Exhausted"),
     hasMore: more.length > 0
   };

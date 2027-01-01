@@ -238,6 +238,11 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       tips: ["Open an entry’s menu and select Restore to return it to Entries.", "Scheduled reviews still appear when due. Shared posts remain visible to their original audience.", "Search checks your entire archive. Choose Show more to display more matches."]
     };
   }
+  if (tab === "journal" && context.journalFilter === "personal") {
+    return { guideId: "personal-entry", title: "Personal entries", icon: "journal-outline",
+      summary: "Write privately without starting a study or posting to Community.",
+      tips: ["Choose New entry (+) → Personal entry.", "A title and Scripture reference are optional. Choose Save entry before leaving."] };
+  }
   if (tab === "journal" && context.journalFilter && context.journalFilter !== "all") {
     return {
       guideId: context.journalFilter === "pinned" ? "pin-entry" : "saved-studies",
@@ -373,6 +378,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       icon: "journal-outline",
       summary: "Journal is where saved studies, drafts, highlights, reflections, encouragements, and reviews come back together.",
       tips: [
+        "Choose New entry (+) → Personal entry to write privately without a study.",
         "In Entries, choose Resume to continue your latest draft or tap a title to open an entry.",
         "Use Load complete history for older entries. Search, filters and Calendar automatically check earlier pages.",
         "Use Scripture view when you remember the book or chapter.",

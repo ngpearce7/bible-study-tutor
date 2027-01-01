@@ -35,6 +35,17 @@ export const helpGuides = defineGuides([
     ]
   },
   {
+    id: "personal-entry",
+    topic: "Journal", title: "How do I write a personal Journal entry?", target: "journal",
+    keywords: "personal standalone private journal writing prayer reflection title scripture reference",
+    steps: [
+      "In Journal, choose New entry (+) and then Personal entry. You can write without starting a study.",
+      "Add an optional title or Scripture reference such as John 15:1–5. Write up to 6,000 characters and choose Save entry before leaving. Unsaved writing is not stored.",
+      "Find it under Filters → Personal or search for your words. Use the entry menu to edit, archive or delete it.",
+      "Personal entries stay out of Community. Journal encryption, when enabled, covers the title, reference and writing."
+    ]
+  },
+  {
     id: "saved-studies",
     topic: "Journal", title: "Where are my saved studies and notes?", target: "journal", popular: true, fix: true, preview: "journal",
     keywords: "archive archived recover restore see lost missing draft find older notes go entries reflections meditation encouragement pinned",
@@ -493,7 +504,7 @@ export const helpGuides = defineGuides([
     topic: "Privacy", title: "What does journal encryption protect?", target: "account",
     keywords: "privacy security encrypted data private notes shared copies backups",
     steps: [
-      "In Account → Privacy & data, check the Journal privacy panel. Encryption covers study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes.",
+      "In Account → Privacy & data, check the Journal privacy panel. Encryption covers personal entries (including titles and references), study answers, drafts, review notes, private encouragements, bookmark notes and memory verse notes.",
       "Passage references, dates and account details remain visible to the service. For example, the reference Mark 1:16–20 can remain visible while your written reflection is encrypted.",
       "Posting an insight sends a separate readable copy to the people you choose. Edit shared copies in Community. Older backups and previously shared copies may remain readable after setup."
     ]

@@ -1,3 +1,4 @@
+import { PersonalJournalEditor, type PersonalOriginal } from "./PersonalJournalEditor";
 import { useEffect, useState } from "react";
 import { methods } from "@/data/methods";
 import { communityReferences } from "@/data/communityScripture";
@@ -21,7 +22,7 @@ import { AppButton, colors } from "@/components/ui";
 export function JournalTab(props: any) {
   const {
     styles,
-    highlightsComplete, changeArchive, journalLoading, loadMoreJournal, activePinCount,
+    savePersonal, personalAvailable, writingPromptVisible, highlightsComplete, changeArchive, journalLoading, loadMoreJournal, activePinCount,
     contextHelpControl, pickResumeStepIndex, translation, openBible,
     journalDarkMode,
     phoneLayout,
@@ -134,8 +135,23 @@ export function JournalTab(props: any) {
     setTab
   } = props;
   const ResumeButton = ResumeButtonComponent;
-  const pendingDeleteJournalEntry = journalEntries.find((entry: any) => String(entry._id) === pendingDeleteJournalEntryId);
-  const pendingDeleteJournalEntryTitle = pendingDeleteJournalEntry?.passage
+  const [personalEditor, setPersonalEditor] = useState<PersonalOriginal | null>();
+  const [savedPersonal, setSavedPersonal] = useState(false);
+  useEffect(() => {
+    if (!savedPersonal) return;
+    const timer = setTimeout(() => setSavedPersonal(false), 8000);
+    return () => clearTimeout(timer);
+  }, [savedPersonal]);
+  const [snapshot, setSnapshot] = useState<PersonalOriginal | null>(null);
+  useEffect(() => { if (!pendingDeleteJournalEntryId) setSnapshot(null); }, [pendingDeleteJournalEntryId]);
+  const editEntry = (entry: any) => {
+    if (entry.itemType === "personal") setPersonalEditor(entry);
+    else startEditJournalEntry(entry);
+  };
+  const deleteRow = journalEntries.find((entry: any) => String(entry._id) === pendingDeleteJournalEntryId);
+  const pendingDeleteJournalEntry = deleteRow?.itemType === "personal" ? (snapshot?._id === deleteRow._id ? snapshot : undefined) : deleteRow;
+  const pendingDeleteJournalEntryTitle = pendingDeleteJournalEntry?.title || pendingDeleteJournalEntry?.passage
+    || (pendingDeleteJournalEntry?.itemType === "personal" && "Personal entry")
     || (pendingDeleteJournalEntry && isHighlightReflection(pendingDeleteJournalEntry) ? "Highlight reflection" : "Encouragement");
   const closeDeleteJournalDialog = () => {
     if (isDeletingJournalEntry) return;
@@ -279,10 +295,23 @@ export function JournalTab(props: any) {
           style={!phoneLayout && {borderRadius:24,borderWidth:1,borderColor:c.line,paddingHorizontal:14,marginHorizontal:8}}/>
         <JournalButton label="Journal actions" icon="ellipsis-horizontal" color={c.blue} expanded={menu === "tools"} onPress={() => toggleMenu("tools")}/>
       </View>
+      {personalAvailable && personalEditor !== undefined && <PersonalJournalEditor
+        original={personalEditor} dark={journalDarkMode} suspended={!!writingPromptVisible} save={savePersonal}
+        close={saved => { setPersonalEditor(undefined); setSavedPersonal(!!saved); }}/>}
+      {savedPersonal && <View style={j.row}>
+        <Text accessibilityLiveRegion="polite" style={[j.grow,{color:c.muted}]}>Personal entry saved.</Text>
+        {filtered && !archiveOpen && <JournalButton label="View personal entries" text="View personal entries" color={c.blue} onPress={() => {
+          setJournalSearch(""); choose("personal"); setJournalDateFilterKey(""); setSelectedJournalScripture("",0); setSavedPersonal(false);
+        }}/>}
+        <JournalButton label="Dismiss saved message" icon="close-outline" color={c.blue} onPress={() => setSavedPersonal(false)}/>
+      </View>}
       {menu === "new" && <View style={[j.panel,{backgroundColor:c.soft}]}>
         <Text style={groupTitle}>New entry</Text>
-        <Text style={{color:c.muted}}>Choose where to begin. Save your work there to return to it in Journal.</Text>
+        <Text style={{color:c.muted}}>Write a private entry or start with Study, a highlight or Memory.</Text>
         <View style={j.wrap}>
+          {personalAvailable ? <JournalButton label="Personal entry" text="Personal entry" icon="journal-outline" color={c.blue}
+            onPress={() => { setMenu(""); setSavedPersonal(false); setPersonalEditor(null); }}/>
+            : <Text style={{color:c.muted}}>Connect your profile and unlock Journal to write a personal entry.</Text>}
           <JournalButton label="Open Study" text="Open Study" icon="book-outline" color={c.blue} onPress={() => setTab("study")}/>
           <JournalButton label="Reflect on a highlight" text="Reflect on a highlight" icon="color-wand-outline" color={c.blue} onPress={() => choose("highlights")}/>
           <JournalButton label="Open Memory" text="Open Memory" icon="sparkles-outline" color={c.blue} onPress={() => setTab("memory")}/>
@@ -548,8 +577,9 @@ export function JournalTab(props: any) {
         const memoryMeditation = isMemoryMeditationEntry(entry);
         const editing = editingJournalEntryId === rawEntryId;
         const expanded = isJournalEntryExpanded(entryId) || editing || activeStudyReviewId === rawEntryId || reviewScheduleStudyId === rawEntryId;
-        const entryTitle = entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement");
-        const entryStatus = entry.answers
+        const personal = entry.itemType === "personal";
+        const entryTitle = personal ? entry.title || entry.passage || "Personal entry" : entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement");
+        const entryStatus = personal ? "Personal entry" : entry.answers
           ? memoryMeditation
             ? "Meditation"
             : entry.reviewStatus === "scheduled"
@@ -567,7 +597,7 @@ export function JournalTab(props: any) {
         const ref = communityReferences(entry.passage || "").find(match => match.label === entry.passage?.trim())?.passage;
         const due = entry.answers && !memoryMeditation && entry.reviewStatus === "scheduled" && isStudyReviewDue(entry);
         const method = methods.find(m => m.id === entry.methodId);
-        const entryType = memoryMeditation ? "Memory meditation" : entry.answers
+        const entryType = personal ? (entry.title && entry.passage ? "Personal · " + entry.passage : "Personal") : memoryMeditation ? "Memory meditation" : entry.answers
           ? "Guided study · " + (method?.short || entry.methodName) : journalHeaderStatus;
         const description = ["Today","Yesterday"].includes(group.title) ? entryType : entryType + " · " + formatJournalCreatedDate(entry);
         const openPassage = () => ref && openBible(ref, []);
@@ -579,7 +609,7 @@ export function JournalTab(props: any) {
         return (
           <View key={entry._id} style={entryStyle}>
             <View style={j.row}>
-              <JournalTitle title={entryTitle} description={description} icon={method ? "book-outline" : getJournalEntryIcon(journalHeaderStatus)}
+              <JournalTitle title={entryTitle} description={description} icon={personal ? "journal-outline" : method ? "book-outline" : getJournalEntryIcon(journalHeaderStatus)}
                 warm={memoryMeditation || !entry.answers} phone={phoneLayout} palette={c} expanded={expanded}
                 toggle={() => { setMenu(""); toggleJournalEntryExpanded(entryId); }}/>
               <View style={[styles.journalHeaderIconStack, phoneLayout && styles.phoneJournalHeaderIconStack]}>
@@ -601,11 +631,11 @@ export function JournalTab(props: any) {
               {!editing && activeStudyReviewId !== rawEntryId && reviewScheduleStudyId !== rawEntryId && archiveAction(entry)}
               {entry.answers ? <JournalButton label={memoryMeditation ? "Meditate again" : "Revisit notes"} text={memoryMeditation ? "Meditate again" : "Revisit notes"} color={c.blue}
                 onPress={() => { setMenu(""); resumeSession(entry); }}/>
-                : !editing && entry.itemType !== "communityPost" && <JournalButton label="Edit entry" text="Edit entry" color={c.blue} onPress={() => {setMenu("");startEditJournalEntry(entry);}}/>}
+                : !editing && entry.itemType !== "communityPost" && <JournalButton label="Edit entry" text="Edit entry" color={c.blue} onPress={() => {setMenu("");editEntry(entry);}}/>}
               {due && phoneLayout && <JournalButton label="Review now" text={activeStudyReviewId === rawEntryId ? "Hide review" : "Review now"} color={c.blue} onPress={reviewNow}/>}
               {!!ref && <JournalButton label="Open in Bible" text="Open in Bible" color={c.blue} icon="book-outline" onPress={openPassage}/>}
               {entry.itemType === "communityPost" ? <Text style={{color:c.muted}}>Manage this shared post in Community. Archiving only changes your Journal.</Text> : <JournalButton label="Delete entry" text="Delete entry" icon="trash-outline" color={journalDarkMode ? "#ffb9af" : "#98362c"}
-                onPress={() => { setMenu(""); setPendingDeleteJournalEntryId(rawEntryId); setJournalDeleteStatus(""); }}/> }
+                onPress={() => { setMenu(""); setSnapshot(personal ? entry : null); setPendingDeleteJournalEntryId(rawEntryId); setJournalDeleteStatus(""); }}/> }
             </View>}
             {expanded && (
               <>
@@ -804,7 +834,7 @@ export function JournalTab(props: any) {
                           iconColor={journalDarkMode ? "#d4a768" : undefined}
                         />
                       )}
-                      {!entry.answers && entry.itemType !== "communityPost" && <ResumeButton label="Edit entry" icon="create-outline" onPress={() => startEditJournalEntry(entry)} style={[phoneLayout && styles.phoneJournalActionButton, journalDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneJournalActionText, journalDarkMode && styles.homeDarkResumeButtonText]} iconColor={journalDarkMode ? "#d4a768" : undefined} />}
+                      {!entry.answers && entry.itemType !== "communityPost" && <ResumeButton label="Edit entry" icon="create-outline" onPress={() => editEntry(entry)} style={[phoneLayout && styles.phoneJournalActionButton, journalDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneJournalActionText, journalDarkMode && styles.homeDarkResumeButtonText]} iconColor={journalDarkMode ? "#d4a768" : undefined} />}
                     </>
                   )}
                   {!editing && archiveOpen && activeStudyReviewId !== rawEntryId && reviewScheduleStudyId !== rawEntryId && archiveAction(entry)}
@@ -832,9 +862,10 @@ export function JournalTab(props: any) {
           <Text style={[styles.emptyJournalTitle, journalDarkMode && styles.accountDarkTitle]}>{archiveOpen && !journalSearchTerm && !journalDateFilterKey && !selectedJournalScriptureBook ? "Nothing archived yet" : filtered ? "No matching entries" : "No journal entries yet"}</Text>
           <Text style={[styles.emptyJournalText, journalDarkMode && styles.accountDarkMutedText]}>
             {journalSearchTerm
-              ? "Try a passage, method name, answer phrase, or encouragement word."
+              ? "Try a title, Scripture reference or phrase you wrote."
               : journalDateFilterKey || selectedJournalScriptureBook ? "Clear the date or passage to see more entries."
               : archiveOpen ? "Choose Archive from an entry’s three-dot menu or expand a draft to archive it."
+              : journalFilter === "personal" ? "Choose New entry (+) → Personal entry to write without starting a study."
               : journalFilter === "pinned" ? "Tap the star beside an entry to pin it here."
               : journalFilter === "reviews" ? "You have no study reviews due."
               : journalFilter === "drafts"
@@ -846,8 +877,8 @@ export function JournalTab(props: any) {
                   : journalFilter === "checkins"
                     ? "Encouragements appear here after you save one from Community."
                     : firstName
-                      ? `${firstName}, complete a study or save an encouragement to start building your journal.`
-                      : "Complete a study or save an encouragement to start building your journal."}
+                      ? `${firstName}, choose New entry (+) to write a personal entry or begin a study.`
+                      : "Choose New entry (+) to write a personal entry or begin a study."}
           </Text>
           {!filtered && (
             <AppButton
@@ -889,12 +920,7 @@ export function JournalTab(props: any) {
                 <Ionicons name="close-outline" size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
             </View>
-            {latest && menu === "featured" && <View style={[j.wrap,j.panel,{backgroundColor:c.soft}]}>
-        {archiveAction(latest,true)}
-        <JournalButton label="View all drafts" text="View all drafts" icon="create-outline" color={c.blue} onPress={() => choose("drafts")}/>
-      </View>}
-      {overview && !phoneLayout && <View style={[j.shortcuts,{borderColor:c.line}]}>{shortcuts}</View>}
-      {!!journalDeleteStatus && <Text style={styles.saveStatus}>{journalDeleteStatus}</Text>}
+            {!!journalDeleteStatus && <Text style={styles.saveStatus}>{journalDeleteStatus}</Text>}
             <View style={[styles.printOptionsActions, phoneLayout && styles.phoneRhythmGraceActions]}>
               <AppButton
                 label="Cancel"

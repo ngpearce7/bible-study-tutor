@@ -281,10 +281,12 @@ export const helpGuides = defineGuides([
   {
     id: "guided-study",
     topic: "Study", title: "How do I finish and save a guided study?", target: "study", preview: "study",
-    keywords: "review steps next questions journal coaching",
+    keywords: "review steps next questions journal coaching pin unpin scripture insert verse note highlight evidence",
     steps: [
       "In Bible, open Mark 1. Select verse 16, then verse 20. Choose Study in the verse toolbar.",
       "This example uses OIA (Observation, Interpretation, Application). Read Mark 1:16–20 twice. Use Aa to adjust the Scripture display in both Study and Bible. On a phone, tap Notebook. Choose Continue to reach Observe. Other methods have different step names.",
+      "Select one or more verses in Scripture. Pin keeps them above your notebook for this study session. Select a pinned verse and choose Unpin, or use × on the card to remove all pins. On a writing step, Insert adds the selected words to your answer.",
+      "Choose Highlight to mark a verse. For a verse note, select one verse and choose Note, under More if needed. Choose a highlight first if the verse has none.",
       "In Observe, write what you see in verse 18. What do Simon and Andrew leave behind? How quickly do they respond? Use Show guidance for extra help. Choose Continue to explore what their response means.",
       "Work through Interpret and Apply. If you’re stuck on a blank answer, open Study actions (••• at the top) and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",
       "Check your answers. Choose Back to edit to make changes, or Save study to finish. Wait for “Saved to Journal” before leaving."

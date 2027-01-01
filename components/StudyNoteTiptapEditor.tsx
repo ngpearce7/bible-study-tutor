@@ -1,6 +1,7 @@
 import { ContextTip } from "./ContextTip";
 import { Mark, mergeAttributes, Highlight, EditorContent, useEditor, type Editor, studyNoteExtensions } from "@/data/studyEditor";
-import { createElement, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import type { StudyInsert } from "@/data/studyVerseActions";
+import { useImperativeHandle, createElement, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { View } from "react-native";
 
 import { colors } from "@/components/ui";
@@ -71,6 +72,7 @@ const ScriptureTextColor = Mark.create({
 });
 
 export function StudyNoteTiptapEditor({
+  verseInsertRef,
   value,
   onChange,
   onSelectionChange,
@@ -99,6 +101,7 @@ export function StudyNoteTiptapEditor({
   components,
   helpers
 }: {
+  verseInsertRef: React.RefObject<StudyInsert | null>;
   value: string;
   onChange: (value: string, plainText?: string) => void;
   onSelectionChange: (selection: { start: number; end: number }) => void;
@@ -267,6 +270,15 @@ export function StudyNoteTiptapEditor({
       syncTiptapState(editor);
     }
   });
+
+  // Insert after a selection so a highlighted answer is never replaced. Keep one undo transaction.
+  useImperativeHandle(verseInsertRef, (): StudyInsert => excerpts => {
+    if (!editor || editor.isDestroyed || !editor.isEditable) return false;
+    const { to, $to } = editor.state.selection;
+    const prefix = $to.parent.textBetween(0, $to.parentOffset);
+    const quote = excerpts.map(e => helpers.richScriptureExpansion(e.reference, e.text, scriptureInsertSettings)).join("");
+    return editor.commands.insertContentAt(to, (/\S$/.test(prefix) ? "&nbsp;" : "") + quote);
+  }, [editor, helpers, scriptureInsertSettings]);
 
   useEffect(() => {
     if (!editor || lastHtmlRef.current === value) return;

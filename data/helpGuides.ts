@@ -39,7 +39,7 @@ export const helpGuides = defineGuides([
     topic: "Journal", title: "Where are my saved studies and notes?", target: "journal", popular: true, fix: true, preview: "journal",
     keywords: "recover restore see lost missing draft find older notes go entries reflections meditation encouragement pinned",
     steps: [
-      "Open Journal and clear any filters. Search for a passage such as Mark 1 or a phrase you wrote. Use Filter to narrow the results to studies or drafts.",
+      "Open Journal and clear any filters. Search for a passage such as Mark 1 or a phrase you wrote. Use Filters to narrow the results to studies or drafts.",
       "To browse by passage, choose Scripture, then the book and chapter. If you remember the date instead, choose Calendar.",
       "Looking for a note you wrote in Bible? Find the note icon in Bible, select the verse and choose Note. A bookmark alone marks a verse without adding a note."
     ]
@@ -800,8 +800,8 @@ export const helpGuides = defineGuides([
     topic: "Journal", title: "How do I pin an entry so I can find it again?", target: "journal",
     keywords: "favourite favorite star unpin saved studies",
     steps: [
-      "In Journal, find the entry in List and select its outlined star. A filled star marks a pinned entry.",
-      "Use Filter to find pinned entries. Select the filled star to unpin an entry without deleting it."
+      "In Journal, find the entry in Entries and select its outlined star. A filled star marks a pinned entry.",
+      "Use Filters to find pinned entries. Select the filled star to unpin an entry without deleting it."
     ]
   },
   {

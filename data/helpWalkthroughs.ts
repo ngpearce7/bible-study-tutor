@@ -35,7 +35,7 @@ export const walkthroughs = {
   ],
   journal: [
     { screen: "Journal", sample: "Mark 1", choices: ["Filter"], focus: "Filter" },
-    { screen: "Journal", choices: ["List", "Calendar", "Scripture"], focus: "Scripture" },
+    { screen: "Journal", choices: ["Entries", "Calendar", "Scripture"], focus: "Scripture" },
     { screen: "Bible · Mark 1:16", choices: ["Study", "Highlight", "Note", "More"], focus: "Note" }
   ],
   plans: [

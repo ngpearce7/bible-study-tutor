@@ -2819,7 +2819,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const baseJournalEntries = shouldRenderJournal ? [
     ...(journalFilter === "reviews" ? dueStudyReviews || [] : []),
     ...(journalFilter === "all" || journalFilter === "pinned" || journalFilter === "studies" || journalFilter === "meditations" ? journalSessionEntries : []),
-    ...(journalFilter === "all" || journalFilter === "checkins" ? checkins || [] : [])
+    ...(journalFilter === "all" || journalFilter === "pinned" || journalFilter === "checkins" ? checkins || [] : [])
   ]
     .filter((entry: any) => (journalFilter === "pinned" ? pinnedEntryIds.has(String(entry._id)) : true))
     .filter((entry: any) => matchesJournalSearch(entry, journalSearchTerm))
@@ -5522,13 +5522,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     try {
       if (entry.answers) {
         await deleteSessionMutation({ profileId: activeProfileId, sessionId: entry._id });
-        const nextPinnedEntries = pinnedJournalEntryIds.filter((id) => id !== entryId);
-        setPinnedJournalEntryIds(nextPinnedEntries);
-        persistPinnedJournalEntries(nextPinnedEntries);
       } else {
         await deleteCheckinMutation({ profileId: activeProfileId, checkinId: entry._id });
       }
 
+      if (pinnedJournalEntryIds.includes(entryId)) {
+        const nextPinnedEntries = pinnedJournalEntryIds.filter((id) => id !== entryId);
+        setPinnedJournalEntryIds(nextPinnedEntries);
+        persistPinnedJournalEntries(nextPinnedEntries);
+      }
       setPendingDeleteJournalEntryId("");
       setJournalDeleteStatus("");
       setJournalStatus("Journal entry deleted");
@@ -9539,7 +9541,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             claim={(start, utcOffsetMinutes) => claimSeasonalNotice({ profileId: activeProfileId, start, utcOffsetMinutes })}
             onPlan={viewSeasonalPlan} />
         )}
-        {!["home", "study", "memory", "plans", "help", "bible", "accountability", "methods"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
+        {!["home", "study", "memory", "plans", "help", "bible", "accountability", "methods", "journal"].includes(tab) && <View style={styles.contextHelpToolbar}>{renderContextHelpButton()}</View>}
         {browseTab === "accountability" && browse && <TabErrorBoundary resetKey={browseTab} fallback={<Text>Couldn’t load this tab. Please try again.</Text>}>
           {browse.render(() => requestFullAccess(true))}
         </TabErrorBoundary>}
@@ -12344,6 +12346,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           >
             <Suspense fallback={<Card style={[styles.journalCard, journalDarkMode && styles.accountDarkMainCard]}><Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>Loading journal...</Text></Card>}>
               <LazyJournalTab
+              contextHelpControl={renderContextHelpButton()}
+              pickResumeStepIndex={pickResumeStepIndex}
+              translation={bibleTranslation}
+              openBible={openReaderReference}
               styles={styles}
               journalDarkMode={journalDarkMode}
               phoneLayout={phoneLayout}

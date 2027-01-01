@@ -218,7 +218,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "saved-studies", title: "Journal calendar help",
       icon: "calendar-outline",
       summary: "Calendar view helps you return to entries by the day they were created.",
-      tips: ["Tap a day to filter the journal.", "Use Clear date to return to all entries.", "Switch back to List when you want the simplest reading view."]
+      tips: ["Tap a day to filter the journal.", "Use Clear date to return to all entries.", "Switch back to Entries for a simple list."]
     };
   }
 
@@ -366,11 +366,11 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       icon: "journal-outline",
       summary: "Journal is where saved studies, drafts, highlights, reflections, encouragements, and reviews come back together.",
       tips: [
-        "Use List for quick scanning and expand only the entry you need.",
+        "In Entries, choose Resume to continue your latest draft or tap a title to open an entry.",
         "Use Calendar when you remember the date.",
         "Use Scripture view when you remember the book or chapter.",
-        "Filter by Study, Meditation, Highlight, Encouragement, Draft, Completed, or Pinned.",
-        "Expand an entry to read, revisit, schedule, edit, pin, or delete it."
+        "Open Filters to find drafts, highlights, reviews or pinned entries.",
+        "Tap the star to pin or unpin an entry. Open its three-dot menu for more actions."
       ]
     },
     account: {

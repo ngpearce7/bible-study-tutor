@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { methods } from "@/data/methods";
+import { communityReferences } from "@/data/communityScripture";
+import { ContinueStudying, JournalButton, JournalScripture, JournalTitle, journalPalette, j } from "./JournalLayout";
 import { EncryptionBadge } from "@/components/EncryptionBadge";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
@@ -12,11 +16,12 @@ import {
   JournalScriptureBrowser,
   PassageMarkupSummary
 } from "@/components/JournalDisplayHelpers";
-import { AppButton, Card, Eyebrow, colors } from "@/components/ui";
+import { AppButton, colors } from "@/components/ui";
 
 export function JournalTab(props: any) {
   const {
     styles,
+    contextHelpControl, pickResumeStepIndex, translation, openBible,
     journalDarkMode,
     phoneLayout,
     firstName,
@@ -206,101 +211,87 @@ export function JournalTab(props: any) {
     </>
   );
 
+  const c = journalPalette(journalDarkMode);
+  const [menu, setMenu] = useState("");
+  const toggleMenu = (key: string) => setMenu(current => current === key ? "" : key);
+  const choose = (key: string) => {
+    setMenu("");
+    setJournalFilter(key);
+    if (phoneLayout && journalFiltersOpen) setJournalFiltersOpen(false);
+  };
+  const filtered = !!(journalSearchTerm || journalFilter !== "all" || journalDateFilterKey || selectedJournalScriptureBook);
+  const overview = journalView === "list" && !filtered;
+  const latest = overview && showDraftsSection && methods.some(m => m.id === visibleDrafts[0]?.methodId) ? visibleDrafts[0] : null;
+  const draftsToShow = latest ? visibleDrafts.slice(1) : visibleDrafts;
+  const entryStyle = [j.entry, {borderColor:c.line}, phoneLayout && {padding:10,paddingRight:6}];
+  const groupTitle = [j.heading, {color:c.ink,fontSize:phoneLayout ? 17 : 19}];
+  const shortcut = (key: string, text: string, count: number, icon: keyof typeof Ionicons.glyphMap) =>
+    <JournalButton label={text + " (" + count + ")"} text={text} count={count} color={c.blue} icon={icon} onPress={() => choose(key)} />;
+  const shortcuts = <>
+    {shortcut("pinned","Pinned",pinnedEntryIds.size,"star-outline")}
+    {shortcut("reviews","Reviews due",dueStudyReviewCount,"time-outline")}
+    {shortcut("highlights","Highlights",totalSavedHighlightCount,"color-wand-outline")}
+  </>;
   return (
-    <View style={journalDarkMode && styles.accountDarkLayout}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
-        <Eyebrow>Saved work</Eyebrow>
-        <EncryptionBadge mode="journal" dark={journalDarkMode} />
+    <View style={[j.shell, {backgroundColor:c.surface,borderColor:c.line}, phoneLayout && {padding:12,gap:15}]}>
+      <View style={j.row}>
+        <Text accessibilityRole="header" style={[j.grow,{fontSize:phoneLayout ? 24 : 27,fontWeight:"800",letterSpacing:-0.8,color:c.ink}]}>Journal</Text>
+        {contextHelpControl}
+        <JournalButton label="New entry" icon="add-circle-outline" text={phoneLayout ? undefined : "New entry"}
+          color={c.gold} expanded={menu === "new"} onPress={() => toggleMenu("new")}
+          style={!phoneLayout && {borderRadius:24,borderWidth:1,borderColor:c.line,paddingHorizontal:14,marginHorizontal:8}}/>
+        <JournalButton label="Journal actions" icon="ellipsis-horizontal" color={c.blue} expanded={menu === "tools"} onPress={() => toggleMenu("tools")}/>
       </View>
-      <Text style={[styles.title, journalDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, your study journal` : "Your study journal"}</Text>
-      <Text style={[styles.titleSupport, journalDarkMode && styles.accountDarkMutedText]}>Return to what God has been teaching you through studies, highlights, reflections, and encouragements.</Text>
-      <View style={[styles.journalSearchBox, phoneLayout && styles.phoneJournalSearchBox, journalDarkMode && styles.accountDarkInput]}>
-        <Ionicons name="search-outline" size={18} color={journalDarkMode ? "#d4a768" : colors.coral} />
-        <TextInput
-          value={journalSearch}
-          onChangeText={setJournalSearch}
-          placeholder="Search passage, method, note, or answer"
-          placeholderTextColor={journalDarkMode ? "#8f8678" : undefined}
-          style={[styles.journalSearchInput, phoneLayout && styles.phoneJournalSearchInput, journalDarkMode && styles.accountDarkText]}
-        />
-        {!!journalSearch.trim() && (
-          <Pressable onPress={() => setJournalSearch("")} style={styles.clearSearchButton}>
-            <Ionicons name="close-outline" size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
-          </Pressable>
-        )}
-      </View>
-      <View style={[styles.journalViewRow, phoneLayout && styles.phoneJournalViewRow]}>
-        <View style={[styles.journalViewToggle, journalDarkMode && styles.accountDarkSegmentedRow]}>
-          {[
-            ["list", "List", "list-outline"],
-            ["calendar", "Calendar", "calendar-outline"],
-            ["scripture", "Scripture", "book-outline"]
-          ].map(([key, label, icon]) => (
-            <Pressable
-              key={key}
-                    onPress={() => setJournalView(key)}
-              style={[styles.journalViewButton, journalView === key && styles.activeJournalViewButton, journalDarkMode && journalView === key && styles.darkActiveJournalViewButton]}
-            >
-              <Ionicons name={icon as any} size={15} color={journalDarkMode ? "#d4a768" : (journalView === key ? "white" : colors.oliveDark)} />
-              <Text style={[styles.journalViewText, journalDarkMode && styles.accountDarkMutedText, journalView === key && styles.activeJournalViewText, journalDarkMode && journalView === key && styles.studyDarkAccentText]}>{label}</Text>
-            </Pressable>
-          ))}
+      {menu === "new" && <View style={[j.panel,{backgroundColor:c.soft}]}>
+        <Text style={groupTitle}>New entry</Text>
+        <Text style={{color:c.muted}}>Choose where to begin. Save your work there to return to it in Journal.</Text>
+        <View style={j.wrap}>
+          <JournalButton label="Open Study" text="Open Study" icon="book-outline" color={c.blue} onPress={() => setTab("study")}/>
+          <JournalButton label="Reflect on a highlight" text="Reflect on a highlight" icon="color-wand-outline" color={c.blue} onPress={() => choose("highlights")}/>
+          <JournalButton label="Open Memory" text="Open Memory" icon="sparkles-outline" color={c.blue} onPress={() => setTab("memory")}/>
         </View>
-        {!!journalDateFilterKey && (
-          <Pressable onPress={() => setJournalDateFilterKey("")} style={[styles.clearDateFilterButton, journalDarkMode && styles.homeDarkResumeButton]}>
-            <Text style={[styles.clearDateFilterText, journalDarkMode && styles.homeDarkResumeButtonText]}>Clear date</Text>
-          </Pressable>
-        )}
+      </View>}
+      {menu === "tools" && <View style={[j.panel,{backgroundColor:c.soft}]}>
+        <View style={j.wrap}>
+          {shortcuts}
+          <JournalButton label="Show drafts" text="Drafts" icon="create-outline" color={c.blue} onPress={() => choose("drafts")}/>
+          <EncryptionBadge mode="journal" dark={journalDarkMode}/>
+        </View>
+        <Text style={{color:c.muted}}>{buildJournalGuideText(journalFilter,totalSavedHighlightCount)}</Text>
+      </View>}
+      <View style={[j.row,{backgroundColor:c.soft,padding:4,borderRadius:30}]}>
+        {([["list","Entries","list-outline"],["calendar","Calendar","calendar-outline"],["scripture","Scripture","book-outline"]] as const).map(([key,label,icon]) => {
+          const active = journalView === key;
+          return <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active}}
+            style={[j.button,j.grow,{backgroundColor:active ? c.button : undefined,borderRadius:24}]}
+            onPress={() => { setMenu(""); setJournalView(key); }}>
+            {!phoneLayout && <Ionicons name={icon} size={18} color={active ? c.onButton : c.blue}/>}
+            <Text style={[j.buttonText,{fontSize:phoneLayout ? 13 : 14,color:active ? c.onButton : c.blue}]}>{label}</Text>
+          </Pressable>;
+        })}
       </View>
-      <View style={[styles.journalFilterPanel, journalDarkMode && styles.accountDarkSection]}>
-        <Pressable
-          onPress={() => setJournalFiltersOpen((current: boolean) => !current)}
-          style={styles.journalFilterSummary}
-          accessibilityRole="button"
-          accessibilityLabel={journalFiltersOpen ? "Hide journal filters" : "Show journal filters"}
-        >
-          <View style={styles.journalFilterSummaryCopy}>
-            <Text style={[styles.lastCheckinLabel, journalDarkMode && styles.studyDarkAccentText]}>Filter</Text>
-            <Text style={[styles.journalFilterSummaryText, journalDarkMode && styles.accountDarkTitle]}>{activeJournalFilterLabel}</Text>
-          </View>
-          <View style={styles.journalFilterSummaryRight}>
-            {journalFilter !== "all" && (
-              <Pressable
-                onPress={(event) => {
-                  event.stopPropagation();
-                  setJournalFilter("all");
-                }}
-                style={[styles.clearPassageFilterInlineButton, journalDarkMode && styles.homeDarkResumeButton]}
-              >
-                <Ionicons name="close-outline" size={14} color={journalDarkMode ? "#d4a768" : colors.coral} />
-                <Text style={[styles.clearPassageFilterInlineText, journalDarkMode && styles.homeDarkResumeButtonText]}>Clear</Text>
-              </Pressable>
-            )}
-            <Ionicons name={journalFiltersOpen ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
-          </View>
-        </Pressable>
-        {journalFiltersOpen && (
-          <View style={[styles.filterRow, styles.journalFilterChipGrid, phoneLayout && styles.phoneJournalFilterRow]}>
-                  {journalFilterOptions.map(({ key, label, icon }: any) => (
-              <Pressable
-                key={key}
-                onPress={() => {
-                  setJournalFilter(key);
-                  if (phoneLayout) setJournalFiltersOpen(false);
-                }}
-                style={[styles.filterChip, styles.journalFilterChoiceChip, phoneLayout && styles.phoneJournalFilterChip, journalDarkMode && styles.printDarkOptionChip, journalFilter === key && styles.activeFilterChip]}
-              >
-                <Ionicons name={icon} size={14} color={journalFilter === key ? "white" : (journalDarkMode ? "#d4a768" : colors.oliveDark)} />
-                <Text style={[styles.filterText, phoneLayout && styles.phoneJournalFilterText, journalDarkMode && styles.accountDarkMutedText, journalFilter === key && styles.activeFilterText]}>{label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
+      <View style={[j.row,{gap:10}]}>
+        <View style={[j.row,j.grow,j.outline,{borderColor:c.line,gap:8,paddingRight:4}]}>
+          <Ionicons name="search-outline" size={19} color={c.gold}/>
+          <TextInput value={journalSearch} onChangeText={setJournalSearch} accessibilityLabel="Search your journal" placeholder="Search your journal"
+            placeholderTextColor={c.muted} style={[j.grow,{color:c.ink,fontSize:16,minHeight:44}]} />
+          {!!journalSearch && <JournalButton label="Clear search" color={c.blue} icon="close-outline" onPress={() => setJournalSearch("")}/>}
+        </View>
+        <JournalButton label={journalFiltersOpen ? "Hide journal filters" : "Show journal filters"} icon="options-outline" expanded={journalFiltersOpen}
+          style={[j.outline,{borderColor:c.line,backgroundColor:journalFiltersOpen || journalFilter !== "all" ? c.soft : undefined}]}
+          color={c.blue} text={phoneLayout ? undefined : "Filters"} onPress={() => { setMenu(""); setJournalFiltersOpen((current: boolean) => !current); }}/>
       </View>
-      <View style={[styles.journalGuideBox, phoneLayout && styles.phoneJournalGuideBox, journalDarkMode && styles.accountDarkSection]}>
-        <Ionicons name={journalFilter === "reviews" ? "refresh-circle-outline" : journalFilter === "highlights" ? "color-wand-outline" : journalFilter === "checkins" ? "chatbubbles-outline" : journalFilter === "meditations" ? "sparkles-outline" : "reader-outline"} size={18} color={journalDarkMode ? "#d4a768" : colors.coral} />
-        <Text style={[styles.journalGuideText, journalDarkMode && styles.accountDarkText]}>{buildJournalGuideText(journalFilter, totalSavedHighlightCount)}</Text>
-      </View>
+      {journalFiltersOpen && <View style={j.wrap}>
+        {journalFilterOptions.map(({key,label,icon}:any) => <JournalButton key={key} label={label} icon={icon} text={label} selected={journalFilter === key}
+          style={{paddingHorizontal:12,borderRadius:22,backgroundColor:journalFilter === key ? c.button : c.soft}}
+          color={journalFilter === key ? c.onButton : c.blue} onPress={() => choose(key)}/>)}
+      </View>}
+      {filtered && <View style={[j.wrap,{justifyContent:"space-between"}]}>
+        <Text style={{color:c.muted}}>{activeJournalFilterLabel} · {journalFilter === "highlights" ? highlightJournalEntries.length : journalEntries.length + (showDraftsSection ? visibleDrafts.length : 0)} shown</Text>
+        <JournalButton label="Clear all filters and search" text="Clear all" color={c.blue} onPress={() => {
+          setJournalSearch(""); choose("all"); setJournalDateFilterKey(""); setSelectedJournalScripture("",0);
+        }}/>
+      </View>}
       {journalView === "calendar" && (
         <JournalCalendar
           styles={styles}
@@ -336,6 +327,7 @@ export function JournalTab(props: any) {
           <Text style={[styles.dateFilterText, journalDarkMode && styles.accountDarkText]}>
             {`${formatJournalDateKey(journalDateFilterKey)} · ${selectedJournalDateEntryCount} entr${selectedJournalDateEntryCount === 1 ? "y" : "ies"}`}
           </Text>
+          <JournalButton color={c.blue} label="Clear date" text="Clear date" onPress={() => setJournalDateFilterKey("")}/>
         </View>
       )}
       {!!selectedJournalScriptureBook && selectedJournalScriptureChapter > 0 && (
@@ -353,74 +345,34 @@ export function JournalTab(props: any) {
           </Pressable>
         </View>
       )}
-      {journalFilter === "all" && dueStudyReviewCount > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setJournalFilter("reviews")}
-          style={[styles.highlightLibraryPanel, phoneLayout && styles.phoneHighlightLibraryPanel, journalDarkMode && styles.accountDarkSection]}
-        >
-          <View style={[styles.highlightLibraryIcon, journalDarkMode && styles.homeDarkIconBubble]}>
-            <Ionicons name="refresh-circle-outline" size={19} color={journalDarkMode ? "#d4a768" : colors.coral} />
-          </View>
-          <View style={styles.highlightLibraryCopy}>
-            <Text style={[styles.highlightLibraryTitle, journalDarkMode && styles.accountDarkTitle]}>Studies ready to review</Text>
-            <Text style={[styles.highlightLibraryText, journalDarkMode && styles.accountDarkMutedText]}>
-              {`${dueStudyReviewCount} saved stud${dueStudyReviewCount === 1 ? "y is" : "ies are"} ready for a fresh look.`}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward-outline" size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
-        </Pressable>
-      )}
-      {journalFilter === "all" && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setJournalFilter("highlights")}
-          style={[styles.highlightLibraryPanel, phoneLayout && styles.phoneHighlightLibraryPanel, journalDarkMode && styles.accountDarkSection]}
-        >
-          <View style={[styles.highlightLibraryIcon, journalDarkMode && styles.homeDarkIconBubble]}>
-            <Ionicons name="color-wand-outline" size={19} color={journalDarkMode ? "#d4a768" : colors.coral} />
-          </View>
-          <View style={styles.highlightLibraryCopy}>
-            <Text style={[styles.highlightLibraryTitle, journalDarkMode && styles.accountDarkTitle]}>Highlight library</Text>
-            <Text style={[styles.highlightLibraryText, journalDarkMode && styles.accountDarkMutedText]}>
-              {totalSavedHighlightCount > 0
-                ? `${totalSavedHighlightCount} saved highlight${totalSavedHighlightCount === 1 ? "" : "s"} from your studies and drafts.`
-                : "Highlighted verses and notes will collect here once you save a study."}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward-outline" size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
-        </Pressable>
-      )}
+      {latest && <ContinueStudying draft={latest} phone={phoneLayout} palette={c}
+        index={pickResumeStepIndex(latest.answers, latest.stepIndex, latest.methodId)}
+        resume={() => resumeDraft(latest)} showDrafts={() => choose("drafts")}/>}
+      {overview && !phoneLayout && <View style={[j.shortcuts,{borderColor:c.line}]}>{shortcuts}</View>}
       {!!reflectionStatus && <Text style={styles.saveStatus}>{reflectionStatus}</Text>}
+      {!!journalDeleteStatus && !pendingDeleteJournalEntryId && <Text accessibilityRole="alert" style={{color:c.muted}}>{journalDeleteStatus}</Text>}
       {!!journalStatus && <Text style={styles.saveStatus}>{journalStatus}</Text>}
-      {showDraftsSection && (
-        <View style={styles.journalSection}>
-          <Text style={[styles.sectionTitle, journalDarkMode && styles.accountDarkTitle]}>In progress</Text>
-          {visibleDrafts.map((draft: any) => {
+      {showDraftsSection && draftsToShow.length > 0 && (
+        <View style={{gap:10}}>
+          <Text style={groupTitle}>{latest ? "Other drafts" : "In progress"}</Text>
+          {draftsToShow.map((draft: any) => {
             const draftEntryId = `draft:${draft._id}`;
             const expanded = isJournalEntryExpanded(draftEntryId);
+            const step = pickResumeStepIndex(draft.answers, draft.stepIndex, draft.methodId);
             return (
-              <Card key={draft._id} style={[styles.journalCard, phoneLayout && styles.phoneJournalCard, !expanded && styles.collapsedJournalCard, journalDarkMode && styles.accountDarkMainCard]}>
-                <Pressable onPress={() => toggleJournalEntryExpanded(draftEntryId)} style={styles.journalCompactHeader}>
-                  <View style={styles.journalHeaderCopyRow}>
-                    <View style={[styles.journalEntryTypeIcon, journalDarkMode && styles.homeDarkIconBubble]}>
-                      <Ionicons name="create-outline" size={16} color={journalDarkMode ? "#d4a768" : colors.coral} />
-                    </View>
-                    <View style={styles.journalTitleBlock}>
-                      <Text style={[styles.cardTitle, journalDarkMode && styles.accountDarkTitle]} numberOfLines={phoneLayout ? 2 : 1}>{draft.passageReference || draft.passage}</Text>
-                      <Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>
-                        {draft.methodName} · Step {draft.stepIndex + 1} · Created {formatJournalCreatedDate(draft)}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.journalStatusCluster}>
-                    <EncryptionBadge mode="saved" record={draft} dark={journalDarkMode} />
-                    <Text style={[styles.draftPill, journalDarkMode && styles.plansDarkDraftPill]}>Draft</Text>
-                    <Ionicons name={expanded ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
-                  </View>
-                </Pressable>
+              <View key={draft._id} style={entryStyle}>
+                <View style={j.row}>
+                  <JournalTitle title={draft.passageReference || draft.passage} description={`Draft · ${methods.find(m => m.id === draft.methodId)?.short || draft.methodName} · Step ${step + 1}`}
+                    icon="create-outline" phone={phoneLayout} palette={c} expanded={expanded} toggle={() => toggleJournalEntryExpanded(draftEntryId)}/>
+                  <JournalButton label={`Resume ${draft.passage}`} text="Resume" color={c.blue} onPress={() => resumeDraft(draft)}/>
+                </View>
                 {expanded && (
                   <>
+                    <View style={j.row}>
+                      <Text style={[j.grow,{color:c.muted}]}>Created {formatJournalCreatedDate(draft)}</Text>
+                      <EncryptionBadge mode="saved" record={draft} dark={journalDarkMode}/>
+                    </View>
+                    {!!draft.passageText && <Text selectable style={[j.verse,{color:c.ink}]} numberOfLines={5}>{draft.passageText}</Text>}
                     {draft.answers
                       .filter((item: any) => item.answer.trim())
                       .slice(0, 2)
@@ -434,10 +386,13 @@ export function JournalTab(props: any) {
                       ))}
                     <PassageMarkupSummary styles={styles} markups={draft.passageMarkups || []} darkMode={journalDarkMode} />
                     <View style={[styles.journalActions, phoneLayout && styles.phoneJournalActions]}>
-                      <ResumeButton label="Resume into study" onPress={() => resumeDraft(draft)} style={[phoneLayout && styles.phoneJournalActionButton, journalDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneJournalActionText, journalDarkMode && styles.homeDarkResumeButtonText]} iconColor={journalDarkMode ? "#d4a768" : undefined} />
+                      {pendingArchiveDraftId === draft._id && <>
+                        <Text style={{color:c.muted}}>Delete this draft permanently? This cannot be undone.</Text>
+                        <JournalButton label="Keep draft" text="Keep draft" color={c.blue} onPress={() => setPendingArchiveDraftId("")}/>
+                      </>}
                       <ResumeButton
-                        label={pendingArchiveDraftId === draft._id ? "Confirm archive" : "Archive draft"}
-                        icon="archive-outline"
+                        label={pendingArchiveDraftId === draft._id ? "Confirm delete" : "Delete draft"}
+                        icon="trash-outline"
                         onPress={() =>
                           pendingArchiveDraftId === draft._id ? deleteDraft(draft._id) : setPendingArchiveDraftId(draft._id)
                         }
@@ -448,39 +403,31 @@ export function JournalTab(props: any) {
                     </View>
                   </>
                 )}
-              </Card>
+              </View>
             );
           })}
         </View>
       )}
       {showHighlightsSection && (
-        <View style={styles.journalSection}>
+        <View style={{gap:10}}>
           <Text style={[styles.sectionTitle, journalDarkMode && styles.accountDarkTitle]}>Highlights</Text>
           <Text style={[styles.sectionHelp, journalDarkMode && styles.accountDarkMutedText]}>Use Create reflection to turn marked verses into a key insight, prayer, and next step.</Text>
                 {highlightJournalEntries.map((item: any) => {
             const expanded = isJournalEntryExpanded(item.id) || activeReflectionEntryId === item.id;
             return (
-              <Card key={item.id} style={[styles.journalCard, phoneLayout && styles.phoneJournalCard, !expanded && styles.collapsedJournalCard, journalDarkMode && styles.accountDarkMainCard]}>
-                <Pressable onPress={() => toggleJournalEntryExpanded(item.id)} style={styles.journalCompactHeader}>
-                  <View style={styles.journalHeaderCopyRow}>
-                    <View style={[styles.journalEntryTypeIcon, journalDarkMode && styles.homeDarkIconBubble]}>
-                      <Ionicons name="color-wand-outline" size={16} color={journalDarkMode ? "#d4a768" : colors.coral} />
-                    </View>
-                    <View style={styles.journalTitleBlock}>
-                      <Text style={[styles.cardTitle, journalDarkMode && styles.accountDarkTitle]} numberOfLines={phoneLayout ? 2 : 1}>{item.passage}</Text>
-                      <Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>
-                        {item.methodName} · Created {formatJournalCreatedDate(item)}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.journalStatusCluster}>
-                    <EncryptionBadge mode="saved" record={item.entry} dark={journalDarkMode} />
-                    <Text style={[styles.draftPill, journalDarkMode && styles.plansDarkDraftPill]}>{item.source === "draft" ? "Draft" : `${item.markups.length} highlight${item.markups.length === 1 ? "" : "s"}`}</Text>
-                    <Ionicons name={expanded ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
-                  </View>
-                </Pressable>
+              <View key={item.id} style={entryStyle}>
+                <View style={j.row}>
+                  <JournalTitle title={item.passage} description={`${item.source === "draft" ? "Draft · " : ""}${item.markups.length} highlight${item.markups.length === 1 ? "" : "s"}`}
+                    icon="color-wand-outline" warm phone={phoneLayout} palette={c} expanded={expanded} toggle={() => toggleJournalEntryExpanded(item.id)}/>
+                  <JournalButton label={expanded ? "Close highlights" : "Show highlights"} icon={expanded ? "chevron-up-outline" : "chevron-down-outline"} color={c.blue}
+                    expanded={expanded} onPress={() => toggleJournalEntryExpanded(item.id)}/>
+                </View>
                 {expanded && (
                   <>
+                    <View style={j.row}>
+                      <Text style={[j.grow,{color:c.muted}]}>{item.methodName} · Created {formatJournalCreatedDate(item)}</Text>
+                      <EncryptionBadge mode="saved" record={item.entry} dark={journalDarkMode}/>
+                    </View>
                     <PassageMarkupSummary styles={styles} markups={item.markups} darkMode={journalDarkMode} />
                     {activeReflectionEntryId === item.id && (
                       <View style={[styles.reflectionBox, journalDarkMode && styles.accountDarkInsetBox]}>
@@ -527,17 +474,16 @@ export function JournalTab(props: any) {
                     </View>
                   </>
                 )}
-              </Card>
+              </View>
             );
           })}
         </View>
       )}
       {journalEntries.length > 0 && (
-        <View style={styles.journalSection}>
-          <Text style={[styles.sectionTitle, journalDarkMode && styles.accountDarkTitle]}>{journalFilter === "studies" ? "Completed studies" : journalFilter === "meditations" ? "Meditations" : journalFilter === "checkins" ? "Encouragements" : "Saved entries"}</Text>
-                {groupedJournalEntries.map((group: any) => (
-            <View key={group.title} style={styles.journalDateGroup}>
-              <Text style={[styles.journalDateGroupTitle, journalDarkMode && styles.accountDarkMutedText]}>{group.title}</Text>
+        <View style={{gap:20}}>
+          {groupedJournalEntries.map((group: any) => (
+            <View key={group.title} style={{gap:10}}>
+              <Text accessibilityRole="header" style={groupTitle}>{group.title}</Text>
               {group.entries.map((entry: any) => {
         const rawEntryId = String(entry._id);
         const entryId = `entry:${rawEntryId}`;
@@ -561,48 +507,54 @@ export function JournalTab(props: any) {
             : "Encouragement";
         const journalHeaderStatus = entry.answers && !memoryMeditation && entry.reviewStatus === "scheduled" ? "Study" : entryStatus;
 
+        const ref = communityReferences(entry.passage || "").find(match => match.label === entry.passage?.trim())?.passage;
+        const due = entry.answers && !memoryMeditation && entry.reviewStatus === "scheduled" && isStudyReviewDue(entry);
+        const method = methods.find(m => m.id === entry.methodId);
+        const description = memoryMeditation ? "Memory meditation" : entry.answers
+          ? "Guided study · " + (method?.short || entry.methodName) : journalHeaderStatus;
+        const openPassage = () => ref && openBible(ref, []);
+        const reviewNow = () => {
+          setMenu("");
+          setActiveStudyReviewId(activeStudyReviewId === rawEntryId ? "" : rawEntryId);
+          setStudyReviewNote("");
+        };
         return (
-          <Card key={entry._id} style={[styles.journalCard, phoneLayout && styles.phoneJournalCard, !expanded && styles.collapsedJournalCard, journalDarkMode && styles.accountDarkMainCard]}>
-            <View style={styles.journalCompactHeader}>
-              <Pressable onPress={() => toggleJournalEntryExpanded(entryId)} style={styles.journalCompactTitleButton}>
-                <View style={styles.journalHeaderCopyRow}>
-                  <View style={[styles.journalEntryTypeIcon, journalDarkMode && styles.homeDarkIconBubble]}>
-                    <Ionicons name={getJournalEntryIcon(journalHeaderStatus)} size={16} color={journalDarkMode ? "#d4a768" : colors.coral} />
-                  </View>
-                  <View style={styles.journalTitleBlock}>
-                    <Text style={[styles.cardTitle, journalDarkMode && styles.accountDarkTitle]} numberOfLines={phoneLayout ? 2 : 1}>{entryTitle}</Text>
-                    <Text style={[styles.muted, journalDarkMode && styles.accountDarkMutedText]}>{entry.methodName ? `${entry.methodName} · Created ${formatJournalCreatedDate(entry)}` : `Created ${formatJournalCreatedDate(entry)}`}</Text>
-                  </View>
-                </View>
-                <Ionicons name={expanded ? "chevron-up-outline" : "chevron-down-outline"} size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
-              </Pressable>
-              <View style={styles.journalStatusCluster}>
-                <EncryptionBadge mode="saved" record={entry} dark={journalDarkMode} />
-                <Text style={[styles.draftPill, journalDarkMode && styles.plansDarkDraftPill]}>{journalHeaderStatus}</Text>
-                {entry.answers && !memoryMeditation && (
-                  <View style={[styles.journalHeaderIconStack, phoneLayout && styles.phoneJournalHeaderIconStack]}>
-                    {entry.reviewStatus === "scheduled" && (
-                      <View
-                        accessible
-                        accessibilityLabel={isStudyReviewDue(entry) ? "Study review due" : `Review scheduled for ${formatReviewDate(entry.reviewAt)}`}
-                        style={[styles.reviewScheduledIndicator, journalDarkMode && styles.homeDarkIconBubble]}
-                      >
-                        <Ionicons name="refresh-circle-outline" size={18} color={journalDarkMode ? "#d4a768" : colors.coral} />
-                      </View>
-                    )}
-                    <Pressable
-                      onPress={() => togglePinnedJournalEntry(rawEntryId)}
-                      style={[styles.pinJournalIconButton, journalDarkMode && styles.homeDarkIconBubble, pinned && styles.activePinJournalIconButton]}
-                      accessibilityLabel={pinned ? "Unpin journal entry" : "Pin journal entry"}
-                    >
-                      <Ionicons name={pinned ? "star" : "star-outline"} size={16} color={pinned ? "#2f7d4f" : (journalDarkMode ? "#bbb8b4" : colors.muted)} />
-                    </Pressable>
+          <View key={entry._id} style={entryStyle}>
+            <View style={j.row}>
+              <JournalTitle title={entryTitle} description={description} icon={method ? "book-outline" : getJournalEntryIcon(journalHeaderStatus)}
+                warm={memoryMeditation || !entry.answers} phone={phoneLayout} palette={c} expanded={expanded}
+                toggle={() => { setMenu(""); toggleJournalEntryExpanded(entryId); }}/>
+              <View style={[styles.journalHeaderIconStack, phoneLayout && styles.phoneJournalHeaderIconStack]}>
+                {entry.reviewStatus === "scheduled" && (
+                  <View accessible={!due || phoneLayout} accessibilityLabel={isStudyReviewDue(entry) ? "Study review due" : `Review scheduled for ${formatReviewDate(entry.reviewAt)}`}
+                    style={due && !phoneLayout ? undefined : [styles.reviewScheduledIndicator,{backgroundColor:c.soft,borderColor:c.line}]}>
+                    {due && !phoneLayout
+                      ? <JournalButton label={activeStudyReviewId === rawEntryId ? "Hide review" : "Review now"} text={activeStudyReviewId === rawEntryId ? "Hide review" : "Review now"} onPress={reviewNow} color={c.blue}/>
+                      : <Ionicons name="refresh-circle-outline" size={17} color={c.gold}/>}
                   </View>
                 )}
+                <JournalButton label={pinned ? "Unpin journal entry" : "Pin journal entry"} icon={pinned ? "star" : "star-outline"} color={pinned ? c.gold : c.muted} selected={pinned}
+                  onPress={() => togglePinnedJournalEntry(rawEntryId)}/>
               </View>
+              <JournalButton label={`Actions for ${entryTitle}`} icon="ellipsis-horizontal" color={c.blue} expanded={menu === entryId}
+                onPress={() => toggleMenu(entryId)}/>
             </View>
+            {menu === entryId && <View style={[j.wrap,j.panel,{backgroundColor:c.soft}]}>
+              {entry.answers ? <JournalButton label={memoryMeditation ? "Meditate again" : "Revisit notes"} text={memoryMeditation ? "Meditate again" : "Revisit notes"} color={c.blue}
+                onPress={() => { setMenu(""); resumeSession(entry); }}/>
+                : !editing && <JournalButton label="Edit entry" text="Edit entry" color={c.blue} onPress={() => {setMenu("");startEditJournalEntry(entry);}}/>}
+              {due && phoneLayout && <JournalButton label="Review now" text={activeStudyReviewId === rawEntryId ? "Hide review" : "Review now"} color={c.blue} onPress={reviewNow}/>}
+              {!!ref && <JournalButton label="Open in Bible" text="Open in Bible" color={c.blue} icon="book-outline" onPress={openPassage}/>}
+              <JournalButton label="Delete entry" text="Delete entry" icon="trash-outline" color={journalDarkMode ? "#ffb9af" : "#98362c"}
+                onPress={() => { setMenu(""); setPendingDeleteJournalEntryId(rawEntryId); setJournalDeleteStatus(""); }}/>
+            </View>}
             {expanded && (
               <>
+                <View style={[j.row,{borderTopWidth:1,borderColor:c.line,paddingTop:10,gap:8}]}>
+                  <Text style={[j.grow,{color:c.muted,fontSize:14}]}>{entryStatus} · Created {formatJournalCreatedDate(entry)}</Text>
+                  <EncryptionBadge mode="saved" record={entry} dark={journalDarkMode}/>
+                </View>
+                {ref && !memoryMeditation && !editing && <JournalScripture key={ref.reference + translation} reference={ref} translation={translation} palette={c}/>}
                 {editing ? (
                   isHighlightReflection(entry) ? (
                     <View style={[styles.reflectionBox, journalDarkMode && styles.accountDarkInsetBox]}>
@@ -796,17 +748,8 @@ export function JournalTab(props: any) {
                       {!entry.answers && <ResumeButton label="Edit entry" icon="create-outline" onPress={() => startEditJournalEntry(entry)} style={[phoneLayout && styles.phoneJournalActionButton, journalDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneJournalActionText, journalDarkMode && styles.homeDarkResumeButtonText]} iconColor={journalDarkMode ? "#d4a768" : undefined} />}
                     </>
                   )}
-                  <ResumeButton
-                    label="Delete entry"
-                    icon="trash-outline"
-                    onPress={() => {
-                      setPendingDeleteJournalEntryId(rawEntryId);
-                      setJournalDeleteStatus("");
-                    }}
-                    style={[phoneLayout && styles.phoneJournalActionButton, journalDarkMode && styles.homeDarkResumeButton]}
-                    labelStyle={[phoneLayout && styles.phoneJournalActionText, journalDarkMode && styles.homeDarkResumeButtonText]}
-                    iconColor={journalDarkMode ? "#d4a768" : undefined}
-                  />
+                  {!editing && !!ref && <JournalButton label="Open in Bible" text="Open in Bible" color={c.blue} icon="book-outline"
+                    style={[j.outline,{borderColor:c.line}]} onPress={openPassage}/>}
                 </View>
                 {entry.answers && !memoryMeditation && entry.reviewStatus !== "scheduled" && reviewScheduleStudyId === rawEntryId && (
                   <View style={[styles.reviewScheduleBox, journalDarkMode && styles.accountDarkInsetBox]}>
@@ -816,7 +759,7 @@ export function JournalTab(props: any) {
                 )}
               </>
             )}
-          </Card>
+          </View>
         );
               })}
             </View>
@@ -826,10 +769,13 @@ export function JournalTab(props: any) {
       {showJournalEmptyState && (
         <View style={[styles.emptyJournalBox, journalDarkMode && styles.accountDarkSection]}>
           <Ionicons name={journalSearchTerm ? "search-outline" : "reader-outline"} size={24} color={journalDarkMode ? "#d4a768" : colors.coral} />
-          <Text style={[styles.emptyJournalTitle, journalDarkMode && styles.accountDarkTitle]}>{journalSearchTerm ? "No matching entries" : "No journal entries yet"}</Text>
+          <Text style={[styles.emptyJournalTitle, journalDarkMode && styles.accountDarkTitle]}>{filtered ? "No matching entries" : "No journal entries yet"}</Text>
           <Text style={[styles.emptyJournalText, journalDarkMode && styles.accountDarkMutedText]}>
             {journalSearchTerm
               ? "Try a passage, method name, answer phrase, or encouragement word."
+              : journalDateFilterKey || selectedJournalScriptureBook ? "Clear the date or passage to see more entries."
+              : journalFilter === "pinned" ? "Tap the star beside an entry to pin it here."
+              : journalFilter === "reviews" ? "You have no study reviews due."
               : journalFilter === "drafts"
                 ? "Drafts appear here once you begin writing a study response."
                 : journalFilter === "highlights"
@@ -842,7 +788,7 @@ export function JournalTab(props: any) {
                       ? `${firstName}, complete a study or save an encouragement to start building your journal.`
                       : "Complete a study or save an encouragement to start building your journal."}
           </Text>
-          {!journalSearchTerm && (
+          {!filtered && (
             <AppButton
               label={journalFilter === "meditations" ? "Open Memory" : "Start a study"}
               variant="secondary"

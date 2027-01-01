@@ -8111,11 +8111,10 @@ export const styles = StyleSheet.create({
     lineHeight: 18
   },
   journalMeditationVerseText: {
+    ...scriptureType,
     color: colors.ink,
-    fontSize: 16,
-    fontStyle: "italic",
-    fontWeight: "600",
-    lineHeight: 24
+    fontSize: 18,
+    lineHeight: 29
   },
   journalMeditationAnswer: {
     marginBottom: 8

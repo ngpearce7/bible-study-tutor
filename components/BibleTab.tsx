@@ -1,5 +1,5 @@
 import {useEffect, useRef} from "react";
-import {ReaderPanels,useReading} from "./ReaderPanels";
+import {ReaderPanels} from "./ReaderPanels";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { Card, UIThemeContext } from "@/components/ui";
@@ -15,7 +15,7 @@ export function BibleTab({
   compactLayout,
   phoneLayout,
   panel, setPanel, onReaderDarkChange, activityProfile, activityBoundary, notesLocked, notesControl, passageHistory,
-  bibleDarkMode: appDark, readerProfile, focus, setFocus, onKeyword,
+  reading, readerProfile, focus, setFocus, onKeyword,
   relatedPassageReference,
   relatedPlanDay,
   relatedFromHome,
@@ -186,7 +186,6 @@ export function BibleTab({
     route.index = target;
     onKeyword(destinations.current[target] || route.items[target]);
   }
-  const reading = useReading(readerProfile, phoneLayout, appDark);
   const bibleDarkMode = reading.dark;
   useEffect(() => {
     onReaderDarkChange(bibleDarkMode);

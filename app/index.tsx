@@ -29,7 +29,8 @@ import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from
 import { styles } from "@/components/appStyles";
 import { StudyHeader, Tool, w, studyPalette, type StudyPanel } from "@/components/StudyWorkspace";
 import { serif } from "@/components/scriptureType";
-import { readerLayout } from "@/data/readerLayout";
+import { useReading } from "@/components/ReadingPreferences";
+import { StudyScripture } from "@/components/StudyScripture";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
@@ -1197,7 +1198,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [studyPanel, openStudyPanel] = useState<StudyPanel>("");
   const [studyBook, setStudyBook] = useState(true);
   const studyPositions = useRef([0, 0]);
-  const [studySize, setStudySize] = useState<number>();
   const [feedbackExpanded, setFeedbackExpanded] = useState(false);
   const [showHighlightKey, setShowHighlightKey] = useState(false);
   const [methodExampleModeId, setMethodExampleModeId] = useState("");
@@ -8554,12 +8554,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const studyCompact = layoutWidth < 1080;
   const studying = studyPhase === "study";
   const studyColors = studyPalette(studyDarkMode);
-  const studyFont = studySize ?? (phoneLayout ? 18 : 19);
+  const reading = useReading(String(activeProfileId || "local"), phoneLayout, accountDarkMode);
   const studyReference = passageText?.reference || passage;
-  const firstStudyVerse = passageText?.verses?.[0];
-  const studyOpening = tab === "study" && passageText && firstStudyVerse
-    ? readerLayout(firstStudyVerse, passageText.translation_id, false) : null;
-  const studySuperscription = studyOpening?.superscription;
   const studySaved = isSavingStudyDraft || saveStatus === "Saving draft..." ? "Saving…" : saveStatus.startsWith("Draft saved at ") ? saveStatus : "";
   const routineStatus = !!studySaved || saveStatus.startsWith("Drafts save automatically") || saveStatus.startsWith("Local recovery may");
   useEffect(() => {
@@ -9791,7 +9787,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 status={studyStepStatus} book={studyBook} switchPane={switchStudyPane}
                 reference={studyReference} query={passageQuery} setQuery={setPassageQuery}
                 apply={()=>applyPassageQuery()} translation={bibleTranslation} help={()=>openContextHelp()}
-                size={studyFont} setSize={setStudySize} panel={studyPanel} open={openStudyPanel}
+                reading={reading} panel={studyPanel} open={openStudyPanel}
                 saved={studySaved}
                 translations={
                   <View style={[styles.translationControls, {alignSelf:"flex-start"}, studyDarkMode && styles.accountDarkSegmentedRow]}>
@@ -10050,152 +10046,113 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <View style={studying && !studyCompact ? {flexDirection:"row",alignItems:"flex-start"} : undefined}>
               {studyPhase !== "saved" && (
               <View style={[studyCompact || !studying ? w.mobile : w.pane,
+                !studyCompact && studying && {flex:reading.prefs.width ? 1.4 : 1.08},
                 studyCompact && studying && !studyBook && {display:"none"}]}>
                 {!studyCompact && <View style={[w.row,{justifyContent:"space-between"}]}>
                   <Text style={[w.label,{color:studyColors.gold}]}>Scripture</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Reading size" onPress={()=>openStudyPanel("Reading size")} style={w.icon}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Reading preferences" onPress={()=>openStudyPanel("Reading preferences")} style={w.icon}>
                     <Text style={{fontFamily:serif,fontSize:21,color:studyColors.blue,fontWeight:"700"}}>Aa</Text>
                   </Pressable>
                 </View>}
+                {studyCompact && studying && step.responseType === "none" && <Text style={{color:studyColors.muted,lineHeight:21}}>{step.action}</Text>}
                 <ScrollView key={studyReference} nestedScrollEnabled keyboardShouldPersistTaps="handled"
                   style={!studyCompact && studying ? {maxHeight:Math.max(450, layoutHeight-350)} : undefined}>
-                  {studyCompact && studying && step.responseType === "none" && <Text style={{color:studyColors.muted,marginBottom:14,lineHeight:21}}>{step.action}</Text>}
-                  <Text accessibilityRole="header" style={{fontFamily:serif,color:studyColors.ink,fontSize:30,fontWeight:"700",textAlign:"center",marginBottom:studySuperscription?4:16}}>{studyReference}</Text>
-                  {!!studySuperscription && <Text style={{fontFamily:serif,color:studyColors.muted,fontStyle:"italic",textAlign:"center",fontSize:17,marginBottom:14}}>{studySuperscription}</Text>}
                 {passageText ? (
                   <>
-                    {passageText.verses?.length ? (
-                      <>
-
-                        {guidedExample && (
-                          <Text style={[styles.bodyStrong, studyDarkMode && styles.accountDarkText]}>
-                            Focus on {guidedExample.exampleFocus} · {guidedExample.exampleQuestion}
-                          </Text>
-                        )}
-                        <View style={styles.verseList}>
-                          {passageText.verses.map((verse) => {
-                            const key = verseMarkupKey(verse);
-                            const markup = passageMarkups[key];
-                            const markupOption = PASSAGE_MARKUP_OPTIONS.find((item) => item.id === markup);
-                            const selected = selectedVerseKeys.includes(key);
-                            const savedToMemory = memoryVerseKeys.has(key);
-                            const isFocusVerse = studyMethodState.focusVerseKeys.includes(key);
-                            const isEvidenceVerse = studyMethodState.evidenceVerseKeys.includes(key);
-                            const exampleFocus = guidedExample && isVerseWithinReference(
-                              { ...verse, book_name: normalizeBibleBookName(verse.book_name) }, guidedExample.exampleFocus
-                            );
-
-                            return (
-                              <View key={key}>
-                                <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={`${selected ? "Deselect" : "Select"} ${verse.book_name} ${verse.chapter}:${verse.verse}`}
-                                  accessibilityState={{ selected }}
-                                  onPress={() => toggleVerseSelection(key)}
-                                  style={[
-                                    styles.verseRow,
-                                    phoneLayout && styles.phoneVerseRow,
-                                    !markupOption && studyDarkMode && styles.studyDarkVerseRow,
-                                    exampleFocus && !markupOption && { borderLeftColor: studyDarkMode ? "#d4a768" : "#855120" },
-                                    markupOption && { backgroundColor: markupOption.background, borderColor: markupOption.background },
-                                    selected && styles.selectedVerseRow
-                                  ]}
-                                >
-                                  <Text style={[styles.verseNumber, studyDarkMode && styles.studyDarkAccentText, phoneLayout && styles.phoneVerseNumber, markupOption && { color: markupOption.color }]}>{verse.verse}</Text>
-                                  <View style={styles.verseTextBlock}>
-                                    <Text style={[styles.verseText, phoneLayout && styles.phoneVerseText, {fontFamily:serif,fontSize:studyFont,lineHeight:Math.round(studyFont*1.6)}, studyDarkMode && !markupOption && styles.accountDarkText, markupOption && { color: markupOption.color }]}>
-                                      {verse === firstStudyVerse && studyOpening?.superscription ? studyOpening.text : verse.text.trim()}
-                                    </Text>
-                                  </View>
-                                  {(savedToMemory || isFocusVerse || isEvidenceVerse) && (
-                                    <View style={styles.verseStatusBadges}>
-                                      {isFocusVerse && <View style={[styles.memoryVerseBadge, styles.methodVerseBadge]}><Text style={styles.methodVerseBadgeText}>Focus</Text></View>}
-                                      {isEvidenceVerse && <View style={[styles.memoryVerseBadge, styles.methodVerseBadge]}><Text style={styles.methodVerseBadgeText}>Evidence</Text></View>}
-                                      {savedToMemory && (
-                                        <View style={styles.memoryVerseBadge}>
-                                          <Ionicons name="sparkles-outline" size={12} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                                          <Text style={styles.memoryVerseBadgeText}>Memory</Text>
-                                        </View>
-                                      )}
-                                    </View>
-                                  )}
-                                </Pressable>
-                                {selectedVerses.length > 0 && key === activeStudyMarkupVerseKey && (
-                                  <View style={[styles.inlineReaderActionBar, styles.inlineStudyMarkupBar, phoneLayout && styles.phoneInlineStudyMarkupBar, studyDarkMode && styles.studyDarkFloatingBar]}>
-                                    <View style={styles.selectedMarkupHeader}>
-                                      <Text style={[styles.readerSelectionText, studyDarkMode && styles.accountDarkTitle]}>
-                                        {selectedVerses.length === 1 ? `Verse ${selectedVerses[0].verse} selected` : `${selectedVerses.length} verses selected`}
-                                      </Text>
-                                      <Pressable onPress={() => setSelectedVerseKeys([])} style={styles.selectedMarkupCloseButton}>
-                                        <Ionicons name="close-outline" size={18} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                                      </Pressable>
-                                    </View>
-                                    <View style={[styles.markupOptionsRow, styles.compactMarkupOptionsRow]}>
-                                      {PASSAGE_MARKUP_OPTIONS.map((option) => (
-                                        <Pressable
-                                          key={option.id}
-                                          onPress={() => applyVerseMarkup(option.id)}
-                                          style={[
-                                            styles.markupOption,
-                                            styles.compactMarkupOption,
-                                            { backgroundColor: option.background },
-                                            selectedVerseMarkup === option.id && styles.activeMarkupOption
-                                          ]}
-                                        >
-                                          <Text style={[styles.markupOptionText, { color: option.color }]}>{option.label}</Text>
-                                        </Pressable>
-                                      ))}
-                                    </View>
-                                    <View style={styles.inlineReaderActions}>
-                                      {["soap", "lectio", "hear"].includes(method.id) && (
-                                        <Pressable onPress={useSelectedVersesAsFocus} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, studyDarkMode && styles.homeDarkResumeButton]}>
-                                          <Ionicons name="bookmark-outline" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                                          <Text style={[styles.inlineReaderBookmarkText, studyDarkMode && styles.homeDarkResumeButtonText]}>Use as focus</Text>
-                                        </Pressable>
-                                      )}
-                                      {method.id === "oia" && step.title === "Interpret" && (
-                                        <Pressable accessibilityRole="button" accessibilityLabel="Save selected verses as evidence for your interpretation" onPress={useSelectedVersesAsEvidence} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, studyDarkMode && styles.homeDarkResumeButton]}>
-                                          <Ionicons name="bookmark-outline" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                                          <Text style={[styles.inlineReaderBookmarkText, studyDarkMode && styles.homeDarkResumeButtonText]}>Add as evidence</Text>
-                                        </Pressable>
-                                      )}
-                                      {selectedMarkupKinds.length > 0 && (
-                                        <Pressable onPress={clearVerseMarkup} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, studyDarkMode && styles.homeDarkResumeButton]}>
-                                          <Ionicons name="remove-circle-outline" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                                          <Text style={[styles.inlineReaderBookmarkText, studyDarkMode && styles.homeDarkResumeButtonText]}>Unmark</Text>
-                                        </Pressable>
-                                      )}
-                                      <Pressable onPress={saveSelectedVersesToMemory} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, styles.memoryReaderButton, selectedVersesAlreadyInMemory && styles.savedMemoryButton]}>
-                                        <Ionicons name="sparkles-outline" size={14} color="white" />
-                                        <Text style={styles.memoryReaderButtonText}>{selectedVersesAlreadyInMemory ? "In Memory" : "Memory"}</Text>
-                                      </Pressable>
-                                      <Pressable onPress={openStudyWorksheetOptions} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, studyDarkMode && styles.homeDarkResumeButton]}>
-                                        <Ionicons name="print-outline" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                                        <Text style={[styles.inlineReaderBookmarkText, studyDarkMode && styles.homeDarkResumeButtonText]}>Print</Text>
-                                      </Pressable>
-                                    </View>
-                                    {!!memoryStatus && <Text style={styles.saveStatus}>{memoryStatus}</Text>}
-                                    {!!selectedHighlightedVerseKey && (
-                                      <View style={[styles.markupNoteBox, studyDarkMode && styles.accountDarkInsetBox]}>
-                                        <Text style={styles.markupNoteLabel}>Verse note</Text>
-                                        <TextInput
-                                          multiline
-                                          value={passageMarkupNotes[selectedHighlightedVerseKey] || ""}
-                                          onChangeText={updateSelectedVerseNote}
-                                          placeholder="Why did this verse stand out?"
-                                          placeholderTextColor={studyDarkMode ? "#8f8678" : undefined}
-                                          style={[styles.input, styles.markupNoteInput, studyDarkMode && styles.accountDarkInput]}
-                                        />
-                                      </View>
-                                    )}
-                                  </View>
-                                )}
-                              </View>
-                            );
-                          })}
+                    <View style={{backgroundColor:reading.palette.surface, borderRadius:12, padding:reading.palette.surface !== studyColors.surface ? (phoneLayout?10:16) : 0}}>
+                      <StudyScripture reading={reading} passage={passageText}
+                        selected={selectedVerseKeys} active={activeStudyMarkupVerseKey} toggle={toggleVerseSelection}
+                        guidance={guidedExample ? `Focus on ${guidedExample.exampleFocus} · ${guidedExample.exampleQuestion}` : undefined}
+                        details={verse=>{
+                          const key = verseMarkupKey(verse);
+                          return {
+                            key,
+                            mark: PASSAGE_MARKUP_OPTIONS.find(item=>item.id===passageMarkups[key]),
+                            memory: memoryVerseKeys.has(key),
+                            focus: studyMethodState.focusVerseKeys.includes(key),
+                            evidence: studyMethodState.evidenceVerseKeys.includes(key),
+                            example: !!guidedExample && isVerseWithinReference(
+                              {...verse, book_name:normalizeBibleBookName(verse.book_name)},guidedExample.exampleFocus),
+                          };
+                        }}>
+                        <View style={[styles.inlineReaderActionBar, styles.inlineStudyMarkupBar, phoneLayout && styles.phoneInlineStudyMarkupBar, reading.dark && styles.studyDarkFloatingBar]}>
+                          <View style={styles.selectedMarkupHeader}>
+                            <Text style={[styles.readerSelectionText, reading.dark && styles.accountDarkTitle]}>
+                              {selectedVerses.length === 1 ? `Verse ${selectedVerses[0].verse} selected` : `${selectedVerses.length} verses selected`}
+                            </Text>
+                            <Pressable accessibilityRole="button" accessibilityLabel="Clear selected verses" onPress={() => setSelectedVerseKeys([])} style={[styles.selectedMarkupCloseButton, { width: 44, height: 44, backgroundColor: reading.palette.surface, borderColor: reading.palette.line }]}>
+                              <Ionicons name="close-outline" size={18} color={reading.accent} />
+                            </Pressable>
+                          </View>
+                          {!reading.prefs.marks ? (
+                            <Pressable accessibilityRole="button" onPress={() => openStudyPanel("Reading preferences")} style={{ minHeight: 44, justifyContent: "center" }}>
+                              <Text style={[styles.inlineReaderBookmarkText, reading.dark && styles.homeDarkResumeButtonText]}>Highlights hidden · Reading preferences</Text>
+                            </Pressable>
+                          ) : <View style={[styles.markupOptionsRow, styles.compactMarkupOptionsRow]}>
+                            {PASSAGE_MARKUP_OPTIONS.map((option) => (
+                              <Pressable
+                                key={option.id}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: selectedVerseMarkup === option.id }}
+                                onPress={() => applyVerseMarkup(option.id)}
+                                style={[
+                                  styles.markupOption,
+                                  styles.compactMarkupOption,
+                                  { backgroundColor: option.background },
+                                  selectedVerseMarkup === option.id && styles.activeMarkupOption
+                                ]}
+                              >
+                                <Text style={[styles.markupOptionText, { color: option.color }]}>{option.label}</Text>
+                              </Pressable>
+                            ))}
+                          </View>}
+                          <View style={styles.inlineReaderActions}>
+                            {["soap", "lectio", "hear"].includes(method.id) && (
+                              <Pressable accessibilityRole="button" onPress={useSelectedVersesAsFocus} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, reading.dark && styles.homeDarkResumeButton]}>
+                                <Ionicons name="bookmark-outline" size={14} color={reading.accent} />
+                                <Text style={[styles.inlineReaderBookmarkText, reading.dark && styles.homeDarkResumeButtonText]}>Use as focus</Text>
+                              </Pressable>
+                            )}
+                            {method.id === "oia" && step.title === "Interpret" && (
+                              <Pressable accessibilityRole="button" accessibilityLabel="Save selected verses as evidence for your interpretation" onPress={useSelectedVersesAsEvidence} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, reading.dark && styles.homeDarkResumeButton]}>
+                                <Ionicons name="bookmark-outline" size={14} color={reading.accent} />
+                                <Text style={[styles.inlineReaderBookmarkText, reading.dark && styles.homeDarkResumeButtonText]}>Add as evidence</Text>
+                              </Pressable>
+                            )}
+                            {reading.prefs.marks && selectedMarkupKinds.length > 0 && (
+                              <Pressable accessibilityRole="button" onPress={clearVerseMarkup} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, reading.dark && styles.homeDarkResumeButton]}>
+                                <Ionicons name="remove-circle-outline" size={14} color={reading.accent} />
+                                <Text style={[styles.inlineReaderBookmarkText, reading.dark && styles.homeDarkResumeButtonText]}>Unmark</Text>
+                              </Pressable>
+                            )}
+                            <Pressable accessibilityRole="button" onPress={saveSelectedVersesToMemory} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, styles.memoryReaderButton, selectedVersesAlreadyInMemory && styles.savedMemoryButton]}>
+                              <Ionicons name="sparkles-outline" size={14} color="white" />
+                              <Text style={styles.memoryReaderButtonText}>{selectedVersesAlreadyInMemory ? "In Memory" : "Memory"}</Text>
+                            </Pressable>
+                            <Pressable accessibilityRole="button" onPress={openStudyWorksheetOptions} style={[styles.inlineReaderBookmarkButton, styles.compactInlineActionButton, reading.dark && styles.homeDarkResumeButton]}>
+                              <Ionicons name="print-outline" size={14} color={reading.accent} />
+                              <Text style={[styles.inlineReaderBookmarkText, reading.dark && styles.homeDarkResumeButtonText]}>Print</Text>
+                            </Pressable>
+                          </View>
+                          {!!memoryStatus && <Text style={[styles.saveStatus, {color:reading.palette.muted}]}>{memoryStatus}</Text>}
+                          {reading.prefs.marks && !!selectedHighlightedVerseKey && (
+                            <View style={[styles.markupNoteBox, reading.dark && styles.accountDarkInsetBox]}>
+                              <Text style={[styles.markupNoteLabel, reading.dark && styles.accountDarkText]}>Verse note</Text>
+                              <TextInput
+                                multiline
+                                value={passageMarkupNotes[selectedHighlightedVerseKey] || ""}
+                                onChangeText={updateSelectedVerseNote}
+                                placeholder="Why did this verse stand out?"
+                                placeholderTextColor={reading.dark ? "#8f8678" : undefined}
+                                style={[styles.input, styles.markupNoteInput, reading.dark && styles.accountDarkInput]}
+                              />
+                            </View>
+                          )}
                         </View>
-                        {selectedVerses.length === 0 && highlightedVerseCount > 0 && <Tool dark={studyDarkMode} icon="color-palette-outline" label="Highlight key" expanded={showHighlightKey} onPress={()=>setShowHighlightKey(!showHighlightKey)}/>}
-                        {showHighlightKey && selectedVerses.length === 0 && highlightedVerseCount > 0 && (
+                      </StudyScripture>
+                    </View>
+                        {reading.prefs.marks && selectedVerses.length === 0 && highlightedVerseCount > 0 && <Tool dark={studyDarkMode} icon="color-palette-outline" label="Highlight key" expanded={showHighlightKey} onPress={()=>setShowHighlightKey(!showHighlightKey)}/>}
+                        {showHighlightKey && reading.prefs.marks && selectedVerses.length === 0 && highlightedVerseCount > 0 && (
                           <View style={[styles.markupToolbar, phoneLayout && styles.phoneMarkupToolbar, studyDarkMode && styles.accountDarkInsetBox]}>
                             <View style={styles.markupToolbarHeader}>
                               <Text style={[styles.markupToolbarTitle, studyDarkMode && styles.accountDarkTitle]}>
@@ -10264,13 +10221,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             )}
                           </View>
                         )}
-                      </>
-                    ) : (
-                      <Text style={[styles.scriptureText, studyDarkMode && styles.accountDarkText]}>{passageText.text.trim()}</Text>
-                    )}
-                    <Text style={[styles.translationNote, studyDarkMode && styles.accountDarkMutedText]}>
-                      {passageText.translation_name} · {passageText.translation_note || "Public Domain"}
-                    </Text>
                     {memoryTip?.source === "study" && memoryTip.message === memoryStatus && <ContextTip feature="collection" />}
                   </>
                 ) : (
@@ -10850,7 +10800,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               onHelp={() => openContextHelp()}
               compactLayout={compactLayout}
               phoneLayout={phoneLayout}
-              bibleDarkMode={bibleDarkMode}
+              reading={reading}
               relatedPassageReference={relatedPlanReturn?.reference || ""}
               relatedFromHome={relatedPlanReturn?.sourceTab === "home"}
               relatedPlanDay={relatedPlanReturn && "day" in relatedPlanReturn ? relatedPlanReturn.day : 0}

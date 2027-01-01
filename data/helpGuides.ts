@@ -133,11 +133,11 @@ export const helpGuides = defineGuides([
     topic: "Bible", title: "How do I adjust the text and use focus mode?", target: "bible", preview: "readerStyle",
     keywords: "Aa font size typeface dark mode spacing verse numbers hide annotations reading width section headings superscriptions poetry red letters",
     steps: [
-      "Choose Aa to open Reading preferences. Adjust the text size and typeface. On larger screens you can also change Reading width.",
+      "Choose Aa in Bible or Study to open their shared Reading preferences. Adjust the text size and typeface. On larger screens you can also change Reading width.",
       "Try Relaxed line spacing for more space between lines. Reading layout lets you switch between separate verses and paragraphs.",
       "Choose an appearance. Turn off Section headings to hide editorial titles. Psalm superscriptions stay visible. Headings and poetic line breaks depend on the translation.",
       "Turn on Words of Jesus in red to see speech marked by the translation’s editors. Markings can vary by edition. Turn off Highlights & annotations to hide your markings without deleting them. Choose Done. These settings apply to this profile on this device.",
-      "Select the four outward arrows beside Aa to hide the reader controls. Choose Exit focus mode to bring them back."
+      "In Bible, select the four outward arrows beside Aa to hide the reader controls. Choose Exit focus mode to bring them back."
     ]
   },
   {
@@ -284,7 +284,7 @@ export const helpGuides = defineGuides([
     keywords: "review steps next questions journal coaching",
     steps: [
       "In Bible, open Mark 1. Select verse 16, then verse 20. Choose Study in the verse toolbar.",
-      "This example uses OIA (Observation, Interpretation, Application). Read Mark 1:16–20 twice. On a phone, tap Notebook. Choose Continue to reach Observe. Other methods have different step names.",
+      "This example uses OIA (Observation, Interpretation, Application). Read Mark 1:16–20 twice. Use Aa to adjust the Scripture display in both Study and Bible. On a phone, tap Notebook. Choose Continue to reach Observe. Other methods have different step names.",
       "In Observe, write what you see in verse 18. What do Simon and Andrew leave behind? How quickly do they respond? Use Show guidance for extra help. Choose Continue to explore what their response means.",
       "Work through Interpret and Apply. If you’re stuck on a blank answer, open Study actions (••• at the top) and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",
       "Check your answers. Choose Back to edit to make changes, or Save study to finish. Wait for “Saved to Journal” before leaving."

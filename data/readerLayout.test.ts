@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { fetchBibleApiPassage, fetchBsbPassage, readerSources } from "./biblePassage";
-import { readerLayout } from "./readerLayout";
+import { groupReaderParagraphs, readerLayout } from "./readerLayout";
 
 vi.mock("@/data/reliabilityMetrics", () => ({ trackReliabilityMetric: () => undefined }));
 afterEach(() => vi.unstubAllGlobals());
@@ -48,4 +48,17 @@ test.each([
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ verses })));
   const chapter = await fetchBibleApiPassage("Psalms 23", id, new AbortController().signal);
   expect(readerLayout(chapter.verses![0], id, false)).toMatchObject({ superscription: title, text: expected });
+});
+
+test("paragraphs keep chapter boundaries, section headings and poetry separate", () => {
+  const rows = [1, 2, 3, 4, 5, 1, 2].map((number, i) => {
+    const verse = { book_name: "John", chapter: i < 5 ? 1 : 2, verse: number, text: "Verse " + number };
+    const layout = readerLayout(verse, "BSB", true);
+    if (i === 2) layout.headings = ["A new section"];
+    if (i === 3) layout.poetry = true;
+    return { verse, layout };
+  });
+  const groups = groupReaderParagraphs(rows);
+  expect(groups.map(group => group.length)).toEqual([2, 1, 1, 1, 2]);
+  expect(groups.flat()).toEqual(rows);
 });

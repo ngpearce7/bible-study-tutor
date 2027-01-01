@@ -7,8 +7,8 @@ import { ReaderComparison } from "./ReaderComparison";
 import type { BiblePassage } from "@/data/biblePassage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
-import storage from "@/data/deviceStorage";
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {readerControls, ReadingPreferences, type Reading} from "./ReadingPreferences";
 import {
   BIBLE_CHAPTER_COUNTS,
   NEW_TESTAMENT_BOOKS,
@@ -16,7 +16,7 @@ import {
   bibleBooks,
 } from "@/data/bibleLibrary";
 import { parseReaderJump, readerChapterVerses } from "@/data/readerNavigation";
-import { theme } from "./theme";
+
 
 export { serif };
 export type Panel =
@@ -32,89 +32,7 @@ export type Panel =
   | "Translation"
   | "Reading preferences"
   | "";
-const choices = {
-  font: ["Serif", "Modern"],
-  spacing: ["Compact", "Regular", "Relaxed"],
-  layout: ["Verses", "Paragraph"],
-  width: ["Standard", "Wide"],
-  appearance: ["Auto", "Light", "Warm", "Dark"],
-};
-const defaults = {
-  size: 0,
-  font: 0,
-  spacing: 1,
-  layout: 0,
-  width: 0,
-  appearance: 0,
-  numbers: true,
-  headings: true,
-  redLetters: false,
-  marks: true,
-};
-type Prefs = typeof defaults;
-export function useReading(profile: string, phone: boolean, appDark: boolean) {
-  const key = "bible-study-tutor-reader-style-" + profile;
-  const [saved, setSaved] = useState({ key: "", value: defaults });
-  const prefs = saved.key === key ? saved.value : defaults;
-  useEffect(() => {
-    let stale = false;
-    storage
-      .getItem(key)
-      .then((raw) => {
-        if (!raw || stale) return;
-        const obj = JSON.parse(raw);
-        const value = { ...defaults };
-        for (const k of Object.keys(choices) as (keyof typeof choices)[]) {
-          if (Number.isInteger(obj[k]) && choices[k][obj[k]]) value[k] = obj[k];
-        }
-        if (Number.isInteger(obj.size) && obj.size >= 15 && obj.size <= 32) value.size = obj.size;
-        value.numbers = obj.numbers !== false;
-        value.headings = obj.headings !== false;
-        value.redLetters = obj.redLetters === true;
-        value.marks = obj.marks !== false;
-        setSaved((prev) => (prev.key === key ? prev : { key, value }));
-      })
-      .catch(() => {});
-    return () => {
-      stale = true;
-    };
-  }, [key]);
-  function change(update: Partial<Prefs>) {
-    const value = { ...prefs, ...update };
-    setSaved({ key, value });
-    storage.setItem(key, JSON.stringify(value)).catch(() => {});
-  }
-  const dark = prefs.appearance === 3 || (!prefs.appearance && appDark);
-  const warm = prefs.appearance === 2;
-  const palette = dark
-    ? theme.dark
-    : warm
-      ? { ...theme.light, surface: "#fff8e9", page: "#f5ead5", soft: "#f3e7d0", line: "#dfd1ba", ink: "#352817", muted: "#705c43" }
-      : theme.light;
-  const size = prefs.size || (phone ? 18 : 22);
-  return {
-    prefs,
-    change,
-    dark,
-    warm,
-    palette,
-    size,
-    phone,
-    activeFill: dark ? theme.dark.bronze : theme.brand.navy,
-    activeText: dark ? theme.dark.page : theme.light.surface,
-    blue: dark ? palette.ink : theme.brand.navy,
-    accent: dark ? theme.dark.bronze : theme.light.bronzeText,
-    maxWidth: prefs.width ? 970 : 735,
-    text: {
-      fontSize: size,
-      lineHeight: Math.round(size * [1.38, 1.62, 1.92][prefs.spacing]),
-      fontFamily: prefs.font ? undefined : serif,
-      color: palette.ink,
-    },
-  };
-}
-export type Reading = ReturnType<typeof useReading>;
-
+export type { Reading } from "./ReadingPreferences";
 type Recent = { book: string; chapter: number; reference: string };
 type Props = {
   activity?: ActivityData;
@@ -167,7 +85,7 @@ export function ReaderPanels({
   children,
   onKeyword,
 }: Props) {
-  const { prefs, change, size, phone, dark, accent, blue, palette: c } = reading;
+  const { phone, dark, accent, blue, palette: c } = reading;
   const [intro, setIntro] = useState(panel === "Book introduction");
   const [query, setQuery] = useState("");
   const [testament, setTestament] = useState(Number(NEW_TESTAMENT_BOOKS.includes(book)));
@@ -217,82 +135,7 @@ export function ReaderPanels({
     if (!jump && books.length === 1) chooseBook(books[0]);
     else open(q);
   }
-  function label(t: string) {
-    return (
-      <Text style={{ fontWeight: "700", fontSize: 12, letterSpacing: 1, color: accent, marginTop: 6 }}>
-        {t.toUpperCase()}
-      </Text>
-    );
-  }
-  function button(
-    t: string,
-    fn: () => void,
-    chosen = false,
-    kind: "num" | "segment" | "full" = "full",
-    name = t,
-    completed = false,
-  ) {
-    return (
-      <Pressable
-        key={t}
-        accessibilityRole="button"
-        accessibilityLabel={name}
-        accessibilityState={{ selected: chosen }}
-        onPress={fn}
-        style={{
-          alignItems: "center",
-          justifyContent: "center",
-          minHeight: kind === "segment" ? 37 : 44,
-          paddingHorizontal: 4,
-          borderRadius: 10,
-          backgroundColor: chosen ? reading.activeFill : undefined,
-          borderWidth: kind === "segment" ? 0 : 1,
-          borderColor: c.line,
-          width:
-            kind === "num" ? (phone ? "14%" : "9%") : undefined,
-          flex: kind === "segment" ? 1 : undefined,
-        }}
-      >
-        <Text
-          style={{
-            fontWeight: "600",
-            fontSize: kind === "segment" ? 13 : 14,
-            color: chosen ? reading.activeText : blue,
-            textAlign: "center",
-          }}
-        >
-          {t}
-        </Text>
-        {completed && (
-          <View aria-hidden style={{
-            position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3,
-            backgroundColor: chosen ? reading.activeText : accent,
-          }} />
-        )}
-      </Pressable>
-    );
-  }
-  const row = { flexDirection: "row", gap: 6, flexWrap: "wrap" } as const;
-  function segments(items: string[], index: number, fn: (i: number) => void) {
-    return (
-      <View
-        style={{
-          flexDirection: "row",
-          padding: 4,
-          borderRadius: 13,
-          backgroundColor: "soft" in c ? c.soft : c.raised,
-        }}
-      >
-        {items.map((t, i) => button(t, () => fn(i), i === index, "segment"))}
-      </View>
-    );
-  }
-  const line = {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 44,
-  } as const;
+  const {label,button,row,segments,line} = readerControls(reading);
   function action(icon: keyof typeof Ionicons.glyphMap, text: string, run: () => void) {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={text} onPress={run}
@@ -303,6 +146,7 @@ export function ReaderPanels({
       </Pressable>
     );
   }
+  if (settings) return <ReadingPreferences reading={reading} close={close}/>;
   const title = intro ? "Introduction to " + (selected || book) : selected ? selected + (number ? " " + number : "") : panel;
   return (
     <Modal visible transparent accessibilityLabel={title} animationType="fade" onRequestClose={close}>
@@ -311,7 +155,7 @@ export function ReaderPanels({
           flex: 1,
           backgroundColor: dark ? "#00000099" : "#10233b44",
           justifyContent: phone ? "flex-end" : "center",
-          alignItems: !phone && settings ? "flex-end" : "center",
+          alignItems: "center",
           paddingHorizontal: phone ? 0 : 32,
         }}
       >
@@ -320,7 +164,7 @@ export function ReaderPanels({
           style={{
             zIndex: 1,
             width: "100%",
-            maxWidth: intro ? 1056 : comparing ? 1140 : settings || menu ? 405 : 620,
+            maxWidth: intro ? 1056 : comparing ? 1140 : menu ? 405 : 620,
             maxHeight: "92%",
             backgroundColor: c.surface,
             borderRadius: 20,
@@ -430,59 +274,6 @@ export function ReaderPanels({
                 </>
               ) : intro ? (
                 <BookIntroduction key={(selected || book) + translation} book={selected || book} reading={reading} translation={translation} label={label} button={button} />
-              ) : settings ? (
-                <>
-                  {label("Text size")}
-                  <View style={line}>
-                    {Platform.OS === "web" ? (
-                      <input
-                        type="range"
-                        aria-label="Text size"
-                        style={{ width: "80%", accentColor: reading.activeFill }}
-                        min={15}
-                        max={32}
-                        value={size}
-                        onChange={(e) => change({ size: +e.target.value })}
-                      />
-                    ) : (
-                      <View style={row}>
-                        {button(" A− ", () => change({ size: Math.max(15, size - 1) }))}
-                        {button(" A+ ", () => change({ size: Math.min(32, size + 1) }))}
-                      </View>
-                    )}
-                    <Text style={{ color: c.ink }}>{size} px</Text>
-                  </View>
-                  {(Object.keys(choices) as (keyof typeof choices)[]).map((k, i) =>
-                    phone && k === "width" ? null : (
-                      <View key={k} style={{ gap: 8 }}>
-                        {label(
-                          ["Typeface", "Line spacing", "Reading layout", "Reading width", "Appearance"][i],
-                        )}
-                        {segments(choices[k], prefs[k], (n) => change({ [k]: n }))}
-                      </View>
-                    ),
-                  )}
-                  {(["numbers", "headings", "redLetters", "marks"] as const).map((k) => {
-                    const name = { numbers: "Verse numbers", headings: "Section headings", redLetters: "Words of Jesus in red", marks: "Highlights & annotations" }[k];
-                    return (
-                      <View key={k} style={line}>
-                        <Text style={{ color: c.ink, fontWeight: "600", flexShrink: 1 }}>{name}</Text>
-                        <Switch
-                          accessibilityLabel={name}
-                          trackColor={{ true: reading.activeFill, false: dark ? "#746e65" : "#8494a3" }}
-                          {...(Platform.OS === "web" ? { activeThumbColor: reading.activeText } : {})}
-                          thumbColor={dark && prefs[k] ? theme.dark.page : "white"}
-                          value={prefs[k]}
-                          onValueChange={(v) => change({ [k]: v })}
-                        />
-                      </View>
-                    );
-                  })}
-                  <View style={line}>
-                    {button("  Reset  ", () => change(defaults))}
-                    {button("  Done  ", close, true)}
-                  </View>
-                </>
               ) : panel === "Translation" ? (
                 <>
                   {button("Compare translations", compare)}

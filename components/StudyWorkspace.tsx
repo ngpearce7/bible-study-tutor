@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { methods, type StudyMethod } from "@/data/methods";
 import { theme } from "./theme";
+import { ReadingPreferences, type Reading } from "./ReadingPreferences";
 import { serif } from "./scriptureType";
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
@@ -21,7 +22,7 @@ export type StudyPanel =
   | "Study method"
   | "Choose passage"
   | "Study steps"
-  | "Reading size"
+  | "Reading preferences"
   | "Resources"
   | "";
 export function studyPalette(dark: boolean) {
@@ -88,8 +89,7 @@ type Props = {
   translation: string;
   translations: ReactNode;
   help: () => void;
-  size: number;
-  setSize: (n: number) => void;
+  reading: Reading;
   panel: StudyPanel;
   open: (p: StudyPanel) => void;
   saved: string;
@@ -134,9 +134,9 @@ export function StudyHeader(p: Props) {
   const aa = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Reading size"
+      accessibilityLabel="Reading preferences"
       style={w.icon}
-      onPress={() => open("Reading size")}
+      onPress={() => open("Reading preferences")}
     >
       <Text style={[text, { fontFamily: serif, fontSize: 21 }]}>Aa</Text>
     </Pressable>
@@ -356,128 +356,101 @@ export function StudyHeader(p: Props) {
             })}
           </View>
         ))}
-      {!!panel && (
-        <Modal transparent visible onRequestClose={close} animationType="fade">
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={w.overlay}>
-            <Pressable accessible={false} onPress={close} style={StyleSheet.absoluteFill} />
-            <View accessibilityViewIsModal style={[w.dialog, { backgroundColor: c.surface }]}>
-              <View style={[w.row, { justifyContent: "space-between" }]}>
-                <Text accessibilityRole="header" style={[w.title, { color: c.ink, flexShrink: 1 }]}>
-                  {panel}
-                </Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={w.icon}>
-                  <Ionicons name="close" size={23} color={c.blue} />
-                </Pressable>
-              </View>
-              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}>
-                {panel === "Study method" &&
-                  methods.map((item) =>
-                    row(
-                      item.short,
-                      run(() => p.selectMethod(item.id)),
-                      method.id === item.id,
-                      item.name + " · " + (item.detail?.duration || item.tone),
-                    ),
-                  )}
-                {panel === "Study steps" &&
-                  method.steps.map((item, i) =>
-                    row(
-                      i + 1 + " · " + item.title,
-                      run(() => p.jump(i)),
-                      i === index,
-                      p.status(i),
-                    ),
-                  )}
-                {panel === "Choose passage" && (
-                  <View style={{ gap: 14, paddingVertical: 10 }}>
-                    <TextInput
-                      accessibilityLabel={
-                        p.focus ? "Bible passage reference in focus mode" : "Bible passage reference"
-                      }
-                      value={p.query}
-                      onChangeText={p.setQuery}
-                      onSubmitEditing={apply}
-                      placeholder="John 15:1-11 or Ps 23"
-                      placeholderTextColor={c.muted}
-                      style={{
-                        minHeight: 48,
-                        padding: 12,
-                        fontSize: 16,
-                        borderRadius: 12,
-                        borderColor: c.line,
-                        borderWidth: 1,
-                        color: c.ink,
-                      }}
-                    />
-                    <Text style={[w.label, { color: c.gold }]}>Translation</Text>
-                    {p.translations}
-                    <Pressable
-                      accessibilityRole="button"
-                      disabled={!p.query.trim()}
-                      onPress={apply}
-                      style={[
-                        w.tool,
-                        {
-                          backgroundColor: c.blue,
-                          opacity: p.query.trim() ? 1 : 0.5,
-                        },
-                      ]}
-                    >
-                      <Text style={[text, { color: c.on }]}>Use this Bible passage</Text>
-                    </Pressable>
-                  </View>
-                )}
-                {panel === "Study actions" && (
-                  <>
-                    {!!p.saved && <Text style={{ color: c.muted, marginVertical: 10 }}>{p.saved}</Text>}
-                    {row(
-                      "Resources",
-                      () => open("Resources"),
-                      undefined,
-                      "Study helps, plans and coaching",
-                      "library-outline",
+      {panel === "Reading preferences" ? (
+        <ReadingPreferences reading={p.reading} close={close} />
+      ) : (
+        !!panel && (
+          <Modal transparent visible onRequestClose={close} animationType="fade">
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={w.overlay}>
+              <Pressable accessible={false} onPress={close} style={StyleSheet.absoluteFill} />
+              <View accessibilityViewIsModal style={[w.dialog, { backgroundColor: c.surface }]}>
+                <View style={[w.row, { justifyContent: "space-between" }]}>
+                  <Text accessibilityRole="header" style={[w.title, { color: c.ink, flexShrink: 1 }]}>
+                    {panel}
+                  </Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={w.icon}>
+                    <Ionicons name="close" size={23} color={c.blue} />
+                  </Pressable>
+                </View>
+                <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}>
+                  {panel === "Study method" &&
+                    methods.map((item) =>
+                      row(
+                        item.short,
+                        run(() => p.selectMethod(item.id)),
+                        method.id === item.id,
+                        item.name + " · " + (item.detail?.duration || item.tone),
+                      ),
                     )}
-                    {row(focusLabel, run(p.toggleFocus), undefined, undefined, "expand-outline")}
-                    {row("Study Help", run(p.help), undefined, undefined, "help-circle-outline")}
-                    {p.actions}
-                  </>
-                )}
-                {panel === "Resources" && p.resources}
-                {panel === "Reading size" && (
-                  <View style={{ gap: 14, paddingVertical: 16 }}>
-                    <Text style={{ color: c.muted }}>Scripture size for this study view</Text>
-                    <View style={[w.row, { justifyContent: "space-around" }]}>
-                      {[-1, 0, 1].map((n) =>
-                        n === 0 ? (
-                          <Text
-                            key={n}
-                            style={{
-                              fontSize: p.size,
-                              fontFamily: serif,
-                              color: c.ink,
-                            }}
-                          >
-                            {p.size} px
-                          </Text>
-                        ) : (
-                          <Pressable
-                            key={n}
-                            accessibilityLabel={n < 0 ? "Decrease size" : "Increase size"}
-                            accessibilityRole="button"
-                            style={[w.icon, { backgroundColor: c.soft }]}
-                            onPress={() => p.setSize(Math.max(15, Math.min(32, p.size + n)))}
-                          >
-                            <Ionicons name={n < 0 ? "remove" : "add"} size={20} color={c.blue} />
-                          </Pressable>
-                        ),
-                      )}
+                  {panel === "Study steps" &&
+                    method.steps.map((item, i) =>
+                      row(
+                        i + 1 + " · " + item.title,
+                        run(() => p.jump(i)),
+                        i === index,
+                        p.status(i),
+                      ),
+                    )}
+                  {panel === "Choose passage" && (
+                    <View style={{ gap: 14, paddingVertical: 10 }}>
+                      <TextInput
+                        accessibilityLabel={
+                          p.focus ? "Bible passage reference in focus mode" : "Bible passage reference"
+                        }
+                        value={p.query}
+                        onChangeText={p.setQuery}
+                        onSubmitEditing={apply}
+                        placeholder="John 15:1-11 or Ps 23"
+                        placeholderTextColor={c.muted}
+                        style={{
+                          minHeight: 48,
+                          padding: 12,
+                          fontSize: 16,
+                          borderRadius: 12,
+                          borderColor: c.line,
+                          borderWidth: 1,
+                          color: c.ink,
+                        }}
+                      />
+                      <Text style={[w.label, { color: c.gold }]}>Translation</Text>
+                      {p.translations}
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={!p.query.trim()}
+                        onPress={apply}
+                        style={[
+                          w.tool,
+                          {
+                            backgroundColor: c.blue,
+                            opacity: p.query.trim() ? 1 : 0.5,
+                          },
+                        ]}
+                      >
+                        <Text style={[text, { color: c.on }]}>Use this Bible passage</Text>
+                      </Pressable>
                     </View>
-                  </View>
-                )}
-              </ScrollView>
-            </View>
-          </KeyboardAvoidingView>
-        </Modal>
+                  )}
+                  {panel === "Study actions" && (
+                    <>
+                      {!!p.saved && <Text style={{ color: c.muted, marginVertical: 10 }}>{p.saved}</Text>}
+                      {row(
+                        "Resources",
+                        () => open("Resources"),
+                        undefined,
+                        "Study helps, plans and coaching",
+                        "library-outline",
+                      )}
+                      {row(focusLabel, run(p.toggleFocus), undefined, undefined, "expand-outline")}
+                      {row("Study Help", run(p.help), undefined, undefined, "help-circle-outline")}
+                      {p.actions}
+                    </>
+                  )}
+                  {panel === "Resources" && p.resources}
+                </ScrollView>
+              </View>
+            </KeyboardAvoidingView>
+          </Modal>
+        )
       )}
     </>
   );

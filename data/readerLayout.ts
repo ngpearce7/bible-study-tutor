@@ -53,3 +53,25 @@ export function readerLayout(verse: BibleVerse, translation: string, showHeading
     text: body.map(line => line.text).join("\n"),
   };
 }
+
+type ReaderRow = { verse: BibleVerse; layout: ReturnType<typeof readerLayout> };
+
+export function groupReaderParagraphs(rows: ReaderRow[]) {
+  const groups: ReaderRow[][] = [];
+  for (const row of rows) {
+    const previous = groups[groups.length - 1];
+    const { headings, superscription, poetry } = row.layout;
+    if (
+      !previous ||
+      previous[0].verse.chapter !== row.verse.chapter ||
+      previous[0].verse.book_name !== row.verse.book_name ||
+      headings.length ||
+      superscription ||
+      poetry ||
+      previous[0].layout.poetry
+    )
+      groups.push([row]);
+    else previous.push(row);
+  }
+  return groups;
+}

@@ -138,8 +138,8 @@ export const walkthroughs = {
     { screen: "Editor settings", choices: ["Cancel", "Save"], focus: "Save" }
   ],
   format: [
-    { screen: "Editing tools", kind: "toolbar", choices: ["B", "I", "U", "H"], focus: "B" },
-    { screen: "Editing tools", kind: "toolbar", choices: ["B", "I", "U", "H", "List"], focus: "H" },
+    { screen: "Editing tools", kind: "toolbar", choices: ["B", "I", "U", "List", "1.", "•••"], focus: "B" },
+    { screen: "Editing tools", kind: "toolbar", choices: ["H", "Colour", "Undo", "Redo"], focus: "H" },
     { screen: "Web editor", kind: "toolbar", choices: ["Undo", "Redo", "B", "I", "U"], focus: "Undo" }
   ],
   starters: [

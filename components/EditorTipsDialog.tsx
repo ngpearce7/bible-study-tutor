@@ -46,12 +46,16 @@ export default function EditorTipsDialog({ compact, dark, onClose }: {
             </Text>
             <Text style={body}>
               <Text style={bold}>Format your notes. </Text>
-              Select text and choose B for bold, I for italics, U for underline or H to highlight.
+              Select text and choose B for bold, I for italics or U for underline. Open ••• and choose H to highlight.
               {web && !compact && " Hold H to choose a highlight colour."}
             </Text>
             <Text style={body}>
               <Text style={bold}>Make a list. </Text>
-              Select one or more lines and choose the bullet list icon to add a bullet to each line.
+              Select lines and choose the list icon for bullets or 1. for a numbered list.
+            </Text>
+            <Text style={body}>
+              <Text style={bold}>Insert Scripture. </Text>
+              Choose the book icon and select verses from your passage. Check the selection before you insert it.
             </Text>
             {web && (
               <Text style={body}>

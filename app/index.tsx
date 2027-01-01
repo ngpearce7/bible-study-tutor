@@ -32,6 +32,8 @@ import { serif } from "@/components/scriptureType";
 import { useReading } from "@/components/ReadingPreferences";
 import { PinnedScripture, StudyVerseActions } from "@/components/StudyVerseActions";
 import { studyExcerpts, toggleStudyPins, type StudyInsert } from "@/data/studyVerseActions";
+import { StudyInsertPicker } from "@/components/StudyInsertPicker";
+import { numberStudyLines } from "@/data/studyEditorLayout";
 import { StudyScripture } from "@/components/StudyScripture";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
@@ -693,7 +695,7 @@ type JournalScriptureItem = {
   chapter: number;
   verses: number[];
 };
-type NoteFormatKind = "undo" | "redo" | "bold" | "italic" | "underline" | "highlight" | "bullet";
+type NoteFormatKind = "undo" | "redo" | "bold" | "italic" | "underline" | "highlight" | "bullet" | "number" | "clear";
 
 type SavedStudySummary = {
   sessionId?: any;
@@ -1216,12 +1218,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [pendingStudyTransition, setPendingStudyTransition] = useState<PendingStudyTransition | null>(null);
   const [isSavingStudyDraft, setIsSavingStudyDraft] = useState(false);
   const [isCompletingStudy, setIsCompletingStudy] = useState(false);
-  const [answerSelection, setAnswerSelection] = useState({ start: 0, end: 0 });
-  const [lastAnswerSelection, setLastAnswerSelection] = useState({ start: 0, end: 0 });
   const [detectedScriptureReference, setDetectedScriptureReference] = useState("");
   const [detectedScriptureTypedReference, setDetectedScriptureTypedReference] = useState("");
   const [scriptureInsertStatus, setScriptureInsertStatus] = useState("");
-  const [scriptureInsertFocusKey, setScriptureInsertFocusKey] = useState(0);
   const [customWritingPrompts, setCustomWritingPrompts] = useState<string[]>([]);
   const [customWritingPromptsHydrated, setCustomWritingPromptsHydrated] = useState(false);
   const [writingPromptStatus, setWritingPromptStatus] = useState("");
@@ -5663,61 +5662,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     }
   }
 
-  function applyNoteFormat(kind: NoteFormatKind, forcedSelection?: { start: number; end: number } | null) {
-    if (kind === "undo" || kind === "redo") return;
-
-    const currentAnswer = answers[answerKey] || "";
-    const activeSelection = getCurrentAnswerSelection(currentAnswer, forcedSelection, answerSelection, lastAnswerSelection);
-    const start = activeSelection.start;
-    const end = activeSelection.end;
-    const selectedText = currentAnswer.slice(start, end);
-
-    if (kind === "bullet") {
-      const insertion = selectedText
-        ? selectedText
-            .split("\n")
-            .map((line) => (line.trim() ? (line.trimStart().startsWith("- ") ? line : `- ${line}`) : line))
-            .join("\n")
-        : "- bullet point";
-      const nextAnswer = `${currentAnswer.slice(0, start)}${insertion}${currentAnswer.slice(end)}`;
-      setAnswers((current) => ({ ...current, [answerKey]: nextAnswer }));
-      setAnswerSelection({ start: start + insertion.length, end: start + insertion.length });
-      setLastAnswerSelection({ start: start + insertion.length, end: start + insertion.length });
-      return;
-    }
-
-    const formatConfig = {
-      bold: { open: "**", close: "**", placeholder: "bold note" },
-      italic: { open: "*", close: "*", placeholder: "italic note" },
-      underline: { open: "__", close: "__", placeholder: "underlined note" },
-      highlight: { open: "==", close: "==", placeholder: "highlighted note" }
-    }[kind];
-    const text = selectedText || formatConfig.placeholder;
-    const insertion = `${formatConfig.open}${text}${formatConfig.close}`;
-    const nextAnswer = `${currentAnswer.slice(0, start)}${insertion}${currentAnswer.slice(end)}`;
-    const nextCursor = selectedText ? start + insertion.length : start + formatConfig.open.length + text.length;
-
-    setAnswers((current) => ({ ...current, [answerKey]: nextAnswer }));
-    setAnswerSelection({ start: nextCursor, end: nextCursor });
-    setLastAnswerSelection({ start: nextCursor, end: nextCursor });
-  }
-
-  function handleAnswerSelectionChange(selection: { start: number; end: number }) {
-    setAnswerSelection(selection);
-    if (selection.start !== selection.end) setLastAnswerSelection(selection);
-  }
-
-  function formatButtonProps(kind: NoteFormatKind) {
-    if (Platform.OS !== "web") return { onPress: () => applyNoteFormat(kind) };
-
-    return {
-      onMouseDown: (event: any) => {
-        event.preventDefault();
-        applyNoteFormat(kind);
-      }
-    } as any;
-  }
-
   function updateAnswerWithScriptureDetection(value: string, plainText?: string) {
     setAnswers({ ...answers, [answerKey]: value });
     setSkippedStudySteps((current) => current[answerKey] ? { ...current, [answerKey]: false } : current);
@@ -5742,7 +5686,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setDetectedScriptureReference("");
       setDetectedScriptureTypedReference("");
       setScriptureInsertStatus(`Inserted ${passageResult.reference}`);
-      setScriptureInsertFocusKey((key) => key + 1);
       return {
         reference: passageResult.reference || requestedReference,
         text: passageResult.text,
@@ -9601,8 +9544,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       </ScrollView>
 
       <ScrollView
-        nativeID={!layoutReady ? "startup-content" : undefined}
+        nativeID={!layoutReady ? "startup-content" : tab === "study" ? "study-scroll" : undefined}
         ref={appScrollRef}
+        automaticallyAdjustKeyboardInsets={tab === "study"}
+        keyboardDismissMode={tab === "study" && Platform.OS === "ios" ? "interactive" : "none"}
         showsVerticalScrollIndicator={tab !== "bible"}
         keyboardShouldPersistTaps={tab === "study" || tab === "help" || tab === "memory" ? "handled" : undefined}
         accessibilityElementsHidden={phoneLayout && mobileMenuOpen}
@@ -9828,7 +9773,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         )}
 
         {tab === "study" && (
-          <Card style={[styles.fluidCard, studyDarkMode && styles.accountDarkMainCard, {padding:studyPhase==="saved"?16:0,overflow:"hidden"}]}>
+          <Card style={[styles.fluidCard, studyDarkMode && styles.accountDarkMainCard, {padding:studyPhase==="saved"?16:0,overflow:Platform.OS === "web" && phoneLayout ? ("clip" as any) : "hidden"}]}>
             {studyPhase !== "saved" && (
               <StudyHeader dark={studyDarkMode} compact={studyCompact} focus={studyFocusMode}
                 toggleFocus={()=>setRememberedStudyFocusMode(!studyFocusMode)} review={!studying}
@@ -10631,11 +10576,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         <View style={{minWidth:0,gap:10}}>
                           <EncryptionBadge mode="editor" dark={studyDarkMode} />
                           <StudyNoteEditor
+                            key={JSON.stringify([activeProfileId,currentStudyKey,answerKey])}
+                            scriptureButton={<StudyInsertPicker passage={passageText} reading={reading} dark={studyDarkMode}
+                              insert={insertStudyVerses} suggested={selectedVerses.length ? selectedVerses : pinnedPassage?.verses ?? []} />}
                             verseInsertRef={insertStudyVerses}
                             value={answers[answerKey] || ""}
                             onChange={updateAnswerWithScriptureDetection}
-                            onSelectionChange={handleAnswerSelectionChange}
-                            onFormat={applyNoteFormat}
                             placeholder={step.output}
                             studyFocusMode={studyFocusMode}
                             phoneLayout={phoneLayout}
@@ -10647,7 +10593,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             scriptureReference={detectedScriptureReference}
                             scriptureTypedReference={detectedScriptureTypedReference}
                             scriptureInsertStatus={scriptureInsertStatus}
-                            scriptureInsertFocusKey={scriptureInsertFocusKey}
                             onInsertScripture={insertDetectedScripture}
                             profileScriptureInsertSettings={(profile as any)?.scriptureInsertSettings}
                             onSaveScriptureInsertSettings={async (settings) => {
@@ -13612,8 +13557,7 @@ function StudyNoteEditor({
   verseInsertRef,
   value,
   onChange,
-  onSelectionChange,
-  onFormat,
+  scriptureButton,
   placeholder,
   studyFocusMode,
   writingPrompts = [],
@@ -13624,7 +13568,6 @@ function StudyNoteEditor({
   scriptureReference,
   scriptureTypedReference,
   scriptureInsertStatus,
-  scriptureInsertFocusKey,
   onInsertScripture,
   profileScriptureInsertSettings,
   onSaveScriptureInsertSettings,
@@ -13634,8 +13577,7 @@ function StudyNoteEditor({
   verseInsertRef: React.RefObject<StudyInsert | null>;
   value: string;
   onChange: (value: string, plainText?: string) => void;
-  onSelectionChange: (selection: { start: number; end: number }) => void;
-  onFormat: (kind: NoteFormatKind) => void;
+  scriptureButton: ReactNode;
   placeholder: string;
   studyFocusMode: boolean;
   writingPrompts?: string[];
@@ -13646,7 +13588,6 @@ function StudyNoteEditor({
   scriptureReference?: string;
   scriptureTypedReference?: string;
   scriptureInsertStatus?: string;
-  scriptureInsertFocusKey?: number;
   onInsertScripture?: (request?: ScriptureInsertRequest) => Promise<ScriptureInsertResult | null | undefined>;
   profileScriptureInsertSettings?: Partial<ScriptureInsertSettings> | null;
   onSaveScriptureInsertSettings?: (settings: ScriptureInsertSettings) => Promise<void>;
@@ -13656,7 +13597,6 @@ function StudyNoteEditor({
   const [editorTip, setEditorTip] = useState<"insert" | "highlight">();
   const nativeInputRef = useRef<any>(null);
   const nativeSelectionRef = useRef({ start: value.length, end: value.length });
-  const lastNativeTextSelectionRef = useRef<{ start: number; end: number } | null>(null);
   const savedNativeHighlightSelectionRef = useRef<{ start: number; end: number } | null>(null);
   const [nativeSelection, setNativeSelection] = useState({ start: value.length, end: value.length });
   const [scriptureInsertSettings, setScriptureInsertSettings] = useState<ScriptureInsertSettings>(() => getStoredScriptureInsertSettings());
@@ -13695,7 +13635,7 @@ function StudyNoteEditor({
     savedNativeHighlightSelectionRef.current =
       currentSelection.start !== currentSelection.end
         ? currentSelection
-        : lastNativeTextSelectionRef.current;
+        : null;
     setHighlightPickerOpen(true);
   };
 
@@ -13704,9 +13644,7 @@ function StudyNoteEditor({
     const savedSelection = savedNativeHighlightSelectionRef.current;
     if (!savedSelection) return;
     nativeSelectionRef.current = savedSelection;
-    lastNativeTextSelectionRef.current = savedSelection;
     setNativeSelection(savedSelection);
-    onSelectionChange(savedSelection);
     requestAnimationFrame(() => nativeInputRef.current?.focus?.());
   };
 
@@ -13714,33 +13652,24 @@ function StudyNoteEditor({
     const nextValue = value.trim() ? `${value.trimEnd()}\n${prompt} ` : `${prompt} `;
     onChange(nextValue);
     const nextSelection = { start: nextValue.length, end: nextValue.length };
+    nativeSelectionRef.current = nextSelection;
     setNativeSelection(nextSelection);
-    onSelectionChange(nextSelection);
   };
 
   const updateNativeSelection = (selection: { start: number; end: number }) => {
     const nextKey = `${selection.start}:${selection.end}`;
     nativeSelectionRef.current = selection;
-    if (selection.start !== selection.end) lastNativeTextSelectionRef.current = selection;
     setNativeSelection(selection);
     if (nextKey !== dismissedNativeMiniBarKey) setDismissedNativeMiniBarKey("");
-    onSelectionChange(selection);
   };
 
   const formatNativeNote = (kind: NoteFormatKind) => {
     const currentSelection = nativeSelectionRef.current;
-    const usableSelection =
-      currentSelection.start !== currentSelection.end
-        ? currentSelection
-        : lastNativeTextSelectionRef.current || currentSelection;
-    if (phoneLayout && kind === "highlight" && usableSelection.start !== usableSelection.end) setEditorTip("highlight");
-    const { nextValue, nextSelection } = formatPlainNoteValue(value, kind, usableSelection);
+    if (phoneLayout && kind === "highlight" && currentSelection.start !== currentSelection.end) setEditorTip("highlight");
+    const { nextValue, nextSelection } = formatPlainNoteValue(value, kind, currentSelection);
     onChange(nextValue);
-    onFormat(kind);
-    lastNativeTextSelectionRef.current = null;
     nativeSelectionRef.current = nextSelection;
     setNativeSelection(nextSelection);
-    onSelectionChange(nextSelection);
     setTimeout(() => nativeInputRef.current?.focus?.(), 50);
   };
 
@@ -13755,15 +13684,14 @@ function StudyNoteEditor({
       onChange(beforeCaret + value.slice(at), beforeCaret);
       nativeSelectionRef.current = next;
       setNativeSelection(next);
-      onSelectionChange(next);
       return true;
     };
     return () => { verseInsertRef.current = null; };
-  }, [verseInsertRef, value, scriptureInsertSettings, onChange, onSelectionChange]);
+  }, [verseInsertRef, value, scriptureInsertSettings, onChange]);
 
   const insertScriptureNative = async () => {
     const result = await onInsertScripture?.({ reference: scriptureReference, typedReference: scriptureTypedReference || scriptureReference });
-    if (!result) return;
+    if (!result || !nativeInputRef.current) return;
 
     const caretEnd = nativeSelectionRef.current.end;
     const inserted = plainScriptureExpansion(result.reference, result.text, scriptureInsertSettings);
@@ -13771,7 +13699,6 @@ function StudyNoteEditor({
     onChange(nextValue, nextValue.slice(0, nextSelection.end));
     nativeSelectionRef.current = nextSelection;
     setNativeSelection(nextSelection);
-    onSelectionChange(nextSelection);
     setTimeout(() => nativeInputRef.current?.focus?.(), 50);
   };
 
@@ -13781,7 +13708,7 @@ function StudyNoteEditor({
         verseInsertRef={verseInsertRef}
         value={value}
         onChange={onChange}
-        onSelectionChange={onSelectionChange}
+        scriptureButton={scriptureButton}
         placeholder={placeholder}
         studyFocusMode={studyFocusMode}
         writingPrompts={writingPrompts}
@@ -13790,7 +13717,6 @@ function StudyNoteEditor({
         onAddCustomWritingPrompt={onAddCustomWritingPrompt}
         onRemoveCustomWritingPrompt={onRemoveCustomWritingPrompt}
         scriptureInsertStatus={scriptureInsertStatus}
-        scriptureInsertFocusKey={scriptureInsertFocusKey}
         onInsertScripture={onInsertScripture}
         scriptureInsertSettings={scriptureInsertSettings}
         onSaveScriptureInsertSettings={saveScriptureSettings}
@@ -13816,6 +13742,7 @@ function StudyNoteEditor({
   return (
     <View style={styles.studyNoteEditorWrap}>
       <NoteFormatToolbar
+        scriptureButton={scriptureButton}
         onFormat={formatNativeNote}
         activeFormats={[]}
         highlightColor={scriptureInsertSettings.highlightColor}
@@ -13839,6 +13766,7 @@ function StudyNoteEditor({
       />
       <TextInput
         ref={nativeInputRef}
+        accessibilityLabel={placeholder}
         onFocus={() => { if (!value && !scriptureInsertSettings.disabled) setEditorTip("insert"); }}
         multiline
         value={value}
@@ -13923,7 +13851,7 @@ function StudyNoteTiptapEditor(props: {
   verseInsertRef: React.RefObject<StudyInsert | null>;
   value: string;
   onChange: (value: string, plainText?: string) => void;
-  onSelectionChange: (selection: { start: number; end: number }) => void;
+  scriptureButton: ReactNode;
   placeholder: string;
   studyFocusMode: boolean;
   writingPrompts?: string[];
@@ -13932,7 +13860,6 @@ function StudyNoteTiptapEditor(props: {
   onAddCustomWritingPrompt?: (prompt: string) => boolean;
   onRemoveCustomWritingPrompt?: (prompt: string) => void;
   scriptureInsertStatus?: string;
-  scriptureInsertFocusKey?: number;
   onInsertScripture?: (request?: ScriptureInsertRequest) => Promise<ScriptureInsertResult | null | undefined>;
   scriptureInsertSettings: ScriptureInsertSettings;
   onSaveScriptureInsertSettings: (settings: ScriptureInsertSettings) => Promise<void>;
@@ -13993,6 +13920,8 @@ function MobileNoteFormatBar({
   const miniBarPressProps = (action: () => void) =>
     Platform.OS === "web"
       ? ({
+          accessibilityRole: "button",
+          onPress: (event:any) => { if(event.nativeEvent.detail === 0 || event.nativeEvent.key) action(); },
           onPointerDown: (event: any) => {
             event.preventDefault();
             action();
@@ -14030,6 +13959,7 @@ function MobileNoteFormatBar({
 }
 
 function NoteFormatToolbar({
+  scriptureButton,
   moreTools,
   onFormat,
   activeFormats = [],
@@ -14040,6 +13970,7 @@ function NoteFormatToolbar({
   compact = false,
   darkMode = false
 }: {
+  scriptureButton: ReactNode;
   moreTools: ReactNode;
   onFormat: (kind: NoteFormatKind) => void;
   activeFormats?: NoteFormatKind[];
@@ -14052,6 +13983,17 @@ function NoteFormatToolbar({
 }) {
   const [hoveredFormat, setHoveredFormat] = useState<NoteFormatKind | null>(null);
   const [mobileToolbarOpen, setMobileToolbarOpen] = useState(false);
+  const toolbarRef = useRef<View>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web" || !mobileToolbarOpen || !compact) return;
+    // Once expanded, the tools scroll with the document so a long list of
+    // starters cannot cover the editor. Reveal them if the answer is long.
+    const frame = requestAnimationFrame(() => {
+      const toolbar = toolbarRef.current as unknown as HTMLElement | null;
+      toolbar?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [mobileToolbarOpen, compact]);
   const tooltipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const highlightPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeFormatSet = new Set(activeFormats);
@@ -14063,6 +14005,8 @@ function NoteFormatToolbar({
     italic: "Italic",
     underline: "Underline",
     highlight: "Highlight",
+    number: "Numbered list",
+    clear: "Clear text formatting",
     bullet: "Bullet list"
   };
 
@@ -14190,37 +14134,50 @@ function NoteFormatToolbar({
   );
 
   return (
-    <View style={[styles.noteFormatToolbar, darkMode && styles.accountDarkSection, {backgroundColor:studyPalette(darkMode).soft, padding:4,marginTop:0,marginBottom:6}]}>
+    <View ref={toolbarRef} style={[styles.noteFormatToolbar, darkMode && styles.accountDarkSection, {backgroundColor:studyPalette(darkMode).soft, padding:4,marginTop:0,marginBottom:6},
+      Platform.OS === "web" && compact && !mobileToolbarOpen && ({position:"sticky",top:"var(--editor-top, 0px)",zIndex:90} as any)]}>
       <View style={[styles.noteFormatButtonRow,{gap:0}]}>
-          <Pressable accessibilityRole="button" {...pressProps("bold")} style={[w.format, activeFormatSet.has("bold") && styles.activeNoteFormatButton]}>
+          <Pressable accessibilityRole="button" {...pressProps("bold")} accessibilityState={{selected:activeFormatSet.has("bold")}} style={[w.format, activeFormatSet.has("bold") && styles.activeNoteFormatButton]}>
             <Text style={[styles.noteFormatText, styles.noteFormatBold, darkMode && styles.accountDarkText, activeFormatSet.has("bold") && styles.activeNoteFormatText]}>B</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" {...pressProps("italic")} style={[w.format, activeFormatSet.has("italic") && styles.activeNoteFormatButton]}>
+          <Pressable accessibilityRole="button" {...pressProps("italic")} accessibilityState={{selected:activeFormatSet.has("italic")}} style={[w.format, activeFormatSet.has("italic") && styles.activeNoteFormatButton]}>
             <Text style={[styles.noteFormatText, styles.noteFormatItalic, darkMode && styles.accountDarkText, activeFormatSet.has("italic") && styles.activeNoteFormatText]}>I</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" {...pressProps("underline")} style={[w.format, activeFormatSet.has("underline") && styles.activeNoteFormatButton]}>
+          <Pressable accessibilityRole="button" {...pressProps("underline")} accessibilityState={{selected:activeFormatSet.has("underline")}} style={[w.format, activeFormatSet.has("underline") && styles.activeNoteFormatButton]}>
             <Text style={[styles.noteFormatText, styles.noteFormatUnderline, darkMode && styles.accountDarkText, activeFormatSet.has("underline") && styles.activeNoteFormatText]}>U</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" {...highlightButtonProps} style={[w.format, activeFormatSet.has("highlight") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatHighlight, darkMode && styles.studyDarkNoteFormatHighlight, { backgroundColor: highlightColor }, activeFormatSet.has("highlight") && styles.activeNoteFormatText, activeFormatSet.has("highlight") && styles.activeNoteHighlightFormatText]}>H</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" {...pressProps("bullet")} style={[w.format, activeFormatSet.has("bullet") && styles.activeNoteFormatButton]}>
+          <Pressable accessibilityRole="button" {...pressProps("bullet")} accessibilityState={{selected:activeFormatSet.has("bullet")}} style={[w.format, activeFormatSet.has("bullet") && styles.activeNoteFormatButton]}>
             <Ionicons name="list-outline" size={17} color={activeFormatSet.has("bullet") ? "white" : darkMode ? "#f6f2ed" : colors.oliveDark} />
           </Pressable>
+          <Pressable accessibilityRole="button" {...pressProps("number")} accessibilityState={{selected:activeFormatSet.has("number")}}
+            style={[w.format, activeFormatSet.has("number") && styles.activeNoteFormatButton]}>
+            <Text style={{fontWeight:"700",color:activeFormatSet.has("number") ? "white" : studyPalette(darkMode).ink}}>1.</Text>
+          </Pressable>
+          {scriptureButton}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={mobileToolbarOpen ? "Hide editing tools" : "Show editing tools"}
           accessibilityState={{ expanded: mobileToolbarOpen }}
-          onPress={() => setMobileToolbarOpen((open) => !open)}
+          onPress={() => { if (compact) Keyboard.dismiss(); setMobileToolbarOpen((open) => !open); }}
           style={w.format}
         >
           <Ionicons name={mobileToolbarOpen ? "chevron-up" : "ellipsis-horizontal"} size={19} color={darkMode ? "#f6f2ed" : colors.ink}/>
         </Pressable>
       </View>
       <View style={{width:"100%",gap:8,display:mobileToolbarOpen ? "flex" : "none"}}>
-        <View style={[styles.noteFormatButtonRow,{flexWrap:"wrap"}]}>
+        <View style={[styles.noteFormatButtonRow,{flexWrap:"wrap",justifyContent:"flex-start",gap:6}]}>
+          <Pressable accessibilityRole="button" {...highlightButtonProps} accessibilityState={{selected:activeFormatSet.has("highlight")}} style={[styles.noteFormatButton, darkMode && styles.studyDarkFormatButton, activeFormatSet.has("highlight") && styles.activeNoteFormatButton]}>
+            <Text style={[styles.noteFormatText, styles.noteFormatHighlight, darkMode && styles.studyDarkNoteFormatHighlight, { backgroundColor: highlightColor }, activeFormatSet.has("highlight") && styles.activeNoteFormatText, activeFormatSet.has("highlight") && styles.activeNoteHighlightFormatText]}>H</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Choose highlight colour" onPress={onOpenHighlightPicker}
+            style={[styles.noteFormatButton,darkMode && styles.studyDarkFormatButton]}>
+            <View style={[styles.mobileHighlightSwatch,{backgroundColor:highlightColor}]} />
+          </Pressable>
           {Platform.OS === "web" && (
             <>
+              <Pressable accessibilityRole="button" {...pressProps("clear")} style={[styles.noteFormatButton, darkMode && styles.studyDarkFormatButton, {width:"auto",paddingHorizontal:8}]}>
+                <Text style={{fontWeight:"600",fontSize:13,color:studyPalette(darkMode).ink}}>Clear style</Text>
+              </Pressable>
               <Pressable accessibilityRole="button" {...pressProps("undo")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]}>
                 <Ionicons name="arrow-undo-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
               </Pressable>
@@ -15763,29 +15720,8 @@ function sortMemoryReviewVerses(verses: any[], sectionTitle: string, sortOrder: 
   );
 }
 
-function getCurrentAnswerSelection(
-  answer: string,
-  forcedSelection: { start: number; end: number } | null | undefined,
-  currentSelection: { start: number; end: number },
-  rememberedSelection: { start: number; end: number }
-) {
-  const length = answer.length;
-  const candidates = [forcedSelection, currentSelection, rememberedSelection].filter(Boolean) as { start: number; end: number }[];
-  const selectedRange = candidates
-    .map((selection) => ({
-      start: Math.max(0, Math.min(length, Math.min(selection.start, selection.end))),
-      end: Math.max(0, Math.min(length, Math.max(selection.start, selection.end)))
-    }))
-    .find((selection) => selection.start !== selection.end);
-
-  if (selectedRange) return selectedRange;
-
-  const cursor = Math.max(0, Math.min(length, currentSelection.end));
-  return { start: cursor, end: cursor };
-}
-
 function formatPlainNoteValue(answer: string, kind: NoteFormatKind, selection: { start: number; end: number }) {
-  if (kind === "undo" || kind === "redo") {
+  if (kind === "undo" || kind === "redo" || kind === "clear") {
     const cursor = Math.max(0, Math.min(answer.length, selection.end));
     return { nextValue: answer, nextSelection: { start: cursor, end: cursor } };
   }
@@ -15795,8 +15731,8 @@ function formatPlainNoteValue(answer: string, kind: NoteFormatKind, selection: {
   const end = Math.max(0, Math.min(length, Math.max(selection.start, selection.end)));
   const selectedText = answer.slice(start, end);
 
-  if (kind === "bullet") {
-    const insertion = selectedText
+  if (kind === "bullet" || kind === "number") {
+    const insertion = kind === "number" ? numberStudyLines(selectedText) : selectedText
       ? selectedText
           .split("\n")
           .map((line) => (line.trim() ? (line.trimStart().startsWith("- ") ? line : `- ${line}`) : line))

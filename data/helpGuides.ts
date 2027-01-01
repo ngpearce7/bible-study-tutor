@@ -297,7 +297,7 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I change the colour and position of inserted verses?", target: "study", preview: "style",
     keywords: "scripture style formatting bold italic reference front end",
     steps: [
-      "In a Study answer, open the editor’s ••• menu and select the gear beside Tips to open Editor settings.",
+      "In a Study answer, use the book icon to insert verses from the current passage. To change their style, open ••• and choose the gear beside Tips for Editor settings.",
       "If the options are greyed out, untick “Disable scripture insert popup”. Choose a colour and any bold or italic styling. Under Reference position, choose At end to put the reference after the verse, or At front to put it first.",
       "Choose Save. Type Psalm 1:1 in your answer and choose Insert to see the new style."
     ]
@@ -305,10 +305,10 @@ export const helpGuides = defineGuides([
   {
     id: "formatting",
     topic: "Editor", title: "How do I format text or undo an edit?", target: "study", preview: "format",
-    keywords: "highlight underline bold italic list bullets redo",
+    keywords: "highlight underline bold italic list bullets numbered clear formatting insert scripture redo",
     steps: [
-      "Select the words you want to change. Choose B for bold, I for italics or U for underline.",
-      "Select a phrase and choose H to highlight it. On desktop, press and hold H to choose a colour. For a bulleted list, select the lines and choose the list icon.",
+      "Select words and choose B for bold, I for italics or U for underline. Use the list icon for bullets or 1. for a numbered list.",
+      "Open ••• and choose H to highlight a selection. The colour swatch changes the highlighter colour. In the web editor, Clear text formatting removes styling from selected words.",
       "In the web editor, open ••• above your answer and choose the curved left arrow to undo your last edit. Choose the curved right arrow to redo it."
     ]
   },
@@ -327,7 +327,7 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I change the highlighter colour or remove a highlight?", target: "study",
     keywords: "text highlight colour picker background erase clear mobile toolbar",
     steps: [
-      "Select words in your Study answer. On a phone, tap the coloured square beside H in the floating toolbar. On desktop, hold H or right-click it.",
+      "Select words in your Study answer. On a phone, tap the coloured square beside H in the floating toolbar. On desktop, open ••• and choose the swatch beside H. You can also hold H or right-click it.",
       "Choose a colour and select Save. Use H to apply that colour to selected words. In the web editor, select text highlighted in the same colour and choose H again to remove the highlight.",
       "To change the lettering of inserted verses instead, open the gear and change Colour under Inserted Scripture style."
     ]

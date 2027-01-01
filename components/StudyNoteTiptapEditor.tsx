@@ -1,3 +1,4 @@
+import { editorScrollDelta } from "@/data/studyEditorLayout";
 import { ContextTip } from "./ContextTip";
 import { Mark, mergeAttributes, Highlight, EditorContent, useEditor, type Editor, studyNoteExtensions } from "@/data/studyEditor";
 import type { StudyInsert } from "@/data/studyVerseActions";
@@ -8,7 +9,7 @@ import { colors } from "@/components/ui";
 import { theme } from "@/components/theme";
 import { noteThemeCss } from "@/data/noteTheme";
 
-type NoteFormatKind = "undo" | "redo" | "bold" | "italic" | "underline" | "highlight" | "bullet";
+type NoteFormatKind = "undo" | "redo" | "bold" | "italic" | "underline" | "highlight" | "bullet" | "number" | "clear";
 
 type ScriptureInsertSettings = {
   disabled: boolean;
@@ -75,7 +76,7 @@ export function StudyNoteTiptapEditor({
   verseInsertRef,
   value,
   onChange,
-  onSelectionChange,
+  scriptureButton,
   placeholder,
   studyFocusMode,
   writingPrompts = [],
@@ -84,7 +85,6 @@ export function StudyNoteTiptapEditor({
   onAddCustomWritingPrompt,
   onRemoveCustomWritingPrompt,
   scriptureInsertStatus,
-  scriptureInsertFocusKey,
   onInsertScripture,
   scriptureInsertSettings,
   onSaveScriptureInsertSettings,
@@ -104,7 +104,7 @@ export function StudyNoteTiptapEditor({
   verseInsertRef: React.RefObject<StudyInsert | null>;
   value: string;
   onChange: (value: string, plainText?: string) => void;
-  onSelectionChange: (selection: { start: number; end: number }) => void;
+  scriptureButton: React.ReactNode;
   placeholder: string;
   studyFocusMode: boolean;
   writingPrompts?: string[];
@@ -113,7 +113,6 @@ export function StudyNoteTiptapEditor({
   onAddCustomWritingPrompt?: (prompt: string) => boolean;
   onRemoveCustomWritingPrompt?: (prompt: string) => void;
   scriptureInsertStatus?: string;
-  scriptureInsertFocusKey?: number;
   onInsertScripture?: (request?: ScriptureInsertRequest) => Promise<ScriptureInsertResult | null | undefined>;
   scriptureInsertSettings: ScriptureInsertSettings;
   onSaveScriptureInsertSettings: (settings: ScriptureInsertSettings) => Promise<void>;
@@ -194,7 +193,7 @@ export function StudyNoteTiptapEditor({
     });
     setSelectedTextActive((current) => current === nextSelectedTextActive ? current : nextSelectedTextActive);
     if (nextSelectedTextActive) updateTiptapMobileMiniBarPosition(editor, wrapRef.current, setMobileMiniBarPosition);
-    updateTiptapScripturePopoverPosition(editor, wrapRef.current, setScripturePopoverPosition);
+    updateTiptapScripturePopoverPosition(editor, wrapRef.current, setScripturePopoverPosition, phoneLayout);
     return textBeforeCursor;
   };
 
@@ -222,6 +221,8 @@ export function StudyNoteTiptapEditor({
     immediatelyRender: false,
     editorProps: {
       attributes: {
+        role: "textbox",
+        "aria-multiline": "true",
         "aria-label": placeholder,
         "data-placeholder": placeholder,
         class: "bst-note-editor"
@@ -265,8 +266,6 @@ export function StudyNoteTiptapEditor({
       onChange(nextHtml, syncTiptapState(editor));
     },
     onSelectionUpdate: ({ editor }) => {
-      const { from, to } = editor.state.selection;
-      onSelectionChange({ start: from, end: to });
       syncTiptapState(editor);
     }
   });
@@ -289,10 +288,65 @@ export function StudyNoteTiptapEditor({
     syncTiptapStateSoon(editor);
   }, [editor, value]);
 
+  // The app scrolls inside its own ScrollView. The keyboard can resize only
+  // the visual viewport, leaving the layout viewport and that ScrollView intact.
   useEffect(() => {
-    if (!editor || !scriptureInsertFocusKey) return;
-    editor.commands.focus("end");
-  }, [editor, scriptureInsertFocusKey]);
+    if (!editor || !phoneLayout) return;
+    const root = document.getElementById("study-scroll");
+    const wrapper = wrapRef.current as HTMLElement | null;
+    if (!root || !wrapper) return;
+    const content = root.firstElementChild as HTMLElement;
+    const viewport = window.visualViewport;
+    let settle: ReturnType<typeof setTimeout>;
+    let frame = 0;
+    function measure() {
+      if (!editor || editor.isDestroyed || !root || !wrapper) return;
+      const bounds = root.getBoundingClientRect();
+      const top = viewport?.offsetTop ?? 0;
+      const bottom = top + (viewport?.height ?? window.innerHeight);
+      const covered = Math.max(0, bounds.bottom - bottom);
+      wrapper.style.setProperty("--editor-top", Math.max(0, top - bounds.top) + "px");
+      content.style.marginBottom = editor.isFocused && covered > 80 ? covered + "px" : "";
+      if (!editor.isFocused || editor.view.composing || !editor.view.dom.getClientRects().length) return;
+      const {from, to, head} = editor.state.selection;
+      const selection = window.getSelection();
+      const caret = from === to && selection?.isCollapsed && selection.rangeCount &&
+        editor.view.dom.contains(selection.anchorNode) ? selection.getRangeAt(0).getBoundingClientRect() : null;
+      const first = caret?.height ? caret : editor.view.coordsAtPos(from);
+      const last = from === to ? first : editor.view.coordsAtPos(to);
+      const visibleTop = Math.max(top, bounds.top) + 76;
+      const visibleBottom = Math.min(bottom, bounds.bottom) - (covered > 80 ? 18 : 78);
+      const extra = to !== from ? 66 : localScriptureMatch ? 76 : 0;
+      const delta = editorScrollDelta(first.top, last.bottom, head === from ? first.top : last.bottom,
+        visibleTop, visibleBottom - (visibleBottom - visibleTop > extra + 48 ? extra : 0));
+      if (Math.abs(delta) > 1) root.scrollTop += delta;
+      if (from !== to) updateTiptapMobileMiniBarPosition(editor, wrapper, setMobileMiniBarPosition);
+      if (localScriptureMatch) updateTiptapScripturePopoverPosition(editor,wrapper,setScripturePopoverPosition,true);
+    }
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+      // WebKit can pan the page again after the initial keyboard resize.
+      clearTimeout(settle);
+      settle = setTimeout(measure, 120);
+    }
+    const events = ["focus", "blur", "selectionUpdate", "update"] as const;
+    for (const name of events) editor.on(name, schedule);
+    viewport?.addEventListener("resize", schedule);
+    viewport?.addEventListener("scroll", schedule);
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const name of events) editor.off(name, schedule);
+      viewport?.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      clearTimeout(settle);
+      content.style.marginBottom = "";
+      wrapper.style.removeProperty("--editor-top");
+    };
+  }, [editor, phoneLayout, localScriptureMatch]);
 
   useEffect(() => {
     if (scriptureInsertSettings.disabled) setLocalScriptureMatch(null);
@@ -312,8 +366,9 @@ export function StudyNoteTiptapEditor({
       localScriptureMatch;
     const reference = liveMatch?.reference || "";
     const typedReference = liveMatch?.typed || "";
+    const before = editor.state.doc;
     const result = await onInsertScripture?.({ reference, typedReference });
-    if (!result) return;
+    if (!result || editor.isDestroyed || editor.state.doc !== before) return;
 
     const { from } = editor.state.selection;
     const deleteFrom = liveMatch?.from || from;
@@ -328,10 +383,7 @@ export function StudyNoteTiptapEditor({
       .insertContent(" ")
       .run();
 
-    const nextHtml = helpers.sanitizeEditorHtml(editor.getHTML());
-    lastHtmlRef.current = nextHtml;
     setLocalScriptureMatch(null);
-    onChange(nextHtml, syncTiptapState(editor));
   };
 
   const restoreEditorSelectionAfterDialog = () => {
@@ -360,6 +412,7 @@ export function StudyNoteTiptapEditor({
   };
 
   const openEditorHighlightPicker = () => {
+    savedEditorHighlightSelectionRef.current = null;
     if (editor && !editor.state.selection.empty) {
       const { from, to } = editor.state.selection;
       savedEditorHighlightSelectionRef.current = { from, to };
@@ -374,13 +427,8 @@ export function StudyNoteTiptapEditor({
 
   const applyTiptapFormat = (kind: NoteFormatKind) => {
     if (!editor) return;
-    const selectedRange = !editor.state.selection.empty
-      ? { from: editor.state.selection.from, to: editor.state.selection.to }
-      : savedEditorHighlightSelectionRef.current;
-    if (selectedRange) savedEditorHighlightSelectionRef.current = selectedRange;
-
+    const selectedRange = !editor.state.selection.empty;
     let chain = editor.chain();
-    if (selectedRange) chain = chain.setTextSelection(selectedRange);
     if (!phoneLayout) chain = chain.focus();
     if (kind === "undo") chain.undo().run();
     if (kind === "redo") chain.redo().run();
@@ -392,6 +440,8 @@ export function StudyNoteTiptapEditor({
       if (selectedRange && editor.isActive("highlight")) setEditorTip("highlight");
     }
     if (kind === "bullet") chain.toggleBulletList().run();
+    if (kind === "number") chain.toggleOrderedList().run();
+    if (kind === "clear") chain.unsetAllMarks().run();
     setActiveNoteFormats(getTiptapActiveFormats(editor));
     syncTiptapState(editor);
   };
@@ -419,9 +469,10 @@ export function StudyNoteTiptapEditor({
   return (
     <View ref={wrapRef} style={appStyles.studyNoteEditorWrap}>
       {createElement("style", {
-        children: `${noteThemeCss}.bst-note-editor{box-sizing:border-box;min-height:${editorStyle.minHeight}px;padding:${phoneLayout ? "15px" : "14px"};outline:none;line-height:22px;white-space:pre-wrap;color:inherit}.bst-note-editor p{margin:0 0 10px}.bst-note-editor p:last-child{margin-bottom:0}.bst-note-editor ul{margin:0 0 10px 20px;padding:0}.bst-note-editor mark{border-radius:4px;padding:0 2px}.bst-note-editor:empty:before{content:attr(data-placeholder);color:${darkMode ? "#8f8678" : "#7c7162"};pointer-events:none}`
+        children: `${noteThemeCss}.bst-note-editor{box-sizing:border-box;min-height:${editorStyle.minHeight}px;padding:${phoneLayout ? "15px" : "14px"};outline:none;font-size:16px;line-height:24px;overflow-wrap:anywhere;white-space:pre-wrap;color:inherit}.bst-note-editor p{margin:0 0 10px}.bst-note-editor p:last-child{margin-bottom:0}.bst-note-editor ul,.bst-note-editor ol{margin:0 0 10px 26px;padding:0}.bst-note-editor mark{border-radius:4px;padding:0 2px}.bst-note-editor:empty:before{content:attr(data-placeholder);color:${darkMode ? "#8f8678" : "#7c7162"};pointer-events:none}`
       })}
       <NoteFormatToolbar
+        scriptureButton={scriptureButton}
         onFormat={applyTiptapFormat}
         activeFormats={activeNoteFormats}
         highlightActive={activeNoteFormats.includes("highlight")}
@@ -453,6 +504,7 @@ export function StudyNoteTiptapEditor({
           onDismiss={() => setDismissedMobileMiniBarKey(selectedTextRangeKey)}
           floating
           style={{
+            width: "100%", gap: 1,
             left: mobileMiniBarPosition.left,
             top: mobileMiniBarPosition.top
           }}
@@ -463,6 +515,7 @@ export function StudyNoteTiptapEditor({
         createElement("div", {
           style: {
             position: "absolute",
+            maxWidth: "100%",
             left: scripturePopoverPosition.left,
             top: scripturePopoverPosition.top,
             zIndex: 20
@@ -566,6 +619,7 @@ function getTiptapActiveFormats(editor: Editor): NoteFormatKind[] {
   if (editor.isActive("underline")) formats.push("underline");
   if (editor.isActive("highlight")) formats.push("highlight");
   if (editor.isActive("bulletList")) formats.push("bullet");
+  if (editor.isActive("orderedList")) formats.push("number");
   return formats;
 }
 
@@ -583,7 +637,8 @@ function noteFormatArraysEqual(left: NoteFormatKind[], right: NoteFormatKind[]) 
 function updateTiptapScripturePopoverPosition(
   editor: Editor,
   wrapper: any,
-  setPosition: Dispatch<SetStateAction<{ left: number; top: number }>>
+  setPosition: Dispatch<SetStateAction<{ left: number; top: number }>>,
+  phone = false
 ) {
   if (!wrapper) return;
   const view = editor.view;
@@ -597,8 +652,8 @@ function updateTiptapScripturePopoverPosition(
   const editorRect = view.dom.getBoundingClientRect?.();
   if (!coords || !wrapperRect || !editorRect) return;
 
-  const left = Math.max(8, Math.min(coords.left - wrapperRect.left + 24, wrapperRect.width - 260));
-  const top = Math.max(editorRect.top - wrapperRect.top + 8, coords.top - wrapperRect.top - 46);
+  const left = Math.max(0, Math.min(coords.left - wrapperRect.left + 24, wrapperRect.width - 270));
+  const top = phone || coords.top - editorRect.top < 72 ? coords.bottom - wrapperRect.top + 6 : coords.top - wrapperRect.top - 68;
   setPosition((current) => Math.abs(current.left - left) < 1 && Math.abs(current.top - top) < 1 ? current : { left, top });
 }
 
@@ -621,8 +676,8 @@ function updateTiptapMobileMiniBarPosition(
   const editorRect = view.dom.getBoundingClientRect?.();
   if (!coords || !wrapperRect || !editorRect) return;
 
-  const estimatedWidth = 292;
-  const left = Math.max(8, Math.min(coords.left - wrapperRect.left - estimatedWidth / 2, wrapperRect.width - estimatedWidth - 8));
-  const top = Math.max(editorRect.top - wrapperRect.top + 8, coords.bottom - wrapperRect.top + 48);
+  const estimatedWidth = Math.min(292, wrapperRect.width);
+  const left = Math.max(0, Math.min(coords.left - wrapperRect.left - estimatedWidth / 2, wrapperRect.width - estimatedWidth));
+  const top = Math.max(editorRect.top - wrapperRect.top + 8, coords.bottom - wrapperRect.top + 10);
   setPosition((current) => Math.abs(current.left - left) < 1 && Math.abs(current.top - top) < 1 ? current : { left, top });
 }

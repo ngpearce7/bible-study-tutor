@@ -31,17 +31,18 @@ type Props = {
   passage: CommunityReference;
   translation: "bsb" | "web" | "kjv";
   dark: boolean;
-  bookmarksReady: boolean;
-  bookmarked: boolean;
+  related?: () => void;
+  bookmarksReady?: boolean;
+  bookmarked?: boolean;
   memory?: { reference: string; verseText: string }[];
   close: () => void;
   openBible: (passage: CommunityReference, verses: BibleVerse[]) => void;
   study: (reference: string) => void;
-  bookmark: (passage: CommunityReference) => void;
+  bookmark?: (passage: CommunityReference) => void;
   addMemory: (reference: string, translation: string, verses: BibleVerse[]) => void;
 };
 
-export function CommunityScripture({ passage, translation, dark, close, bookmarksReady, bookmarked, memory, openBible, study, bookmark, addMemory }: Props) {
+export function CommunityScripture({ passage, translation, dark, close, related, bookmarksReady, bookmarked, memory, openBible, study, bookmark, addMemory }: Props) {
   const { width, height } = useWindowDimensions();
   const landscape = height < 480 && width >= 520;
   const [chapter, setChapter] = useState<BiblePassage>();
@@ -112,8 +113,8 @@ export function CommunityScripture({ passage, translation, dark, close, bookmark
                 <AppButton label="Start a study" variant="secondary" style={s.button} onPress={() => { close(); study(passage.reference); }} />
                 <AppButton label={!memory ? "Loading Memory…" : saved ? "In Memory" : "Add to Memory"} style={s.button}
                   disabled={!memory || saved} variant="secondary" onPress={() => { close(); addMemory(passage.reference, chapter.translation_name, verses); }} />
-                <AppButton label={bookmarked ? "Bookmarked" : "Bookmark"} style={s.button} variant="secondary"
-                  disabled={!bookmarksReady || bookmarked} onPress={() => bookmark(passage)} />
+                {related ? <AppButton label="Related entries" style={s.button} variant="secondary" onPress={related}/> : bookmark && <AppButton label={bookmarked ? "Bookmarked" : "Bookmark"} style={s.button} variant="secondary"
+                  disabled={!bookmarksReady || bookmarked} onPress={() => bookmark(passage)} />}
               </View>
             </View>
           </View> : (
@@ -121,6 +122,7 @@ export function CommunityScripture({ passage, translation, dark, close, bookmark
               {failed ? "Couldn’t load this chapter. Check your connection and try again." : chapter ? "This verse or range isn’t available in this translation." : "Loading Scripture…"}
             </Text>
           )}
+          {related && (!chapter || !verses.length) && <AppButton label="Related entries" variant="secondary" onPress={related}/>}
           {failed && <AppButton label="Try again" onPress={() => { setFailed(false); setRetry(value => value + 1); }} />}
         </View>
       </View>

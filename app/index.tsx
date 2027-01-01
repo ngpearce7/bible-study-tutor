@@ -1,3 +1,4 @@
+import { journalReferences } from "@/data/journalReferences";
 import type { Panel as ReaderPanel } from "@/components/ReaderPanels";
 import { editVerseSelection, parseReaderJump, jumpVerses, readerChapterVerses } from "@/data/readerNavigation";
 import { takeInvitation } from "@/data/initialInvitation";
@@ -433,7 +434,7 @@ type MemoryView = "review" | "browse" | "history" | "archive";
 const isReservedMemoryCollectionName = (name: string) => ["all verses", "due for review"].includes(name.trim().toLowerCase());
 type MemoryPrintSet = "due" | "reviewed" | "all" | "current" | "collection" | "custom";
 type MemoryCollectionPrompt = {
-  source: "study" | "bible" | "accountability";
+  source: "study" | "bible" | "accountability" | "journal";
   reference: string;
   translationName: string;
   verses: BibleVerse[];
@@ -5923,7 +5924,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function memorySaveStatus(source: MemoryCollectionPrompt["source"]) {
-    return source === "accountability" ? setCommunityStatus : source === "bible" ? setReaderMemoryStatus : setMemoryStatus;
+    return source === "journal" ? setJournalStatus : source === "accountability" ? setCommunityStatus : source === "bible" ? setReaderMemoryStatus : setMemoryStatus;
   }
 
   async function saveMemoryAssignment(request: MemoryAssignPrompt) {
@@ -5945,7 +5946,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       statusSetter(message);
       if (!request.selectedCollections.length) setMemoryTip({ source: request.source, message });
       setMemoryStatus(message);
-      trackUsage("memory_saved", { reference: request.reference, translation: request.translationName, tab: request.source });
+      if (request.source !== "journal") trackUsage("memory_saved", { reference: request.reference, translation: request.translationName, tab: request.source });
       if (request.source === "study") setSelectedVerseKeys([]);
       setMemoryAssignPrompt(null);
     } catch (error) {
@@ -5975,7 +5976,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       statusSetter(message);
       if (!request.selectedCollections?.length) setMemoryTip({ source: request.source, message });
       setMemoryStatus(message);
-      trackUsage("memory_saved", {
+      if (request.source !== "journal") trackUsage("memory_saved", {
         reference: request.reference,
         translation: request.translationName,
         tab: request.source
@@ -6018,7 +6019,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       const message = `${request.reference} was split into ${sections.length} memory sections in ${collectionName}.`;
       statusSetter(message);
       setMemoryStatus(message);
-      trackUsage("memory_saved", {
+      if (request.source !== "journal") trackUsage("memory_saved", {
         reference: request.reference,
         translation: request.translationName,
         tab: request.source
@@ -12385,6 +12386,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               pickResumeStepIndex={pickResumeStepIndex}
               translation={bibleTranslation}
               openBible={openReaderReference}
+              journalProfile={profileMatchesActiveState && !journalLocked ? activeProfileId : null}
+              scriptureActions={{
+                memory: memoryVerses,
+                study: (reference: string) => studyReferenceFrom(reference, "Journal"),
+                addMemory: (reference: string, translation: string, verses: BibleVerse[]) => {
+                  setJournalStatus("");
+                  const prepare = shouldOfferMemoryCollectionSplit(verses) ? prepareMemoryCollectionPrompt : prepareMemoryAssignPrompt;
+                  prepare("journal", reference, translation, verses);
+                }
+              }}
               styles={styles}
               journalDarkMode={journalDarkMode}
               phoneLayout={phoneLayout}
@@ -12734,6 +12745,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 <Ionicons name="close-outline" size={19} color={accountDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
             </View>
+            {memoryAssignPrompt.source === "journal" && !!journalStatus && <Text accessibilityLiveRegion="polite" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{journalStatus}</Text>}
             {memoryAssignPrompt.source === "accountability" && !!communityStatus && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{communityStatus}</Text>}
             {renderMemoryCollectionChoices(memoryAssignPrompt.selectedCollections, (name) => setMemoryAssignPrompt((current) => current ? {
               ...current,
@@ -12790,6 +12802,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               />
             </View>
 
+            {memoryCollectionPrompt.source === "journal" && !!journalStatus && <Text accessibilityLiveRegion="polite" style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{journalStatus}</Text>}
             {memoryCollectionPrompt.source === "accountability" && !!communityStatus && <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>{communityStatus}</Text>}
             {renderMemoryCollectionChoices(memoryCollectionPrompt.selectedCollections, (name) => setMemoryCollectionPrompt((current) => current ? {
               ...current,
@@ -15749,6 +15762,7 @@ function journalReferenceTextForItem(entry: any, source: "draft" | "highlight" |
   return [
     entry.passage,
     entry.passageReference,
+    ...journalReferences(entry).map(ref => ref.reference),
     isHighlightReflection(entry) ? parseHighlightReflectionNote(entry.note || "").passage : "",
     ...(entry.passageMarkups || []).flatMap((markup: any) => [markup.reference])
   ]

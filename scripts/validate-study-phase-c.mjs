@@ -46,7 +46,9 @@ assert(study.includes("export const removeStudyReview = mutation({") && study.in
 assert(app.includes("removeStudyReviewMutation") && app.includes("Review reminder removed. Your study is still in Journal."), "The Journal must invoke review removal and confirm that the study remains saved.");
 assert(journal.includes('"Change review"') && journal.includes('"Remove review"') && journal.includes('"Confirm remove"'), "Scheduled reviews need clear change and confirmed removal controls.");
 assert(journal.includes("Choosing a new period will replace this date."), "Changing a review must explain that the new date replaces the old one.");
-const journalRenderStart = journal.indexOf("return (");
+// Skip hook cleanups such as "return () => clearTimeout(timer)".
+const journalRenderStart = journal.search(/return\s*\(\s*<View\b/);
+assert(journalRenderStart >= 0, "The Journal render must be located before checking scheduled reviews.");
 const scheduledReviewPanelStart = journal.indexOf('entry.reviewStatus === "scheduled" && (', journalRenderStart);
 const scheduledReviewPanel = journal.slice(scheduledReviewPanelStart, journal.indexOf('entry.reviewStatus === "reviewed"', scheduledReviewPanelStart));
 assert(scheduledReviewPanel.includes('"Change review"') && scheduledReviewPanel.includes("renderReviewScheduleOptions(entry, rawEntryId)"), "Change-review options must expand inside the scheduled-review panel.");

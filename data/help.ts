@@ -381,6 +381,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Choose New entry (+) → Personal entry to write privately without a study.",
         "In Entries, choose Resume to continue your latest draft or tap a title to open an entry.",
         "Use Load complete history for older entries. Search, filters and Calendar automatically check earlier pages.",
+        "Tap a reference in an open entry to preview Scripture, start a study or add verses to Memory. Related entries shows writing about the same passage.",
         "Use Scripture view when you remember the book or chapter.",
         "Open Filters to find drafts, highlights, reviews or pinned entries.",
         "Tap the star to pin or unpin an entry. Use its three-dot menu to archive it. Find archived entries in Filters."

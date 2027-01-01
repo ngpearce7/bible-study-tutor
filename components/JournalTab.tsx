@@ -1,3 +1,6 @@
+import { CommunityScripture, linkedScripture } from "./CommunityScripture";
+import { JournalReferences, ConnectedJournal } from "./JournalReferences";
+import type { CommunityReference } from "@/data/communityScripture";
 import { PersonalJournalEditor, type PersonalOriginal } from "./PersonalJournalEditor";
 import { useEffect, useState } from "react";
 import { methods } from "@/data/methods";
@@ -23,7 +26,7 @@ export function JournalTab(props: any) {
   const {
     styles,
     savePersonal, personalAvailable, writingPromptVisible, highlightsComplete, changeArchive, journalLoading, loadMoreJournal, activePinCount,
-    contextHelpControl, pickResumeStepIndex, translation, openBible,
+    contextHelpControl, pickResumeStepIndex, translation, openBible, journalProfile, scriptureActions,
     journalDarkMode,
     phoneLayout,
     firstName,
@@ -135,6 +138,9 @@ export function JournalTab(props: any) {
     setTab
   } = props;
   const ResumeButton = ResumeButtonComponent;
+  const [preview, setPreview] = useState<CommunityReference | null>(null);
+  const [related, showRelated] = useState(false);
+  const closePreview = () => { setPreview(null); showRelated(false); };
   const [personalEditor, setPersonalEditor] = useState<PersonalOriginal | null>();
   const [savedPersonal, setSavedPersonal] = useState(false);
   useEffect(() => {
@@ -295,6 +301,11 @@ export function JournalTab(props: any) {
           style={!phoneLayout && {borderRadius:24,borderWidth:1,borderColor:c.line,paddingHorizontal:14,marginHorizontal:8}}/>
         <JournalButton label="Journal actions" icon="ellipsis-horizontal" color={c.blue} expanded={menu === "tools"} onPress={() => toggleMenu("tools")}/>
       </View>
+      {preview && journalProfile && (related
+        ? <ConnectedJournal profileId={journalProfile} archived={archiveOpen} passage={preview} dark={journalDarkMode}
+            back={() => showRelated(false)} close={closePreview}/>
+        : <CommunityScripture key={preview.reference + translation} passage={preview} translation={translation}
+            dark={journalDarkMode} close={closePreview} openBible={openBible} related={() => showRelated(true)} {...scriptureActions}/>)}
       {personalAvailable && personalEditor !== undefined && <PersonalJournalEditor
         original={personalEditor} dark={journalDarkMode} suspended={!!writingPromptVisible} save={savePersonal}
         close={saved => { setPersonalEditor(undefined); setSavedPersonal(!!saved); }}/>}
@@ -455,6 +466,7 @@ export function JournalTab(props: any) {
                       <Text style={[j.grow,{color:c.muted}]}>Created {formatJournalCreatedDate(draft)}</Text>
                       <EncryptionBadge mode="saved" record={draft} dark={journalDarkMode}/>
                     </View>
+                    <JournalReferences row={draft} dark={journalDarkMode} open={setPreview}/>
                     {!!draft.passageText && <Text selectable style={[j.verse,{color:c.ink}]} numberOfLines={5}>{draft.passageText}</Text>}
                     {draft.answers
                       .filter((item: any) => item.answer.trim())
@@ -514,6 +526,7 @@ export function JournalTab(props: any) {
                       <Text style={[j.grow,{color:c.muted}]}>{item.methodName} · Created {formatJournalCreatedDate(item)}</Text>
                       <EncryptionBadge mode="saved" record={item.entry} dark={journalDarkMode}/>
                     </View>
+                    <JournalReferences row={item.entry} dark={journalDarkMode} open={setPreview}/>
                     <PassageMarkupSummary styles={styles} markups={item.markups} darkMode={journalDarkMode} />
                     {activeReflectionEntryId === item.id && (
                       <View style={[styles.reflectionBox, journalDarkMode && styles.accountDarkInsetBox]}>
@@ -643,7 +656,10 @@ export function JournalTab(props: any) {
                   <Text style={[j.grow,{color:c.muted,fontSize:14}]}>{entryStatus} · Created {formatJournalCreatedDate(entry)}</Text>
                   <EncryptionBadge mode="saved" record={entry} dark={journalDarkMode}/>
                 </View>
-                {ref && !memoryMeditation && !editing && <JournalScripture key={ref.reference + translation} reference={ref} translation={translation} palette={c}/>}
+                {!editing && <View style={j.wrap}>
+                  <JournalReferences row={entry} dark={journalDarkMode} open={setPreview}/>
+                  {ref && !memoryMeditation && <JournalScripture key={ref.reference + translation} reference={ref} translation={translation} palette={c}/>}
+                </View>}
                 {editing ? (
                   isHighlightReflection(entry) ? (
                     <View style={[styles.reflectionBox, journalDarkMode && styles.accountDarkInsetBox]}>
@@ -753,13 +769,13 @@ export function JournalTab(props: any) {
                     {entry.reviewStatus === "reviewed" && entry.reviewNote && (
                       <View style={[styles.studyReviewBox, journalDarkMode && styles.accountDarkInsetBox, styles.openSection, styles.sectionDivider, journalDarkMode && styles.darkSectionDivider]}>
                         <Text style={[styles.lastCheckinLabel, journalDarkMode && styles.studyDarkAccentText]}>Review reflection</Text>
-                        <Text style={[styles.body, journalDarkMode && styles.accountDarkText]}>{entry.reviewNote}</Text>
+                        <Text style={[styles.body, journalDarkMode && styles.accountDarkText]}>{linkedScripture(entry.reviewNote, c.blue, setPreview)}</Text>
                       </View>
                     )}
                     {entry.shareNote && !memoryMeditation && (
                       <View style={[styles.journalShareBox, journalDarkMode && styles.accountDarkInsetBox]}>
                         <Text style={[styles.lastCheckinLabel, journalDarkMode && styles.studyDarkAccentText]}>Share note</Text>
-                        <Text style={[styles.body, journalDarkMode && styles.accountDarkText]}>{entry.shareNote}</Text>
+                        <Text style={[styles.body, journalDarkMode && styles.accountDarkText]}>{linkedScripture(entry.shareNote, c.blue, setPreview)}</Text>
                       </View>
                     )}
                     <PassageMarkupSummary styles={styles} markups={entry.passageMarkups || []} darkMode={journalDarkMode} />
@@ -796,7 +812,7 @@ export function JournalTab(props: any) {
                 ) : isHighlightReflection(entry) ? (
                   <HighlightReflectionSummary styles={styles} note={entry.note || ""} darkMode={journalDarkMode} />
                 ) : (
-                  <Text style={[styles.body, journalDarkMode && styles.accountDarkText]}>{entry.note || "No note added."}</Text>
+                  <Text style={[styles.body, journalDarkMode && styles.accountDarkText]}>{linkedScripture(entry.note || "No note added.", c.blue, setPreview)}</Text>
                 )}
                 <View style={[styles.journalActions, phoneLayout && styles.phoneJournalActions]}>
                   {editing ? (

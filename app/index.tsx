@@ -27,6 +27,9 @@ import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from "@/data/noteTheme";
 import { styles } from "@/components/appStyles";
+import { StudyHeader, Tool, w, studyPalette, type StudyPanel } from "@/components/StudyWorkspace";
+import { serif } from "@/components/scriptureType";
+import { readerLayout } from "@/data/readerLayout";
 import { PlanDeeperContext } from "@/components/PlanDeeperContext";
 import { hasPlanDeeperContext } from "@/data/biblePlanDeeperContext";
 import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
@@ -1191,13 +1194,17 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [stepIndex, setStepIndex] = useState(0);
   const [studyPhase, setStudyPhase] = useState<StudyPhase>("study");
   const [instructionsCollapsed, setInstructionsCollapsed] = useState(true);
-  const [studyActionsOpen, setStudyActionsOpen] = useState(false);
-  const [studyMethodPickerOpen, setStudyMethodPickerOpen] = useState(false);
+  const [studyPanel, openStudyPanel] = useState<StudyPanel>("");
+  const [studyBook, setStudyBook] = useState(true);
+  const studyPositions = useRef([0, 0]);
+  const [studySize, setStudySize] = useState<number>();
+  const [feedbackExpanded, setFeedbackExpanded] = useState(false);
+  const [showHighlightKey, setShowHighlightKey] = useState(false);
   const [methodExampleModeId, setMethodExampleModeId] = useState("");
   const [contemplativeTimerOpen, setContemplativeTimerOpen] = useState(false);
   const [contemplativeTimerSeconds, setContemplativeTimerSeconds] = useState(0);
   const [contemplativeTimerRunning, setContemplativeTimerRunning] = useState(false);
-  const [studyStepAnchorY, setStudyStepAnchorY] = useState(0);
+
   const [studyFocusMode, setStudyFocusMode] = useState(false);
   const [studyFocusModeHydrated, setStudyFocusModeHydrated] = useState(false);
   const [studyReviewNow, setStudyReviewNow] = useState(() => Date.now());
@@ -2504,9 +2511,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const studyPassageReference = passageText?.reference || passage;
   const studyContextReference = useMemo(() => buildStudyContextReference(studyPassageReference), [studyPassageReference]);
   const studyHelps = useMemo(() => buildStudyHelpLinks(passageText?.reference || passage, bibleTranslation), [bibleTranslation, passage, passageText?.reference]);
-  const continueLabel = stepIndex === method.steps.length - 1
-    ? "Review study"
-    : `Next: ${method.steps[stepIndex + 1].title}`;
+  const continueLabel = stepIndex === method.steps.length - 1 ? "Review study" : "Continue";
   const parsedPassage = parsePassageQuery(passageQuery);
   const sessions = shouldRenderJournal ? journalPages.sessions : recentSessions;
   const drafts = shouldRenderJournal ? journalPages.drafts : recentDrafts;
@@ -3834,7 +3839,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   useEffect(() => {
     if (profileUiPreferences.studyInstructionsCollapsed === undefined) setInstructionsCollapsed(true);
-    setStudyActionsOpen(false);
+
   }, [method.id, profileUiPreferences.studyInstructionsCollapsed, stepIndex]);
 
   useEffect(() => {
@@ -4219,8 +4224,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   function continueStudy() {
     if (step.responseType === "text" && !answers[answerKey]?.trim()) {
-      setSaveStatus("Write a response, or choose Skip for now under Other actions.");
-      setStudyActionsOpen(true);
+      setSaveStatus("Write a response or choose Skip for now in Study actions.");
+      openStudyPanel("Study actions");
       return;
     }
     setSkippedStudySteps((current) => ({ ...current, [answerKey]: false }));
@@ -4257,8 +4262,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function scrollStudyStepIntoView() {
-    const topPadding = phoneLayout ? 74 : 18;
-    setTimeout(() => appScrollRef.current?.scrollTo?.({ y: Math.max(0, studyStepAnchorY - topPadding), animated: true }), 80);
+    setTimeout(() => appScrollRef.current?.scrollTo?.({ y: 0, animated: true }), 80);
   }
 
   function openSavedHighlights() {
@@ -8547,21 +8551,54 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     });
   }
 
-  const studyInstructionPanel = studyPhase === "study" ? (
-    <View style={[styles.instructionBox, styles.openSection]}>
-      <View style={[styles.instructionHeader, phoneLayout && styles.phoneInstructionHeader]}>
-        <View style={[styles.instructionHeaderCopy, phoneLayout && styles.phoneInstructionHeaderCopy]} onLayout={(event) => setStudyStepAnchorY(event.nativeEvent.layout.y)}>
-          <Eyebrow>{`Step ${stepIndex + 1} of ${method.steps.length}`}</Eyebrow>
-          <Text style={[styles.stepTitle, studyDarkMode && styles.accountDarkTitle]}>{step.title}</Text>
-          <Text style={[styles.actionText, instructionsCollapsed && styles.collapsedActionText, studyDarkMode && styles.accountDarkText]}>{step.action}</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={instructionsCollapsed ? "Show study instructions" : "Hide study instructions"} accessibilityState={{ expanded: !instructionsCollapsed }} onPress={() => toggleRememberedPanel(setInstructionsCollapsed, "studyInstructionsCollapsed")} style={[styles.collapseButton, phoneLayout && styles.phoneInstructionCollapseButton, studyDarkMode && styles.homeDarkResumeButton]}>
-          <Ionicons name={instructionsCollapsed ? "chevron-down-outline" : "chevron-up-outline"} size={16} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-          <Text style={[styles.collapseButtonText, studyDarkMode && styles.homeDarkResumeButtonText]}>{instructionsCollapsed ? "Step guidance" : "Hide guidance"}</Text>
-        </Pressable>
-      </View>
+  const studyCompact = layoutWidth < 1080;
+  const studying = studyPhase === "study";
+  const studyColors = studyPalette(studyDarkMode);
+  const studyFont = studySize ?? (phoneLayout ? 18 : 19);
+  const studyReference = passageText?.reference || passage;
+  const firstStudyVerse = passageText?.verses?.[0];
+  const studyOpening = tab === "study" && passageText && firstStudyVerse
+    ? readerLayout(firstStudyVerse, passageText.translation_id, false) : null;
+  const studySuperscription = studyOpening?.superscription;
+  const studySaved = isSavingStudyDraft || saveStatus === "Saving draft..." ? "Saving…" : saveStatus.startsWith("Draft saved at ") ? saveStatus : "";
+  const routineStatus = !!studySaved || saveStatus.startsWith("Drafts save automatically") || saveStatus.startsWith("Local recovery may");
+  useEffect(() => {
+    openStudyPanel("");
+    setStudyBook(step.responseType === "none");
+    setFeedbackExpanded(false);
+    setShowHighlightKey(false);
+    studyPositions.current = [0, 0];
+  }, [answerKey, step.responseType, passage, activeProfileId, studyPhase, tab]);
+
+  function switchStudyPane(book: boolean) {
+    if (book === studyBook) return;
+    Keyboard.dismiss();
+    studyPositions.current[Number(studyBook)] = appScrollYRef.current;
+    setStudyBook(book);
+    requestAnimationFrame(() => appScrollRef.current?.scrollTo({ y: studyPositions.current[Number(book)], animated: false }));
+  }
+
+  function studyStepStatus(index: number) {
+    if (index === stepIndex) return "current";
+    const item = method.steps[index];
+    const key = studyStepKey(method.id, item.id);
+    if (answers[key]?.trim() || (item.responseType === "none" && index < stepIndex)) return "completed";
+    return skippedStudySteps[key] ? "skipped" : "upcoming";
+  }
+
+  const studyInstructionPanel = studying ? (
+    <View style={{gap: 6}}>
+      <Text accessibilityRole="header" style={[w.title, {color: studyColors.ink, lineHeight: 29}]}>
+        {method.id === "oia" && step.id === "observe" ? "What do you notice in this passage?" : step.action}
+      </Text>
+      <Pressable accessibilityRole="button" accessibilityState={{expanded: !instructionsCollapsed}}
+        onPress={() => toggleRememberedPanel(setInstructionsCollapsed, "studyInstructionsCollapsed")} style={[w.row,{minHeight:44,alignSelf:"flex-start"}]}>
+        <Ionicons name="bulb-outline" size={19} color={studyColors.gold}/>
+        <Text style={{color:studyColors.blue,fontSize:15,fontWeight:"600"}}>{instructionsCollapsed ? "Show guidance" : "Hide guidance"}</Text>
+        <Ionicons name={instructionsCollapsed ? "chevron-down" : "chevron-up"} size={16} color={studyColors.blue}/>
+      </Pressable>
       {!instructionsCollapsed && (
-        <>
+        <View style={{backgroundColor: studyDarkMode ? "#393229" : "#fbf2e6",padding:14,borderRadius:12,gap:10}}>
           <Text style={[styles.body, studyDarkMode && styles.accountDarkMutedText]}>{step.prompt}</Text>
           <View style={styles.checklist}>
             {step.checklist.map((item) => (
@@ -8577,7 +8614,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               <Text style={[styles.outputText, studyDarkMode && styles.accountDarkText]}>{step.output}</Text>
             </View>
           )}
-        </>
+        </View>
       )}
     </View>
   ) : null;
@@ -9465,7 +9502,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         nativeID={!layoutReady ? "startup-sidebar" : undefined}
         accessibilityViewIsModal={phoneLayout && mobileMenuOpen}
         {...(Platform.OS === "web" && phoneLayout && mobileMenuOpen ? ({ "aria-modal": true, "data-mobile-menu-modal": true, tabIndex: -1 } as any) : {})}
-        style={[styles.sidebar, focusedReader && {display:"none"}, accountDarkMode && styles.appDarkSidebar, compactLayout && styles.compactSidebar, phoneLayout && !mobileMenuOpen && styles.hiddenMobileSidebar, phoneLayout && mobileMenuOpen && styles.mobileMenuDrawer]}
+        style={[styles.sidebar, (focusedReader || (tab === "study" && studying && studyFocusMode && !studyCompact)) && {display:"none"}, accountDarkMode && styles.appDarkSidebar, compactLayout && styles.compactSidebar, phoneLayout && !mobileMenuOpen && styles.hiddenMobileSidebar, phoneLayout && mobileMenuOpen && styles.mobileMenuDrawer]}
       >
         <View style={styles.brandRow}>
           <Image
@@ -9522,7 +9559,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         nativeID={!layoutReady ? "startup-content" : undefined}
         ref={appScrollRef}
         showsVerticalScrollIndicator={tab !== "bible"}
-        keyboardShouldPersistTaps={tab === "help" || tab === "memory" ? "handled" : undefined}
+        keyboardShouldPersistTaps={tab === "study" || tab === "help" || tab === "memory" ? "handled" : undefined}
         accessibilityElementsHidden={phoneLayout && mobileMenuOpen}
         importantForAccessibility={phoneLayout && mobileMenuOpen ? "no-hide-descendants" : "auto"}
         {...(Platform.OS === "web" ? ({ "aria-hidden": phoneLayout && mobileMenuOpen } as any) : {})}
@@ -9746,165 +9783,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         )}
 
         {tab === "study" && (
-          <View style={[styles.layout, stackedContentLayout && styles.stackedLayout, studyFocusMode && styles.focusLayout, studyDarkMode && styles.accountDarkLayout]}>
-            <Card style={[styles.mainCard, stackedContentLayout && styles.fluidCard, studyFocusMode && styles.focusMainCard, studyDarkMode && styles.accountDarkMainCard]}>
-              {studyPhase !== "saved" && (
-              <View style={[styles.studyGuidedHeader, phoneLayout && styles.phoneStudyGuidedHeader, styles.openSection]}>
-                <View style={[styles.studyGuidedTopRow, phoneLayout && styles.phoneStudyGuidedTopRow]}>
-                  <View style={[styles.studyGuidedTitleBlock, phoneLayout && styles.phoneStudyGuidedTitleBlock]}>
-                    <Eyebrow>Guided study</Eyebrow>
-                    <Text style={[styles.title, phoneLayout && styles.phoneStudyGuidedTitle, studyDarkMode && styles.accountDarkTitle]}>{firstName ? `${firstName}, your ${method.short} study` : `${method.short} Study`}</Text>
-                  </View>
-                  <View style={[styles.studyHeaderControls, phoneLayout && styles.phoneStudyHeaderControls]}>
-                    {renderContextHelpButton()}
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={studyMethodPickerOpen ? "Hide study method picker" : "Show study method picker"}
-                          onPress={() => setStudyMethodPickerOpen((value) => !value)}
-                          style={[styles.compactMethodPicker, studyDarkMode && styles.studyDarkPillControl]}
-                        >
-                          <Text style={[styles.compactMethodLabel, studyDarkMode && styles.studyDarkAccentText]}>Method</Text>
-                          <Text style={[styles.compactMethodCurrent, studyDarkMode && styles.accountDarkTitle]}>{method.short}</Text>
-                          <Ionicons name={studyMethodPickerOpen ? "chevron-up-outline" : "chevron-down-outline"} size={15} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                        </Pressable>
-                  </View>
-                  <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={studyFocusMode ? "Turn study focus mode off" : "Turn study focus mode on"}
-                        onPress={() => {
-                          const nextValue = !studyFocusMode;
-                          setRememberedStudyFocusMode(nextValue);
-                        }}
-                        style={[styles.togglePill, styles.studyFocusHeaderToggle, phoneLayout && styles.phoneStudyFocusHeaderToggle, studyDarkMode && styles.studyDarkTogglePill, studyFocusMode && styles.activeTogglePill, studyDarkMode && studyFocusMode && styles.accountDarkActiveSegment]}
-                      >
-                        <Ionicons name={studyFocusMode ? "contract-outline" : "expand-outline"} size={14} color={studyDarkMode ? "#d4a768" : (studyFocusMode ? "white" : colors.muted)} />
-                        <Text style={[styles.toggleText, studyDarkMode && styles.accountDarkMutedText, studyFocusMode && styles.activeToggleText, studyDarkMode && studyFocusMode && styles.studyDarkAccentText]}>{studyFocusMode ? "Focus off" : "Focus on"}</Text>
-                  </Pressable>
-                </View>
-                <View style={[styles.studyGuidedDescriptionRow, phoneLayout && styles.phoneStudyGuidedDescriptionRow]}>
-                  {studyMethodPickerOpen && !studyFocusMode && <Text style={[styles.titleSupport, studyDarkMode && styles.accountDarkMutedText]}>{method.description}</Text>}
-                </View>
-                <View style={styles.studyDraftHint}>
-                  <Ionicons name="cloud-done-outline" size={15} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                  <Text style={[styles.studyDraftHintText, studyDarkMode && styles.accountDarkMutedText]}>{pilot ? "With writing sync on, drafts save automatically in Journal → Drafts." : "Drafts save automatically in Journal → Drafts."}</Text>
-                </View>
-                {studyFocusMode && (
-                  <View style={[styles.focusPassageSelector, studyDarkMode && styles.accountDarkInput]}>
-                    <Ionicons name="book-outline" size={16} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                    <TextInput
-                      accessibilityLabel="Bible passage reference in focus mode"
-                      value={passageQuery}
-                      onChangeText={setPassageQuery}
-                      onSubmitEditing={() => applyPassageQuery()}
-                      placeholder="Choose passage"
-                      placeholderTextColor={studyDarkMode ? "#8f8678" : undefined}
-                      style={[styles.focusPassageInput, studyDarkMode && styles.accountDarkText]}
-                    />
-                    <Pressable accessibilityRole="button" accessibilityLabel="Use this Bible passage" onPress={() => applyPassageQuery()} style={styles.useInlineButton}>
-                      <Text style={styles.useInlineText}>Use</Text>
-                    </Pressable>
-                  </View>
-                )}
-              </View>
-              )}
-              {studyPhase !== "saved" && studyMethodPickerOpen && (
-                <View style={[styles.compactMethodMenu, studyDarkMode && styles.accountDarkInsetBox]}>
-                  {methods.map((item) => (
-                      <Pressable
-                        key={item.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${item.name} study method`}
-                        accessibilityState={{ selected: method.id === item.id }}
-                      onPress={() => {
-                        switchMethod(item.id);
-                        setStudyMethodPickerOpen(false);
-                      }}
-                      style={[styles.compactMethodChip, studyDarkMode && styles.studyDarkMethodChip, method.id === item.id && styles.activeCompactMethodChip]}
-                    >
-                      <Text numberOfLines={1} style={[styles.compactMethodText, studyDarkMode && styles.accountDarkMutedText, method.id === item.id && styles.activeCompactMethodText]}>{`${item.short} · ${item.name}`}</Text>
-                      <Text style={[styles.compactMethodDuration, studyDarkMode && styles.accountDarkMutedText, method.id === item.id && styles.activeCompactMethodText]}>{item.detail?.duration || item.tone}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-
-              {studyPhase !== "saved" && !studyFocusMode && (
-                <>
-                  <View style={[styles.smartPassageBox, styles.openSection]}>
-                    <View style={[styles.smartPassageHeader, studyDarkMode && styles.accountDarkInput]}>
-                      <Ionicons name="search-outline" size={20} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                      <TextInput
-                        accessibilityLabel="Bible passage reference"
-                        value={passageQuery}
-                        onChangeText={setPassageQuery}
-                        onSubmitEditing={() => applyPassageQuery()}
-                        placeholder="Try “Jn 3:16”, “Ps 23”, or “1 Thes 1:1”"
-                        placeholderTextColor={studyDarkMode ? "#8f8678" : undefined}
-                        style={[styles.smartPassageInput, studyDarkMode && styles.accountDarkText]}
-                      />
-                      <Pressable accessibilityRole="button" accessibilityLabel="Use this Bible passage" onPress={() => applyPassageQuery()} style={styles.useInlineButton}>
-                        <Text style={styles.useInlineText}>Use</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                </>
-              )}
-
-              {studyPhase === "study" && (
-                <ScrollView
-                  horizontal={phoneLayout}
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={[styles.studyProgressStrip, phoneLayout && styles.phoneStudyProgressStrip]}
-                  style={phoneLayout && styles.phoneStudyProgressScroll}
-                >
-                  {method.steps.map((item, index) => {
-                    const itemKey = studyStepKey(method.id, item.id);
-                    const stepAnswered = !!answers[itemKey]?.trim();
-                    const stepRead = item.responseType === "none" && (index < stepIndex || studyPhase !== "study");
-                    const stepSkipped = item.responseType === "text" && !stepAnswered && !!skippedStudySteps[itemKey];
-                    const stepCompleted = stepAnswered || stepRead;
-                    const active = index === stepIndex;
-                    const stepStatus = active ? "current" : stepCompleted ? "completed" : stepSkipped ? "skipped" : "not completed";
-                    return (
-                      <Pressable
-                        key={item.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Step ${index + 1}, ${item.title}, ${stepStatus}`}
-                        accessibilityState={{ selected: active }}
-                        onPress={() => goToStudyStep(index)}
-                        style={[styles.studyProgressPill, phoneLayout && styles.phoneStudyProgressPill, studyDarkMode && styles.studyDarkProgressPill, stepCompleted && styles.completedStudyProgressPill, studyDarkMode && stepCompleted && styles.studyDarkCompletedProgressPill, stepSkipped && styles.skippedStudyProgressPill, active && styles.activeStudyProgressPill, studyDarkMode && active && styles.studyDarkActiveProgressPill]}
-                      >
-                        <Text
-                          style={[
-                            styles.studyProgressNumber,
-                            studyDarkMode && styles.studyDarkProgressNumber,
-                            stepCompleted && styles.completedStudyProgressNumber,
-                            studyDarkMode && stepCompleted && styles.studyDarkCompletedProgressNumber,
-                            active && styles.activeStudyProgressNumber,
-                            studyDarkMode && active && styles.studyDarkActiveProgressNumber
-                          ]}
-                        >
-                          {index + 1}
-                        </Text>
-                        <Text style={[styles.studyProgressText, studyDarkMode && styles.accountDarkMutedText, stepCompleted && styles.completedStudyProgressText, studyDarkMode && stepCompleted && styles.accountDarkTitle, stepSkipped && styles.skippedStudyProgressText, active && styles.activeStudyProgressText]} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              )}
-
-              {studyInstructionPanel}
-
-              {studyPhase !== "saved" && (
-              <View style={[styles.scriptureBox, phoneLayout && styles.phoneScriptureBox, studyFocusMode && styles.focusScriptureBox, studyDarkMode && styles.studyDarkScriptureBox]}>
-                <View style={styles.scriptureHeader}>
-                  <View>
-                    <Eyebrow>Passage text</Eyebrow>
-                    <Text style={[styles.scriptureReference, studyDarkMode && styles.accountDarkTitle]}>{passageText?.reference || passage}</Text>
-                  </View>
-                  <View style={[styles.translationControls, studyDarkMode && styles.accountDarkSegmentedRow]}>
+          <Card style={[styles.fluidCard, studyDarkMode && styles.accountDarkMainCard, {padding:studyPhase==="saved"?16:0,overflow:"hidden"}]}>
+            {studyPhase !== "saved" && (
+              <StudyHeader dark={studyDarkMode} compact={studyCompact} focus={studyFocusMode}
+                toggleFocus={()=>setRememberedStudyFocusMode(!studyFocusMode)} review={!studying}
+                method={method} selectMethod={switchMethod} index={stepIndex} jump={goToStudyStep}
+                status={studyStepStatus} book={studyBook} switchPane={switchStudyPane}
+                reference={studyReference} query={passageQuery} setQuery={setPassageQuery}
+                apply={()=>applyPassageQuery()} translation={bibleTranslation} help={()=>openContextHelp()}
+                size={studyFont} setSize={setStudySize} panel={studyPanel} open={openStudyPanel}
+                saved={studySaved}
+                translations={
+                  <View style={[styles.translationControls, {alignSelf:"flex-start"}, studyDarkMode && styles.accountDarkSegmentedRow]}>
                     {BIBLE_TRANSLATIONS.map((translation) => (
                       <Pressable
                         key={translation.id}
@@ -9923,12 +9813,260 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       </Pressable>
                     ))}
                   </View>
-                </View>
+                }
+                actions={<View style={{gap:12,paddingVertical:12}}>
+                  <Text style={{color:studyColors.muted}}>{pilot ? "With writing sync on, drafts save automatically in Journal → Drafts." : "Drafts save automatically in Journal → Drafts."}</Text>
+                    {passageText?.verses?.length ? (
+                      <View style={styles.studyPrintRow}>
+                        <ResumeButton
+                          label={selectedVerses.length ? "Print selected worksheet" : "Print worksheet"}
+                          icon="print-outline"
+                          onPress={() => {openStudyPanel("");openStudyWorksheetOptions();}}
+                          style={[phoneLayout && styles.phoneStudyPrintButton, studyDarkMode && styles.homeDarkResumeButton]}
+                          labelStyle={[phoneLayout && styles.phoneStudyPrintButtonText, studyDarkMode && styles.homeDarkResumeButtonText]}
+                          iconColor={studyDarkMode ? "#d4a768" : undefined}
+                        />
+                        <ResumeButton
+                          label="Group guide"
+                          icon="people-outline"
+                          onPress={() => {openStudyPanel("");void openGroupStudyGuide();}}
+                          style={[phoneLayout && styles.phoneStudyPrintButton, studyDarkMode && styles.homeDarkResumeButton]}
+                          labelStyle={[phoneLayout && styles.phoneStudyPrintButtonText, studyDarkMode && styles.homeDarkResumeButtonText]}
+                          iconColor={studyDarkMode ? "#d4a768" : undefined}
+                        />
+                      </View>
+                    ) : null}
+                  <View style={styles.buttonRow}>
+                    {studying && step.responseType === "text" && !answers[answerKey]?.trim() && (
+                      <AppButton
+                        label="Skip for now"
+                        variant="secondary"
+                        onPress={() => {openStudyPanel("");skipCurrentStudyStep();}}
+                        style={[phoneLayout && styles.studyStepFreshButton, studyDarkMode && styles.homeDarkResumeButton]}
+                        labelStyle={[phoneLayout && styles.studyStepButtonLabel, studyDarkMode && styles.homeDarkResumeButtonText]}
+                      />
+                    )}
+                    <AppButton
+                      label="Fresh start"
+                      variant="secondary"
+                      onPress={() => {openStudyPanel("");resetCurrentStudy();}}
+                      style={[phoneLayout && styles.studyStepFreshButton, studyDarkMode && styles.homeDarkResumeButton]}
+                      labelStyle={[phoneLayout && styles.studyStepButtonLabel, studyDarkMode && styles.homeDarkResumeButtonText]}
+                    />
+                  </View>
+                </View>}
+                resources={<View>
+              <CollapsibleStudyPanel
+                title="Study helps"
+                icon="library-outline"
+                collapsed={collapsedStudyPanels.helps}
+                onToggle={() => toggleStudyPanel("helps")}
+                style={styles.studyHelpsBox}
+                darkMode={studyDarkMode}
+              >
+                <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Use these after you have written your own observations.</Text>
+                {studyHelps.map((help) => (
+                  <Pressable key={help.title} onPress={() => Linking.openURL(help.url)} style={[styles.helpLink, studyDarkMode && styles.accountDarkInsetBox]}>
+                    <View style={[styles.helpIcon, studyDarkMode && styles.homeDarkIconBubble]}>
+                      <Ionicons name={help.icon as any} size={17} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
+                    </View>
+                    <View style={styles.helpTextBlock}>
+                      <Text style={[styles.helpTitle, studyDarkMode && styles.accountDarkTitle]}>{help.title}</Text>
+                      <Text style={[styles.helpDescription, studyDarkMode && styles.accountDarkMutedText]}>{help.description}</Text>
+                    </View>
+                    <Ionicons name="open-outline" size={16} color={studyDarkMode ? "#bbb8b4" : colors.muted} />
+                  </Pressable>
+                ))}
+              </CollapsibleStudyPanel>
+              <CollapsibleStudyPanel
+                title="Reading plans"
+                icon="calendar-outline"
+                collapsed={collapsedStudyPanels.plan}
+                onToggle={() => toggleStudyPanel("plan")}
+                style={styles.studyPlansBox}
+                darkMode={studyDarkMode}
+              >
+                {activeBibleReadingPlan && activeBibleReadingPlanToday ? (
+                  <View style={styles.bibleReadingPlanStack}>
+                    <View style={[styles.bibleReadingPlanPanel, activeBibleReadingPlanQuiet && styles.compactBibleReadingPlanPanel, studyDarkMode && styles.accountDarkSection]}>
+                      <View style={styles.bibleReadingPlanHeader}>
+                        <View style={styles.bibleReadingPlanTitleBlock}>
+                          <Eyebrow>Current plan</Eyebrow>
+                          <Text numberOfLines={2} style={[styles.cardTitle, studyDarkMode && styles.accountDarkTitle]}>{activeBibleReadingPlan.title}</Text>
+                        </View>
+                        <Text style={[styles.draftPill, styles.readingPlanCountPill, studyDarkMode && styles.plansDarkDraftPill]}>
+                          {activeBibleReadingPlanCompletedCount}/{activeBibleReadingPlanDayCount}
+                        </Text>
+                      </View>
+                      <View style={styles.planProgressTrack}>
+                        <View style={[styles.planProgressFill, activeBibleReadingPlanComplete && styles.completedPlanProgressFill, { width: `${activeBibleReadingPlanProgressPercent}%` }]} />
+                      </View>
+                      {activeBibleReadingPlanQuiet ? (
+                        <View style={[styles.bibleReadingPlanDoneRow, studyDarkMode && styles.accountDarkInsetBox]}>
+                          <View style={[styles.bibleReadingPlanDoneIcon, studyDarkMode && styles.homeDarkIconBubble]}>
+                            <Ionicons name="checkmark" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
+                          </View>
+                          <View style={styles.bibleReadingPlanDoneTextBlock}>
+                            <Text style={[styles.readerBookSectionTitle, studyDarkMode && styles.accountDarkTitle]}>{activeBibleReadingPlanDoneTodayLabel || "Today’s reading complete"}</Text>
+                            <Text style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkMutedText]}>{bibleReadingPlanView.activeNextReadingLabel}</Text>
+                          </View>
+                        </View>
+                      ) : (
+                        <>
+                          <View style={styles.bibleReadingPlanMetaRow}>
+                            <Text style={[styles.bibleReadingPlanMetaChip, studyDarkMode && styles.plansDarkDraftPill]}>
+                              {activeBibleReadingPlanComplete ? "Completed" : `${activeBibleReadingPlanRemainingCount} remaining`}
+                            </Text>
+                            <Text style={[styles.bibleReadingPlanMetaChip, studyDarkMode && styles.plansDarkDraftPill]}>
+                              {activeBibleReadingPlanDayCount} day{activeBibleReadingPlanDayCount === 1 ? "" : "s"}
+                            </Text>
+                          </View>
+                          <Pressable
+                            accessibilityRole={activeBibleReadingPlanComplete ? undefined : "button"}
+                            accessibilityLabel={activeBibleReadingPlanComplete ? undefined : `Open reading ${activeBibleReadingPlanToday.reference}`}
+                            onPress={activeBibleReadingPlanComplete ? undefined : () => {openStudyPanel("");openBibleReadingPlanDayInBible(activeBibleReadingPlanToday);}}
+                            style={[styles.bibleReadingPlanToday, !activeBibleReadingPlanComplete && styles.clickableBibleReadingPlanToday, studyDarkMode && styles.accountDarkInsetBox]}
+                          >
+                            <View style={styles.bibleReadingPlanTodayHeader}>
+                              <View style={styles.bibleReadingPlanTodayTitleBlock}>
+                                <Text numberOfLines={2} style={[styles.readerBookSectionTitle, studyDarkMode && styles.studyDarkAccentText]}>
+                                  {activeBibleReadingPlanTodayLabel || (activeBibleReadingPlanComplete ? "Plan complete" : `Next reading: Day ${activeBibleReadingPlanToday.day}`)}
+                                </Text>
+                                <Text numberOfLines={2} style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkTitle]}>
+                                  {activeBibleReadingPlanComplete ? "Choose a new plan or keep reviewing." : activeBibleReadingPlanToday.reference}
+                                </Text>
+                              </View>
+                              <Ionicons name={activeBibleReadingPlanComplete ? "checkmark-circle" : "calendar-outline"} size={20} color={studyDarkMode ? "#d4a768" : activeBibleReadingPlanComplete ? colors.oliveDark : colors.coral} />
+                            </View>
+                          </Pressable>
+                        </>
+                      )}
+                    </View>
+                    {otherFollowedBibleReadingPlanSummaries.map((plan) => {
+                      const planQuiet = !!plan.doneToday && !plan.complete;
+                      return (
+                        <View key={plan.id} style={[styles.bibleReadingPlanPanel, planQuiet && styles.compactBibleReadingPlanPanel, studyDarkMode && styles.accountDarkSection]}>
+                          <View style={styles.bibleReadingPlanHeader}>
+                            <View style={styles.bibleReadingPlanTitleBlock}>
+                              <Eyebrow>Reading Plan</Eyebrow>
+                              <Text numberOfLines={2} style={[styles.cardTitle, studyDarkMode && styles.accountDarkTitle]}>{plan.title}</Text>
+                            </View>
+                            <Text style={[styles.draftPill, styles.readingPlanCountPill, studyDarkMode && styles.plansDarkDraftPill]}>{plan.completedCount}/{plan.dayCount}</Text>
+                          </View>
+                          <View style={styles.planProgressTrack}>
+                            <View style={[styles.planProgressFill, plan.complete && styles.completedPlanProgressFill, { width: `${Math.min(100, Math.max(0, plan.progressPercent))}%` }]} />
+                          </View>
+                          {planQuiet ? (
+                            <View style={[styles.bibleReadingPlanDoneRow, studyDarkMode && styles.accountDarkInsetBox]}>
+                              <View style={[styles.bibleReadingPlanDoneIcon, studyDarkMode && styles.homeDarkIconBubble]}>
+                                <Ionicons name="checkmark" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
+                              </View>
+                              <View style={styles.bibleReadingPlanDoneTextBlock}>
+                                <Text style={[styles.readerBookSectionTitle, studyDarkMode && styles.accountDarkTitle]}>{plan.doneTodayLabel || "Today’s reading complete"}</Text>
+                                <Text style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkMutedText]}>{plan.nextReadingLabel}</Text>
+                              </View>
+                            </View>
+                          ) : (
+                            <Pressable
+                              accessibilityRole={plan.complete ? undefined : "button"}
+                              accessibilityLabel={plan.complete ? undefined : `Open ${plan.title} reading ${plan.reference}`}
+                              onPress={plan.complete ? undefined : () => {openStudyPanel("");
+                                openFollowedBibleReadingPlan(plan.id);
+                                setTab("bible");
+                              }}
+                              style={[styles.bibleReadingPlanToday, !plan.complete && styles.clickableBibleReadingPlanToday, studyDarkMode && styles.accountDarkInsetBox]}
+                            >
+                              <View style={styles.bibleReadingPlanTodayHeader}>
+                                <View style={styles.bibleReadingPlanTodayTitleBlock}>
+                                  <Text numberOfLines={2} style={[styles.readerBookSectionTitle, studyDarkMode && styles.studyDarkAccentText]}>
+                                    {plan.complete ? "Plan complete" : plan.overdue ? plan.label : `Next reading: ${plan.label}`}
+                                  </Text>
+                                  <Text numberOfLines={2} style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkTitle]}>
+                                    {plan.complete ? "Choose a new plan or keep reviewing." : plan.reference}
+                                  </Text>
+                                </View>
+                                <Ionicons name={plan.complete ? "checkmark-circle" : "calendar-outline"} size={20} color={studyDarkMode ? "#d4a768" : plan.complete ? colors.oliveDark : colors.coral} />
+                              </View>
+                            </Pressable>
+                          )}
+                        </View>
+                      );
+                    })}
+                    <ResumeButton label="Manage plans" icon="list-outline" onPress={() => setTab("plans")} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
+                  </View>
+                ) : (
+                  <View style={[styles.bibleReadingPlanStarter, studyDarkMode && styles.accountDarkSection]}>
+                    <Eyebrow>Reading Plans</Eyebrow>
+                    <Text style={[styles.readerBookSectionTitle, studyDarkMode && styles.accountDarkTitle]}>Choose a Bible reading plan from the Plans tab.</Text>
+                    <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Your followed plans will appear here while you study.</Text>
+                    <ResumeButton label="Browse plans" icon="calendar-outline" onPress={() => setTab("plans")} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
+                  </View>
+                )}
+              </CollapsibleStudyPanel>
+              <CollapsibleStudyPanel
+                title="Coaching"
+                icon="bulb-outline"
+                collapsed={collapsedStudyPanels.feedback}
+                onToggle={() => toggleStudyPanel("feedback")}
+                style={styles.feedbackOptionsBox}
+                darkMode={studyDarkMode}
+              >
+                <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>
+                  {showCoaching
+                    ? "Free local coaching is on. It uses built-in prompts only."
+                    : "Free local coaching is off for the study screen."}
+                </Text>
+                <ResumeButton
+                  label={showCoaching ? "Turn off" : "Turn on"}
+                  icon={showCoaching ? "eye-off-outline" : "eye-outline"}
+                  onPress={() => {
+                    const nextValue = !showCoaching;
+                    setShowCoaching(nextValue);
+                    saveStoredTutorCoachingEnabled(nextValue).catch(() => undefined);
+                    persistUiPreference("studyCoachingVisible", nextValue);
+                  }}
+                  style={studyDarkMode && styles.homeDarkResumeButton}
+                  labelStyle={studyDarkMode && styles.homeDarkResumeButtonText}
+                  iconColor={studyDarkMode ? "#d4a768" : undefined}
+                />
+              </CollapsibleStudyPanel>
+                </View>}
+              />
+            )}
+            {studyPhase !== "saved" && !routineStatus && !!saveStatus && (
+              <View style={{paddingHorizontal:16,paddingVertical:6}}>
+                  <View style={styles.studySaveStatusRow}>
+                    <Text accessibilityLiveRegion="polite" aria-live="polite" style={[styles.saveStatus, studyDarkMode && styles.accountDarkMutedText]}>
+                      {isSavingStudyDraft ? "Saving draft..." : saveStatus}
+                    </Text>
+                    {(draftConflict || saveStatus.startsWith("Could not sync")) && (
+                      <Pressable accessibilityRole="button" accessibilityLabel={draftConflict ? "Review drafts" : "Retry saving study draft"} onPress={reviewOrRetryDraft} style={[styles.studySaveRetryButton, studyDarkMode && styles.homeDarkResumeButton]}>
+                        <Text style={[styles.studySaveRetryText, studyDarkMode && styles.homeDarkResumeButtonText]}>{draftConflict ? "Review drafts" : "Retry save"}</Text>
+                      </Pressable>
+                    )}
+                  </View>
+              </View>
+            )}
+            <View style={studying && !studyCompact ? {flexDirection:"row",alignItems:"flex-start"} : undefined}>
+              {studyPhase !== "saved" && (
+              <View style={[studyCompact || !studying ? w.mobile : w.pane,
+                studyCompact && studying && !studyBook && {display:"none"}]}>
+                {!studyCompact && <View style={[w.row,{justifyContent:"space-between"}]}>
+                  <Text style={[w.label,{color:studyColors.gold}]}>Scripture</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Reading size" onPress={()=>openStudyPanel("Reading size")} style={w.icon}>
+                    <Text style={{fontFamily:serif,fontSize:21,color:studyColors.blue,fontWeight:"700"}}>Aa</Text>
+                  </Pressable>
+                </View>}
+                <ScrollView key={studyReference} nestedScrollEnabled keyboardShouldPersistTaps="handled"
+                  style={!studyCompact && studying ? {maxHeight:Math.max(450, layoutHeight-350)} : undefined}>
+                  {studyCompact && studying && step.responseType === "none" && <Text style={{color:studyColors.muted,marginBottom:14,lineHeight:21}}>{step.action}</Text>}
+                  <Text accessibilityRole="header" style={{fontFamily:serif,color:studyColors.ink,fontSize:30,fontWeight:"700",textAlign:"center",marginBottom:studySuperscription?4:16}}>{studyReference}</Text>
+                  {!!studySuperscription && <Text style={{fontFamily:serif,color:studyColors.muted,fontStyle:"italic",textAlign:"center",fontSize:17,marginBottom:14}}>{studySuperscription}</Text>}
                 {passageText ? (
                   <>
                     {passageText.verses?.length ? (
                       <>
-                        <Text style={[styles.markupHelp, studyDarkMode && styles.accountDarkMutedText]}>Tap one or more verses, then choose an action below.</Text>
+
                         {guidedExample && (
                           <Text style={[styles.bodyStrong, studyDarkMode && styles.accountDarkText]}>
                             Focus on {guidedExample.exampleFocus} · {guidedExample.exampleQuestion}
@@ -9965,7 +10103,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                                 >
                                   <Text style={[styles.verseNumber, studyDarkMode && styles.studyDarkAccentText, phoneLayout && styles.phoneVerseNumber, markupOption && { color: markupOption.color }]}>{verse.verse}</Text>
                                   <View style={styles.verseTextBlock}>
-                                    <Text style={[styles.verseText, phoneLayout && styles.phoneVerseText, studyDarkMode && !markupOption && styles.accountDarkText, markupOption && { color: markupOption.color }]}>{verse.text.trim()}</Text>
+                                    <Text style={[styles.verseText, phoneLayout && styles.phoneVerseText, {fontFamily:serif,fontSize:studyFont,lineHeight:Math.round(studyFont*1.6)}, studyDarkMode && !markupOption && styles.accountDarkText, markupOption && { color: markupOption.color }]}>
+                                      {verse === firstStudyVerse && studyOpening?.superscription ? studyOpening.text : verse.text.trim()}
+                                    </Text>
                                   </View>
                                   {(savedToMemory || isFocusVerse || isEvidenceVerse) && (
                                     <View style={styles.verseStatusBadges}>
@@ -10054,7 +10194,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             );
                           })}
                         </View>
-                        {selectedVerses.length === 0 && highlightedVerseCount > 0 && (
+                        {selectedVerses.length === 0 && highlightedVerseCount > 0 && <Tool dark={studyDarkMode} icon="color-palette-outline" label="Highlight key" expanded={showHighlightKey} onPress={()=>setShowHighlightKey(!showHighlightKey)}/>}
+                        {showHighlightKey && selectedVerses.length === 0 && highlightedVerseCount > 0 && (
                           <View style={[styles.markupToolbar, phoneLayout && styles.phoneMarkupToolbar, studyDarkMode && styles.accountDarkInsetBox]}>
                             <View style={styles.markupToolbarHeader}>
                               <Text style={[styles.markupToolbarTitle, studyDarkMode && styles.accountDarkTitle]}>
@@ -10131,18 +10272,26 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       {passageText.translation_name} · {passageText.translation_note || "Public Domain"}
                     </Text>
                     {memoryTip?.source === "study" && memoryTip.message === memoryStatus && <ContextTip feature="collection" />}
-                    <View style={styles.studyPassageActions}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={studyTranslationComparisonOpen ? "Hide translation comparison" : "Compare public-domain translations"}
-                        accessibilityState={{ expanded: studyTranslationComparisonOpen }}
-                        onPress={() => setStudyTranslationComparisonOpen((value) => !value)}
-                        style={[styles.studyContextToggle, studyDarkMode && styles.homeDarkResumeButton]}
-                      >
-                        <Ionicons name="copy-outline" size={15} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                        <Text style={[styles.studyContextToggleText, studyDarkMode && styles.homeDarkResumeButtonText]}>{studyTranslationComparisonOpen ? "Hide comparison" : "Compare translations"}</Text>
+                  </>
+                ) : (
+                  <View style={styles.passageStatusBox}>
+                    <Text style={[styles.muted, studyDarkMode && styles.accountDarkMutedText]}>{passageStatus}</Text>
+                    {passageStatus.startsWith("I couldn't") && (
+                      <Pressable onPress={() => setPassageReloadKey((value) => value + 1)} style={styles.retryLink}>
+                        <Ionicons name="refresh-outline" size={15} color={studyDarkMode ? "#d4a768" : colors.coral} />
+                        <Text style={styles.retryLinkText}>Try again</Text>
                       </Pressable>
-                    </View>
+                    )}
+                  </View>
+                )}
+                </ScrollView>
+                {studyCompact && studying && <AppButton label={step.responseType === "none" ? "Open notebook" : "Write your response"} onPress={()=>switchStudyPane(false)}/>}
+                <View style={[w.row,{flexWrap:"wrap",justifyContent:"space-between",borderTopWidth:1,borderColor:studyColors.line,paddingTop:6}]}>
+                  <Tool dark={studyDarkMode} label="Context" icon="git-branch-outline" expanded={studyContextOpen} onPress={()=>setStudyContextOpen(!studyContextOpen)}/>
+                  <Tool dark={studyDarkMode} label="Compare" icon="git-compare-outline" expanded={studyTranslationComparisonOpen} onPress={()=>setStudyTranslationComparisonOpen(!studyTranslationComparisonOpen)}/>
+                  <Tool dark={studyDarkMode} label="Resources" icon="library-outline" onPress={()=>openStudyPanel("Resources")}/>
+                </View>
+                {passageText && <>
                     {studyTranslationComparisonOpen && (
                       <View style={[styles.translationComparisonBox, studyDarkMode && styles.accountDarkInsetBox]}>
                         <View style={styles.translationComparisonHeader}>
@@ -10150,7 +10299,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                           <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Compare wording without treating every difference as a different meaning. Read each rendering in the passage’s context.</Text>
                         </View>
                         {!!studyTranslationComparisonStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, studyDarkMode && styles.accountDarkMutedText]}>{studyTranslationComparisonStatus}</Text>}
-                        <View style={[styles.translationComparisonGrid, phoneLayout && styles.phoneTranslationComparisonGrid]}>
+                        <View style={[styles.translationComparisonGrid, styles.phoneTranslationComparisonGrid]}>
                           {studyTranslationComparisons.map((comparison) => (
                             <View key={comparison.translation_id} style={[styles.translationComparisonColumn, studyDarkMode && styles.accountDarkSection]}>
                               <Text style={[styles.translationComparisonLabel, studyDarkMode && styles.studyDarkAccentText]}>{shortBibleTranslationName(comparison.translation_name)}</Text>
@@ -10165,23 +10314,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         </View>
                       </View>
                     )}
-                    {passageText && (
+                    {studyContextOpen && (
                       <View style={[styles.studyContextTools, studyDarkMode && styles.accountDarkInsetBox]}>
                         <View style={styles.studyContextToolHeader}>
                           <View style={styles.studyContextToolTitleBlock}>
                             <Text style={[styles.studyContextToolTitle, studyDarkMode && styles.accountDarkTitle]}>Context and cross references</Text>
                             {studyContextOpen && <Text style={[styles.studyContextToolIntro, studyDarkMode && styles.accountDarkMutedText]}>Read nearby verses first, then compare related passages.</Text>}
                           </View>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={studyContextOpen ? "Hide context and cross references" : "Show context and cross references"}
-                            accessibilityState={{ expanded: studyContextOpen }}
-                            onPress={() => setStudyContextOpen((value) => !value)}
-                            style={[styles.studyContextToggle, studyDarkMode && styles.homeDarkResumeButton]}
-                          >
-                            <Ionicons name={studyContextOpen ? "chevron-up-outline" : "git-branch-outline"} size={15} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                            <Text style={[styles.studyContextToggleText, studyDarkMode && styles.homeDarkResumeButtonText]}>{studyContextOpen ? "Hide" : "Show"}</Text>
-                          </Pressable>
+
                         </View>
 
                         {studyContextOpen && studyContextReference && (
@@ -10259,41 +10399,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         )}
                       </View>
                     )}
-                    {passageText.verses?.length ? (
-                      <View style={styles.studyPrintRow}>
-                        <ResumeButton
-                          label={selectedVerses.length ? "Print selected worksheet" : "Print worksheet"}
-                          icon="print-outline"
-                          onPress={openStudyWorksheetOptions}
-                          style={[phoneLayout && styles.phoneStudyPrintButton, studyDarkMode && styles.homeDarkResumeButton]}
-                          labelStyle={[phoneLayout && styles.phoneStudyPrintButtonText, studyDarkMode && styles.homeDarkResumeButtonText]}
-                          iconColor={studyDarkMode ? "#d4a768" : undefined}
-                        />
-                        <ResumeButton
-                          label="Group guide"
-                          icon="people-outline"
-                          onPress={() => void openGroupStudyGuide()}
-                          style={[phoneLayout && styles.phoneStudyPrintButton, studyDarkMode && styles.homeDarkResumeButton]}
-                          labelStyle={[phoneLayout && styles.phoneStudyPrintButtonText, studyDarkMode && styles.homeDarkResumeButtonText]}
-                          iconColor={studyDarkMode ? "#d4a768" : undefined}
-                        />
-                      </View>
-                    ) : null}
-                  </>
-                ) : (
-                  <View style={styles.passageStatusBox}>
-                    <Text style={[styles.muted, studyDarkMode && styles.accountDarkMutedText]}>{passageStatus}</Text>
-                    {passageStatus.startsWith("I couldn't") && (
-                      <Pressable onPress={() => setPassageReloadKey((value) => value + 1)} style={styles.retryLink}>
-                        <Ionicons name="refresh-outline" size={15} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                        <Text style={styles.retryLinkText}>Try again</Text>
-                      </Pressable>
-                    )}
-                  </View>
-                )}
+                </>}
               </View>
               )}
-
+              <View style={studying ? [studyCompact ? w.mobile : [w.pane,{borderLeftWidth:1,borderColor:studyColors.line}],
+                studyCompact && studyBook && {display:"none"}] : studyPhase === "review" ? w.mobile : undefined}>
               {studyPhase === "saved" && savedStudySummary ? (
                 <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.savedSummaryBox, studyDarkMode && styles.accountDarkInsetBox]}>
                   <View style={[styles.savedSummaryIcon, studyDarkMode && styles.homeDarkIconBubble]}>
@@ -10427,7 +10537,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   </View>
                 </View>
               ) : (
-                <View style={[styles.guidedStudyStepPanel, phoneLayout && styles.phoneGuidedStudyStepPanel, studyDarkMode && styles.studyDarkStepPanel]}>
+                <View style={{gap:12}}>
+                  {!studyCompact && <View style={[w.row,{minHeight:44,justifyContent:"space-between"}]}>
+                    <Text style={[w.label,{color:studyColors.gold}]}>Notebook</Text>
+                    <Text style={{color:studyColors.muted}}>Step {stepIndex+1} of {method.steps.length}</Text>
+                  </View>}
+                  {studyInstructionPanel}
                   {method.id === "lectio" && (
                     <View style={[styles.contemplativeTimerBox, studyDarkMode && styles.accountDarkSection]}>
                       <Pressable
@@ -10533,7 +10648,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         <Ionicons name="bookmark-outline" size={18} color={studyDarkMode ? "#d4a768" : colors.coral} />
                         <Text style={[styles.feedbackTitle, studyDarkMode && styles.studyDarkAccentText]}>Verses supporting your interpretation</Text>
                       </View>
-                      <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Optional: select the verse or verses above that most clearly support the meaning you wrote. Saving them keeps their references beside your interpretation in Review. It does not insert verse text, create a hyperlink, or share anything.</Text>
+                      <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Optional: select the verses in Scripture that most clearly support the meaning you wrote. Saving them keeps their references beside your interpretation in Review. It does not insert verse text, create a hyperlink, or share anything.</Text>
                       {!!evidenceVerses.length && <Text style={[styles.methodSupportReference, studyDarkMode && styles.accountDarkTitle]}>Saved evidence: {formatStudyVerseReferences(evidenceVerses)}</Text>}
                       <View style={styles.methodSupportActions}>
                         <Pressable accessibilityRole="button" accessibilityLabel="Save selected verses as evidence for your interpretation" onPress={useSelectedVersesAsEvidence} style={[styles.methodSupportAction, studyDarkMode && styles.homeDarkResumeButton]}>
@@ -10587,7 +10702,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   ) : (
                     <>
                       <View style={styles.responseWorkspace}>
-                        <View style={styles.responseEditorColumn}>
+                        <View style={{minWidth:0,gap:10}}>
                           <EncryptionBadge mode="editor" dark={studyDarkMode} />
                           <StudyNoteEditor
                             value={answers[answerKey] || ""}
@@ -10614,26 +10729,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             }}
                             darkMode={studyDarkMode}
                           />
-                          {!showCoaching && (
-                            <Pressable
-                              onPress={() => {
-                                setShowCoaching(true);
-                                saveStoredTutorCoachingEnabled(true).catch(() => undefined);
-                                persistUiPreference("studyCoachingVisible", true);
-                              }}
-                              style={[styles.collapsedCoachingBox, studyDarkMode && styles.accountDarkSection]}
-                            >
-                              <View style={styles.coachingHeaderRow}>
-                                <View style={styles.feedbackHeader}>
-                                  <Ionicons name="sparkles-outline" size={17} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                                  <Text style={[styles.feedbackTitle, studyDarkMode && styles.studyDarkAccentText]}>Tutor coaching is off</Text>
-                                </View>
-                                <Text style={styles.coachingToggleBadge}>Off</Text>
-                              </View>
-                              <Text style={[styles.collapsedCoachingText, studyDarkMode && styles.accountDarkMutedText]}>Tap to show gentle writing feedback for this step.</Text>
-                            </Pressable>
-                          )}
-                          {showCoaching && (
+                          <Pressable accessibilityRole="button" accessibilityState={{expanded:feedbackExpanded && showCoaching}}
+                            onPress={()=>{if(!showCoaching){
+                              setShowCoaching(true);
+                              saveStoredTutorCoachingEnabled(true).catch(()=>undefined);
+                              persistUiPreference("studyCoachingVisible",true);
+                            } setFeedbackExpanded(!showCoaching || !feedbackExpanded)}}
+                            style={[w.row,{backgroundColor:studyColors.soft,padding:15,borderRadius:12}]}>
+                            <Ionicons name="chatbubbles-outline" size={19} color={studyColors.gold}/>
+                            <Text style={{flex:1,color:studyColors.blue,fontWeight:"600"}}>{showCoaching?"Tutor feedback":"Turn on tutor feedback"}</Text>
+                            <Ionicons name={feedbackExpanded && showCoaching?"chevron-down":"chevron-forward"} size={16} color={studyColors.blue}/>
+                          </Pressable>
+                          {showCoaching && feedbackExpanded && (
                             <View style={[styles.coachingBox, studyDarkMode && styles.accountDarkSection]}>
                               <View style={styles.coachingHeaderRow}>
                                 <View style={styles.feedbackHeader}>
@@ -10660,9 +10767,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                               )}
                             </View>
                           )}
-                          <View style={styles.responseFooter}>
+                          {feedbackExpanded && <View style={styles.responseFooter}>
                             <Text style={styles.saveStatus}>{(answers[answerKey] || "").trim().split(/\s+/).filter(Boolean).length} words</Text>
-                          </View>
+                          </View>}
                         </View>
                       </View>
                       {stepIndex === method.steps.length - 1 && (
@@ -10684,7 +10791,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       )}
                     </>
                   )}
-                  <View style={[styles.buttonRow, phoneLayout && styles.studyStepButtonRow]}>
+                  <View style={[styles.buttonRow, {justifyContent:"space-between"}, phoneLayout && styles.studyStepButtonRow]}>
                     {stepIndex > 0 ? (
                       <AppButton
                         label="Back"
@@ -10701,221 +10808,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       labelStyle={phoneLayout && styles.studyStepButtonLabel}
                     />
                   </View>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: studyActionsOpen }} onPress={() => setStudyActionsOpen((open) => !open)} style={styles.studyOtherActions}>
-                    <Text style={[styles.saveStatus, studyDarkMode && styles.accountDarkMutedText]}>Other actions</Text>
-                    <Ionicons name={studyActionsOpen ? "chevron-up-outline" : "chevron-down-outline"} size={14} color={studyDarkMode ? "#bbb8b4" : colors.muted} />
-                  </Pressable>
-                  {studyActionsOpen && <View style={styles.buttonRow}>
-                    {step.responseType === "text" && !answers[answerKey]?.trim() && (
-                      <AppButton
-                        label="Skip for now"
-                        variant="secondary"
-                        onPress={skipCurrentStudyStep}
-                        style={[phoneLayout && styles.studyStepFreshButton, studyDarkMode && styles.homeDarkResumeButton]}
-                        labelStyle={[phoneLayout && styles.studyStepButtonLabel, studyDarkMode && styles.homeDarkResumeButtonText]}
-                      />
-                    )}
-                    <AppButton
-                      label="Fresh start"
-                      variant="secondary"
-                      onPress={resetCurrentStudy}
-                      style={[phoneLayout && styles.studyStepFreshButton, studyDarkMode && styles.homeDarkResumeButton]}
-                      labelStyle={[phoneLayout && styles.studyStepButtonLabel, studyDarkMode && styles.homeDarkResumeButtonText]}
-                    />
-                  </View>}
-                  <View style={styles.studySaveStatusRow}>
-                    <Text accessibilityLiveRegion="polite" aria-live="polite" style={[styles.saveStatus, studyDarkMode && styles.accountDarkMutedText]}>
-                      {isSavingStudyDraft ? "Saving draft..." : saveStatus}
-                    </Text>
-                    {(draftConflict || saveStatus.startsWith("Could not sync")) && (
-                      <Pressable accessibilityRole="button" accessibilityLabel={draftConflict ? "Review drafts" : "Retry saving study draft"} onPress={reviewOrRetryDraft} style={[styles.studySaveRetryButton, studyDarkMode && styles.homeDarkResumeButton]}>
-                        <Text style={[styles.studySaveRetryText, studyDarkMode && styles.homeDarkResumeButtonText]}>{draftConflict ? "Review drafts" : "Retry save"}</Text>
-                      </Pressable>
-                    )}
-                  </View>
+
                 </View>
               )}
-            </Card>
-
-            {!studyFocusMode && (
-            <Card style={[styles.memoryCoachCard, stackedContentLayout && styles.fluidCard, studyDarkMode && styles.accountDarkMainCard]}>
-              <CollapsibleStudyPanel
-                title="Study helps"
-                icon="library-outline"
-                collapsed={collapsedStudyPanels.helps}
-                onToggle={() => toggleStudyPanel("helps")}
-                style={styles.studyHelpsBox}
-                darkMode={studyDarkMode}
-              >
-                <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Use these after you have written your own observations.</Text>
-                {studyHelps.map((help) => (
-                  <Pressable key={help.title} onPress={() => Linking.openURL(help.url)} style={[styles.helpLink, studyDarkMode && styles.accountDarkInsetBox]}>
-                    <View style={[styles.helpIcon, studyDarkMode && styles.homeDarkIconBubble]}>
-                      <Ionicons name={help.icon as any} size={17} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                    </View>
-                    <View style={styles.helpTextBlock}>
-                      <Text style={[styles.helpTitle, studyDarkMode && styles.accountDarkTitle]}>{help.title}</Text>
-                      <Text style={[styles.helpDescription, studyDarkMode && styles.accountDarkMutedText]}>{help.description}</Text>
-                    </View>
-                    <Ionicons name="open-outline" size={16} color={studyDarkMode ? "#bbb8b4" : colors.muted} />
-                  </Pressable>
-                ))}
-              </CollapsibleStudyPanel>
-              <CollapsibleStudyPanel
-                title="Reading plans"
-                icon="calendar-outline"
-                collapsed={collapsedStudyPanels.plan}
-                onToggle={() => toggleStudyPanel("plan")}
-                style={styles.studyPlansBox}
-                darkMode={studyDarkMode}
-              >
-                {activeBibleReadingPlan && activeBibleReadingPlanToday ? (
-                  <View style={styles.bibleReadingPlanStack}>
-                    <View style={[styles.bibleReadingPlanPanel, activeBibleReadingPlanQuiet && styles.compactBibleReadingPlanPanel, studyDarkMode && styles.accountDarkSection]}>
-                      <View style={styles.bibleReadingPlanHeader}>
-                        <View style={styles.bibleReadingPlanTitleBlock}>
-                          <Eyebrow>Current plan</Eyebrow>
-                          <Text numberOfLines={2} style={[styles.cardTitle, studyDarkMode && styles.accountDarkTitle]}>{activeBibleReadingPlan.title}</Text>
-                        </View>
-                        <Text style={[styles.draftPill, styles.readingPlanCountPill, studyDarkMode && styles.plansDarkDraftPill]}>
-                          {activeBibleReadingPlanCompletedCount}/{activeBibleReadingPlanDayCount}
-                        </Text>
-                      </View>
-                      <View style={styles.planProgressTrack}>
-                        <View style={[styles.planProgressFill, activeBibleReadingPlanComplete && styles.completedPlanProgressFill, { width: `${activeBibleReadingPlanProgressPercent}%` }]} />
-                      </View>
-                      {activeBibleReadingPlanQuiet ? (
-                        <View style={[styles.bibleReadingPlanDoneRow, studyDarkMode && styles.accountDarkInsetBox]}>
-                          <View style={[styles.bibleReadingPlanDoneIcon, studyDarkMode && styles.homeDarkIconBubble]}>
-                            <Ionicons name="checkmark" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                          </View>
-                          <View style={styles.bibleReadingPlanDoneTextBlock}>
-                            <Text style={[styles.readerBookSectionTitle, studyDarkMode && styles.accountDarkTitle]}>{activeBibleReadingPlanDoneTodayLabel || "Today’s reading complete"}</Text>
-                            <Text style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkMutedText]}>{bibleReadingPlanView.activeNextReadingLabel}</Text>
-                          </View>
-                        </View>
-                      ) : (
-                        <>
-                          <View style={styles.bibleReadingPlanMetaRow}>
-                            <Text style={[styles.bibleReadingPlanMetaChip, studyDarkMode && styles.plansDarkDraftPill]}>
-                              {activeBibleReadingPlanComplete ? "Completed" : `${activeBibleReadingPlanRemainingCount} remaining`}
-                            </Text>
-                            <Text style={[styles.bibleReadingPlanMetaChip, studyDarkMode && styles.plansDarkDraftPill]}>
-                              {activeBibleReadingPlanDayCount} day{activeBibleReadingPlanDayCount === 1 ? "" : "s"}
-                            </Text>
-                          </View>
-                          <Pressable
-                            accessibilityRole={activeBibleReadingPlanComplete ? undefined : "button"}
-                            accessibilityLabel={activeBibleReadingPlanComplete ? undefined : `Open reading ${activeBibleReadingPlanToday.reference}`}
-                            onPress={activeBibleReadingPlanComplete ? undefined : () => openBibleReadingPlanDayInBible(activeBibleReadingPlanToday)}
-                            style={[styles.bibleReadingPlanToday, !activeBibleReadingPlanComplete && styles.clickableBibleReadingPlanToday, studyDarkMode && styles.accountDarkInsetBox]}
-                          >
-                            <View style={styles.bibleReadingPlanTodayHeader}>
-                              <View style={styles.bibleReadingPlanTodayTitleBlock}>
-                                <Text numberOfLines={2} style={[styles.readerBookSectionTitle, studyDarkMode && styles.studyDarkAccentText]}>
-                                  {activeBibleReadingPlanTodayLabel || (activeBibleReadingPlanComplete ? "Plan complete" : `Next reading: Day ${activeBibleReadingPlanToday.day}`)}
-                                </Text>
-                                <Text numberOfLines={2} style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkTitle]}>
-                                  {activeBibleReadingPlanComplete ? "Choose a new plan or keep reviewing." : activeBibleReadingPlanToday.reference}
-                                </Text>
-                              </View>
-                              <Ionicons name={activeBibleReadingPlanComplete ? "checkmark-circle" : "calendar-outline"} size={20} color={studyDarkMode ? "#d4a768" : activeBibleReadingPlanComplete ? colors.oliveDark : colors.coral} />
-                            </View>
-                          </Pressable>
-                        </>
-                      )}
-                    </View>
-                    {otherFollowedBibleReadingPlanSummaries.map((plan) => {
-                      const planQuiet = !!plan.doneToday && !plan.complete;
-                      return (
-                        <View key={plan.id} style={[styles.bibleReadingPlanPanel, planQuiet && styles.compactBibleReadingPlanPanel, studyDarkMode && styles.accountDarkSection]}>
-                          <View style={styles.bibleReadingPlanHeader}>
-                            <View style={styles.bibleReadingPlanTitleBlock}>
-                              <Eyebrow>Reading Plan</Eyebrow>
-                              <Text numberOfLines={2} style={[styles.cardTitle, studyDarkMode && styles.accountDarkTitle]}>{plan.title}</Text>
-                            </View>
-                            <Text style={[styles.draftPill, styles.readingPlanCountPill, studyDarkMode && styles.plansDarkDraftPill]}>{plan.completedCount}/{plan.dayCount}</Text>
-                          </View>
-                          <View style={styles.planProgressTrack}>
-                            <View style={[styles.planProgressFill, plan.complete && styles.completedPlanProgressFill, { width: `${Math.min(100, Math.max(0, plan.progressPercent))}%` }]} />
-                          </View>
-                          {planQuiet ? (
-                            <View style={[styles.bibleReadingPlanDoneRow, studyDarkMode && styles.accountDarkInsetBox]}>
-                              <View style={[styles.bibleReadingPlanDoneIcon, studyDarkMode && styles.homeDarkIconBubble]}>
-                                <Ionicons name="checkmark" size={14} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
-                              </View>
-                              <View style={styles.bibleReadingPlanDoneTextBlock}>
-                                <Text style={[styles.readerBookSectionTitle, studyDarkMode && styles.accountDarkTitle]}>{plan.doneTodayLabel || "Today’s reading complete"}</Text>
-                                <Text style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkMutedText]}>{plan.nextReadingLabel}</Text>
-                              </View>
-                            </View>
-                          ) : (
-                            <Pressable
-                              accessibilityRole={plan.complete ? undefined : "button"}
-                              accessibilityLabel={plan.complete ? undefined : `Open ${plan.title} reading ${plan.reference}`}
-                              onPress={plan.complete ? undefined : () => {
-                                openFollowedBibleReadingPlan(plan.id);
-                                setTab("bible");
-                              }}
-                              style={[styles.bibleReadingPlanToday, !plan.complete && styles.clickableBibleReadingPlanToday, studyDarkMode && styles.accountDarkInsetBox]}
-                            >
-                              <View style={styles.bibleReadingPlanTodayHeader}>
-                                <View style={styles.bibleReadingPlanTodayTitleBlock}>
-                                  <Text numberOfLines={2} style={[styles.readerBookSectionTitle, studyDarkMode && styles.studyDarkAccentText]}>
-                                    {plan.complete ? "Plan complete" : plan.overdue ? plan.label : `Next reading: ${plan.label}`}
-                                  </Text>
-                                  <Text numberOfLines={2} style={[styles.readerReadChapterBookTitle, studyDarkMode && styles.accountDarkTitle]}>
-                                    {plan.complete ? "Choose a new plan or keep reviewing." : plan.reference}
-                                  </Text>
-                                </View>
-                                <Ionicons name={plan.complete ? "checkmark-circle" : "calendar-outline"} size={20} color={studyDarkMode ? "#d4a768" : plan.complete ? colors.oliveDark : colors.coral} />
-                              </View>
-                            </Pressable>
-                          )}
-                        </View>
-                      );
-                    })}
-                    <ResumeButton label="Manage plans" icon="list-outline" onPress={() => setTab("plans")} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
-                  </View>
-                ) : (
-                  <View style={[styles.bibleReadingPlanStarter, studyDarkMode && styles.accountDarkSection]}>
-                    <Eyebrow>Reading Plans</Eyebrow>
-                    <Text style={[styles.readerBookSectionTitle, studyDarkMode && styles.accountDarkTitle]}>Choose a Bible reading plan from the Plans tab.</Text>
-                    <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Your followed plans will appear here while you study.</Text>
-                    <ResumeButton label="Browse plans" icon="calendar-outline" onPress={() => setTab("plans")} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
-                  </View>
-                )}
-              </CollapsibleStudyPanel>
-              <CollapsibleStudyPanel
-                title="Coaching"
-                icon="bulb-outline"
-                collapsed={collapsedStudyPanels.feedback}
-                onToggle={() => toggleStudyPanel("feedback")}
-                style={styles.feedbackOptionsBox}
-                darkMode={studyDarkMode}
-              >
-                <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>
-                  {showCoaching
-                    ? "Free local coaching is on. It uses built-in prompts only."
-                    : "Free local coaching is off for the study screen."}
-                </Text>
-                <ResumeButton
-                  label={showCoaching ? "Turn off" : "Turn on"}
-                  icon={showCoaching ? "eye-off-outline" : "eye-outline"}
-                  onPress={() => {
-                    const nextValue = !showCoaching;
-                    setShowCoaching(nextValue);
-                    saveStoredTutorCoachingEnabled(nextValue).catch(() => undefined);
-                    persistUiPreference("studyCoachingVisible", nextValue);
-                  }}
-                  style={studyDarkMode && styles.homeDarkResumeButton}
-                  labelStyle={studyDarkMode && styles.homeDarkResumeButtonText}
-                  iconColor={studyDarkMode ? "#d4a768" : undefined}
-                />
-              </CollapsibleStudyPanel>
-            </Card>
-            )}
-          </View>
+              </View>
+            </View>
+          </Card>
         )}
 
         {tab === "bible" && (
@@ -13970,17 +13868,28 @@ function StudyNoteEditor({
 
   return (
     <View style={styles.studyNoteEditorWrap}>
-      <WritingPromptChips
-        prompts={writingPrompts}
-        customPrompts={customWritingPrompts}
-        status={writingPromptStatus}
-        onInsert={insertWritingPromptNative}
-        onAddCustomPrompt={onAddCustomWritingPrompt}
-        onRemoveCustomPrompt={onRemoveCustomWritingPrompt}
+      <NoteFormatToolbar
+        onFormat={formatNativeNote}
+        activeFormats={[]}
+        highlightColor={scriptureInsertSettings.highlightColor}
+        onOpenHighlightPicker={openNativeHighlightPicker}
+        onOpenSettings={openScriptureSettings}
         compact={phoneLayout}
         darkMode={darkMode}
+        moreTools={<>
+          <WritingPromptChips
+            prompts={writingPrompts}
+            customPrompts={customWritingPrompts}
+            status={writingPromptStatus}
+            onInsert={insertWritingPromptNative}
+            onAddCustomPrompt={onAddCustomWritingPrompt}
+            onRemoveCustomPrompt={onRemoveCustomWritingPrompt}
+            compact={phoneLayout}
+            darkMode={darkMode}
+          />
+          <NoteEditorSizeControl expanded={noteAreaExpanded} onToggle={() => setNoteAreaExpanded((expanded) => !expanded)} darkMode={darkMode} />
+        </>}
       />
-      <NoteEditorSizeControl expanded={noteAreaExpanded} onToggle={() => setNoteAreaExpanded((expanded) => !expanded)} darkMode={darkMode} />
       <TextInput
         ref={nativeInputRef}
         onFocus={() => { if (!value && !scriptureInsertSettings.disabled) setEditorTip("insert"); }}
@@ -14014,15 +13923,7 @@ function StudyNoteEditor({
           darkMode={darkMode}
         />
       )}
-      <NoteFormatToolbar
-        onFormat={formatNativeNote}
-        activeFormats={[]}
-        highlightColor={scriptureInsertSettings.highlightColor}
-        onOpenHighlightPicker={openNativeHighlightPicker}
-        onOpenSettings={openScriptureSettings}
-        compact={phoneLayout}
-        darkMode={darkMode}
-      />
+
       {!studyFocusMode && editorTip && (editorTip !== "insert" || !scriptureInsertSettings.disabled) && <ContextTip feature={editorTip} />}
       {highlightPickerOpen && (
         <NoteHighlightColorPicker
@@ -14181,6 +14082,7 @@ function MobileNoteFormatBar({
 }
 
 function NoteFormatToolbar({
+  moreTools,
   onFormat,
   activeFormats = [],
   highlightActive = false,
@@ -14190,6 +14092,7 @@ function NoteFormatToolbar({
   compact = false,
   darkMode = false
 }: {
+  moreTools: ReactNode;
   onFormat: (kind: NoteFormatKind) => void;
   activeFormats?: NoteFormatKind[];
   highlightActive?: boolean;
@@ -14237,6 +14140,7 @@ function NoteFormatToolbar({
     Platform.OS === "web"
       ? ({
           accessibilityLabel: formatLabels[kind],
+          onPress: (event: any) => { if (event.nativeEvent.detail === 0 || event.nativeEvent.key) onFormat(kind); },
           onHoverIn: () => showTooltipAfterDelay(kind),
           onHoverOut: hideTooltip,
           onMouseEnter: () => showTooltipAfterDelay(kind),
@@ -14286,6 +14190,7 @@ function NoteFormatToolbar({
       ? compact
         ? ({
             accessibilityLabel: "Highlight",
+            onPress: (event: any) => { if (event.nativeEvent.detail === 0 || event.nativeEvent.key) onFormat("highlight"); },
             onMouseDown: (event: any) => {
               event.preventDefault();
               hideTooltip();
@@ -14299,6 +14204,7 @@ function NoteFormatToolbar({
           } as any)
         : ({
           accessibilityLabel: "Highlight",
+          onPress: (event: any) => { if (event.nativeEvent.detail === 0 || event.nativeEvent.key) onFormat("highlight"); },
           onHoverIn: () => showTooltipAfterDelay("highlight"),
           onHoverOut: () => {
             hideTooltip();
@@ -14336,58 +14242,54 @@ function NoteFormatToolbar({
   );
 
   return (
-    <View style={[styles.noteFormatToolbar, compact && styles.compactNoteFormatToolbar, compact && mobileToolbarOpen && styles.expandedCompactNoteFormatToolbar, darkMode && styles.accountDarkSection]}>
-      {compact && (
-        <View style={styles.noteFormatButtonRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={mobileToolbarOpen ? "Hide editing tools" : "Show editing tools"}
-            accessibilityState={{ expanded: mobileToolbarOpen }}
-            onPress={() => setMobileToolbarOpen((open) => !open)}
-            style={[styles.mobileToolbarToggle, { flex: 1 }, darkMode && styles.studyDarkFormatButton]}
-          >
-            <Ionicons name="options-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
-            <Text style={[styles.mobileToolbarToggleText, darkMode && styles.accountDarkText]}>Editing tools</Text>
-            <Ionicons name={mobileToolbarOpen ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={darkMode ? "#bbb8b4" : colors.muted} />
+    <View style={[styles.noteFormatToolbar, darkMode && styles.accountDarkSection, {backgroundColor:studyPalette(darkMode).soft, padding:4,marginTop:0,marginBottom:6}]}>
+      <View style={[styles.noteFormatButtonRow,{gap:0}]}>
+          <Pressable accessibilityRole="button" {...pressProps("bold")} style={[w.format, activeFormatSet.has("bold") && styles.activeNoteFormatButton]}>
+            <Text style={[styles.noteFormatText, styles.noteFormatBold, darkMode && styles.accountDarkText, activeFormatSet.has("bold") && styles.activeNoteFormatText]}>B</Text>
           </Pressable>
-          {tipsButton}
-        </View>
-      )}
-      {(!compact || mobileToolbarOpen) && <View style={styles.noteFormatButtonRow}>
-        <View style={styles.noteFormatMainButtons}>
+          <Pressable accessibilityRole="button" {...pressProps("italic")} style={[w.format, activeFormatSet.has("italic") && styles.activeNoteFormatButton]}>
+            <Text style={[styles.noteFormatText, styles.noteFormatItalic, darkMode && styles.accountDarkText, activeFormatSet.has("italic") && styles.activeNoteFormatText]}>I</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" {...pressProps("underline")} style={[w.format, activeFormatSet.has("underline") && styles.activeNoteFormatButton]}>
+            <Text style={[styles.noteFormatText, styles.noteFormatUnderline, darkMode && styles.accountDarkText, activeFormatSet.has("underline") && styles.activeNoteFormatText]}>U</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" {...highlightButtonProps} style={[w.format, activeFormatSet.has("highlight") && styles.activeNoteFormatButton]}>
+            <Text style={[styles.noteFormatText, styles.noteFormatHighlight, darkMode && styles.studyDarkNoteFormatHighlight, { backgroundColor: highlightColor }, activeFormatSet.has("highlight") && styles.activeNoteFormatText, activeFormatSet.has("highlight") && styles.activeNoteHighlightFormatText]}>H</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" {...pressProps("bullet")} style={[w.format, activeFormatSet.has("bullet") && styles.activeNoteFormatButton]}>
+            <Ionicons name="list-outline" size={17} color={activeFormatSet.has("bullet") ? "white" : darkMode ? "#f6f2ed" : colors.oliveDark} />
+          </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={mobileToolbarOpen ? "Hide editing tools" : "Show editing tools"}
+          accessibilityState={{ expanded: mobileToolbarOpen }}
+          onPress={() => setMobileToolbarOpen((open) => !open)}
+          style={w.format}
+        >
+          <Ionicons name={mobileToolbarOpen ? "chevron-up" : "ellipsis-horizontal"} size={19} color={darkMode ? "#f6f2ed" : colors.ink}/>
+        </Pressable>
+      </View>
+      <View style={{width:"100%",gap:8,display:mobileToolbarOpen ? "flex" : "none"}}>
+        <View style={[styles.noteFormatButtonRow,{flexWrap:"wrap"}]}>
           {Platform.OS === "web" && (
             <>
-              <Pressable {...pressProps("undo")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]}>
+              <Pressable accessibilityRole="button" {...pressProps("undo")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]}>
                 <Ionicons name="arrow-undo-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
               </Pressable>
-              <Pressable {...pressProps("redo")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]}>
+              <Pressable accessibilityRole="button" {...pressProps("redo")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]}>
                 <Ionicons name="arrow-redo-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
               </Pressable>
             </>
           )}
-          <Pressable {...pressProps("bold")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton, activeFormatSet.has("bold") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatBold, darkMode && styles.accountDarkText, activeFormatSet.has("bold") && styles.activeNoteFormatText]}>B</Text>
-          </Pressable>
-          <Pressable {...pressProps("italic")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton, activeFormatSet.has("italic") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatItalic, darkMode && styles.accountDarkText, activeFormatSet.has("italic") && styles.activeNoteFormatText]}>I</Text>
-          </Pressable>
-          <Pressable {...pressProps("underline")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton, activeFormatSet.has("underline") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatUnderline, darkMode && styles.accountDarkText, activeFormatSet.has("underline") && styles.activeNoteFormatText]}>U</Text>
-          </Pressable>
-          <Pressable {...highlightButtonProps} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton, activeFormatSet.has("highlight") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatHighlight, darkMode && styles.studyDarkNoteFormatHighlight, { backgroundColor: highlightColor }, activeFormatSet.has("highlight") && styles.activeNoteFormatText, activeFormatSet.has("highlight") && styles.activeNoteHighlightFormatText]}>H</Text>
-          </Pressable>
-          <Pressable {...pressProps("bullet")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton, activeFormatSet.has("bullet") && styles.activeNoteFormatButton]}>
-            <Ionicons name="list-outline" size={17} color={activeFormatSet.has("bullet") ? "white" : darkMode ? "#f6f2ed" : colors.oliveDark} />
-          </Pressable>
-        </View>
-        {!compact && tipsButton}
+          {tipsButton}
         {!!onOpenSettings && (
           <Pressable accessibilityRole="button" onPress={(event) => onOpenSettings(event)} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]} accessibilityLabel="Editor settings">
             <Ionicons name="settings-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
           </Pressable>
         )}
-      </View>}
+        </View>
+        {moreTools}
+      </View>
       {tipsOpen && (
         <TabErrorBoundary resetKey="EditorTips" fallback={<LoadRecovery dark={darkMode} close={() => setTipsOpen(false)} />}>
           <Suspense fallback={<Text style={darkMode && styles.accountDarkText}>Loading tips…</Text>}>

@@ -125,8 +125,8 @@ export const walkthroughs = {
   ],
   study: [
     { screen: "Bible · Mark 1:16–20", choices: ["Study", "Highlight", "Note", "More"], focus: "Study" },
-    { screen: "OIA · Read Slowly", sample: "Mark 1:16–20", focus: "Next: Observe" },
-    { screen: "OIA · Observe · Mark 1:16–20", sample: "Simon and Andrew leave their nets at once and follow Jesus (v. 18).", choices: ["Back", "Next: Interpret"], focus: "Next: Interpret" },
+    { screen: "OIA · Read Slowly", sample: "Mark 1:16–20", focus: "Continue" },
+    { screen: "OIA · Observe · Mark 1:16–20", sample: "Simon and Andrew leave their nets at once and follow Jesus (v. 18).", choices: ["Back", "Continue"], focus: "Continue" },
     { screen: "OIA · Apply", choices: ["Back", "Review study"], focus: "Review study" },
     { screen: "Review study", choices: ["Back to edit", "Save study"], focus: "Save study" }
   ],
@@ -141,7 +141,7 @@ export const walkthroughs = {
     { screen: "Web editor", kind: "toolbar", choices: ["Undo", "Redo", "B", "I", "U"], focus: "Undo" }
   ],
   starters: [
-    { screen: "Study", kind: "menu", focus: "Note starters" },
+    { screen: "Notebook · •••", kind: "menu", focus: "Note starters" },
     { screen: "Note starters", sample: "I notice that Jesus…", focus: "Add" },
     { screen: "Note starters", choices: ["I notice that Jesus…", "×"], focus: "×" }
   ],
@@ -171,7 +171,7 @@ export const walkthroughs = {
     { screen: "Seasonal preferences", kind: "options", choices: ["Seasonal themes", "Seasonal notifications"], focus: "Seasonal notifications" }
   ],
   space: [
-    { screen: "Study", focus: "Focus on" },
+    { screen: "Study actions", focus: "Turn study focus mode on" },
     { screen: "Bible · Search Scripture", kind: "menu", focus: "Search criteria" }
   ]
 } satisfies Record<string, WalkthroughFrame[]>;

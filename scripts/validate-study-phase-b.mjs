@@ -19,8 +19,8 @@ assert(app.includes("Your Scripture focus") && app.includes("useSelectedVersesAs
 assert(app.includes("Verses supporting your interpretation") && app.includes("useSelectedVersesAsEvidence"), "OIA needs clearly explained passage evidence.");
 assert(app.includes("...current.evidenceVerseKeys") && app.includes("Add selected as evidence"), "OIA evidence references must accumulate instead of replacing earlier verses.");
 assert(app.includes("It does not insert verse text, create a hyperlink, or share anything."), "OIA evidence must explain what saving a reference does not do.");
-assert(!app.includes('studyPhase === "study" && styles.attachedScriptureBox'), "The passage must remain a complete card above the instruction panel.");
-assert(app.includes('guidedStudyStepPanel: {\n    backgroundColor: colors.panel,\n    borderRadius: 14,\n    borderColor: colors.line,\n    borderWidth: 1,') && app.includes('style={[styles.guidedStudyStepPanel, phoneLayout && styles.phoneGuidedStudyStepPanel, studyDarkMode && styles.studyDarkStepPanel]}'), "The guided response panel must have a complete border inside its outer card.");
+assert(app.includes('studyCompact && studying && !studyBook') && app.includes('studyCompact && studyBook') && app.includes('studyInstructionPanel}'), "The compact layout must keep Scripture and the guided notebook available in separate panes.");
+assert(app.includes('studying && !studyCompact ? {flexDirection:"row"') && app.includes('borderLeftWidth:1,borderColor:studyColors.line'), "Desktop Study needs side-by-side Scripture and notebook panes with a divider.");
 assert(app.includes("Read the nearby context") && app.includes("studyContextPassage?.verses?.map"), "COMA needs nearby context in the active step.");
 assert(methods.includes('title: "Respond"') && methods.includes("Keep the passage’s original meaning distinct from your present response."), "Inductive needs a text-grounded response step.");
 assert(app.includes("Review this action tomorrow") && app.includes('preset: "tomorrow"'), "READ needs an explicit next-day action follow-up.");

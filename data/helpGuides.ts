@@ -31,7 +31,7 @@ export const helpGuides = defineGuides([
     steps: [
       "In a Study answer, type Psalm 1:1. Leave the cursor just after the final 1 and pause. You can also type a range such as John 3:16-17.",
       "When “Add text for Psalm 1:1” appears, choose Insert to add the verse in your selected translation. Choose × to keep just the reference.",
-      "If the prompt doesn’t appear, open the gear in the editor. On a phone, expand Editing tools first. Untick “Disable scripture insert popup”, choose Save and type the reference again."
+      "If the prompt doesn’t appear, open the editor’s ••• menu and select the gear. Untick “Disable scripture insert popup”, choose Save and type the reference again."
     ]
   },
   {
@@ -284,9 +284,9 @@ export const helpGuides = defineGuides([
     keywords: "review steps next questions journal coaching",
     steps: [
       "In Bible, open Mark 1. Select verse 16, then verse 20. Choose Study in the verse toolbar.",
-      "This example uses OIA (Observation, Interpretation, Application). Read Mark 1:16–20 twice, then choose “Next: Observe”. Other methods have different step names.",
-      "In Observe, write what you see in verse 18. What do Simon and Andrew leave behind? How quickly do they respond? Choose “Next: Interpret” to explore what their response means.",
-      "Work through Interpret and Apply. If you’re stuck on a blank answer, open Other actions and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",
+      "This example uses OIA (Observation, Interpretation, Application). Read Mark 1:16–20 twice. On a phone, tap Notebook. Choose Continue to reach Observe. Other methods have different step names.",
+      "In Observe, write what you see in verse 18. What do Simon and Andrew leave behind? How quickly do they respond? Use Show guidance for extra help. Choose Continue to explore what their response means.",
+      "Work through Interpret and Apply. If you’re stuck on a blank answer, open Study actions (••• at the top) and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",
       "Check your answers. Choose Back to edit to make changes, or Save study to finish. Wait for “Saved to Journal” before leaving."
     ]
   },
@@ -295,7 +295,7 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I change the colour and position of inserted verses?", target: "study", preview: "style",
     keywords: "scripture style formatting bold italic reference front end",
     steps: [
-      "In a Study answer, select the gear beside Tips to open Editor settings. On a phone, expand Editing tools first.",
+      "In a Study answer, open the editor’s ••• menu and select the gear beside Tips to open Editor settings.",
       "If the options are greyed out, untick “Disable scripture insert popup”. Choose a colour and any bold or italic styling. Under Reference position, choose At end to put the reference after the verse, or At front to put it first.",
       "Choose Save. Type Psalm 1:1 in your answer and choose Insert to see the new style."
     ]
@@ -305,9 +305,9 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I format text or undo an edit?", target: "study", preview: "format",
     keywords: "highlight underline bold italic list bullets redo",
     steps: [
-      "Select the words you want to change. On a phone, expand Editing tools. Choose B for bold, I for italics or U for underline.",
+      "Select the words you want to change. Choose B for bold, I for italics or U for underline.",
       "Select a phrase and choose H to highlight it. On desktop, press and hold H to choose a colour. For a bulleted list, select the lines and choose the list icon.",
-      "In the web editor, choose the curved left arrow to undo your last edit. Choose the curved right arrow to redo it."
+      "In the web editor, open ••• above your answer and choose the curved left arrow to undo your last edit. Choose the curved right arrow to redo it."
     ]
   },
   {
@@ -315,7 +315,7 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I use or customise Note starters?", target: "study", preview: "starters",
     keywords: "customize custom prompts add phrase remove sentence ideas writing",
     steps: [
-      "In a Study answer, open Note starters above the writing area. Choose a phrase to insert it, then complete the sentence in your own words.",
+      "In a Study answer, open ••• above the writing area and find Note starters. Choose a phrase to insert it, then complete the sentence in your own words.",
       "To add your own phrase, choose Customize on desktop or Edit on a phone. Type “I notice that Jesus…” and choose Add, then Close.",
       "Choose your new starter to use it in an answer. To remove it from the list, choose × beside the phrase. Save only reusable phrases here and keep personal reflections in your answer."
     ]
@@ -336,7 +336,7 @@ export const helpGuides = defineGuides([
     keywords: "disable turn off cancel hide stop insert popup pop up scripture prompt",
     steps: [
       "For one reference, type Psalm 1:1 and choose × on the prompt. The reference stays in your answer.",
-      "To stop future prompts, open the gear beside Tips. On a phone, expand Editing tools first. Tick Disable scripture insert popup and choose Save.",
+      "To stop future prompts, open the editor’s ••• menu and select the gear beside Tips. Tick Disable scripture insert popup and choose Save.",
       "To bring the prompt back, untick the same box, save and type a new reference. Pause after the last number."
     ]
   },
@@ -345,8 +345,8 @@ export const helpGuides = defineGuides([
     topic: "Editor", title: "How do I make the writing area bigger?", target: "study",
     keywords: "expand editor resize compact size note box space keyboard tips",
     steps: [
-      "Above your Study answer, choose Expand writing area for a taller editor. Choose Use compact size to return to the smaller box.",
-      "On a phone, collapse Editing tools when you need more room. Tips remains available beside it. If the floating toolbar covers a line, use × on the toolbar to dismiss it."
+      "Above your Study answer, open ••• and choose Expand writing area for a taller editor. Choose Use compact size to return to the smaller box.",
+      "Choose ••• again to hide the extra editing tools. If the floating toolbar covers a line, use × on the toolbar to dismiss it."
     ]
   },
   {
@@ -365,7 +365,7 @@ export const helpGuides = defineGuides([
     keywords: "tutor prompts suggestions feedback AI",
     steps: [
       "Sign in and open Account → App preferences → Coaching preference. Select the switch and check whether it says Coaching is on or Coaching is off.",
-      "With coaching on, start writing in a Study step to see prompts. These are local suggestions. Check your observations against the passage and its context."
+      "With coaching on, start writing in a Study step and open Tutor feedback to see prompts. These are local suggestions. Check your observations against the passage and its context."
     ]
   },
   {
@@ -793,7 +793,7 @@ export const helpGuides = defineGuides([
     topic: "Resources & printing", title: "How do I print a worksheet for my passage?", target: "bible",
     keywords: "study phone mobile save files",
     steps: [
-      "Select verses in Bible and choose Print. On a phone, tap More first. In Study, choose Print worksheet for the passage or Print selected worksheet for just the selected verses.",
+      "Select verses in Bible and choose Print. On a phone, tap More first. In Study, open Study actions (••• at the top) and choose Print worksheet for the passage or Print selected worksheet for just the selected verses.",
       "Choose the method and worksheet options. Open the sheet and check the reference before printing.",
       "On a phone, use the browser menu or Share to find Print or Save to Files, depending on your device."
     ]
@@ -943,7 +943,7 @@ export const helpGuides = defineGuides([
     topic: "Troubleshooting", title: "How do I make more room for reading or writing?", target: "study", preview: "space",
     keywords: "crowded screen focus mode panels hide mobile",
     steps: [
-      "In Study, choose Focus on to give the passage and your writing more room. Choose Focus off to bring the other controls back.",
+      "Open Study actions (••• at the top) and choose Turn study focus mode on. Use the same menu to turn it off. On a phone, switch between Scripture and Notebook without leaving your step.",
       "On a phone, open Search Scripture in Bible. After setting your filters, tap Search criteria again to hide the options and make room for the results."
     ]
   }

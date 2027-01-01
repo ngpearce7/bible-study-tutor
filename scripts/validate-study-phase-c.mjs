@@ -96,8 +96,9 @@ assert(app.includes("Worked example · not your response") && app.includes("meth
 assert(printable.includes("buildPrintableGroupStudyGuideHtml") && printable.includes("Private study answers are not included."), "The privacy-safe group guide export is missing.");
 assert(app.includes('label="Group guide"') && app.includes("openGroupStudyGuide"), "The study flow must link to group-guide export.");
 assert(preferences.includes("community: true") && preferences.includes("helps: true"), "Secondary study panels should be collapsed by default.");
-assert(app.includes("phoneStudyProgressScroll") && app.includes("phoneStudyProgressPill"), "Mobile study steps need compact horizontal navigation.");
-assert(app.includes("Bible passage reference in focus mode"), "Focus mode must retain passage selection.");
+const workspace = read("components/StudyWorkspace.tsx");
+assert(workspace.includes('open("Study steps")') && workspace.includes("p.jump(i)") && workspace.includes('accessibilityRole="tab"'), "Mobile study needs direct step selection and accessible pane switching.");
+assert(workspace.includes("Bible passage reference in focus mode") && app.includes("apply={()=>applyPassageQuery()}"), "Focus mode must retain passage selection.");
 
 console.log("Validated Phase C method guides, examples, study tools, responsive navigation, exports, and Convex reliability safeguards.");
 

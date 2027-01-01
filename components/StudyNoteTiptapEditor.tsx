@@ -390,7 +390,7 @@ export function StudyNoteTiptapEditor({
     borderRadius: 11,
     color: darkMode ? "#f6f2ed" : colors.ink,
     marginBottom: 14,
-    minHeight: noteAreaExpanded ? (phoneLayout ? 360 : 520) : studyFocusMode ? (phoneLayout ? 220 : 260) : phoneLayout ? 170 : 150,
+    minHeight: noteAreaExpanded ? (phoneLayout ? 360 : 520) : studyFocusMode ? (phoneLayout ? 220 : 260) : phoneLayout ? 190 : 260,
     outline: "none",
     overflow: "hidden"
   };
@@ -409,17 +409,29 @@ export function StudyNoteTiptapEditor({
       {createElement("style", {
         children: `${noteThemeCss}.bst-note-editor{box-sizing:border-box;min-height:${editorStyle.minHeight}px;padding:${phoneLayout ? "15px" : "14px"};outline:none;line-height:22px;white-space:pre-wrap;color:inherit}.bst-note-editor p{margin:0 0 10px}.bst-note-editor p:last-child{margin-bottom:0}.bst-note-editor ul{margin:0 0 10px 20px;padding:0}.bst-note-editor mark{border-radius:4px;padding:0 2px}.bst-note-editor:empty:before{content:attr(data-placeholder);color:${darkMode ? "#8f8678" : "#7c7162"};pointer-events:none}`
       })}
-      <WritingPromptChips
-        prompts={writingPrompts}
-        customPrompts={customWritingPrompts}
-        status={writingPromptStatus}
-        onInsert={insertWritingPromptWeb}
-        onAddCustomPrompt={onAddCustomWritingPrompt}
-        onRemoveCustomPrompt={onRemoveCustomWritingPrompt}
+      <NoteFormatToolbar
+        onFormat={applyTiptapFormat}
+        activeFormats={activeNoteFormats}
+        highlightActive={activeNoteFormats.includes("highlight")}
+        highlightColor={scriptureInsertSettings.highlightColor}
+        onOpenHighlightPicker={openEditorHighlightPicker}
+        onOpenSettings={onOpenScriptureSettings}
         compact={phoneLayout}
         darkMode={darkMode}
+        moreTools={<>
+          <WritingPromptChips
+            prompts={writingPrompts}
+            customPrompts={customWritingPrompts}
+            status={writingPromptStatus}
+            onInsert={insertWritingPromptWeb}
+            onAddCustomPrompt={onAddCustomWritingPrompt}
+            onRemoveCustomPrompt={onRemoveCustomWritingPrompt}
+            compact={phoneLayout}
+            darkMode={darkMode}
+          />
+          <NoteEditorSizeControl expanded={noteAreaExpanded} onToggle={() => setNoteAreaExpanded((expanded) => !expanded)} darkMode={darkMode} />
+        </>}
       />
-      <NoteEditorSizeControl expanded={noteAreaExpanded} onToggle={() => setNoteAreaExpanded((expanded) => !expanded)} darkMode={darkMode} />
       {createElement("div", { className: darkMode ? "bst-note-theme-dark" : "bst-note-theme-light", style: editorStyle, children: createElement(EditorContent, { editor }) })}
       {phoneLayout && selectedTextActive && dismissedMobileMiniBarKey !== selectedTextRangeKey && (
         <MobileNoteFormatBar
@@ -452,16 +464,7 @@ export function StudyNoteTiptapEditor({
             darkMode
           })
         })}
-      <NoteFormatToolbar
-        onFormat={applyTiptapFormat}
-        activeFormats={activeNoteFormats}
-        highlightActive={activeNoteFormats.includes("highlight")}
-        highlightColor={scriptureInsertSettings.highlightColor}
-        onOpenHighlightPicker={openEditorHighlightPicker}
-        onOpenSettings={onOpenScriptureSettings}
-        compact={phoneLayout}
-        darkMode={darkMode}
-      />
+
       {!studyFocusMode && editorTip && (editorTip !== "insert" || !scriptureInsertSettings.disabled) && <ContextTip feature={editorTip} />}
       {highlightPickerOpen && (
         <NoteHighlightColorPicker

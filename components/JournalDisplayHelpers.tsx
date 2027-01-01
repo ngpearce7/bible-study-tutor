@@ -1,7 +1,7 @@
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "./MeditationIcons";
-import { createElement, useState } from "react";
+import { createElement } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
 import { colors } from "@/components/ui";
@@ -12,39 +12,6 @@ const PASSAGE_MARKUP_OPTIONS = [
   { id: "truth", label: "Key truth", background: "#f5cfc5", color: "#783423" },
   { id: "apply", label: "Apply", background: "#d7e7eb", color: colors.blue }
 ];
-
-function dateKeyFromTimestamp(value: number) {
-  const date = new Date(value);
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function buildJournalCalendarCells(monthStart: number, items: any[]) {
-  const month = new Date(monthStart);
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
-  const gridStart = new Date(firstDay);
-  gridStart.setDate(firstDay.getDate() - firstDay.getDay());
-  const counts = items.reduce<Record<string, number>>((acc, item) => {
-    acc[item.dateKey] = (acc[item.dateKey] || 0) + 1;
-    return acc;
-  }, {});
-
-  return Array.from({ length: 42 }, (_, index) => {
-    const date = new Date(gridStart);
-    date.setDate(gridStart.getDate() + index);
-    const dateKey = dateKeyFromTimestamp(date.getTime());
-    return {
-      dateKey,
-      day: date.getDate(),
-      inMonth: date.getMonth() === month.getMonth(),
-      count: counts[dateKey] || 0
-    };
-  });
-}
-
-
 
 function richHtmlToMarkupText(text: string) {
   if (!/<\/?[a-z][\s\S]*>/i.test(text)) return text;
@@ -245,153 +212,6 @@ export function PassageMarkupSummary({ styles, markups, darkMode = false }: any)
           );
         })}
       </View>
-    </View>
-  );
-}
-
-export function JournalCalendar({ styles, monthStart, items, selectedDateKey, onSelectDate, onJumpMonth, onPreviousMonth, onNextMonth, darkMode = false }: any) {
-  const cells = buildJournalCalendarCells(monthStart, items);
-  const [choosing, setChoosing] = useState(false);
-  const current = new Date();
-  const thisMonth = new Date(current.getFullYear(), current.getMonth(), 1).getTime();
-  const months = new Set<number>([thisMonth]);
-  if (choosing) for (const item of items) {
-    const date = new Date(item.timestamp);
-    months.add(new Date(date.getFullYear(), date.getMonth(), 1).getTime());
-  }
-  const monthLabel = (value: number) => new Date(value).toLocaleDateString(undefined, { month: "long", year: "numeric" });
-
-  return (
-    <View style={[styles.journalCalendarBox, darkMode && styles.accountDarkSection]}>
-      <View style={styles.journalCalendarHeader}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Previous month" hitSlop={5} onPress={onPreviousMonth} style={[styles.calendarMonthButton, darkMode && styles.homeDarkIconBubble]}>
-          <Ionicons name="chevron-back-outline" size={18} color={darkMode ? "#d4a768" : colors.oliveDark} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Choose month, ${monthLabel(monthStart)}`}
-          accessibilityState={{expanded:choosing}} onPress={() => setChoosing(open => !open)}
-          style={{flex:1, minHeight:44, flexDirection:"row", alignItems:"center", justifyContent:"center", gap:5}}>
-          <Text style={[styles.journalCalendarTitle, {flexShrink:1,textAlign:"center"}, darkMode && styles.accountDarkTitle]}>{monthLabel(monthStart)}</Text>
-          <Ionicons name={choosing ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={darkMode ? "#d4a768" : colors.oliveDark}/>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next month" hitSlop={5} onPress={onNextMonth} style={[styles.calendarMonthButton, darkMode && styles.homeDarkIconBubble]}>
-          <Ionicons name="chevron-forward-outline" size={18} color={darkMode ? "#d4a768" : colors.oliveDark} />
-        </Pressable>
-      </View>
-      {choosing && <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
-        {[...months].sort((a,b) => b-a).map(month => (
-          <Pressable key={month} accessibilityRole="button" accessibilityState={{selected:monthStart === month}}
-            onPress={() => {setChoosing(false); onJumpMonth(month);}}
-            style={[styles.readerBookChip, darkMode && styles.printDarkOptionChip, monthStart === month && styles.activeReaderBookChip,{minHeight:44,justifyContent:"center"}]}>
-            <Text style={[styles.readerBookText, darkMode && styles.accountDarkMutedText, monthStart === month && styles.activeReaderBookText]}>
-              {month === thisMonth ? "This month" : monthLabel(month)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>}
-      <View style={styles.calendarWeekdayRow}>
-        {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
-          <Text key={`${day}-${index}`} style={[styles.calendarWeekday, darkMode && styles.accountDarkMutedText]}>{day}</Text>
-        ))}
-      </View>
-      <View style={styles.calendarGrid}>
-        {cells.map((cell) => {
-          const selected = selectedDateKey === cell.dateKey;
-          return (
-            <Pressable
-              key={cell.dateKey}
-              accessibilityRole="button" accessibilityState={{selected}}
-              accessibilityLabel={`${cell.dateKey}, ${cell.count} ${cell.count === 1 ? "entry" : "entries"}`}
-              onPress={() => onSelectDate(selected ? "" : cell.dateKey)}
-              style={[
-                styles.calendarDayCell,
-                darkMode && styles.journalDarkCalendarDayCell,
-                !cell.inMonth && styles.inactiveCalendarDayCell,
-                selected && styles.selectedCalendarDayCell,
-                cell.count > 0 && !selected && styles.activeCalendarDayCell,
-                darkMode && cell.count > 0 && !selected && styles.journalDarkActiveCalendarDayCell
-              ]}
-            >
-              <Text style={[styles.calendarDayNumber, darkMode && styles.accountDarkText, selected && styles.selectedCalendarDayNumber, !cell.inMonth && styles.inactiveCalendarDayNumber]}>
-                {cell.day}
-              </Text>
-              {cell.count > 0 && (
-                <Text style={[styles.calendarEntryCount, selected && styles.selectedCalendarEntryCount]}>
-                  {cell.count}
-                </Text>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-export function JournalScriptureBrowser({ styles, sections, expandedBook, selectedBook, selectedChapter, onToggleBook, onSelectChapter, darkMode = false }: any) {
-  const activeBookSet = new Set(sections.flatMap((section: any) => section.books.map((item: any) => item.book)));
-
-  return (
-    <View style={[styles.journalScriptureBox, darkMode && styles.accountDarkSection]}>
-      {sections.length === 0 ? (
-        <View style={styles.emptyJournalScriptureBox}>
-          <Ionicons name="book-outline" size={22} color={colors.coral} />
-          <Text style={[styles.emptyJournalTitle, darkMode && styles.accountDarkTitle]}>No passage entries yet</Text>
-          <Text style={[styles.emptyJournalText, darkMode && styles.accountDarkMutedText]}>Saved studies, drafts, and highlights with scripture references will appear here.</Text>
-        </View>
-      ) : (
-        sections.map((section: any) => (
-          <View key={section.title} style={styles.journalScriptureSection}>
-            <Text style={[styles.readerBookSectionTitle, darkMode && styles.studyDarkAccentText]}>{section.title}</Text>
-            <View style={styles.desktopReaderBookList}>
-              {section.books.map(({ book, chapters }: any) => {
-                const expanded = expandedBook === book;
-                const selected = selectedBook === book;
-                return (
-                  <View key={book} style={[styles.desktopReaderBookBlock, expanded && styles.expandedDesktopReaderBookBlock]}>
-                    <Pressable
-                      onPress={() => onToggleBook(book)}
-                      style={[
-                        styles.readerBookChip,
-                        darkMode && styles.printDarkOptionChip,
-                        activeBookSet.has(book) && styles.journalScriptureActiveBookChip,
-                        darkMode && activeBookSet.has(book) && styles.journalDarkScriptureActiveBookChip,
-                        selected && styles.activeReaderBookChip
-                      ]}
-                    >
-                      <Text style={[styles.readerBookText, darkMode && styles.accountDarkMutedText, selected && styles.activeReaderBookText]}>{book}</Text>
-                    </Pressable>
-                    {expanded && (
-                      <View style={[styles.desktopReaderChapterPanel, darkMode && styles.accountDarkInsetBox]}>
-                        <View style={styles.desktopReaderChapterHeader}>
-                          <Text style={[styles.readerBookSectionTitle, darkMode && styles.studyDarkAccentText]}>{book}</Text>
-                          <Text style={[styles.readerChapterCountText, darkMode && styles.accountDarkMutedText]}>{`${chapters.length} chapter${chapters.length === 1 ? "" : "s"}`}</Text>
-                        </View>
-                        <View style={styles.desktopReaderChapterGrid}>
-                          {chapters.map(({ chapter, entryCount, verseCount }: any) => {
-                            const chapterSelected = selectedBook === book && selectedChapter === chapter;
-                            return (
-                              <Pressable
-                                key={`${book}-${chapter}`}
-                                onPress={() => onSelectChapter(book, chapter)}
-                                style={[styles.journalScriptureChapterSquare, darkMode && styles.printDarkOptionChip, chapterSelected && styles.activeMobileReaderChapterSquare]}
-                              >
-                                <Text style={[styles.mobileReaderChapterText, darkMode && styles.accountDarkMutedText, chapterSelected && styles.activeMobileReaderChapterText]}>{chapter}</Text>
-                                <Text style={[styles.journalScriptureChapterCount, chapterSelected && styles.activeMobileReaderChapterText]}>
-                                  {verseCount > 0 ? `${verseCount}v` : `${entryCount}e`}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        ))
-      )}
     </View>
   );
 }

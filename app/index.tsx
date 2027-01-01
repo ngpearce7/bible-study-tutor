@@ -1,3 +1,4 @@
+import { localJournalDay } from "@/data/journalBrowse";
 import { journalReferences } from "@/data/journalReferences";
 import type { Panel as ReaderPanel } from "@/components/ReaderPanels";
 import { editVerseSelection, parseReaderJump, jumpVerses, readerChapterVerses } from "@/data/readerNavigation";
@@ -2849,10 +2850,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       if (aPinned !== bPinned && journalFilter === "all") return bPinned - aPinned;
       return (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt);
     }) : [];
-  const journalCalendarItems = shouldRenderJournal ? buildJournalCalendarItems({
-    drafts: (archiveOpen || journalFilter === "all" || journalFilter === "drafts") ? baseVisibleDrafts : [],
-    highlights: journalFilter === "highlights" ? baseHighlightJournalEntries : [],
-    entries: baseJournalEntries,
+  // Count the same passage-filtered results as the list, across all dates.
+  const calendarMatches = (entry: any, source: "draft" | "highlight" | "entry") =>
+    matchesJournalScriptureFilter(entry, selectedJournalScriptureBook, selectedJournalScriptureChapter, source);
+  const journalCalendarItems = shouldRenderJournal && (journalView === "calendar" || journalDateFilterKey) ? buildJournalCalendarItems({
+    drafts: (archiveOpen || journalFilter === "all" || journalFilter === "drafts") ? baseVisibleDrafts.filter((draft: any) => calendarMatches(draft, "draft")) : [],
+    highlights: journalFilter === "highlights" ? baseHighlightJournalEntries.filter(item => calendarMatches(item, "highlight")) : [],
+    entries: baseJournalEntries.filter(entry => calendarMatches(entry, "entry")),
     pinnedEntryIds
   }) : [];
   const dateFilteredDrafts = shouldRenderJournal ? baseVisibleDrafts.filter((draft: any) => matchesJournalDateFilter(draft, journalDateFilterKey)) : [];
@@ -12420,7 +12424,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               journalCalendarMonth={journalCalendarMonth}
               journalCalendarItems={journalCalendarItems}
               setJournalCalendarMonth={setJournalCalendarMonth}
-              addMonths={addMonths}
               journalScriptureBookSections={journalScriptureBookSections}
               expandedJournalScriptureBook={expandedJournalScriptureBook}
               setExpandedJournalScriptureBook={setRememberedExpandedJournalScriptureBook}
@@ -15561,14 +15564,6 @@ function formatJournalCreatedDate(entry: any) {
   return new Date(journalEntryTimestamp(entry)).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-function dateKeyFromTimestamp(value: number) {
-  const date = new Date(value);
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 function formatJournalDateKey(dateKey: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
   return new Date(year, (month || 1) - 1, day || 1).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -15576,17 +15571,12 @@ function formatJournalDateKey(dateKey: string) {
 
 function matchesJournalDateFilter(entry: any, dateKey: string) {
   if (!dateKey) return true;
-  return dateKeyFromTimestamp(journalEntryTimestamp(entry)) === dateKey;
+  return localJournalDay(journalEntryTimestamp(entry)) === dateKey;
 }
 
 function startOfMonth(value: number) {
   const date = new Date(value);
   return new Date(date.getFullYear(), date.getMonth(), 1).getTime();
-}
-
-function addMonths(monthStart: number, amount: number) {
-  const date = new Date(monthStart);
-  return new Date(date.getFullYear(), date.getMonth() + amount, 1).getTime();
 }
 
 function buildJournalCalendarItems({
@@ -15617,37 +15607,14 @@ function buildJournalCalendarItems({
       return {
         id: `entry:${entry._id}`,
         title: entry.itemType === "personal" ? entry.title || entry.passage || "Personal entry" : entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement"),
-        status: entry.itemType === "personal" ? "Personal" : entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
+        status: entry.itemType === "personal" ? "Personal" : entry.itemType === "communityPost" ? "Community post" : entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
         timestamp: journalEntryTimestamp(entry)
       };
     })
   ].map((item) => ({
     ...item,
-    dateKey: dateKeyFromTimestamp(item.timestamp)
+    dateKey: localJournalDay(item.timestamp)
   }));
-}
-
-function buildJournalCalendarCells(monthStart: number, items: JournalCalendarItem[]) {
-  const month = new Date(monthStart);
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
-  const gridStart = new Date(firstDay);
-  gridStart.setDate(firstDay.getDate() - firstDay.getDay());
-  const counts = items.reduce<Record<string, number>>((acc, item) => {
-    acc[item.dateKey] = (acc[item.dateKey] || 0) + 1;
-    return acc;
-  }, {});
-
-  return Array.from({ length: 42 }, (_, index) => {
-    const date = new Date(gridStart);
-    date.setDate(gridStart.getDate() + index);
-    const dateKey = dateKeyFromTimestamp(date.getTime());
-    return {
-      dateKey,
-      day: date.getDate(),
-      inMonth: date.getMonth() === month.getMonth(),
-      count: counts[dateKey] || 0
-    };
-  });
 }
 
 function buildJournalScriptureItems({
@@ -15680,7 +15647,7 @@ function buildJournalScriptureItems({
       return {
         id: `entry:${entry._id}`,
         title: entry.itemType === "personal" ? entry.title || entry.passage || "Personal entry" : entry.passage || (isHighlightReflection(entry) ? "Highlight reflection" : "Encouragement"),
-        status: entry.itemType === "personal" ? "Personal" : entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
+        status: entry.itemType === "personal" ? "Personal" : entry.itemType === "communityPost" ? "Community post" : entry.answers ? (isMemoryMeditationEntry(entry) ? "Meditation" : "Study") : isHighlightReflection(entry) ? "Reflection" : "Encouragement",
         timestamp: journalEntryTimestamp(entry),
         references: journalReferenceTextForItem(entry, "entry")
       };

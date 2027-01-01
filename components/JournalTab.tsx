@@ -1,3 +1,4 @@
+import { JournalCalendar, JournalScriptureBrowser } from "./JournalBrowse";
 import { CommunityScripture, linkedScripture } from "./CommunityScripture";
 import { JournalReferences, ConnectedJournal } from "./JournalReferences";
 import type { CommunityReference } from "@/data/communityScripture";
@@ -14,10 +15,8 @@ import {
   CustomStudyReviewControl,
   FormattedNoteText,
   HighlightReflectionSummary,
-  JournalCalendar,
   JournalMeditationAnswer,
   JournalMeditationScripture,
-  JournalScriptureBrowser,
   PassageMarkupSummary
 } from "@/components/JournalDisplayHelpers";
 import { AppButton, colors } from "@/components/ui";
@@ -47,7 +46,6 @@ export function JournalTab(props: any) {
     journalCalendarMonth,
     journalCalendarItems,
     setJournalCalendarMonth,
-    addMonths,
     journalScriptureBookSections,
     expandedJournalScriptureBook,
     setExpandedJournalScriptureBook,
@@ -377,38 +375,36 @@ export function JournalTab(props: any) {
       </Text>}
       {journalView === "calendar" && (
         <JournalCalendar
-          styles={styles}
           monthStart={journalCalendarMonth}
-          onJumpMonth={(month: number) => { setJournalDateFilterKey(""); setJournalCalendarMonth(month); }}
+          onJumpMonth={setJournalCalendarMonth}
           items={journalCalendarItems}
           selectedDateKey={journalDateFilterKey}
           onSelectDate={setJournalDateFilterKey}
-          onPreviousMonth={() => setJournalCalendarMonth(addMonths(journalCalendarMonth, -1))}
-          onNextMonth={() => setJournalCalendarMonth(addMonths(journalCalendarMonth, 1))}
           darkMode={journalDarkMode}
         />
       )}
       {journalView === "scripture" && (!journalLoading || journalScriptureBookSections.length > 0) && (
         <JournalScriptureBrowser
-          styles={styles}
           sections={journalScriptureBookSections}
           expandedBook={expandedJournalScriptureBook}
           selectedBook={selectedJournalScriptureBook}
           selectedChapter={selectedJournalScriptureChapter}
-                onToggleBook={(book: string) => {
-                  setExpandedJournalScriptureBook((current: string) => (current === book ? "" : book));
-                }}
-                onSelectChapter={(book: string, chapter: number) => {
+          onToggleBook={book => setExpandedJournalScriptureBook((current: string) => current === book ? "" : book)}
+          onSelectChapter={(book, chapter) => {
             const selected = selectedJournalScriptureBook === book && selectedJournalScriptureChapter === chapter;
             setSelectedJournalScripture(selected ? "" : book, selected ? 0 : chapter);
+          }}
+          preview={(book, chapter) => {
+            const ref = communityReferences(book + " " + chapter)[0]?.passage;
+            if (ref) setPreview(ref);
           }}
           darkMode={journalDarkMode}
         />
       )}
       {!!journalDateFilterKey && (
-        <View style={[styles.dateFilterNotice, journalDarkMode && styles.accountDarkInsetBox]}>
+        <View style={[styles.dateFilterNotice, {maxWidth:"100%"}, journalDarkMode && styles.accountDarkInsetBox]}>
           <Ionicons name="calendar-outline" size={16} color={journalDarkMode ? "#d4a768" : colors.coral} />
-          <Text style={[styles.dateFilterText, journalDarkMode && styles.accountDarkText]}>
+          <Text style={[styles.dateFilterText, {flexShrink:1}, journalDarkMode && styles.accountDarkText]}>
             {`${formatJournalDateKey(journalDateFilterKey)} · ${selectedJournalDateEntryCount} entr${selectedJournalDateEntryCount === 1 ? "y" : "ies"}`}
           </Text>
           <JournalButton color={c.blue} label="Clear date" text="Clear date" onPress={() => setJournalDateFilterKey("")}/>
@@ -421,8 +417,9 @@ export function JournalTab(props: any) {
             {`${selectedJournalScriptureBook} ${selectedJournalScriptureChapter} · ${selectedJournalScriptureEntryCount} entr${selectedJournalScriptureEntryCount === 1 ? "y" : "ies"}`}
           </Text>
           <Pressable
+            accessibilityRole="button" accessibilityLabel="Clear passage"
             onPress={() => setSelectedJournalScripture("", 0)}
-            style={[styles.clearPassageFilterInlineButton, journalDarkMode && styles.homeDarkResumeButton]}
+            style={[styles.clearPassageFilterInlineButton, {minHeight:44,minWidth:44}, journalDarkMode && styles.homeDarkResumeButton]}
           >
             <Ionicons name="close-outline" size={14} color={journalDarkMode ? "#d4a768" : colors.coral} />
             <Text style={[styles.clearPassageFilterInlineText, journalDarkMode && styles.homeDarkResumeButtonText]}>Clear</Text>

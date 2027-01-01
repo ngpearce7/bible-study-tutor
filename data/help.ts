@@ -218,7 +218,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "saved-studies", title: "Journal calendar help",
       icon: "calendar-outline",
       summary: "Calendar view helps you return to entries by the day they were created.",
-      tips: ["Tap the month title to jump to a month with entries, then choose a day.", "Use Clear date to return to all entries.", "Switch back to Entries for a simple list."]
+      tips: ["Choose Today or tap the month title to jump to an earlier month. Longer histories include a year picker.", "Numbers show entry counts and dots show entry types. Choose a day to see the entries below, or Clear date to see all dates.", "Switch back to Entries for a simple list."]
     };
   }
 
@@ -227,7 +227,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "saved-studies", title: "Journal Scripture help",
       icon: "book-outline",
       summary: "Scripture view groups your journal by Bible book and chapter.",
-      tips: ["Open a book to see chapters with saved entries.", "Tap a chapter to filter the journal.", "Use this when you remember the passage but not the date."]
+      tips: ["Search for a book or chapter, such as Psalm 23. Book counts show how many chapters have entries.", "Choose a chapter to see matching entries below. Read opens Scripture and related history.", "Use Change passage to browse again or Clear to remove the passage filter."]
     };
   }
 

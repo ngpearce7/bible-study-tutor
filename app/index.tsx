@@ -27,6 +27,8 @@ import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from "@/data/noteTheme";
 import { styles } from "@/components/appStyles";
+import { EarlierStudyAnswers } from "@/components/EarlierStudyAnswers";
+import { earlierStudyAnswers } from "@/data/studyEarlierAnswers";
 import { StudyHeader, Tool, w, studyPalette, type StudyPanel } from "@/components/StudyWorkspace";
 import { serif } from "@/components/scriptureType";
 import { useReading } from "@/components/ReadingPreferences";
@@ -10412,6 +10414,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <Text style={{color:studyColors.muted}}>Step {stepIndex+1} of {method.steps.length}</Text>
                   </View>}
                   {studyInstructionPanel}
+                  {!journalLocked && (!activeProfileId || profileMatchesActiveState) && (!loadedDraftKey || loadedDraftKey === currentStudyKey) && (
+                    <EarlierStudyAnswers
+                      key={JSON.stringify([activeProfileId, currentStudyKey, answerKey])}
+                      responses={earlierStudyAnswers(method.steps, sessionAnswers, stepIndex)}
+                      dark={studyDarkMode}
+                      evidence={method.id === "oia" && step.id === "apply" && reading.prefs.marks && evidenceVerses.length ? formatStudyVerseReferences(evidenceVerses) : undefined}
+                    />
+                  )}
                   {method.id === "lectio" && (
                     <View style={[styles.contemplativeTimerBox, studyDarkMode && styles.accountDarkSection]}>
                       <Pressable

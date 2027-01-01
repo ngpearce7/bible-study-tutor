@@ -21,6 +21,7 @@ import { AppButton, colors } from "@/components/ui";
 export function JournalTab(props: any) {
   const {
     styles,
+    changeArchive, journalLoading, loadMoreJournal, activePinCount,
     contextHelpControl, pickResumeStepIndex, translation, openBible,
     journalDarkMode,
     phoneLayout,
@@ -213,6 +214,27 @@ export function JournalTab(props: any) {
 
   const c = journalPalette(journalDarkMode);
   const [menu, setMenu] = useState("");
+  const archiveOpen = journalFilter === "archive";
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archiveError, setArchiveError] = useState(false);
+  const move = async (row: any) => {
+    if (archiveBusy) return;
+    setArchiveBusy(true);
+    setArchiveError(false);
+    try {
+      await changeArchive(row._id, !row.journalArchived);
+      setMenu("");
+    } catch {
+      setArchiveError(true);
+    } finally {
+      setArchiveBusy(false);
+    }
+  };
+  const archiveAction = (row: any, draft = false) => {
+    const action = row.journalArchived ? "Restore" : "Archive";
+    return <JournalButton label={action + (draft ? " draft" : " entry")} text={archiveBusy ? "Saving…" : action}
+      color={c.blue} icon={row.journalArchived ? "arrow-undo-outline" : "archive-outline"} onPress={() => move(row)}/>;
+  };
   const toggleMenu = (key: string) => setMenu(current => current === key ? "" : key);
   const choose = (key: string) => {
     setMenu("");
@@ -225,12 +247,12 @@ export function JournalTab(props: any) {
   const draftsToShow = latest ? visibleDrafts.slice(1) : visibleDrafts;
   const entryStyle = [j.entry, {borderColor:c.line}, phoneLayout && {padding:10,paddingRight:6}];
   const groupTitle = [j.heading, {color:c.ink,fontSize:phoneLayout ? 17 : 19}];
-  const shortcut = (key: string, text: string, count: number, icon: keyof typeof Ionicons.glyphMap) =>
-    <JournalButton label={text + " (" + count + ")"} text={text} count={count} color={c.blue} icon={icon} onPress={() => choose(key)} />;
+  const shortcut = (key: string, text: string, count: number | undefined, icon: keyof typeof Ionicons.glyphMap) =>
+    <JournalButton label={count === undefined ? text : text + " (" + count + ")"} text={text} count={count} color={c.blue} icon={icon} onPress={() => choose(key)} />;
   const shortcuts = <>
-    {shortcut("pinned","Pinned",pinnedEntryIds.size,"star-outline")}
+    {shortcut("pinned","Pinned",activePinCount,"star-outline")}
     {shortcut("reviews","Reviews due",dueStudyReviewCount,"time-outline")}
-    {shortcut("highlights","Highlights",totalSavedHighlightCount,"color-wand-outline")}
+    {shortcut("highlights","Highlights",archiveOpen ? undefined : totalSavedHighlightCount,"color-wand-outline")}
   </>;
   return (
     <View style={[j.shell, {backgroundColor:c.surface,borderColor:c.line}, phoneLayout && {padding:12,gap:15}]}>
@@ -254,6 +276,7 @@ export function JournalTab(props: any) {
       {menu === "tools" && <View style={[j.panel,{backgroundColor:c.soft}]}>
         <View style={j.wrap}>
           {shortcuts}
+          <JournalButton label="Open Journal archive" text="Archive" icon="archive-outline" color={c.blue} onPress={() => choose("archive")}/>
           <JournalButton label="Show drafts" text="Drafts" icon="create-outline" color={c.blue} onPress={() => choose("drafts")}/>
           <EncryptionBadge mode="journal" dark={journalDarkMode}/>
         </View>
@@ -345,16 +368,26 @@ export function JournalTab(props: any) {
           </Pressable>
         </View>
       )}
+      {archiveOpen && <View style={[j.panel,{backgroundColor:c.soft}]}>
+        <Text style={{color:c.ink,fontWeight:"700"}}>Journal archive</Text>
+        <Text style={{color:c.muted,lineHeight:21}}>Restore entries to return them to your Journal. Scheduled reviews and shared posts stay active.</Text>
+      </View>}
+      {archiveError && <Text accessibilityRole="alert" style={{color:c.muted}}>Couldn’t update the archive. Check your connection and try again.</Text>}
       {latest && <ContinueStudying draft={latest} phone={phoneLayout} palette={c}
         index={pickResumeStepIndex(latest.answers, latest.stepIndex, latest.methodId)}
+        actionsOpen={menu === "featured"} toggleActions={() => toggleMenu("featured")}
         resume={() => resumeDraft(latest)} showDrafts={() => choose("drafts")}/>}
-      {overview && !phoneLayout && <View style={[j.shortcuts,{borderColor:c.line}]}>{shortcuts}</View>}
       {!!reflectionStatus && <Text style={styles.saveStatus}>{reflectionStatus}</Text>}
+      {latest && menu === "featured" && <View style={[j.wrap,j.panel,{backgroundColor:c.soft}]}>
+        {archiveAction(latest,true)}
+        <JournalButton label="View all drafts" text="View all drafts" icon="create-outline" color={c.blue} onPress={() => choose("drafts")}/>
+      </View>}
+      {overview && !phoneLayout && <View style={[j.shortcuts,{borderColor:c.line}]}>{shortcuts}</View>}
       {!!journalDeleteStatus && !pendingDeleteJournalEntryId && <Text accessibilityRole="alert" style={{color:c.muted}}>{journalDeleteStatus}</Text>}
       {!!journalStatus && <Text style={styles.saveStatus}>{journalStatus}</Text>}
       {showDraftsSection && draftsToShow.length > 0 && (
         <View style={{gap:10}}>
-          <Text style={groupTitle}>{latest ? "Other drafts" : "In progress"}</Text>
+          <Text style={groupTitle}>{archiveOpen ? "Archived drafts" : latest ? "Other drafts" : "In progress"}</Text>
           {draftsToShow.map((draft: any) => {
             const draftEntryId = `draft:${draft._id}`;
             const expanded = isJournalEntryExpanded(draftEntryId);
@@ -364,7 +397,7 @@ export function JournalTab(props: any) {
                 <View style={j.row}>
                   <JournalTitle title={draft.passageReference || draft.passage} description={`Draft · ${methods.find(m => m.id === draft.methodId)?.short || draft.methodName} · Step ${step + 1}`}
                     icon="create-outline" phone={phoneLayout} palette={c} expanded={expanded} toggle={() => toggleJournalEntryExpanded(draftEntryId)}/>
-                  <JournalButton label={`Resume ${draft.passage}`} text="Resume" color={c.blue} onPress={() => resumeDraft(draft)}/>
+                  {archiveOpen ? archiveAction(draft,true) : <JournalButton label={`Resume ${draft.passage}`} text="Resume" color={c.blue} onPress={() => resumeDraft(draft)}/> }
                 </View>
                 {expanded && (
                   <>
@@ -386,6 +419,7 @@ export function JournalTab(props: any) {
                       ))}
                     <PassageMarkupSummary styles={styles} markups={draft.passageMarkups || []} darkMode={journalDarkMode} />
                     <View style={[styles.journalActions, phoneLayout && styles.phoneJournalActions]}>
+                      {!archiveOpen && pendingArchiveDraftId !== draft._id && archiveAction(draft,true)}
                       {pendingArchiveDraftId === draft._id && <>
                         <Text style={{color:c.muted}}>Delete this draft permanently? This cannot be undone.</Text>
                         <JournalButton label="Keep draft" text="Keep draft" color={c.blue} onPress={() => setPendingArchiveDraftId("")}/>
@@ -540,13 +574,14 @@ export function JournalTab(props: any) {
                 onPress={() => toggleMenu(entryId)}/>
             </View>
             {menu === entryId && <View style={[j.wrap,j.panel,{backgroundColor:c.soft}]}>
+              {!editing && activeStudyReviewId !== rawEntryId && reviewScheduleStudyId !== rawEntryId && archiveAction(entry)}
               {entry.answers ? <JournalButton label={memoryMeditation ? "Meditate again" : "Revisit notes"} text={memoryMeditation ? "Meditate again" : "Revisit notes"} color={c.blue}
                 onPress={() => { setMenu(""); resumeSession(entry); }}/>
-                : !editing && <JournalButton label="Edit entry" text="Edit entry" color={c.blue} onPress={() => {setMenu("");startEditJournalEntry(entry);}}/>}
+                : !editing && entry.itemType !== "communityPost" && <JournalButton label="Edit entry" text="Edit entry" color={c.blue} onPress={() => {setMenu("");startEditJournalEntry(entry);}}/>}
               {due && phoneLayout && <JournalButton label="Review now" text={activeStudyReviewId === rawEntryId ? "Hide review" : "Review now"} color={c.blue} onPress={reviewNow}/>}
               {!!ref && <JournalButton label="Open in Bible" text="Open in Bible" color={c.blue} icon="book-outline" onPress={openPassage}/>}
-              <JournalButton label="Delete entry" text="Delete entry" icon="trash-outline" color={journalDarkMode ? "#ffb9af" : "#98362c"}
-                onPress={() => { setMenu(""); setPendingDeleteJournalEntryId(rawEntryId); setJournalDeleteStatus(""); }}/>
+              {entry.itemType === "communityPost" ? <Text style={{color:c.muted}}>Manage this shared post in Community. Archiving only changes your Journal.</Text> : <JournalButton label="Delete entry" text="Delete entry" icon="trash-outline" color={journalDarkMode ? "#ffb9af" : "#98362c"}
+                onPress={() => { setMenu(""); setPendingDeleteJournalEntryId(rawEntryId); setJournalDeleteStatus(""); }}/> }
             </View>}
             {expanded && (
               <>
@@ -745,9 +780,10 @@ export function JournalTab(props: any) {
                           iconColor={journalDarkMode ? "#d4a768" : undefined}
                         />
                       )}
-                      {!entry.answers && <ResumeButton label="Edit entry" icon="create-outline" onPress={() => startEditJournalEntry(entry)} style={[phoneLayout && styles.phoneJournalActionButton, journalDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneJournalActionText, journalDarkMode && styles.homeDarkResumeButtonText]} iconColor={journalDarkMode ? "#d4a768" : undefined} />}
+                      {!entry.answers && entry.itemType !== "communityPost" && <ResumeButton label="Edit entry" icon="create-outline" onPress={() => startEditJournalEntry(entry)} style={[phoneLayout && styles.phoneJournalActionButton, journalDarkMode && styles.homeDarkResumeButton]} labelStyle={[phoneLayout && styles.phoneJournalActionText, journalDarkMode && styles.homeDarkResumeButtonText]} iconColor={journalDarkMode ? "#d4a768" : undefined} />}
                     </>
                   )}
+                  {!editing && archiveOpen && activeStudyReviewId !== rawEntryId && reviewScheduleStudyId !== rawEntryId && archiveAction(entry)}
                   {!editing && !!ref && <JournalButton label="Open in Bible" text="Open in Bible" color={c.blue} icon="book-outline"
                     style={[j.outline,{borderColor:c.line}]} onPress={openPassage}/>}
                 </View>
@@ -766,14 +802,15 @@ export function JournalTab(props: any) {
           ))}
         </View>
       )}
-      {showJournalEmptyState && (
+      {showJournalEmptyState && !journalLoading && (
         <View style={[styles.emptyJournalBox, journalDarkMode && styles.accountDarkSection]}>
           <Ionicons name={journalSearchTerm ? "search-outline" : "reader-outline"} size={24} color={journalDarkMode ? "#d4a768" : colors.coral} />
-          <Text style={[styles.emptyJournalTitle, journalDarkMode && styles.accountDarkTitle]}>{filtered ? "No matching entries" : "No journal entries yet"}</Text>
+          <Text style={[styles.emptyJournalTitle, journalDarkMode && styles.accountDarkTitle]}>{archiveOpen && !journalSearchTerm && !journalDateFilterKey && !selectedJournalScriptureBook ? "Nothing archived yet" : filtered ? "No matching entries" : "No journal entries yet"}</Text>
           <Text style={[styles.emptyJournalText, journalDarkMode && styles.accountDarkMutedText]}>
             {journalSearchTerm
               ? "Try a passage, method name, answer phrase, or encouragement word."
               : journalDateFilterKey || selectedJournalScriptureBook ? "Clear the date or passage to see more entries."
+              : archiveOpen ? "Choose Archive from an entry’s three-dot menu or expand a draft to archive it."
               : journalFilter === "pinned" ? "Tap the star beside an entry to pin it here."
               : journalFilter === "reviews" ? "You have no study reviews due."
               : journalFilter === "drafts"
@@ -799,6 +836,9 @@ export function JournalTab(props: any) {
           )}
         </View>
       )}
+      {journalLoading ? <Text accessibilityLiveRegion="polite" style={{color:c.muted}}>Loading entries…</Text>
+        : !!loadMoreJournal && <JournalButton label="Load older entries" text="Load older entries" icon="chevron-down-outline" color={c.blue}
+          style={[j.outline,{borderColor:c.line}]} onPress={loadMoreJournal}/>}
       <Modal transparent visible={!!pendingDeleteJournalEntry} animationType="fade" onRequestClose={closeDeleteJournalDialog}>
         <View {...deleteDialogAccessibilityProps} style={[styles.printOptionsOverlay, styles.editorDialogOverlay]}>
           <Pressable
@@ -824,7 +864,12 @@ export function JournalTab(props: any) {
                 <Ionicons name="close-outline" size={18} color={journalDarkMode ? "#bbb8b4" : colors.muted} />
               </Pressable>
             </View>
-            {!!journalDeleteStatus && <Text style={styles.saveStatus}>{journalDeleteStatus}</Text>}
+            {latest && menu === "featured" && <View style={[j.wrap,j.panel,{backgroundColor:c.soft}]}>
+        {archiveAction(latest,true)}
+        <JournalButton label="View all drafts" text="View all drafts" icon="create-outline" color={c.blue} onPress={() => choose("drafts")}/>
+      </View>}
+      {overview && !phoneLayout && <View style={[j.shortcuts,{borderColor:c.line}]}>{shortcuts}</View>}
+      {!!journalDeleteStatus && <Text style={styles.saveStatus}>{journalDeleteStatus}</Text>}
             <View style={[styles.printOptionsActions, phoneLayout && styles.phoneRhythmGraceActions]}>
               <AppButton
                 label="Cancel"

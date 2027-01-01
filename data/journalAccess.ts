@@ -6,7 +6,7 @@ export function needsJournalUnlock(tab: string) {
 }
 
 const privateQueries = new Set([
-  "study:recentSessions", "study:recentDrafts", "study:draftForPassage",
+  "study:journalPage", "study:recentSessions", "study:recentDrafts", "study:draftForPassage",
   "study:dueStudyReviews", "accountability:recentCheckins", "memory:list"
 ]);
 export const skipWhileLocked = (name: string) => privateQueries.has(name);

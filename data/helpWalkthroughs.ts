@@ -34,8 +34,10 @@ export const walkthroughs = {
     { screen: "Editor settings", kind: "options", choices: ["Disable scripture insert popup"], focus: "Save" }
   ],
   journal: [
-    { screen: "Journal", sample: "Mark 1", choices: ["Filter"], focus: "Filter" },
+    { screen: "Journal", sample: "Mark 1", choices: ["Filters"], focus: "Filters" },
     { screen: "Journal", choices: ["Entries", "Calendar", "Scripture"], focus: "Scripture" },
+    { screen: "Journal · Entry actions", kind: "menu", choices: ["Revisit notes", "Archive", "Open in Bible"], focus: "Archive" },
+    { screen: "Journal · Archive", kind: "menu", choices: ["Restore", "Open in Bible"], focus: "Restore" },
     { screen: "Bible · Mark 1:16", choices: ["Study", "Highlight", "Note", "More"], focus: "Note" }
   ],
   plans: [

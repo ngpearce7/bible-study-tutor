@@ -4,9 +4,10 @@ import { createRoot } from "react-dom/client";
 import { makeFunctionReference } from "convex/server";
 import { expect, test, vi } from "vitest";
 const { mutate, query } = vi.hoisted(() => ({ mutate: vi.fn(async (_args: unknown) => "saved"), query: vi.fn() }));
-vi.mock("convex/react", () => ({ useMutation: () => mutate, useQuery: query }));
+const paginated = vi.hoisted(() => vi.fn());
+vi.mock("convex/react", () => ({ useMutation: () => mutate, useQuery: query, usePaginatedQuery: paginated }));
 vi.mock("./deviceKey", () => ({ getCachedDeviceKey: () => "device-secret" }));
-import { useMutation, useQuery } from "./profileClient";
+import { useMutation, useQuery, useJournalPages } from "./profileClient";
 
 test("credential wrapper remains stable across new references to the same function", async () => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -77,4 +78,26 @@ test("locked sessions omit private queries and never send bookmark replacements"
     await callbacks[0]({ state: { translation: "web" } });
     expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ journalVersion: 1, state: { translation: "web" } }));
   } finally { query.mockReset(); await act(async () => root.unmount()); }
+});
+
+test("locking Journal skips every archive page, hides cached results and blocks archive changes", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const services = { unlockScreen: () => null } as unknown as React.ContextType<typeof PilotServicesContext>;
+  paginated.mockReturnValue({ results: [{ note: "private" }], status: "Exhausted" });
+  mutate.mockClear();
+  const archive = vi.fn();
+  function Probe() {
+    const pages = useJournalPages("owner" as import("../convex/_generated/dataModel").Id<"profiles">, true);
+    const save = useMutation(makeFunctionReference<"mutation">("study:setJournalArchived"));
+    archive.mockImplementation(() => save({ profileId: "owner", archived: true }));
+    return JSON.stringify([pages.drafts, pages.sessions, pages.checkins]);
+  }
+  try {
+    await act(async () => root.render(createElement(PilotServicesContext.Provider, { value: services }, createElement(Probe))));
+    expect(container.textContent).toBe("[[],[],[]]");
+    expect(paginated.mock.calls.map(call => call[1])).toEqual(Array(4).fill("skip"));
+    await expect(archive()).rejects.toThrow("Unlock");
+    expect(mutate).not.toHaveBeenCalled();
+  } finally { paginated.mockReset(); await act(async () => root.unmount()); }
 });

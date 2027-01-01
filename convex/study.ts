@@ -8,6 +8,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { assertProfileCanWrite, enforceRecentLimit } from "./security";
 import { journalDay, recordJournalChange, adjustStudyTotals, recordStudyActivity } from "./statisticsModel";
 import { ConvexError, v } from "convex/values";
+import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { draftRevision } from "../data/draftRevision";
 
 // Keep the legacy response for installed clients. A guarded edit must refer
@@ -1042,3 +1043,63 @@ function buildWeeklyRhythmSummary(args: {
 function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
+
+// Keep archive state separate from revision timestamps, study totals and review dates.
+// Missing flags are active, including every record created before Journal archiving.
+export const setJournalArchived = mutation({
+  args: {
+    profileId: v.id("profiles"),
+    clientKey: v.optional(v.string()),
+    entryId: v.union(v.id("sessions"), v.id("drafts"), v.id("checkins"), v.id("communityPosts")),
+    archived: v.boolean()
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const profile = await authorizeProfileAccess(ctx, args.profileId, args.clientKey);
+    assertProfileCanWrite(profile);
+    const row = await ctx.db.get(args.entryId);
+    if (!row || row.profileId !== args.profileId || ("checkinId" in row && row.checkinId)) {
+      throw new ConvexError("Journal entry unavailable.");
+    }
+    if (!!row.journalArchived !== args.archived) {
+      await ctx.db.patch(args.entryId, { journalArchived: args.archived ? true : undefined });
+    }
+    return null;
+  }
+});
+
+export const journalPage = query({
+  args: {
+    clientKey: v.optional(v.string()),
+    profileId: v.id("profiles"),
+    source: v.union(v.literal("sessions"), v.literal("drafts"), v.literal("checkins"), v.literal("communityPosts")),
+    archived: v.boolean(),
+    paginationOpts: paginationOptsValidator
+  },
+  returns: paginationResultValidator(v.any()),
+  handler: async (ctx, { profileId, clientKey, archived, source, paginationOpts }) => {
+    const profile = await authorizeProfileAccess(ctx, profileId, clientKey);
+    const flag = archived ? true : undefined;
+    if (source === "sessions") {
+      return ctx.db.query("sessions").withIndex("by_profileId_and_journalArchived_and_completedAt",
+        q => q.eq("profileId", profileId).eq("journalArchived", flag)).order("desc").paginate(paginationOpts);
+    }
+    if (source === "drafts") {
+      return ctx.db.query("drafts").withIndex("by_profileId_and_journalArchived_and_updatedAt",
+        q => q.eq("profileId", profileId).eq("journalArchived", flag)).order("desc").paginate(paginationOpts);
+    }
+    assertProfileCanWrite(profile);
+    if (source === "checkins") {
+      return ctx.db.query("checkins").withIndex("by_profileId_and_journalArchived_and_createdAt",
+        q => q.eq("profileId", profileId).eq("journalArchived", flag)).order("desc").paginate(paginationOpts);
+    }
+    // Shared copies of check-ins are represented by the private original.
+    const posts = await ctx.db.query("communityPosts").withIndex("by_profileId_and_journalArchived_and_checkinId_and_createdAt",
+      q => q.eq("profileId", profileId).eq("journalArchived", flag).eq("checkinId", undefined)).order("desc").paginate(paginationOpts);
+    return { ...posts, page: posts.page.map(post => ({
+      _id: post._id, itemType: "communityPost", note: post.note, createdAt: post.createdAt,
+      sentAt: post.createdAt, passageReference: post.passageReference, journalArchived: post.journalArchived,
+      mood: post.source === "studyInsight" ? "study insight" : "shared post"
+    })) };
+  }
+});

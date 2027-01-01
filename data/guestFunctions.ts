@@ -6,6 +6,8 @@ export const guestFunctions = new Set([
   "study:saveDraft",
   "study:draftForPassage",
   "study:recentDrafts",
+  "study:journalPage",
+  "study:setJournalArchived",
   "study:deleteDraft",
   "study:deleteSession",
   "study:scheduleStudyReview",

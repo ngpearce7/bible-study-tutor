@@ -231,6 +231,13 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     };
   }
 
+  if (tab === "journal" && context.journalFilter === "archive") {
+    return {
+      guideId: "saved-studies", title: "Journal archive", icon: "archive-outline",
+      summary: "Archived writing stays in your account and keeps its pins, highlights and progress.",
+      tips: ["Open an entry’s menu and select Restore to return it to Entries.", "Scheduled reviews still appear when due. Shared posts remain visible to their original audience.", "Use Load older entries to search further back."]
+    };
+  }
   if (tab === "journal" && context.journalFilter && context.journalFilter !== "all") {
     return {
       guideId: context.journalFilter === "pinned" ? "pin-entry" : "saved-studies",
@@ -370,7 +377,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
         "Use Calendar when you remember the date.",
         "Use Scripture view when you remember the book or chapter.",
         "Open Filters to find drafts, highlights, reviews or pinned entries.",
-        "Tap the star to pin or unpin an entry. Open its three-dot menu for more actions."
+        "Tap the star to pin or unpin an entry. Use its three-dot menu to archive it. Find archived entries in Filters."
       ]
     },
     account: {

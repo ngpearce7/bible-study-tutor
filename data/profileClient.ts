@@ -1,12 +1,14 @@
 import { JournalContext, PilotServicesContext } from "./journalContext";
 import { useCallback, useMemo, useContext } from "react";
-import { useMutation as useConvexMutation, useQuery as useConvexQuery } from "convex/react";
+import { api } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
+import { usePaginatedQuery, useMutation as useConvexMutation, useQuery as useConvexQuery } from "convex/react";
 import { getFunctionName, type FunctionReference, type FunctionArgs } from "convex/server";
 import { getCachedDeviceKey } from "./deviceKey";
 import { skipWhileLocked, lockedReaderState } from "./journalAccess";
 import { guestFunctions } from "./guestFunctions";
 
-function credentialArgs<F extends FunctionReference<"query" | "mutation">>(reference: F, args: FunctionArgs<F>) {
+function credentialArgs<F extends FunctionReference<"query" | "mutation">, A extends object>(reference: F, args: A) {
   if (!guestFunctions.has(getFunctionName(reference))) return args;
   const clientKey = getCachedDeviceKey();
   if (!clientKey) throw new Error("Device profile is still connecting");
@@ -38,6 +40,7 @@ export function useMutation<F extends FunctionReference<"mutation">>(reference: 
   const encryptWrite = services?.encryptWrite;
   const locked = !!services?.unlockScreen;
   return useCallback(async (args: FunctionArgs<F>) => {
+    if (locked && functionName === "study:setJournalArchived") throw Error("Unlock your journal to change the archive.");
     if (locked && functionName === "accountability:saveBibleReaderState") {
       if ("bookmarks" in args.state) throw Error("Unlock your journal to change bookmarks.");
       return mutate(credentialArgs(reference, { ...args, journalVersion: 1 }));
@@ -62,4 +65,40 @@ export function useMutation<F extends FunctionReference<"mutation">>(reference: 
       return mutate(credentialArgs(reference, protectedArgs));
     } catch (error) { return Promise.reject(error); }
   }, [mutate, functionName, key, consent, encryptWrite, locked]);
+}
+
+// Paginated Journal reads use the same device credential, lock and decryption
+// rules as the original recent lists. Never retain plaintext in component state.
+function useJournalPage(profileId: Id<"profiles"> | null, archived: boolean, source: "sessions" | "drafts" | "checkins" | "communityPosts") {
+  const services = useContext(PilotServicesContext);
+  const key = useContext(JournalContext);
+  const enabled = !!profileId && !services?.unlockScreen;
+  const size = source === "sessions" || source === "drafts" ? 12 : 50;
+  const page = usePaginatedQuery(api.study.journalPage, enabled
+    ? credentialArgs(api.study.journalPage, { profileId, archived, source })
+    : "skip", { initialNumItems: size });
+  const decode = services?.decryptRead;
+  const rows = useMemo(() => {
+    if (!enabled) return [];
+    const name = source === "sessions" ? "study:recentSessions" : source === "drafts" ? "study:recentDrafts" : "accountability:recentCheckins";
+    return decode ? decode(key, name, page.results) : page.results;
+  }, [enabled, source, key, decode, page.results]);
+  return { rows, status: page.status, next: () => page.loadMore(size) };
+}
+
+export function useJournalPages(profileId: Id<"profiles"> | null, archived: boolean) {
+  const sessions = useJournalPage(profileId, archived, "sessions");
+  const drafts = useJournalPage(profileId, archived, "drafts");
+  const checkins = useJournalPage(profileId, archived, "checkins");
+  const posts = useJournalPage(profileId, archived, "communityPosts");
+  const pages = [sessions, drafts, checkins, posts];
+  return {
+    sessions: sessions.rows,
+    drafts: drafts.rows,
+    checkins: [...checkins.rows, ...posts.rows].sort((a, b) => b.createdAt - a.createdAt),
+    loading: pages.some(p => p.status === "LoadingFirstPage" || p.status === "LoadingMore"),
+    loadMore: pages.some(p => p.status === "CanLoadMore")
+      ? () => pages.forEach(p => { if (p.status === "CanLoadMore") p.next(); })
+      : undefined
+  };
 }

@@ -72,7 +72,7 @@ import { AccountSection } from "@/components/AccountSection";
 import type { AdminStats } from "@/components/AdminDashboard";
 import { CustomStudyReviewControl, FormattedNoteText } from "@/components/StudyReviewHelpers";
 import { useAction, useConvex, useQuery as useRawQuery } from "convex/react";
-import { useMutation, useQuery } from "@/data/profileClient";
+import { useMutation, useQuery, useJournalPages } from "@/data/profileClient";
 import { JournalContext, JournalPilotContext, PilotServicesContext, WritingSyncOff } from "@/data/journalContext";
 import { useContext, Component, Suspense, createElement, lazy, useEffect, useMemo, useRef, useState, type Dispatch, type ErrorInfo, type ReactNode, type SetStateAction } from "react";
 import { Alert, Animated, AppState, Easing, Image, Keyboard, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
@@ -427,7 +427,7 @@ function safeSetLocalStorageValue(key: string, value: string) {
 }
 
 type StudyPhase = "study" | "review" | "saved";
-type JournalFilter = "all" | "pinned" | "drafts" | "studies" | "meditations" | "checkins" | "highlights" | "reviews";
+type JournalFilter = "archive" | "all" | "pinned" | "drafts" | "studies" | "meditations" | "checkins" | "highlights" | "reviews";
 type JournalView = "list" | "calendar" | "scripture";
 type MemoryView = "review" | "browse" | "history" | "archive";
 const isReservedMemoryCollectionName = (name: string) => ["all verses", "due for review"].includes(name.trim().toLowerCase());
@@ -1026,6 +1026,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const removeStudyReviewMutation = useMutation(api.study.removeStudyReview);
   const completeStudyReviewMutation = useMutation(api.study.completeStudyReview, services?.writing.request);
   const saveDraft = useMutation(api.study.saveDraft, services?.writing.request);
+  const setJournalArchived = useMutation(api.study.setJournalArchived);
   const deleteDraftMutation = useMutation(api.study.deleteDraft);
   const deleteSessionMutation = useMutation(api.study.deleteSession);
   const savePlan = useMutation(api.accountability.savePlan);
@@ -2195,9 +2196,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     ? isAuthenticated ? String(activeProfileId) : "guest" : undefined;
   const profileUiPreferences = useMemo(() => normalizeUiPreferences((profile as any)?.uiPreferences), [profile]);
   const seasonPrefs = useMemo(() => seasonalPreferences(profileUiPreferences), [profileUiPreferences]);
-  const shouldLoadStudyLists = profileMatchesActiveState && (tab === "account" || tab === "journal");
+  const shouldLoadStudyLists = profileMatchesActiveState && tab === "account";
   const shouldLoadDueStudyReviews = profileMatchesActiveState && (tab === "home" || tab === "journal");
-  const shouldLoadEncouragements = profileMatchesActiveState && (tab === "account" || tab === "accountability" || tab === "journal");
+  const shouldLoadEncouragements = profileMatchesActiveState && (tab === "account" || tab === "accountability");
   const notificationProfile = COMMUNITY_CIRCLES_ENABLED && isAuthenticated && profileMatchesActiveState && !journalLocked ? activeProfileId : null;
   const badges = useNotificationPreference(notificationProfile, "badges");
   const previews = useNotificationPreference(notificationProfile, "previews");
@@ -2235,13 +2236,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const stats = useRefreshingValue(shouldLoadStudyStats ? `${activeProfileId}:${isAuthenticated}:${timezoneOffsetMinutes}` : null, queriedStats);
   const rhythmGrace = queriedStats?.migrationStatus === "ready" ? queriedStats.rhythmGrace : null;
   const currentRhythmCount = Number((stats as any)?.currentStreak || 0);
-  const sessions = useQuery(api.study.recentSessions, shouldLoadStudyLists ? { profileId: activeProfileId, limit: 12 } : "skip");
+  const archiveOpen = journalFilter === "archive";
+  const journalPages = useJournalPages(shouldRenderJournal && profileMatchesActiveState && !journalLocked ? activeProfileId : null, archiveOpen);
+  const recentSessions = useQuery(api.study.recentSessions, shouldLoadStudyLists ? { profileId: activeProfileId, limit: 12 } : "skip");
   const queriedDraft = useQuery(
     api.study.draftForPassage,
     shouldLoadCurrentStudyDraft ? { profileId: activeProfileId, passage: passage.trim() || "Selected passage", methodId } : "skip"
   );
   const savedDraft = anonymous && tab === "study" ? null : queriedDraft;
-  const drafts = useQuery(api.study.recentDrafts, shouldLoadStudyLists ? { profileId: activeProfileId, limit: 12 } : "skip");
+  const recentDrafts = useQuery(api.study.recentDrafts, shouldLoadStudyLists ? { profileId: activeProfileId, limit: 12 } : "skip");
   const dueStudyReviews = useQuery(api.study.dueStudyReviews, shouldLoadDueStudyReviews ? { profileId: activeProfileId, now: studyReviewNow, limit: 10 } : "skip");
 
   const shouldRefreshDateSensitiveViews = shouldLoadDueStudyReviews || shouldLoadStudyStats || tab === "admin" || tab === "bible" || tab === "plans" || tab === "memory";
@@ -2287,7 +2290,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     rhythmGrace?.missedDate,
     rhythmGrace?.graceDates
   ]);
-  const checkins = useQuery(api.accountability.recentCheckins, shouldLoadEncouragements ? { profileId: activeProfileId, limit: 50 } : "skip");
+  const recentCheckins = useQuery(api.accountability.recentCheckins, shouldLoadEncouragements ? { profileId: activeProfileId, limit: 50 } : "skip");
   const communityFriends = useQuery(api.community.myFriends, shouldLoadCommunityConnections ? { profileId: activeProfileId } : "skip");
   const communityCircles = useQuery(api.community.myCircles, shouldLoadCommunityConnections ? { profileId: activeProfileId } : "skip");
   const privateVerses = useQuery(api.memory.list, shouldLoadMemoryVerses ? { profileId: activeProfileId, limit: 500 } : "skip");
@@ -2491,6 +2494,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     ? "Review study"
     : `Next: ${method.steps[stepIndex + 1].title}`;
   const parsedPassage = parsePassageQuery(passageQuery);
+  const sessions = shouldRenderJournal ? journalPages.sessions : recentSessions;
+  const drafts = shouldRenderJournal ? journalPages.drafts : recentDrafts;
+  const checkins = shouldRenderJournal ? journalPages.checkins : recentCheckins;
   const latestCheckin = checkins?.[0];
   const backendReady = profileMatchesActiveState;
   const backendStatusLabel = anonymous ? "Browsing as a guest" : backendReady
@@ -2818,8 +2824,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }) : [];
   const baseJournalEntries = shouldRenderJournal ? [
     ...(journalFilter === "reviews" ? dueStudyReviews || [] : []),
-    ...(journalFilter === "all" || journalFilter === "pinned" || journalFilter === "studies" || journalFilter === "meditations" ? journalSessionEntries : []),
-    ...(journalFilter === "all" || journalFilter === "pinned" || journalFilter === "checkins" ? checkins || [] : [])
+    ...(archiveOpen || journalFilter === "all" || journalFilter === "pinned" || journalFilter === "studies" || journalFilter === "meditations" ? journalSessionEntries : []),
+    ...(archiveOpen || journalFilter === "all" || journalFilter === "pinned" || journalFilter === "checkins" ? checkins || [] : [])
   ]
     .filter((entry: any) => (journalFilter === "pinned" ? pinnedEntryIds.has(String(entry._id)) : true))
     .filter((entry: any) => matchesJournalSearch(entry, journalSearchTerm))
@@ -2830,7 +2836,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       return (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt);
     }) : [];
   const journalCalendarItems = shouldRenderJournal ? buildJournalCalendarItems({
-    drafts: (journalFilter === "all" || journalFilter === "drafts") ? baseVisibleDrafts : [],
+    drafts: (archiveOpen || journalFilter === "all" || journalFilter === "drafts") ? baseVisibleDrafts : [],
     highlights: journalFilter === "highlights" ? baseHighlightJournalEntries : [],
     entries: baseJournalEntries,
     pinnedEntryIds
@@ -2839,7 +2845,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const dateFilteredHighlightJournalEntries = shouldRenderJournal ? baseHighlightJournalEntries.filter((item) => matchesJournalDateFilter(item, journalDateFilterKey)) : [];
   const dateFilteredJournalEntries = shouldRenderJournal ? baseJournalEntries.filter((entry: any) => matchesJournalDateFilter(entry, journalDateFilterKey)) : [];
   const journalScriptureItems = shouldRenderJournal ? buildJournalScriptureItems({
-    drafts: (journalFilter === "all" || journalFilter === "drafts") ? dateFilteredDrafts : [],
+    drafts: (archiveOpen || journalFilter === "all" || journalFilter === "drafts") ? dateFilteredDrafts : [],
     highlights: journalFilter === "highlights" ? dateFilteredHighlightJournalEntries : [],
     entries: dateFilteredJournalEntries,
     pinnedEntryIds
@@ -2855,7 +2861,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const highlightJournalEntries = dateFilteredHighlightJournalEntries.filter((item) => matchesJournalScriptureFilter(item, selectedJournalScriptureBook, selectedJournalScriptureChapter, "highlight"));
   const journalEntries = dateFilteredJournalEntries.filter((entry: any) => matchesJournalScriptureFilter(entry, selectedJournalScriptureBook, selectedJournalScriptureChapter, "entry"));
   const groupedJournalEntries = groupJournalEntriesByRecency(journalEntries);
-  const showDraftsSection = (journalFilter === "all" || journalFilter === "drafts") && visibleDrafts.length > 0;
+  const showDraftsSection = (archiveOpen || journalFilter === "all" || journalFilter === "drafts") && visibleDrafts.length > 0;
   const showHighlightsSection = journalFilter === "highlights" && highlightJournalEntries.length > 0;
   const dueStudyReviewCount = dueStudyReviews?.length || 0;
   const showJournalEmptyState = !showDraftsSection && !showHighlightsSection && journalEntries.length === 0;
@@ -2866,8 +2872,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     { key: "studies", label: "Studies", icon: "reader-outline" },
     { key: "meditations", label: "Meditation", icon: "sparkles-outline" },
     { key: "reviews", label: dueStudyReviewCount > 0 ? `Reviews (${dueStudyReviewCount})` : "Reviews", icon: "refresh-circle-outline" },
-    { key: "highlights", label: `Highlights (${totalSavedHighlightCount})`, icon: "color-wand-outline" },
-    { key: "checkins", label: "Encouragements", icon: "chatbubbles-outline" }
+    { key: "highlights", label: archiveOpen ? "Highlights" : `Highlights (${totalSavedHighlightCount})`, icon: "color-wand-outline" },
+    { key: "checkins", label: "Encouragements", icon: "chatbubbles-outline" },
+    { key: "archive", label: "Archive", icon: "archive-outline" }
   ];
   const activeJournalFilterLabel = journalFilterOptions.find((item) => item.key === journalFilter)?.label || "All";
   const shouldPrepareMemoryUi = tab === "memory" || memoryPrintOptionsOpen || !!activeMemoryVerseId || !!activeMemoryMeditationVerseId;
@@ -12364,6 +12371,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               setJournalFiltersOpen={setRememberedJournalFiltersOpen}
               activeJournalFilterLabel={activeJournalFilterLabel}
               journalFilter={journalFilter}
+              journalLoading={journalPages.loading}
+              loadMoreJournal={journalFilter === "reviews" ? undefined : journalPages.loadMore}
+              changeArchive={(entryId: Id<"sessions" | "drafts" | "checkins" | "communityPosts">, archived: boolean) => setJournalArchived({ profileId: activeProfileId, entryId, archived })}
               setJournalFilter={setRememberedJournalFilter}
               journalFilterOptions={journalFilterOptions}
               totalSavedHighlightCount={totalSavedHighlightCount}
@@ -12415,6 +12425,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               journalEntries={journalEntries}
               groupedJournalEntries={groupedJournalEntries}
               pinnedEntryIds={pinnedEntryIds}
+              activePinCount={archiveOpen ? undefined : [...(sessions || []), ...(checkins || [])].filter(row => pinnedEntryIds.has(String(row._id))).length}
               isMemoryMeditationEntry={isMemoryMeditationEntry}
               editingJournalEntryId={editingJournalEntryId}
               activeStudyReviewId={activeStudyReviewId}
@@ -15072,7 +15083,7 @@ function uiPlanSelectedDay(preferences: UiPreferenceMap) {
 }
 
 function isJournalFilterValue(value: unknown): value is JournalFilter {
-  return value === "all" ||
+  return value === "archive" || value === "all" ||
     value === "pinned" ||
     value === "drafts" ||
     value === "studies" ||
@@ -15466,6 +15477,7 @@ function buildPassagePresets(methodId: string) {
 }
 
 function buildJournalGuideText(filter: JournalFilter, highlightCount: number) {
+  if (filter === "archive") return "Restore an entry to return it to your Journal. Scheduled reviews and shared posts stay active.";
   if (filter === "reviews") return "Scheduled study reviews bring older notes back so you can notice what has changed.";
   if (filter === "highlights") {
     return highlightCount > 0

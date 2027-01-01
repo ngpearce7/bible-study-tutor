@@ -190,6 +190,7 @@ export default defineSchema({
     .index("by_suspended_at", ["suspendedAt"])
     .index("by_auth_user_and_updated_at", ["authUserId", "updatedAt"]),
   sessions: defineTable({
+    journalArchived: v.optional(v.literal(true)),
     privateVersion: v.optional(v.literal(1)),
     sealedStudy: v.optional(v.string()),
     profileId: v.id("profiles"),
@@ -225,11 +226,13 @@ export default defineSchema({
     ),
     completedAt: v.number()
   })
+    .index("by_profileId_and_journalArchived_and_completedAt", ["profileId", "journalArchived", "completedAt"])
     .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_completed", ["profileId", "completedAt"])
     .index("by_profile_review_status_and_review_at", ["profileId", "reviewStatus", "reviewAt"]),
   drafts: defineTable({
+    journalArchived: v.optional(v.literal(true)),
     privateVersion: v.optional(v.literal(1)),
     sealedStudy: v.optional(v.string()),
     profileId: v.id("profiles"),
@@ -255,11 +258,13 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number()
   })
+    .index("by_profileId_and_journalArchived_and_updatedAt", ["profileId", "journalArchived", "updatedAt"])
     .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_updated", ["profileId", "updatedAt"])
     .index("by_profile_passage_method", ["profileId", "passage", "methodId"]),
   checkins: defineTable({
+    journalArchived: v.optional(v.literal(true)),
     privateVersion: v.optional(v.literal(1)),
     profileId: v.id("profiles"),
     mood: v.string(),
@@ -267,6 +272,7 @@ export default defineSchema({
     sentAt: v.optional(v.number()),
     createdAt: v.number()
   })
+    .index("by_profileId_and_journalArchived_and_createdAt", ["profileId", "journalArchived", "createdAt"])
     .index("by_private_version", ["profileId", "privateVersion"])
     .index("by_profile", ["profileId"])
     .index("by_profile_created", ["profileId", "createdAt"]),
@@ -331,6 +337,7 @@ export default defineSchema({
     .index("by_profileId_answered", ["profileId", "answered"])
     .index("by_profileId_answered_saved", ["profileId", "answered", "saved"]),
   communityPosts: defineTable({
+    journalArchived: v.optional(v.literal(true)),
     circleId: v.optional(v.id("communityCircles")),
     recipientProfileId: v.optional(v.id("profiles")),
     checkinId: v.optional(v.id("checkins")),
@@ -341,6 +348,7 @@ export default defineSchema({
     passageReference: v.optional(v.string()),
     createdAt: v.number()
   })
+    .index("by_profileId_and_journalArchived_and_checkinId_and_createdAt", ["profileId", "journalArchived", "checkinId", "createdAt"])
     .index("by_circle_created", ["circleId", "createdAt"])
     .index("by_recipient_profile_created", ["recipientProfileId", "createdAt"])
     .index("by_profile_created", ["profileId", "createdAt"])

@@ -127,6 +127,8 @@ export function ContinueStudying({
   palette: c,
   resume,
   showDrafts,
+  actionsOpen,
+  toggleActions,
 }: {
   draft: { methodId: string; passage: string; passageReference?: string };
   index: number;
@@ -134,6 +136,8 @@ export function ContinueStudying({
   palette: Palette;
   resume: () => void;
   showDrafts: () => void;
+  actionsOpen: boolean;
+  toggleActions: () => void;
 }) {
   const method = methods.find((m) => m.id === draft.methodId);
   if (!method) return null;
@@ -208,17 +212,30 @@ export function ContinueStudying({
           </View>
         </View>
       </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Resume ${reference}`}
-        style={[j.button, { backgroundColor: c.button, paddingHorizontal: 20 }]}
-        onPress={resume}
-      >
-        <Text style={{ color: c.onButton, fontSize: 15, fontWeight: "700" }}>
-          Resume
-        </Text>
-        <Ionicons name="arrow-forward-outline" size={18} color={c.onButton} />
-      </Pressable>
+      <View style={j.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Resume ${reference}`}
+          style={[
+            j.button,
+            phone && j.grow,
+            { backgroundColor: c.button, paddingHorizontal: 20 },
+          ]}
+          onPress={resume}
+        >
+          <Text style={{ color: c.onButton, fontSize: 15, fontWeight: "700" }}>
+            Resume
+          </Text>
+          <Ionicons name="arrow-forward-outline" size={18} color={c.onButton} />
+        </Pressable>
+        <JournalButton
+          label="Draft actions"
+          icon="ellipsis-horizontal"
+          color={c.blue}
+          expanded={actionsOpen}
+          onPress={toggleActions}
+        />
+      </View>
     </View>
   );
 }

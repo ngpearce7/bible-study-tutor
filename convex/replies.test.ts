@@ -403,3 +403,21 @@ test("circle and friend mutes overlap without affecting other members or direct 
     expect(await kinds()).toContain("reaction");
   } finally { vi.useRealTimers(); }
 });
+
+test("archiving a shared post changes only the author's Journal", async () => {
+  const { a, b, connect } = await fixture();
+  const profileId = a.profileId;
+  const friendIds = [await connect(b)];
+  const { postIds: [entryId] } = await a.session.mutation(api.community.shareInsight, { profileId, friendIds, note: "John 1" });
+  const before = await b.received();
+  expect(before).toMatchObject([{ _id: entryId }]);
+  const page = async (archived: boolean) => (await a.session.query(api.study.journalPage,
+    { profileId, paginationOpts, source: "communityPosts", archived })).page;
+  await expect(b.session.mutation(api.study.setJournalArchived, { profileId, entryId, archived: true })).rejects.toThrow();
+  await a.session.mutation(api.study.setJournalArchived, { profileId, entryId, archived: true });
+  expect(await page(false)).toEqual([]);
+  expect(await page(true)).toMatchObject([{ _id: entryId, itemType: "communityPost" }]);
+  expect(await b.received()).toEqual(before);
+  await a.session.mutation(api.study.setJournalArchived, { profileId, entryId, archived: false });
+  expect(await page(false)).toMatchObject([{ _id: entryId }]);
+});

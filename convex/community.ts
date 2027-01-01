@@ -721,8 +721,10 @@ async function enrichPosts(ctx: QueryCtx, posts: Doc<"communityPosts">[], profil
       .query("communityReactions")
       .withIndex("by_post", (q) => q.eq("postId", post._id))
       .take(200);
+    // Journal organisation belongs to the author alone.
+    const { journalArchived, ...sharedPost } = post;
     return {
-      ...post,
+      ...sharedPost,
       reactions: reactionSummary(reactions),
       myReactions: reactions.filter((reaction) => reaction.profileId === profileId).map((reaction) => reaction.reaction),
       canRemove: post.profileId === profileId

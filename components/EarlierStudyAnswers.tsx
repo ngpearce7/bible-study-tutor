@@ -1,24 +1,18 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { createElement, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import type { StudyResponse } from "@/data/studyEarlierAnswers";
-import { noteThemeCss } from "@/data/noteTheme";
 import { styles } from "./appStyles";
 import { FormattedNoteText } from "./StudyReviewHelpers";
 import { studyPalette, w } from "./StudyWorkspace";
 
-const previewCss =
-  noteThemeCss.replace(/\.bst-note-editor/g, ".bst-answer-preview") +
-  `
-.bst-answer-preview { overflow-wrap: anywhere; }
-.bst-answer-preview p { margin: 0 0 6px; }
-`;
-
 export function EarlierStudyAnswers({
+  guidance,
   responses,
   dark,
   evidence,
 }: {
+  guidance: ReactNode;
   responses: StudyResponse[];
   dark: boolean;
   evidence?: string;
@@ -28,39 +22,43 @@ export function EarlierStudyAnswers({
   const current =
     responses.find((item) => item.stepId === selected) ??
     responses[responses.length - 1];
-  if (!current) return null;
+  if (!current) return <>{guidance}</>;
   const c = studyPalette(dark);
   const preview = open && (
     <FormattedNoteText styles={styles} text={current.answer} darkMode={dark} />
   );
   return (
-    <View
-      style={{
-        borderWidth: 1,
-        borderColor: c.line,
-        borderRadius: 12,
-        paddingHorizontal: 12,
-      }}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Earlier answers"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((value) => !value)}
-        style={[w.row, { minHeight: 46, gap: 8 }]}
+    <View>
+      <View
+        style={[
+          w.row,
+          { flexWrap: "wrap", justifyContent: "space-between", rowGap: 0 },
+        ]}
       >
-        <Ionicons name="reader-outline" size={18} color={c.gold} />
-        <Text style={{ flex: 1, fontWeight: "700", color: c.blue }}>
-          Earlier answers ({responses.length})
-        </Text>
-        <Ionicons
-          name={open ? "chevron-up" : "chevron-down"}
-          size={17}
-          color={c.blue}
-        />
-      </Pressable>
+        {guidance}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Earlier answers"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((value) => !value)}
+          style={[w.row, { minHeight: 44, gap: 5 }]}
+        >
+          <Ionicons name="time-outline" size={18} color={c.gold} />
+          <Text style={{ fontWeight: "600", color: c.blue }}>
+            Earlier answers
+          </Text>
+        </Pressable>
+      </View>
       {open && (
-        <View style={{ gap: 10, paddingBottom: 10 }}>
+        <View
+          style={{
+            gap: 10,
+            padding: 12,
+            borderRadius: 12,
+            borderColor: c.line,
+            borderWidth: 1,
+          }}
+        >
           {responses.length === 1 ? (
             <Text
               accessibilityRole="header"
@@ -107,22 +105,7 @@ export function EarlierStudyAnswers({
             style={{ maxHeight: 200 }}
             accessibilityLabel={current.stepTitle + " answer"}
           >
-            {Platform.OS === "web"
-              ? createElement(
-                  "div",
-                  {
-                    className: dark
-                      ? "bst-note-theme-dark"
-                      : "bst-note-theme-light",
-                  },
-                  createElement("style", null, previewCss),
-                  createElement(
-                    "div",
-                    { className: "bst-answer-preview" },
-                    preview,
-                  ),
-                )
-              : preview}
+            {preview}
           </ScrollView>
           {!!evidence && current.stepId === "interpret" && (
             <Text style={{ color: c.muted }}>

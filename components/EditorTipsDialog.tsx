@@ -37,21 +37,20 @@ export default function EditorTipsDialog({ compact, dark, onClose }: {
             </View>
             <Text style={body}>
               <Text style={bold}>No prompt? </Text>
-              {compact ? "Expand Editing tools, then open the gear. " : "Open the gear beside Tips. "}
+              {web ? "Open ••• and choose Scripture insertion style. " : "Open ••• and choose Editor settings. "}
               Untick “Disable scripture insert popup” and choose Save.
             </Text>
             <Text style={body}>
               <Text style={bold}>Style inserted verses. </Text>
-              Use the gear to choose bold, italic, colour and whether the reference comes before or after the verse.
+              Use editor settings to choose bold, italic, colour and whether the reference comes before or after the verse.
             </Text>
             <Text style={body}>
               <Text style={bold}>Format your notes. </Text>
-              Select text and choose B for bold, I for italics or U for underline. Open ••• and choose H to highlight.
-              {web && !compact && " Hold H to choose a highlight colour."}
+              Select text and choose B for bold, I for italics or U for underline. {web ? "Use A for text colour and the brush for highlighting. Look under ••• for tools that do not fit." : "Use the brush to highlight."}
             </Text>
             <Text style={body}>
               <Text style={bold}>Make a list. </Text>
-              Select lines and choose the list icon for bullets or 1. for a numbered list.
+              Select lines and choose Lists for bullets or numbering.
             </Text>
             <Text style={body}>
               <Text style={bold}>Insert Scripture. </Text>

@@ -58,3 +58,16 @@ test("each Scripture setting selects a single distinct colour in both themes", (
   expect(normalizeScriptureColor("#10233b")).toBe(scripturePalette[0].value);
   expect(normalizeScriptureColor("unknown")).toBe(scripturePalette[0].value);
 });
+
+test("notebook colours adapt for dark mode without changing saved selections", async () => {
+  const { notebookColourCss } = await import("./noteTheme");
+  const html = '<mark data-color="#dfe8cf"><span data-scripture-color="#215790">word</span></mark>';
+  const style = document.createElement("style");
+  style.textContent = noteThemeCss + notebookColourCss(html,true);
+  document.head.append(style);
+  document.body.innerHTML = '<div class="bst-note-theme-dark"><div class="bst-note-editor">'+html+'</div></div>';
+  expect(getComputedStyle(document.querySelector("mark")!).backgroundColor).toBe("rgb(34, 84, 57)");
+  expect(getComputedStyle(document.querySelector("span")!).color).toBe("rgb(255, 255, 255)");
+  expect(document.querySelector(".bst-note-editor")!.innerHTML).toBe(html);
+  expect(notebookColourCss('<span data-scripture-color="red}body{display:none">',true)).toBe("");
+});

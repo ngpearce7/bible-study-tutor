@@ -1,3 +1,4 @@
+import { notebookInks, notebookMarkers, contrastInk } from "./notebookColours";
 // Scripture colours are stored as hex values. Keep this palette independent
 // of app theme tokens, which can share the same value.
 export const scripturePalette = [
@@ -14,7 +15,7 @@ export function normalizeScriptureColor(value?: string) {
 
 // Display-only counterparts: stored note colours stay unchanged across themes.
 const scriptureColors = [
-  ...scripturePalette.map(({ value: light, dark }) => {
+  ...[...scripturePalette,...notebookInks.map(([,value,dark])=>({value,dark}))].map(({ value: light, dark }) => {
     const rgb = light.slice(1).match(/../g)!.map(pair => parseInt(pair, 16)).join(", ");
     return { light, dark, rgb: `rgb(${rgb})` };
   }),
@@ -38,3 +39,28 @@ export const noteThemeCss = scriptureColors.map(({ light, rgb, dark }) => {
 }).join("\n") + `
 .bst-note-editor mark,.bst-note-theme-dark .bst-note-editor mark [data-scripture-color],.bst-note-theme-light .bst-note-editor mark [data-scripture-color] {color:#241d19!important}
 `;
+
+export const quotationCss = `
+.bst-note-editor blockquote {margin:4px 0 18px; padding:0 0 0 15px;border-left:3px solid #b98952;font:18px/1.56 Georgia,serif}
+.bst-note-editor blockquote p {margin:0 0 6px}
+.bst-note-editor cite {display:inline-block;font:600 13px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;color:#244a70}
+.bst-note-theme-dark .bst-note-editor cite {color:#b3d8ff}
+`;
+
+// CSS selectors are built only from validated six-digit hex swatches. Theme
+// changes are presentation only and never write back into the user's answer.
+export function notebookColourCss(html:string,dark:boolean) {
+  const css=new Set<string>();
+  for (const [,raw] of html.matchAll(/data-(?:scripture-)?color="(#[a-f\d]{6})"/gi)) {
+    const value=raw.toLowerCase();
+    const root=dark?".bst-note-theme-dark":".bst-note-theme-light";
+    const selector=root+' .bst-note-editor mark[data-color="'+value+'" i]';
+    const bg=(dark && notebookMarkers.find(([,light])=>light===value)?.[2])||value;
+    const fg=contrastInk(bg);
+    css.add(selector+"{background-color:"+bg+"!important;color:"+fg+"!important}"+selector+" [data-scripture-color]{color:"+fg+"!important}");
+    if (scriptureColors.some(item=>item.light===value))continue;
+    const readable=dark?contrastInk(value)==="#000000":contrastInk(value)==="#ffffff";
+    if(!readable)css.add(root+' .bst-note-editor span[data-scripture-color="'+value+'" i]{color:color-mix(in srgb,'+value+' 45%,'+(dark?"white":"black")+' 55%)!important}');
+  }
+  return Array.from(css).join("\n");
+}

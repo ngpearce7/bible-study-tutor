@@ -754,7 +754,7 @@ const DEFAULT_SCRIPTURE_INSERT_SETTINGS: ScriptureInsertSettings = {
   italic: true,
   color: scripturePalette[0].value,
   highlightColor: "#f4dfb6",
-  referencePosition: "front"
+  referencePosition: "end"
 };
 const NOTE_HIGHLIGHT_COLOR_OPTIONS = [
   { label: "Honey", value: "#f4dfb6" },
@@ -1211,6 +1211,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [offerContinuation, setOfferContinuation] = useState(true);
   const [historyKey, setHistoryKey] = useState("");
   const [studyPanel, openStudyPanel] = useState<StudyPanel>("");
+  const [scriptureHidden, setScriptureHidden] = useState(false);
+  const starterRef = useRef<((text:string)=>void) | null>(null);
   const [studyBook, setStudyBook] = useState(true);
   const studyPositions = useRef([0, 0]);
   const [showHighlightKey, setShowHighlightKey] = useState(false);
@@ -8579,6 +8581,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   const studyCompact = layoutWidth < 1080;
+  const notebookOnly = !studyCompact && scriptureHidden && studyPhase === "study" && step.responseType !== "none";
   const studying = studyPhase === "study";
   const studyColors = studyPalette(studyDarkMode);
   const reading = useReading(String(activeProfileId || "local"), phoneLayout, accountDarkMode);
@@ -8652,15 +8655,28 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       <Text accessibilityRole="header" style={[w.title, {color: studyColors.ink, lineHeight: 29}]}>
         {method.id === "oia" && step.id === "observe" ? "What do you notice in this passage?" : step.action}
       </Text>
-      <Pressable accessibilityRole="button" accessibilityState={{expanded: !instructionsCollapsed}}
-        onPress={() => toggleRememberedPanel(setInstructionsCollapsed, "studyInstructionsCollapsed")} style={[w.row,{minHeight:44,alignSelf:"flex-start"}]}>
+      <EarlierStudyAnswers
+        key={JSON.stringify([activeProfileId, currentStudyKey, answerKey, journalLocked])}
+        guidance={<Pressable accessibilityRole="button" accessibilityState={{expanded: !instructionsCollapsed}}
+        onPress={() => toggleRememberedPanel(setInstructionsCollapsed, "studyInstructionsCollapsed")} style={[w.row,{minHeight:44,gap:4,alignSelf:"flex-start"}]}>
         <Ionicons name="bulb-outline" size={19} color={studyColors.gold}/>
-        <Text style={{color:studyColors.blue,fontSize:15,fontWeight:"600"}}>{instructionsCollapsed ? "Show guidance" : "Hide guidance"}</Text>
+        <Text style={{color:studyColors.blue,fontSize:14,fontWeight:"600"}}>{instructionsCollapsed ? "Show guidance" : "Hide guidance"}</Text>
         <Ionicons name={instructionsCollapsed ? "chevron-down" : "chevron-up"} size={16} color={studyColors.blue}/>
-      </Pressable>
+      </Pressable>}
+        responses={!journalLocked && (!activeProfileId || profileMatchesActiveState) && (!loadedDraftKey || loadedDraftKey === currentStudyKey)
+          ? earlierStudyAnswers(method.steps, sessionAnswers, stepIndex) : []}
+        dark={studyDarkMode}
+        evidence={method.id === "oia" && step.id === "apply" && reading.prefs.marks && evidenceVerses.length ? formatStudyVerseReferences(evidenceVerses) : undefined}
+      />
       {!instructionsCollapsed && (
         <View style={{backgroundColor: studyDarkMode ? "#393229" : "#fbf2e6",padding:14,borderRadius:12,gap:10}}>
           <Text style={[styles.body, studyDarkMode && styles.accountDarkMutedText]}>{step.prompt}</Text>
+          {step.responseType === "text" && <WritingPromptChips
+            prompts={buildStudyWritingPrompts(method.id, step.id, customWritingPrompts)}
+            customPrompts={customWritingPrompts} status={writingPromptStatus}
+            onInsert={text=>starterRef.current?.(text)}
+            onAddCustomPrompt={addCustomWritingPrompt} onRemoveCustomPrompt={removeCustomWritingPrompt}
+            compact={false} darkMode={studyDarkMode} />}
           <View style={styles.checklist}>
             {step.checklist.map((item) => (
               <View key={item} style={styles.checkItem}>
@@ -10230,10 +10246,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <View style={studying && !studyCompact ? {flexDirection:"row",alignItems:"flex-start"} : undefined}>
               {studyPhase !== "saved" && (
               <View style={[studyCompact || !studying ? w.mobile : w.pane,
-                !studyCompact && studying && {flex:reading.prefs.width ? 1.4 : 1.08},
-                studyCompact && studying && !studyBook && {display:"none"}]}>
+                !studyCompact && studying && {zIndex:1,flex:reading.prefs.width ? 1.4 : 1.08},
+                (notebookOnly || (studyCompact && studying && !studyBook)) && {display:"none"}]}>
                 {!studyCompact && <View style={[w.row,{justifyContent:"space-between"}]}>
-                  <Text style={[w.label,{color:studyColors.gold}]}>Scripture</Text>
+                  <Text style={[w.label,{color:studyColors.gold,flex:1}]}>Scripture</Text>
+                  {studying && step.responseType !== "none" && <Pressable accessibilityRole="button" accessibilityLabel="Hide Scripture"
+                    onPress={()=>setScriptureHidden(true)} style={[w.icon,{position:"absolute",right:-42,top:60,zIndex:3,borderRadius:10,borderWidth:1,borderColor:studyColors.line,backgroundColor:studyColors.surface,width:36}]}>
+                    <Ionicons name="chevron-back" size={18} color={studyColors.blue}/>
+                  </Pressable>}
                   <Pressable accessibilityRole="button" accessibilityLabel="Reading preferences" onPress={()=>openStudyPanel("Reading preferences")} style={w.icon}>
                     <Text style={{fontFamily:serif,fontSize:21,color:studyColors.blue,fontWeight:"700"}}>Aa</Text>
                   </Pressable>
@@ -10354,6 +10374,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
               </View>
               )}
               <View style={studying ? [studyCompact ? w.mobile : [w.pane,{borderLeftWidth:1,borderColor:studyColors.line}],
+                notebookOnly && {borderLeftWidth:0,maxWidth:950,marginHorizontal:"auto"},
                 studyCompact && studyBook && {display:"none"}] : studyPhase === "review" ? w.mobile : undefined}>
               {studyPhase === "saved" && savedStudySummary ? (
                 <View accessibilityLiveRegion="polite" aria-live="polite" style={[styles.savedSummaryBox, studyDarkMode && styles.accountDarkInsetBox]}>
@@ -10489,20 +10510,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 </View>
               ) : (
                 <View style={{gap:12}}>
-                  {!studyCompact && <View style={[w.row,{minHeight:44,justifyContent:"space-between"}]}>
+                  <View style={[w.row,{minHeight:studyCompact ? 30 : 44}]}>
                     <Text style={[w.label,{color:studyColors.gold}]}>Notebook</Text>
-                    <Text style={{color:studyColors.muted}}>Step {stepIndex+1} of {method.steps.length}</Text>
-                  </View>}
+                    {step.responseType !== "none" && <EncryptionBadge mode="editor" iconOnly dark={studyDarkMode}/>}
+                    {notebookOnly && <Pressable accessibilityRole="button" accessibilityLabel="Show Scripture" onPress={()=>setScriptureHidden(false)}
+                      style={[w.row,{flexShrink:1,minHeight:44,marginLeft:12}]}>
+                      <Ionicons name="book-outline" size={18} color={studyColors.blue}/>
+                      <Text numberOfLines={1} style={{flexShrink:1,color:studyColors.blue,fontWeight:"600"}}>Show Scripture · {studyReference}</Text>
+                    </Pressable>}
+                    {!studyCompact && <Text style={{color:studyColors.muted,marginLeft:"auto"}}>Step {stepIndex+1} of {method.steps.length}</Text>}
+                  </View>
                   {studyInstructionPanel}
                   {!!historyScopeKey && stepIndex === 0 && <Tool dark={studyDarkMode} icon="time-outline" label="Connected history" onPress={()=>setHistoryKey(historyScopeKey)}/>}
-                  {!journalLocked && (!activeProfileId || profileMatchesActiveState) && (!loadedDraftKey || loadedDraftKey === currentStudyKey) && (
-                    <EarlierStudyAnswers
-                      key={JSON.stringify([activeProfileId, currentStudyKey, answerKey])}
-                      responses={earlierStudyAnswers(method.steps, sessionAnswers, stepIndex)}
-                      dark={studyDarkMode}
-                      evidence={method.id === "oia" && step.id === "apply" && reading.prefs.marks && evidenceVerses.length ? formatStudyVerseReferences(evidenceVerses) : undefined}
-                    />
-                  )}
                   {method.id === "lectio" && (
                     <View style={[styles.contemplativeTimerBox, studyDarkMode && styles.accountDarkSection]}>
                       <Pressable
@@ -10665,8 +10684,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <>
                       <View style={styles.responseWorkspace}>
                         <View style={{minWidth:0,gap:10}}>
-                          <EncryptionBadge mode="editor" dark={studyDarkMode} />
                           <StudyNoteEditor
+                            starterRef={starterRef}
+                            translation={bibleTranslation.toUpperCase()}
                             key={JSON.stringify([activeProfileId,currentStudyKey,answerKey])}
                             scriptureButton={<StudyInsertPicker passage={passageText} reading={reading} dark={studyDarkMode}
                               insert={insertStudyVerses} suggested={selectedVerses.length ? selectedVerses : pinnedPassage?.verses ?? []} />}
@@ -13620,6 +13640,7 @@ function ScriptureInsertPrompt({
 }
 
 function StudyNoteEditor({
+  starterRef, translation,
   verseInsertRef,
   value,
   onChange,
@@ -13640,6 +13661,8 @@ function StudyNoteEditor({
   phoneLayout = false,
   darkMode = false
 }: {
+  starterRef: React.RefObject<((text:string)=>void) | null>;
+  translation: string;
   verseInsertRef: React.RefObject<StudyInsert | null>;
   value: string;
   onChange: (value: string, plainText?: string) => void;
@@ -13722,6 +13745,12 @@ function StudyNoteEditor({
     setNativeSelection(nextSelection);
   };
 
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    starterRef.current = insertWritingPromptNative;
+    return () => { starterRef.current = null; };
+  }, [starterRef, insertWritingPromptNative]);
+
   const updateNativeSelection = (selection: { start: number; end: number }) => {
     const nextKey = `${selection.start}:${selection.end}`;
     nativeSelectionRef.current = selection;
@@ -13771,6 +13800,7 @@ function StudyNoteEditor({
   if (Platform.OS === "web") {
     return (
       <StudyNoteTiptapEditor
+        starterRef={starterRef} translation={translation}
         verseInsertRef={verseInsertRef}
         value={value}
         onChange={onChange}
@@ -13807,15 +13837,15 @@ function StudyNoteEditor({
 
   return (
     <View style={styles.studyNoteEditorWrap}>
-      <NoteFormatToolbar
+      <NativeNotebookToolbar
         scriptureButton={scriptureButton}
         onFormat={formatNativeNote}
-        activeFormats={[]}
         highlightColor={scriptureInsertSettings.highlightColor}
         onOpenHighlightPicker={openNativeHighlightPicker}
         onOpenSettings={openScriptureSettings}
         compact={phoneLayout}
         darkMode={darkMode}
+        expanded={noteAreaExpanded} toggleSize={()=>setNoteAreaExpanded(v=>!v)}
         moreTools={<>
           <WritingPromptChips
             prompts={writingPrompts}
@@ -13827,7 +13857,7 @@ function StudyNoteEditor({
             compact={phoneLayout}
             darkMode={darkMode}
           />
-          <NoteEditorSizeControl expanded={noteAreaExpanded} onToggle={() => setNoteAreaExpanded((expanded) => !expanded)} darkMode={darkMode} />
+
         </>}
       />
       <TextInput
@@ -13887,23 +13917,6 @@ function StudyNoteEditor({
   );
 }
 
-function NoteEditorSizeControl({ expanded, onToggle, darkMode = false }: { expanded: boolean; onToggle: () => void; darkMode?: boolean }) {
-  return (
-    <View style={styles.noteEditorSizeRow}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={expanded ? "Use compact writing area" : "Expand writing area"}
-        accessibilityState={{ expanded }}
-        onPress={onToggle}
-        style={[styles.noteEditorSizeButton, darkMode && styles.homeDarkResumeButton]}
-      >
-        <Ionicons name={expanded ? "contract-outline" : "expand-outline"} size={16} color={darkMode ? "#d4a768" : colors.oliveDark} />
-        <Text style={[styles.noteEditorSizeText, darkMode && styles.homeDarkResumeButtonText]}>{expanded ? "Use compact size" : "Expand writing area"}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 function EditorUnavailable({ value, darkMode }: { value: string; darkMode?: boolean }) {
   return <View style={styles.studyNoteEditorWrap}>
     <Text accessibilityRole="alert" style={[styles.muted, darkMode && styles.accountDarkText]}>
@@ -13914,6 +13927,8 @@ function EditorUnavailable({ value, darkMode }: { value: string; darkMode?: bool
 }
 
 function StudyNoteTiptapEditor(props: {
+  starterRef: React.RefObject<((text:string)=>void) | null>;
+  translation: string;
   verseInsertRef: React.RefObject<StudyInsert | null>;
   value: string;
   onChange: (value: string, plainText?: string) => void;
@@ -13947,10 +13962,8 @@ function StudyNoteTiptapEditor(props: {
         appStyles={styles}
         components={{
           WritingPromptChips,
-          NoteEditorSizeControl,
           MobileNoteFormatBar,
           ScriptureInsertPrompt,
-          NoteFormatToolbar,
           NoteHighlightColorPicker,
           ScriptureInsertSettingsDialog
         }}
@@ -14007,7 +14020,8 @@ function MobileNoteFormatBar({
         <Text style={[styles.noteFormatText, styles.noteFormatUnderline, darkMode && styles.accountDarkText]}>U</Text>
       </Pressable>
       <Pressable {...miniBarPressProps(() => onFormat("highlight"))} style={[styles.mobileNoteFormatButton, darkMode && styles.studyDarkFormatButton]} accessibilityLabel="Highlight">
-        <Text style={[styles.noteFormatText, styles.noteFormatHighlight, darkMode && styles.studyDarkNoteFormatHighlight, { backgroundColor: highlightColor }]}>H</Text>
+        <Ionicons name="brush-outline" size={17} color={studyPalette(darkMode).ink}/>
+        <View style={{width:18,height:3,backgroundColor:highlightColor}}/>
       </Pressable>
       <Pressable {...miniBarPressProps(onOpenHighlightPicker)} style={[styles.mobileNoteFormatButton, darkMode && styles.studyDarkFormatButton]} accessibilityLabel="Highlight colour">
         <View style={[styles.mobileHighlightSwatch, { backgroundColor: highlightColor }]} />
@@ -14024,253 +14038,55 @@ function MobileNoteFormatBar({
   );
 }
 
-function NoteFormatToolbar({
-  scriptureButton,
-  moreTools,
-  onFormat,
-  activeFormats = [],
-  highlightActive = false,
-  highlightColor = DEFAULT_SCRIPTURE_INSERT_SETTINGS.highlightColor,
-  onOpenHighlightPicker,
-  onOpenSettings,
-  compact = false,
-  darkMode = false
-}: {
-  scriptureButton: ReactNode;
-  moreTools: ReactNode;
-  onFormat: (kind: NoteFormatKind) => void;
-  activeFormats?: NoteFormatKind[];
-  highlightActive?: boolean;
-  highlightColor?: string;
-  onOpenHighlightPicker?: () => void;
-  onOpenSettings?: (event?: any) => void;
-  compact?: boolean;
-  darkMode?: boolean;
+// Native TextInput stores plain-text markup. Keep these controls independent
+// of the web editor's rich-text commands.
+function NativeNotebookToolbar({expanded,toggleSize,scriptureButton,moreTools,onFormat,highlightColor,onOpenHighlightPicker,onOpenSettings,compact,darkMode}:{
+  expanded:boolean; toggleSize:()=>void; scriptureButton:ReactNode; moreTools:ReactNode; onFormat:(kind:NoteFormatKind)=>void;
+  highlightColor:string; onOpenHighlightPicker:()=>void; onOpenSettings:()=>void;
+  compact:boolean;darkMode:boolean;
 }) {
-  const [hoveredFormat, setHoveredFormat] = useState<NoteFormatKind | null>(null);
-  const [mobileToolbarOpen, setMobileToolbarOpen] = useState(false);
-  const toolbarRef = useRef<View>(null);
-  useEffect(() => {
-    if (Platform.OS !== "web" || !mobileToolbarOpen || !compact) return;
-    // Once expanded, the tools scroll with the document so a long list of
-    // starters cannot cover the editor. Reveal them if the answer is long.
-    const frame = requestAnimationFrame(() => {
-      const toolbar = toolbarRef.current as unknown as HTMLElement | null;
-      toolbar?.scrollIntoView({ block: "nearest" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [mobileToolbarOpen, compact]);
-  const tooltipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const highlightPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const activeFormatSet = new Set(activeFormats);
-  if (highlightActive) activeFormatSet.add("highlight");
-  const formatLabels: Record<NoteFormatKind, string> = {
-    undo: "Undo",
-    redo: "Redo",
-    bold: "Bold",
-    italic: "Italic",
-    underline: "Underline",
-    highlight: "Highlight",
-    number: "Numbered list",
-    clear: "Clear text formatting",
-    bullet: "Bullet list"
-  };
-
-  useEffect(() => {
-    return () => {
-      if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-      if (highlightPressTimerRef.current) clearTimeout(highlightPressTimerRef.current);
-    };
-  }, []);
-
-  const showTooltipAfterDelay = (kind: NoteFormatKind) => {
-    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-    tooltipTimerRef.current = setTimeout(() => setHoveredFormat(kind), 1500);
-  };
-
-  const hideTooltip = () => {
-    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
-    tooltipTimerRef.current = null;
-    setHoveredFormat(null);
-  };
-
-  const pressProps = (kind: NoteFormatKind) =>
-    Platform.OS === "web"
-      ? ({
-          accessibilityLabel: formatLabels[kind],
-          onPress: (event: any) => { if (event.nativeEvent.detail === 0 || event.nativeEvent.key) onFormat(kind); },
-          onHoverIn: () => showTooltipAfterDelay(kind),
-          onHoverOut: hideTooltip,
-          onMouseEnter: () => showTooltipAfterDelay(kind),
-          onMouseLeave: hideTooltip,
-          onPointerEnter: () => showTooltipAfterDelay(kind),
-          onPointerLeave: hideTooltip,
-          onMouseDown: (event: any) => {
-            event.preventDefault();
-            hideTooltip();
-            onFormat(kind);
-          },
-          onTouchStart: (event: any) => {
-            event.preventDefault();
-            hideTooltip();
-            onFormat(kind);
-          }
-        } as any)
-      : { accessibilityLabel: formatLabels[kind], onPressIn: () => onFormat(kind) };
-
-  const startHighlightPress = (event?: any) => {
-    event?.preventDefault?.();
-    hideTooltip();
-    if (highlightPressTimerRef.current) clearTimeout(highlightPressTimerRef.current);
-    highlightPressTimerRef.current = setTimeout(() => {
-      highlightPressTimerRef.current = null;
-      onOpenHighlightPicker?.();
-    }, 650);
-  };
-
-  const finishHighlightPress = (event?: any) => {
-    event?.preventDefault?.();
-    if (highlightPressTimerRef.current) {
-      clearTimeout(highlightPressTimerRef.current);
-      highlightPressTimerRef.current = null;
-      onFormat("highlight");
-      return;
-    }
-  };
-
-  const cancelHighlightPress = () => {
-    if (highlightPressTimerRef.current) clearTimeout(highlightPressTimerRef.current);
-    highlightPressTimerRef.current = null;
-  };
-
-  const highlightButtonProps =
-    Platform.OS === "web"
-      ? compact
-        ? ({
-            accessibilityLabel: "Highlight",
-            onPress: (event: any) => { if (event.nativeEvent.detail === 0 || event.nativeEvent.key) onFormat("highlight"); },
-            onMouseDown: (event: any) => {
-              event.preventDefault();
-              hideTooltip();
-              onFormat("highlight");
-            },
-            onTouchStart: (event: any) => {
-              event.preventDefault();
-              hideTooltip();
-              onFormat("highlight");
-            }
-          } as any)
-        : ({
-          accessibilityLabel: "Highlight",
-          onPress: (event: any) => { if (event.nativeEvent.detail === 0 || event.nativeEvent.key) onFormat("highlight"); },
-          onHoverIn: () => showTooltipAfterDelay("highlight"),
-          onHoverOut: () => {
-            hideTooltip();
-            cancelHighlightPress();
-          },
-          onContextMenu: (event: any) => {
-            event.preventDefault();
-            hideTooltip();
-            onOpenHighlightPicker?.();
-          },
-          onMouseDown: startHighlightPress,
-          onMouseLeave: cancelHighlightPress,
-          onMouseUp: finishHighlightPress,
-          onPointerLeave: cancelHighlightPress,
-          onTouchCancel: cancelHighlightPress,
-          onTouchEnd: finishHighlightPress,
-          onTouchStart: startHighlightPress
-        } as any)
-      : {
-          accessibilityLabel: "Highlight",
-          onPress: () => onFormat("highlight")
-        };
-
-  const [tipsOpen, setTipsOpen] = useState(false);
-  const tipsButton = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Editor tips"
-      onPress={() => setTipsOpen(true)}
-      style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, styles.editorTipsButton, darkMode && styles.studyDarkFormatButton]}
-    >
-      <Ionicons name="help-circle-outline" size={18} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
-      <Text style={[styles.mobileToolbarToggleText, { flex: 0 }, darkMode && styles.accountDarkText]}>Tips</Text>
-    </Pressable>
-  );
-
-  return (
-    <View ref={toolbarRef} style={[styles.noteFormatToolbar, darkMode && styles.accountDarkSection, {backgroundColor:studyPalette(darkMode).soft, padding:4,marginTop:0,marginBottom:6},
-      Platform.OS === "web" && compact && !mobileToolbarOpen && ({position:"sticky",top:"var(--editor-top, 0px)",zIndex:90} as any)]}>
-      <View style={[styles.noteFormatButtonRow,{gap:0}]}>
-          <Pressable accessibilityRole="button" {...pressProps("bold")} accessibilityState={{selected:activeFormatSet.has("bold")}} style={[w.format, activeFormatSet.has("bold") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatBold, darkMode && styles.accountDarkText, activeFormatSet.has("bold") && styles.activeNoteFormatText]}>B</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" {...pressProps("italic")} accessibilityState={{selected:activeFormatSet.has("italic")}} style={[w.format, activeFormatSet.has("italic") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatItalic, darkMode && styles.accountDarkText, activeFormatSet.has("italic") && styles.activeNoteFormatText]}>I</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" {...pressProps("underline")} accessibilityState={{selected:activeFormatSet.has("underline")}} style={[w.format, activeFormatSet.has("underline") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatUnderline, darkMode && styles.accountDarkText, activeFormatSet.has("underline") && styles.activeNoteFormatText]}>U</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" {...pressProps("bullet")} accessibilityState={{selected:activeFormatSet.has("bullet")}} style={[w.format, activeFormatSet.has("bullet") && styles.activeNoteFormatButton]}>
-            <Ionicons name="list-outline" size={17} color={activeFormatSet.has("bullet") ? "white" : darkMode ? "#f6f2ed" : colors.oliveDark} />
-          </Pressable>
-          <Pressable accessibilityRole="button" {...pressProps("number")} accessibilityState={{selected:activeFormatSet.has("number")}}
-            style={[w.format, activeFormatSet.has("number") && styles.activeNoteFormatButton]}>
-            <Text style={{fontWeight:"700",color:activeFormatSet.has("number") ? "white" : studyPalette(darkMode).ink}}>1.</Text>
-          </Pressable>
-          {scriptureButton}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={mobileToolbarOpen ? "Hide editing tools" : "Show editing tools"}
-          accessibilityState={{ expanded: mobileToolbarOpen }}
-          onPress={() => { if (compact) Keyboard.dismiss(); setMobileToolbarOpen((open) => !open); }}
-          style={w.format}
-        >
-          <Ionicons name={mobileToolbarOpen ? "chevron-up" : "ellipsis-horizontal"} size={19} color={darkMode ? "#f6f2ed" : colors.ink}/>
-        </Pressable>
-      </View>
-      <View style={{width:"100%",gap:8,display:mobileToolbarOpen ? "flex" : "none"}}>
-        <View style={[styles.noteFormatButtonRow,{flexWrap:"wrap",justifyContent:"flex-start",gap:6}]}>
-          <Pressable accessibilityRole="button" {...highlightButtonProps} accessibilityState={{selected:activeFormatSet.has("highlight")}} style={[styles.noteFormatButton, darkMode && styles.studyDarkFormatButton, activeFormatSet.has("highlight") && styles.activeNoteFormatButton]}>
-            <Text style={[styles.noteFormatText, styles.noteFormatHighlight, darkMode && styles.studyDarkNoteFormatHighlight, { backgroundColor: highlightColor }, activeFormatSet.has("highlight") && styles.activeNoteFormatText, activeFormatSet.has("highlight") && styles.activeNoteHighlightFormatText]}>H</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Choose highlight colour" onPress={onOpenHighlightPicker}
-            style={[styles.noteFormatButton,darkMode && styles.studyDarkFormatButton]}>
-            <View style={[styles.mobileHighlightSwatch,{backgroundColor:highlightColor}]} />
-          </Pressable>
-          {Platform.OS === "web" && (
-            <>
-              <Pressable accessibilityRole="button" {...pressProps("clear")} style={[styles.noteFormatButton, darkMode && styles.studyDarkFormatButton, {width:"auto",paddingHorizontal:8}]}>
-                <Text style={{fontWeight:"600",fontSize:13,color:studyPalette(darkMode).ink}}>Clear style</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" {...pressProps("undo")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]}>
-                <Ionicons name="arrow-undo-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
-              </Pressable>
-              <Pressable accessibilityRole="button" {...pressProps("redo")} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]}>
-                <Ionicons name="arrow-redo-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
-              </Pressable>
-            </>
-          )}
-          {tipsButton}
-        {!!onOpenSettings && (
-          <Pressable accessibilityRole="button" onPress={(event) => onOpenSettings(event)} style={[styles.noteFormatButton, compact && styles.compactNoteFormatButton, darkMode && styles.studyDarkFormatButton]} accessibilityLabel="Editor settings">
-            <Ionicons name="settings-outline" size={17} color={darkMode ? "#f6f2ed" : colors.oliveDark} />
-          </Pressable>
-        )}
-        </View>
-        {moreTools}
-      </View>
-      {tipsOpen && (
-        <TabErrorBoundary resetKey="EditorTips" fallback={<LoadRecovery dark={darkMode} close={() => setTipsOpen(false)} />}>
-          <Suspense fallback={<Text style={darkMode && styles.accountDarkText}>Loading tips…</Text>}>
-            <LazyEditorTipsDialog compact={compact} dark={darkMode} onClose={() => setTipsOpen(false)} />
-          </Suspense>
-        </TabErrorBoundary>
-      )}
-      {Platform.OS === "web" && hoveredFormat && <Text style={styles.noteFormatTooltip}>{formatLabels[hoveredFormat]}</Text>}
+  const [menu,setMenu]=useState<"Editing tools"|"Lists"|"Note starters"|null>(null);
+  const [tips,setTips]=useState(false);
+  const c=studyPalette(darkMode);
+  const close=()=>setMenu(null);
+  const option=(label:string,action:()=>void)=><Pressable accessibilityRole="button" onPress={()=>{close();action()}}
+    style={[w.row,{minHeight:46}]}><Text style={{color:c.blue,fontWeight:"600"}}>{label}</Text></Pressable>;
+  return <>
+    <View style={[w.row,{gap:0,borderRadius:10,borderWidth:1,borderColor:c.line,backgroundColor:c.soft}]}>
+      {(["bold","italic","underline"] as const).map((kind,i)=><Pressable key={kind} style={w.format}
+        accessibilityRole="button" accessibilityLabel={["Bold","Italic","Underline"][i]} onPressIn={()=>onFormat(kind)}>
+        <Text style={{fontSize:16,color:c.ink,fontWeight:i===0?"700":"500",fontStyle:i===1?"italic":"normal",textDecorationLine:i===2?"underline":"none"}}>{["B","I","U"][i]}</Text>
+      </Pressable>)}
+      <Pressable style={w.format} accessibilityRole="button" accessibilityLabel="Highlight" onPress={()=>onFormat("highlight")} onLongPress={onOpenHighlightPicker}>
+        <Ionicons name="brush-outline" color={c.ink} size={18}/><View style={{width:18,height:3,backgroundColor:highlightColor}}/>
+      </Pressable>
+      {!compact&&<Pressable style={w.format} accessibilityRole="button" accessibilityLabel="Lists" onPress={()=>setMenu("Lists")}><Ionicons name="list-outline" color={c.ink} size={18}/></Pressable>}
+      {scriptureButton}
+      <Pressable style={w.format} accessibilityRole="button" accessibilityLabel="Show editing tools" onPress={()=>setMenu("Editing tools")}><Ionicons name="ellipsis-horizontal" color={c.ink} size={18}/></Pressable>
     </View>
-  );
+    {menu&&<Modal transparent visible animationType="fade" onRequestClose={close}>
+      <View style={{flex:1,backgroundColor:"#10233b55",justifyContent:"flex-end"}}>
+        <Pressable style={{flex:1}} onPress={close} accessibilityLabel="Close editing tools"/>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0,maxHeight:"75%",backgroundColor:c.surface,borderTopLeftRadius:18,borderTopRightRadius:18}} contentContainerStyle={{padding:20,paddingBottom:40}}>
+          <View style={[w.row,{justifyContent:"space-between"}]}><Text style={{color:c.ink,fontWeight:"700"}}>{menu}</Text>{option("Close",close)}</View>
+          {menu==="Lists"?<>
+            {option("Bullet list",()=>onFormat("bullet"))}
+            {option("Numbered list",()=>onFormat("number"))}
+          </>:menu==="Note starters"?moreTools:<>
+            {option("Lists",()=>setMenu("Lists"))}
+            {option("Highlight colour",onOpenHighlightPicker)}
+            {option("Note starters",()=>setMenu("Note starters"))}
+            {option(expanded?"Restore writing area":"Expand writing area",toggleSize)}
+            {option("Editor settings",onOpenSettings)}
+            {option("Editor tips",()=>setTips(true))}
+          </>}
+        </ScrollView>
+      </View>
+    </Modal>}
+    {tips&&<TabErrorBoundary resetKey="EditorTips" fallback={<LoadRecovery dark={darkMode} close={()=>setTips(false)}/>}>
+      <Suspense fallback={null}><LazyEditorTipsDialog compact={compact} dark={darkMode} onClose={()=>setTips(false)}/></Suspense>
+    </TabErrorBoundary>}
+  </>;
 }
 
 function ScriptureInsertSettingsDialog({
@@ -14428,7 +14244,7 @@ function NoteHighlightColorPicker({
           <View style={styles.printOptionsTitleBlock}>
             <Text style={[styles.printOptionsTitle, darkMode && styles.accountDarkTitle]}>Highlight colour</Text>
             <Text style={[styles.printOptionsSubtitle, darkMode && styles.accountDarkMutedText]}>
-              Long press Highlight to change this colour.
+              Choose the default colour for quick highlighting.
             </Text>
           </View>
           <Pressable onPress={onClose} style={[styles.readerBookmarkIconButton, darkMode && styles.homeDarkIconBubble]} accessibilityLabel="Close highlight colour picker">
@@ -14730,7 +14546,7 @@ function expandScriptureReference(currentAnswer: string, reference: string, vers
   }
 
   if (useRichHtml || /<\/?[a-z][\s\S]*>/i.test(currentAnswer)) {
-    return `${currentAnswer}<p>${htmlExpansion}</p>`;
+    return `${currentAnswer}${htmlExpansion}`;
   }
 
   return `${currentAnswer.trimEnd()}${currentAnswer.trim() ? "\n\n" : ""}${plainExpansion}`;
@@ -14745,10 +14561,11 @@ function plainScriptureExpansion(reference: string, verseText: string, settings:
 
 function richScriptureExpansion(reference: string, verseText: string, settings: ScriptureInsertSettings = DEFAULT_SCRIPTURE_INSERT_SETTINGS) {
   const text = verseText.trim().replace(/\s+/g, " ");
-  const content = settings.referencePosition === "end" ? `"${text}" — ${reference}` : `${reference} — "${text}"`;
   const style = settings.color ? ` data-scripture-color="${escapeHtml(settings.color)}" style="color: ${escapeHtml(settings.color)}"` : "";
-  const wrapped = `${settings.bold ? "<strong>" : ""}${settings.italic ? "<em>" : ""}${escapeHtml(content)}${settings.italic ? "</em>" : ""}${settings.bold ? "</strong>" : ""}`;
-  return `<span${style}>${wrapped}</span>&nbsp;`;
+  const wrapped = `${settings.bold ? "<strong>" : ""}${settings.italic ? "<em>" : ""}${escapeHtml(text)}${settings.italic ? "</em>" : ""}${settings.bold ? "</strong>" : ""}`;
+  const citation = `<p><cite>${escapeHtml(reference)}</cite></p>`;
+  const body = `<p><span${style}>${wrapped}</span></p>`;
+  return `<blockquote>${settings.referencePosition === "end" ? body + citation : citation + body}</blockquote>`;
 }
 
 function getStoredScriptureInsertSettings(): ScriptureInsertSettings {

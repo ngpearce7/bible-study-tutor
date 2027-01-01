@@ -1,5 +1,5 @@
+import { SavedNoteHtml } from "./SavedNoteHtml";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
-import { createElement } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
 import { colors } from "@/components/ui";
@@ -89,16 +89,7 @@ export function FormattedNoteText({ styles, text, darkMode = false }: any) {
   const displayText = Platform.OS === "web" ? text : richHtmlToMarkupText(text);
 
   if (Platform.OS === "web" && /<\/?[a-z][\s\S]*>/i.test(displayText)) {
-    return createElement("div", {
-      style: {
-        color: colors.ink,
-        ...(darkMode ? { color: "#f6f2ed" } : {}),
-        fontSize: 15,
-        lineHeight: "21px",
-        marginBottom: 8
-      },
-      dangerouslySetInnerHTML: { __html: sanitizeEditorHtml(displayText) }
-    });
+    return <SavedNoteHtml html={displayText} dark={darkMode}/>;
   }
 
   return (

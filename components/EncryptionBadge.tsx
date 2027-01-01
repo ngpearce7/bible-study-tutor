@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { JournalContext, JournalPilotContext } from "@/data/journalContext";
 import { isEncryptedWriting } from "@/data/encryptionIndicator";
 
-type Props = { dark?: boolean } & (
+type Props = { dark?: boolean; iconOnly?: boolean } & (
   | { mode: "editor" | "journal" | "account" }
   | { mode: "saved"; record: Parameters<typeof isEncryptedWriting>[1]; label?: string }
 );
@@ -26,7 +26,7 @@ export function EncryptionBadge(props: Props) {
         <View style={[s.arch, { borderColor: color }]} />
         <View style={[s.base, { borderColor: color }]}><View style={[s.pin, { backgroundColor: color }]} /></View>
       </View>
-      {!!label && <Text style={[s.label, { color }]}>{label}</Text>}
+      {!props.iconOnly && !!label && <Text style={[s.label, { color }]}>{label}</Text>}
     </Pressable>
     {visible && <Modal transparent visible onRequestClose={close} animationType="fade">
       <View style={s.overlay}>

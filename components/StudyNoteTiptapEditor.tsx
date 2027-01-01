@@ -1,13 +1,16 @@
 import { editorScrollDelta } from "@/data/studyEditorLayout";
 import { ContextTip } from "./ContextTip";
-import { Mark, mergeAttributes, Highlight, EditorContent, useEditor, type Editor, studyNoteExtensions } from "@/data/studyEditor";
+import { Node as TiptapNode, Mark, mergeAttributes, Highlight, EditorContent, useEditor, type Editor, studyNoteExtensions } from "@/data/studyEditor";
 import type { StudyInsert } from "@/data/studyVerseActions";
 import { useImperativeHandle, createElement, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { View } from "react-native";
 
 import { colors } from "@/components/ui";
 import { theme } from "@/components/theme";
-import { noteThemeCss } from "@/data/noteTheme";
+import { NotebookCitation } from "./NotebookCitation";
+import { NotebookToolbar } from "./NotebookToolbar";
+import EditorTipsDialog from "./EditorTipsDialog";
+import { noteThemeCss, quotationCss, notebookColourCss } from "@/data/noteTheme";
 
 type NoteFormatKind = "undo" | "redo" | "bold" | "italic" | "underline" | "highlight" | "bullet" | "number" | "clear";
 
@@ -43,6 +46,17 @@ type ScriptureEditorMatch = ScriptureMatch & {
   to: number;
 };
 
+const Quotation = TiptapNode.create({
+  name:"blockquote", group:"block", content:"paragraph+", defining:true,
+  parseHTML:()=>[{tag:"blockquote"}],
+  renderHTML:()=>["blockquote",0]
+});
+const Citation = Mark.create({
+  name:"citation", inclusive:false,
+  parseHTML:()=>[{tag:"cite"}],
+  renderHTML:()=>["cite",{role:"button",tabindex:"0"},0]
+});
+
 const ScriptureTextColor = Mark.create({
   name: "scriptureTextColor",
   addAttributes() {
@@ -73,7 +87,7 @@ const ScriptureTextColor = Mark.create({
 });
 
 export function StudyNoteTiptapEditor({
-  verseInsertRef,
+  starterRef, translation, verseInsertRef,
   value,
   onChange,
   scriptureButton,
@@ -101,6 +115,8 @@ export function StudyNoteTiptapEditor({
   components,
   helpers
 }: {
+  starterRef: React.RefObject<((text:string)=>void) | null>;
+  translation:string;
   verseInsertRef: React.RefObject<StudyInsert | null>;
   value: string;
   onChange: (value: string, plainText?: string) => void;
@@ -128,10 +144,8 @@ export function StudyNoteTiptapEditor({
   appStyles: any;
   components: {
     WritingPromptChips: any;
-    NoteEditorSizeControl: any;
     MobileNoteFormatBar: any;
     ScriptureInsertPrompt: any;
-    NoteFormatToolbar: any;
     NoteHighlightColorPicker: any;
     ScriptureInsertSettingsDialog: any;
   };
@@ -144,10 +158,8 @@ export function StudyNoteTiptapEditor({
 }) {
   const {
     WritingPromptChips,
-    NoteEditorSizeControl,
     MobileNoteFormatBar,
     ScriptureInsertPrompt,
-    NoteFormatToolbar,
     NoteHighlightColorPicker,
     ScriptureInsertSettingsDialog
   } = components;
@@ -157,11 +169,17 @@ export function StudyNoteTiptapEditor({
   const [editorTip, setEditorTip] = useState<"insert" | "highlight">();
   const [activeNoteFormats, setActiveNoteFormats] = useState<NoteFormatKind[]>([]);
   const [localScriptureMatch, setLocalScriptureMatch] = useState<ScriptureEditorMatch | null>(null);
+  const [toolbarVisible,setToolbarVisible] = useState(true);
   const [selectedTextActive, setSelectedTextActive] = useState(false);
   const [selectedTextRangeKey, setSelectedTextRangeKey] = useState("");
   const [mobileMiniBarPosition, setMobileMiniBarPosition] = useState({ left: 8, top: 0 });
   const [dismissedMobileMiniBarKey, setDismissedMobileMiniBarKey] = useState("");
   const [dismissedScriptureKey, setDismissedScriptureKey] = useState("");
+  const [citation,setCitation]=useState("");
+  const [wordCount,setWordCount]=useState(0);
+  const [tips,setTips] = useState(false);
+  const [ink,setInk] = useState<string>();
+  const [marker,setMarker] = useState<string>();
   const [noteAreaExpanded, setNoteAreaExpanded] = useState(false);
   const scriptureInsertSettingsRef = useRef(scriptureInsertSettings);
   const dismissedScriptureKeyRef = useRef(dismissedScriptureKey);
@@ -181,6 +199,8 @@ export function StudyNoteTiptapEditor({
     const textBeforeCursor = cursorMatch.textBeforeCursor;
     const matchKey = cursorMatch.match ? helpers.getScriptureMatchKey(cursorMatch.match) : "";
     const nextMatch = !scriptureInsertSettingsRef.current.disabled && matchKey !== dismissedScriptureKeyRef.current ? cursorMatch.match : null;
+    setInk(editor.getAttributes("scriptureTextColor").color);
+    setMarker(editor.getAttributes("highlight").color);
     const nextFormats = getTiptapActiveFormats(editor);
     const nextSelectedTextActive = !editor.state.selection.empty;
     const nextSelectedTextRangeKey = nextSelectedTextActive ? `${editor.state.selection.from}:${editor.state.selection.to}` : "";
@@ -213,7 +233,7 @@ export function StudyNoteTiptapEditor({
 
   const editor = useEditor({
     extensions: [
-      ...studyNoteExtensions(),
+      ...studyNoteExtensions(), Quotation, Citation,
       Highlight.configure({ multicolor: true }),
       ScriptureTextColor
     ],
@@ -228,6 +248,13 @@ export function StudyNoteTiptapEditor({
         class: "bst-note-editor"
       },
       handleDOMEvents: {
+        keydown: (_,event) => {
+          if ((event.key==="Enter"||event.key===" ") && event.target instanceof HTMLElement && event.target.matches("cite")) {
+            event.preventDefault();
+            setCitation(event.target.innerText);return true;
+          }
+          return false;
+        },
         keyup: () => {
           if (editor) syncTiptapStateSoon(editor);
           return false;
@@ -240,7 +267,9 @@ export function StudyNoteTiptapEditor({
           if (editor) syncTiptapStateSoon(editor);
           return false;
         },
-        click: () => {
+        click: (_,event) => {
+          const ref=event.target instanceof HTMLElement && event.target.closest("cite");
+          if(ref && window.getSelection()?.isCollapsed){setCitation(ref.innerText);return true}
           if (editor) syncTiptapStateSoon(editor);
           return false;
         },
@@ -255,12 +284,14 @@ export function StudyNoteTiptapEditor({
       }
     },
     onCreate: ({ editor }) => {
+      setWordCount(editor.getText().match(/\S+/g)?.length || 0);
       syncTiptapStateSoon(editor);
     },
     onFocus: ({ editor }) => {
       if (editor.isEmpty && !scriptureInsertSettingsRef.current.disabled) setEditorTip("insert");
     },
     onUpdate: ({ editor }) => {
+      setWordCount(editor.getText().match(/\S+/g)?.length || 0);
       const nextHtml = helpers.sanitizeEditorHtml(editor.getHTML());
       lastHtmlRef.current = nextHtml;
       onChange(nextHtml, syncTiptapState(editor));
@@ -273,20 +304,30 @@ export function StudyNoteTiptapEditor({
   // Insert after a selection so a highlighted answer is never replaced. Keep one undo transaction.
   useImperativeHandle(verseInsertRef, (): StudyInsert => excerpts => {
     if (!editor || editor.isDestroyed || !editor.isEditable) return false;
-    const { to, $to } = editor.state.selection;
-    const prefix = $to.parent.textBetween(0, $to.parentOffset);
-    const quote = excerpts.map(e => helpers.richScriptureExpansion(e.reference, e.text, scriptureInsertSettings)).join("");
-    return editor.commands.insertContentAt(to, (/\S$/.test(prefix) ? "&nbsp;" : "") + quote);
-  }, [editor, helpers, scriptureInsertSettings]);
+    const quote = excerpts.map(e => helpers.richScriptureExpansion(e.reference+" · "+translation, e.text, scriptureInsertSettings)).join("");
+    return !!quote && editor.chain().insertContentAt(editor.state.selection.to,quote+"<p></p>").unsetAllMarks().run();
+  }, [editor, helpers, scriptureInsertSettings, translation]);
 
   useEffect(() => {
     if (!editor || lastHtmlRef.current === value) return;
     const currentHtml = helpers.sanitizeEditorHtml(editor.getHTML());
     if (currentHtml === value) return;
     editor.commands.setContent(value || "", { emitUpdate: false });
+    setWordCount(editor.getText().match(/\S+/g)?.length || 0);
     lastHtmlRef.current = value || "";
     syncTiptapStateSoon(editor);
   }, [editor, value]);
+
+  // Keep selection shortcuts as a fallback when the sticky toolbar is clipped.
+  useEffect(() => {
+    const toolbar = wrapRef.current?.querySelector(".bst-tools");
+    if (!phoneLayout || !toolbar || typeof IntersectionObserver === "undefined") return;
+    const visibility = new IntersectionObserver(([entry]) => {
+      setToolbarVisible(entry.intersectionRatio >= 0.9);
+    }, {threshold: [0, 0.9]});
+    visibility.observe(toolbar);
+    return () => visibility.disconnect();
+  }, [phoneLayout]);
 
   // The app scrolls inside its own ScrollView. The keyboard can resize only
   // the visual viewport, leaving the layout viewport and that ScrollView intact.
@@ -316,7 +357,7 @@ export function StudyNoteTiptapEditor({
       const last = from === to ? first : editor.view.coordsAtPos(to);
       const visibleTop = Math.max(top, bounds.top) + 76;
       const visibleBottom = Math.min(bottom, bounds.bottom) - (covered > 80 ? 18 : 78);
-      const extra = to !== from ? 66 : localScriptureMatch ? 76 : 0;
+      const extra = !toolbarVisible && to !== from ? 66 : localScriptureMatch ? 76 : 0;
       const delta = editorScrollDelta(first.top, last.bottom, head === from ? first.top : last.bottom,
         visibleTop, visibleBottom - (visibleBottom - visibleTop > extra + 48 ? extra : 0));
       if (Math.abs(delta) > 1) root.scrollTop += delta;
@@ -346,7 +387,7 @@ export function StudyNoteTiptapEditor({
       content.style.marginBottom = "";
       wrapper.style.removeProperty("--editor-top");
     };
-  }, [editor, phoneLayout, localScriptureMatch]);
+  }, [editor, phoneLayout, localScriptureMatch, toolbarVisible]);
 
   useEffect(() => {
     if (scriptureInsertSettings.disabled) setLocalScriptureMatch(null);
@@ -354,9 +395,13 @@ export function StudyNoteTiptapEditor({
 
   const insertWritingPromptWeb = (prompt: string) => {
     if (!editor) return;
-    const prefix = editor.getText().trim() ? "\n" : "";
-    editor.chain().focus().insertContent(`${prefix}${prompt} `).run();
+    const {to, $to} = editor.state.selection;
+    const chain = editor.chain().focus().setTextSelection(to);
+    if ($to.parentOffset) chain.setHardBreak();
+    chain.insertContent({type: "text", text: prompt + " "}).run();
   };
+
+  useImperativeHandle(starterRef,()=>insertWritingPromptWeb);
 
   const insertScriptureWeb = async (chosenMatch?: ScriptureEditorMatch) => {
     if (!editor) return;
@@ -373,14 +418,14 @@ export function StudyNoteTiptapEditor({
     const { from } = editor.state.selection;
     const deleteFrom = liveMatch?.from || from;
     const deleteTo = liveMatch?.to || from;
-    const html = helpers.richScriptureExpansion(result.reference, result.text, scriptureInsertSettingsRef.current);
+    const html = helpers.richScriptureExpansion(result.reference+" · "+translation, result.text, scriptureInsertSettingsRef.current);
 
     editor
       .chain()
       .focus()
       .deleteRange({ from: deleteFrom, to: deleteTo })
-      .insertContent(html)
-      .insertContent(" ")
+      .insertContent(html+"<p></p>")
+      .unsetAllMarks()
       .run();
 
     setLocalScriptureMatch(null);
@@ -428,8 +473,7 @@ export function StudyNoteTiptapEditor({
   const applyTiptapFormat = (kind: NoteFormatKind) => {
     if (!editor) return;
     const selectedRange = !editor.state.selection.empty;
-    let chain = editor.chain();
-    if (!phoneLayout) chain = chain.focus();
+    const chain = editor.chain().focus(undefined,{scrollIntoView:false});
     if (kind === "undo") chain.undo().run();
     if (kind === "redo") chain.redo().run();
     if (kind === "bold") chain.toggleBold().run();
@@ -448,10 +492,11 @@ export function StudyNoteTiptapEditor({
 
   const editorStyle = {
     backgroundColor: darkMode ? theme.dark.surface : theme.light.surface,
-    border: `1px solid ${darkMode ? "rgba(233, 183, 106, 0.2)" : colors.line}`,
-    borderRadius: 11,
+    border: `1px solid ${darkMode ? theme.dark.line : theme.light.line}`,
+    borderRadius: "0 0 12px 12px",
+    borderTop: "none",
     color: darkMode ? "#f6f2ed" : colors.ink,
-    marginBottom: 14,
+    marginBottom: 4,
     minHeight: noteAreaExpanded ? (phoneLayout ? 360 : 520) : studyFocusMode ? (phoneLayout ? 220 : 260) : phoneLayout ? 190 : 260,
     outline: "none",
     overflow: "hidden"
@@ -469,34 +514,41 @@ export function StudyNoteTiptapEditor({
   return (
     <View ref={wrapRef} style={appStyles.studyNoteEditorWrap}>
       {createElement("style", {
-        children: `${noteThemeCss}.bst-note-editor{box-sizing:border-box;min-height:${editorStyle.minHeight}px;padding:${phoneLayout ? "15px" : "14px"};outline:none;font-size:16px;line-height:24px;overflow-wrap:anywhere;white-space:pre-wrap;color:inherit}.bst-note-editor p{margin:0 0 10px}.bst-note-editor p:last-child{margin-bottom:0}.bst-note-editor ul,.bst-note-editor ol{margin:0 0 10px 26px;padding:0}.bst-note-editor mark{border-radius:4px;padding:0 2px}.bst-note-editor:empty:before{content:attr(data-placeholder);color:${darkMode ? "#8f8678" : "#7c7162"};pointer-events:none}`
+        children: `${noteThemeCss}${quotationCss}${notebookColourCss(value,darkMode)}.bst-note-editor cite{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.bst-note-editor{box-sizing:border-box;min-height:${editorStyle.minHeight}px;padding:${phoneLayout ? "15px" : "14px"};outline:none;font:16px/1.65 -apple-system,BlinkMacSystemFont,sans-serif;overflow-wrap:anywhere;white-space:pre-wrap;color:inherit}.bst-note-editor p{margin:0 0 10px}.bst-note-editor p:last-child{margin-bottom:0}.bst-note-editor ul,.bst-note-editor ol{margin:0 0 10px 26px;padding:0}.bst-note-editor mark{border-radius:4px;padding:0 2px}.bst-note-editor:empty:before{content:attr(data-placeholder);color:${darkMode ? "#8f8678" : "#7c7162"};pointer-events:none}`
       })}
-      <NoteFormatToolbar
-        scriptureButton={scriptureButton}
-        onFormat={applyTiptapFormat}
-        activeFormats={activeNoteFormats}
-        highlightActive={activeNoteFormats.includes("highlight")}
-        highlightColor={scriptureInsertSettings.highlightColor}
-        onOpenHighlightPicker={openEditorHighlightPicker}
-        onOpenSettings={onOpenScriptureSettings}
-        compact={phoneLayout}
-        darkMode={darkMode}
-        moreTools={<>
+      <NotebookToolbar scripture={scriptureButton} active={activeNoteFormats} dark={darkMode}
+        expanded={noteAreaExpanded} expand={()=>setNoteAreaExpanded(v=>!v)}
+        ink={ink} marker={marker || scriptureInsertSettings.highlightColor}
+        format={applyTiptapFormat} settings={onOpenScriptureSettings}
+        tips={()=>setTips(true)} defaultMarker={openEditorHighlightPicker}
+        colour={(highlight,value)=>{
+          if(!editor)return;
+          const chain=editor.chain().focus(undefined,{scrollIntoView:false});
+          const mark=highlight?"highlight":"scriptureTextColor";
+          if(value)chain.setMark(mark,{color:value}).run();
+          else chain.unsetMark(mark).run();
+          syncTiptapState(editor);
+        }}
+        starters={close=>
           <WritingPromptChips
             prompts={writingPrompts}
             customPrompts={customWritingPrompts}
             status={writingPromptStatus}
-            onInsert={insertWritingPromptWeb}
+            onInsert={(text:string)=>{close();insertWritingPromptWeb(text)}}
             onAddCustomPrompt={onAddCustomWritingPrompt}
             onRemoveCustomPrompt={onRemoveCustomWritingPrompt}
-            compact={phoneLayout}
+            compact={false}
             darkMode={darkMode}
           />
-          <NoteEditorSizeControl expanded={noteAreaExpanded} onToggle={() => setNoteAreaExpanded((expanded) => !expanded)} darkMode={darkMode} />
-        </>}
+        }
       />
+      {citation && <NotebookCitation label={citation} dark={darkMode} close={()=>setCitation("")}/>}
+      {tips && <EditorTipsDialog compact={phoneLayout} dark={darkMode} onClose={()=>setTips(false)}/>}
       {createElement("div", { className: darkMode ? "bst-note-theme-dark" : "bst-note-theme-light", style: editorStyle, children: createElement(EditorContent, { editor }) })}
-      {phoneLayout && selectedTextActive && dismissedMobileMiniBarKey !== selectedTextRangeKey && (
+      <div style={{fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif",color:darkMode ? theme.dark.muted : theme.light.muted,fontSize:13,textAlign:"right",marginBottom:6}}>
+        {wordCount} {wordCount===1?"word":"words"}
+      </div>
+      {phoneLayout && !toolbarVisible && selectedTextActive && dismissedMobileMiniBarKey !== selectedTextRangeKey && (
         <MobileNoteFormatBar
           onFormat={applyTiptapFormat}
           highlightColor={scriptureInsertSettings.highlightColor}
@@ -557,7 +609,7 @@ function findTiptapScriptureReferenceBeforeCursor(
   findTypedScriptureReferenceMatches: (text: string) => ScriptureMatch[]
 ) {
   const { from } = editor.state.selection;
-  if (!editor.state.selection.empty) return { textBeforeCursor: "", match: null };
+  if (editor.isActive("citation") || !editor.state.selection.empty) return { textBeforeCursor: "", match: null };
 
   const textMap = getTiptapTextMapBeforeCursor(editor, from);
   const scanStart = Math.max(0, textMap.text.length - 700);

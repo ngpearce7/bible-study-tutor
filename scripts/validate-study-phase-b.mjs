@@ -25,7 +25,10 @@ assert(app.includes("Read the nearby context") && app.includes("studyContextPass
 assert(methods.includes('title: "Respond"') && methods.includes("Keep the passage’s original meaning distinct from your present response."), "Inductive needs a text-grounded response step.");
 assert(app.includes("Review this action tomorrow") && app.includes('preset: "tomorrow"'), "READ needs an explicit next-day action follow-up.");
 assert(app.includes('accessibilityRole="checkbox"') && app.includes("reviewReadActionTomorrow"), "The READ follow-up control must expose checkbox semantics.");
-assert(app.includes("mobileToolbarOpen") && app.includes('accessibilityLabel={mobileToolbarOpen ? "Hide editing tools" : "Show editing tools"}'), "Mobile editing tools must use an accessible collapsed control.");
+const toolbar = read("components/NotebookToolbar.tsx");
+assert(toolbar.includes("Show editing tools") && toolbar.includes("aria-expanded=") && toolbar.includes("Close editing tools") && toolbar.includes("Escape"), "Web editing tools must expose their state and support closing by button or keyboard.");
+assert(app.includes('accessibilityLabel="Show editing tools"') && app.includes("NativeNotebookToolbar") && app.includes("onRequestClose={close}"), "Native editing tools need an accessible trigger and dismissible sheet.");
+assert(app.includes('accessibilityLabel="Hide Scripture"') && app.includes('accessibilityLabel="Show Scripture"') && app.includes('notebookOnly || (studyCompact'), "Desktop Scripture must collapse without unmounting the editor.");
 assert(app.includes('<Modal transparent visible animationType="fade" onRequestClose={onClose}>'), "Editor dialogs must render through a viewport-level modal.");
 assert(app.includes("phoneEditorSettingsCard") && app.includes("editorDialogOverlay"), "Editor settings must stay bounded at desktop and phone sizes.");
 assert(memoryBlank.includes("compact && styles.compactHintText") && memoryBlank.includes("darkMode && styles.darkHintText"), "Memory hints need larger mobile text and a dedicated dark-mode colour.");

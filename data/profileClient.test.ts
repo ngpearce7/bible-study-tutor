@@ -96,8 +96,33 @@ test("locking Journal skips every archive page, hides cached results and blocks 
   try {
     await act(async () => root.render(createElement(PilotServicesContext.Provider, { value: services }, createElement(Probe))));
     expect(container.textContent).toBe("[[],[],[]]");
-    expect(paginated.mock.calls.map(call => call[1])).toEqual(Array(4).fill("skip"));
+    expect(paginated.mock.calls.map(call => call[1])).toEqual(Array(5).fill("skip"));
     await expect(archive()).rejects.toThrow("Unlock");
     expect(mutate).not.toHaveBeenCalled();
+  } finally { paginated.mockReset(); await act(async () => root.unmount()); }
+});
+
+test("history pages advance automatically for search, stay scoped to filters and stop on lock", async () => {
+  const root = createRoot(document.createElement("div"));
+  const loaded: string[] = [];
+  paginated.mockImplementation((_, args) => ({
+    status: "CanLoadMore", results: [], loadMore: () => loaded.push(args.source)
+  }));
+  function Probe({ filter, scan }: { filter: "all" | "highlights"; scan: boolean }) {
+    useJournalPages("owner" as import("../convex/_generated/dataModel").Id<"profiles">, false, filter, scan);
+    return null;
+  }
+  try {
+    await act(async () => root.render(createElement(Probe, {filter:"all",scan:false})));
+    expect(loaded).toEqual([]);
+    await act(async () => root.render(createElement(Probe, {filter:"highlights",scan:true})));
+    expect(loaded).toEqual(["sessions","drafts"]);
+    loaded.length = 0;
+    await act(async () => root.render(createElement(Probe, {filter:"all",scan:true})));
+    expect(loaded).toEqual(["sessions","drafts","checkins","communityPosts"]);
+    const services = { unlockScreen: () => null } as unknown as React.ContextType<typeof PilotServicesContext>;
+    loaded.length = 0;
+    await act(async () => root.render(createElement(PilotServicesContext.Provider, { value: services }, createElement(Probe, {filter:"all",scan:true}))));
+    expect(loaded).toEqual([]);
   } finally { paginated.mockReset(); await act(async () => root.unmount()); }
 });

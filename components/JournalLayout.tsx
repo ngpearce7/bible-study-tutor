@@ -45,7 +45,7 @@ export function JournalButton({
   selected?: boolean;
   expanded?: boolean;
   style?: import("react-native").StyleProp<import("react-native").ViewStyle>;
-  count?: number;
+  count?: number | string;
 }) {
   return (
     <Pressable

@@ -39,10 +39,10 @@ export const helpGuides = defineGuides([
     topic: "Journal", title: "Where are my saved studies and notes?", target: "journal", popular: true, fix: true, preview: "journal",
     keywords: "archive archived recover restore see lost missing draft find older notes go entries reflections meditation encouragement pinned",
     steps: [
-      "Open Journal and clear any filters. Search for a passage such as Mark 1 or a phrase you wrote. Use Filters to narrow the results to studies or drafts.",
-      "To browse by passage, choose Scripture, then the book and chapter. If you remember the date instead, choose Calendar.",
+      "Open Journal and clear any filters. Choose Load complete history to browse older entries, or search for a passage such as Mark 1 or a phrase you wrote. Search automatically checks older entries. Use Filters to narrow the results to studies or drafts.",
+      "To browse by passage, choose Scripture, then the book and chapter. If you remember the date, choose Calendar and tap the month title to jump to an earlier month.",
       "Choose Archive in the three-dot menu on an entry or the Continue studying panel. For other drafts, expand the draft and choose Archive. Reviews stay scheduled and Community sharing stays unchanged.",
-      "Open Journal actions or Filters and choose Archive. Select Restore on a draft or in an entry’s menu. Load older entries to include more results in your search.",
+      "Open Journal actions or Filters and choose Archive. Select Restore on a draft or in an entry’s menu. Search checks the whole archive.",
       "Looking for a note you wrote in Bible? Find the note icon in Bible, select the verse and choose Note. A bookmark alone marks a verse without adding a note."
     ]
   },

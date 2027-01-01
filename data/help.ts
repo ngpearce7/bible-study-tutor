@@ -218,7 +218,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       guideId: "saved-studies", title: "Journal calendar help",
       icon: "calendar-outline",
       summary: "Calendar view helps you return to entries by the day they were created.",
-      tips: ["Tap a day to filter the journal.", "Use Clear date to return to all entries.", "Switch back to Entries for a simple list."]
+      tips: ["Tap the month title to jump to a month with entries, then choose a day.", "Use Clear date to return to all entries.", "Switch back to Entries for a simple list."]
     };
   }
 
@@ -235,7 +235,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
     return {
       guideId: "saved-studies", title: "Journal archive", icon: "archive-outline",
       summary: "Archived writing stays in your account and keeps its pins, highlights and progress.",
-      tips: ["Open an entry’s menu and select Restore to return it to Entries.", "Scheduled reviews still appear when due. Shared posts remain visible to their original audience.", "Use Load older entries to search further back."]
+      tips: ["Open an entry’s menu and select Restore to return it to Entries.", "Scheduled reviews still appear when due. Shared posts remain visible to their original audience.", "Search checks your entire archive. Choose Show more to display more matches."]
     };
   }
   if (tab === "journal" && context.journalFilter && context.journalFilter !== "all") {
@@ -374,7 +374,7 @@ export function getContextHelp(tab: string, context: ContextHelpContext = {}): C
       summary: "Journal is where saved studies, drafts, highlights, reflections, encouragements, and reviews come back together.",
       tips: [
         "In Entries, choose Resume to continue your latest draft or tap a title to open an entry.",
-        "Use Calendar when you remember the date.",
+        "Use Load complete history for older entries. Search, filters and Calendar automatically check earlier pages.",
         "Use Scripture view when you remember the book or chapter.",
         "Open Filters to find drafts, highlights, reviews or pinned entries.",
         "Tap the star to pin or unpin an entry. Use its three-dot menu to archive it. Find archived entries in Filters."

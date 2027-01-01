@@ -1,5 +1,6 @@
 import { JournalContext, PilotServicesContext } from "./journalContext";
-import { useCallback, useMemo, useContext } from "react";
+import { includesJournalSource, type JournalFilter, type JournalSource } from "./journalHistory";
+import { useCallback, useEffect, useMemo, useContext } from "react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { usePaginatedQuery, useMutation as useConvexMutation, useQuery as useConvexQuery } from "convex/react";
@@ -69,7 +70,7 @@ export function useMutation<F extends FunctionReference<"mutation">>(reference: 
 
 // Paginated Journal reads use the same device credential, lock and decryption
 // rules as the original recent lists. Never retain plaintext in component state.
-function useJournalPage(profileId: Id<"profiles"> | null, archived: boolean, source: "sessions" | "drafts" | "checkins" | "communityPosts") {
+function useJournalPage<S extends JournalSource>(profileId: Id<"profiles"> | null, archived: boolean, source: S, scan: boolean, reviewsOnly = false) {
   const services = useContext(PilotServicesContext);
   const key = useContext(JournalContext);
   const enabled = !!profileId && !services?.unlockScreen;
@@ -77,28 +78,52 @@ function useJournalPage(profileId: Id<"profiles"> | null, archived: boolean, sou
   const page = usePaginatedQuery(api.study.journalPage, enabled
     ? credentialArgs(api.study.journalPage, { profileId, archived, source })
     : "skip", { initialNumItems: size });
+  // Page on demand, independently of other sources. Convex invalidates the
+  // subscription when the profile, lock or archive scope changes.
+  useEffect(() => {
+    if (enabled && scan && page.status === "CanLoadMore") page.loadMore(size);
+  }, [enabled, scan, page.status, page.loadMore, size]);
   const decode = services?.decryptRead;
+  // A page append reuses earlier document objects. Decode only new or changed
+  // rows, and drop the cache on lock, scope change, or key rotation.
+  type Row = Extract<(typeof page.results)[number], { _id: Id<S> }>;
+  const decoded = useMemo(() => new WeakMap<object, Row>(), [profileId, key, enabled, decode, archived, source]);
   const rows = useMemo(() => {
     if (!enabled) return [];
     const name = source === "sessions" ? "study:recentSessions" : source === "drafts" ? "study:recentDrafts" : "accountability:recentCheckins";
-    return decode ? decode(key, name, page.results) : page.results;
-  }, [enabled, source, key, decode, page.results]);
-  return { rows, status: page.status, next: () => page.loadMore(size) };
+    // journalPage returns a union, narrowed by the source requested above.
+    const records = (reviewsOnly ? page.results.filter(row => "reviewStatus" in row && row.reviewStatus === "scheduled") : page.results) as Row[];
+    if (!decode || !key) return records;
+    return records.map(row => {
+      if (!decoded.has(row)) decoded.set(row, decode(key, name, [row])[0]);
+      return decoded.get(row)!;
+    });
+  }, [enabled, source, key, decode, decoded, reviewsOnly, page.results]);
+  return { rows, source, status: page.status };
 }
 
-export function useJournalPages(profileId: Id<"profiles"> | null, archived: boolean) {
-  const sessions = useJournalPage(profileId, archived, "sessions");
-  const drafts = useJournalPage(profileId, archived, "drafts");
-  const checkins = useJournalPage(profileId, archived, "checkins");
-  const posts = useJournalPage(profileId, archived, "communityPosts");
-  const pages = [sessions, drafts, checkins, posts];
+export function useJournalPages(
+  profileId: Id<"profiles"> | null, archived: boolean, filter: JournalFilter = "all",
+  scan = false, reviewOverflow = false
+) {
+  const include = (source: JournalSource) => includesJournalSource(filter, source);
+  const sessions = useJournalPage(profileId, archived, "sessions", scan && include("sessions"));
+  const drafts = useJournalPage(profileId, archived, "drafts", scan && include("drafts"));
+  const checkins = useJournalPage(profileId, archived, "checkins", scan && include("checkins"));
+  const posts = useJournalPage(profileId, archived, "communityPosts", scan && include("communityPosts"));
+  const olderReviews = useJournalPage(reviewOverflow ? profileId : null, true, "sessions", reviewOverflow, true);
+  const relevant = [sessions, drafts, checkins, posts].filter(p => include(p.source));
+  if (reviewOverflow) relevant.push(olderReviews);
+  const more = relevant.filter(p => p.status === "CanLoadMore");
   return {
     sessions: sessions.rows,
     drafts: drafts.rows,
+    archivedReviews: olderReviews.rows,
     checkins: [...checkins.rows, ...posts.rows].sort((a, b) => b.createdAt - a.createdAt),
-    loading: pages.some(p => p.status === "LoadingFirstPage" || p.status === "LoadingMore"),
-    loadMore: pages.some(p => p.status === "CanLoadMore")
-      ? () => pages.forEach(p => { if (p.status === "CanLoadMore") p.next(); })
-      : undefined
+    loading: !!profileId && relevant.some(p => p.status === "LoadingFirstPage" || p.status === "LoadingMore"
+      || (scan && p.status === "CanLoadMore")),
+    pinsComplete: [sessions, checkins, posts].every(p => p.status === "Exhausted"),
+    highlightsComplete: [sessions, drafts].every(p => p.status === "Exhausted"),
+    hasMore: more.length > 0
   };
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { methods } from "@/data/methods";
 import { communityReferences } from "@/data/communityScripture";
 import { ContinueStudying, JournalButton, JournalScripture, JournalTitle, journalPalette, j } from "./JournalLayout";
@@ -21,7 +21,7 @@ import { AppButton, colors } from "@/components/ui";
 export function JournalTab(props: any) {
   const {
     styles,
-    changeArchive, journalLoading, loadMoreJournal, activePinCount,
+    highlightsComplete, changeArchive, journalLoading, loadMoreJournal, activePinCount,
     contextHelpControl, pickResumeStepIndex, translation, openBible,
     journalDarkMode,
     phoneLayout,
@@ -245,14 +245,29 @@ export function JournalTab(props: any) {
   const overview = journalView === "list" && !filtered;
   const latest = overview && showDraftsSection && methods.some(m => m.id === visibleDrafts[0]?.methodId) ? visibleDrafts[0] : null;
   const draftsToShow = latest ? visibleDrafts.slice(1) : visibleDrafts;
+  // Keep long histories out of the mobile view tree until requested.
+  const [draftLimit, setDraftLimit] = useState(12);
+  const [resultLimit, setResultLimit] = useState(24);
+  useEffect(() => {
+    setDraftLimit(12);
+    setResultLimit(24);
+  }, [journalFilter, journalSearchTerm, journalDateFilterKey, selectedJournalScriptureBook, selectedJournalScriptureChapter]);
+  const resultCount = journalFilter === "highlights" ? highlightJournalEntries.length : journalEntries.length;
+  const found = resultCount + (showDraftsSection ? visibleDrafts.length : 0);
+  let remaining = resultLimit;
+  const visibleGroups = groupedJournalEntries.flatMap((group: any) => {
+    const entries = group.entries.slice(0, remaining);
+    remaining -= entries.length;
+    return entries.length ? [{ ...group, entries }] : [];
+  });
   const entryStyle = [j.entry, {borderColor:c.line}, phoneLayout && {padding:10,paddingRight:6}];
   const groupTitle = [j.heading, {color:c.ink,fontSize:phoneLayout ? 17 : 19}];
-  const shortcut = (key: string, text: string, count: number | undefined, icon: keyof typeof Ionicons.glyphMap) =>
+  const shortcut = (key: string, text: string, count: number | string | undefined, icon: keyof typeof Ionicons.glyphMap) =>
     <JournalButton label={count === undefined ? text : text + " (" + count + ")"} text={text} count={count} color={c.blue} icon={icon} onPress={() => choose(key)} />;
   const shortcuts = <>
     {shortcut("pinned","Pinned",activePinCount,"star-outline")}
     {shortcut("reviews","Reviews due",dueStudyReviewCount,"time-outline")}
-    {shortcut("highlights","Highlights",archiveOpen ? undefined : totalSavedHighlightCount,"color-wand-outline")}
+    {shortcut("highlights","Highlights",archiveOpen || highlightsComplete === false ? undefined : totalSavedHighlightCount,"color-wand-outline")}
   </>;
   return (
     <View style={[j.shell, {backgroundColor:c.surface,borderColor:c.line}, phoneLayout && {padding:12,gap:15}]}>
@@ -276,6 +291,8 @@ export function JournalTab(props: any) {
       {menu === "tools" && <View style={[j.panel,{backgroundColor:c.soft}]}>
         <View style={j.wrap}>
           {shortcuts}
+          {!!loadMoreJournal && <JournalButton label="Browse complete journal history" text="Load complete history" icon="time-outline" color={c.blue}
+            onPress={() => { setMenu(""); loadMoreJournal(); }}/> }
           <JournalButton label="Open Journal archive" text="Archive" icon="archive-outline" color={c.blue} onPress={() => choose("archive")}/>
           <JournalButton label="Show drafts" text="Drafts" icon="create-outline" color={c.blue} onPress={() => choose("drafts")}/>
           <EncryptionBadge mode="journal" dark={journalDarkMode}/>
@@ -310,15 +327,19 @@ export function JournalTab(props: any) {
           color={journalFilter === key ? c.onButton : c.blue} onPress={() => choose(key)}/>)}
       </View>}
       {filtered && <View style={[j.wrap,{justifyContent:"space-between"}]}>
-        <Text style={{color:c.muted}}>{activeJournalFilterLabel} · {journalFilter === "highlights" ? highlightJournalEntries.length : journalEntries.length + (showDraftsSection ? visibleDrafts.length : 0)} shown</Text>
+        <Text style={{color:c.muted}}>{activeJournalFilterLabel} · {found} found</Text>
         <JournalButton label="Clear all filters and search" text="Clear all" color={c.blue} onPress={() => {
           setJournalSearch(""); choose("all"); setJournalDateFilterKey(""); setSelectedJournalScripture("",0);
         }}/>
       </View>}
+      {journalLoading && <Text accessibilityLiveRegion="polite" style={{color:c.muted}}>
+        {journalSearchTerm ? "Searching journal history…" : "Loading journal history…"}
+      </Text>}
       {journalView === "calendar" && (
         <JournalCalendar
           styles={styles}
           monthStart={journalCalendarMonth}
+          onJumpMonth={(month: number) => { setJournalDateFilterKey(""); setJournalCalendarMonth(month); }}
           items={journalCalendarItems}
           selectedDateKey={journalDateFilterKey}
           onSelectDate={setJournalDateFilterKey}
@@ -327,7 +348,7 @@ export function JournalTab(props: any) {
           darkMode={journalDarkMode}
         />
       )}
-      {journalView === "scripture" && (
+      {journalView === "scripture" && (!journalLoading || journalScriptureBookSections.length > 0) && (
         <JournalScriptureBrowser
           styles={styles}
           sections={journalScriptureBookSections}
@@ -388,7 +409,7 @@ export function JournalTab(props: any) {
       {showDraftsSection && draftsToShow.length > 0 && (
         <View style={{gap:10}}>
           <Text style={groupTitle}>{archiveOpen ? "Archived drafts" : latest ? "Other drafts" : "In progress"}</Text>
-          {draftsToShow.map((draft: any) => {
+          {draftsToShow.slice(0,draftLimit).map((draft: any) => {
             const draftEntryId = `draft:${draft._id}`;
             const expanded = isJournalEntryExpanded(draftEntryId);
             const step = pickResumeStepIndex(draft.answers, draft.stepIndex, draft.methodId);
@@ -440,13 +461,15 @@ export function JournalTab(props: any) {
               </View>
             );
           })}
+          {draftsToShow.length > draftLimit && <JournalButton label="Show more drafts" text="Show more drafts"
+            color={c.blue} icon="chevron-down-outline" onPress={() => setDraftLimit(n => n + 12)}/>}
         </View>
       )}
       {showHighlightsSection && (
         <View style={{gap:10}}>
           <Text style={[styles.sectionTitle, journalDarkMode && styles.accountDarkTitle]}>Highlights</Text>
           <Text style={[styles.sectionHelp, journalDarkMode && styles.accountDarkMutedText]}>Use Create reflection to turn marked verses into a key insight, prayer, and next step.</Text>
-                {highlightJournalEntries.map((item: any) => {
+                {highlightJournalEntries.slice(0,resultLimit).map((item: any) => {
             const expanded = isJournalEntryExpanded(item.id) || activeReflectionEntryId === item.id;
             return (
               <View key={item.id} style={entryStyle}>
@@ -515,7 +538,7 @@ export function JournalTab(props: any) {
       )}
       {journalEntries.length > 0 && (
         <View style={{gap:20}}>
-          {groupedJournalEntries.map((group: any) => (
+          {visibleGroups.map((group: any) => (
             <View key={group.title} style={{gap:10}}>
               <Text accessibilityRole="header" style={groupTitle}>{group.title}</Text>
               {group.entries.map((entry: any) => {
@@ -544,8 +567,9 @@ export function JournalTab(props: any) {
         const ref = communityReferences(entry.passage || "").find(match => match.label === entry.passage?.trim())?.passage;
         const due = entry.answers && !memoryMeditation && entry.reviewStatus === "scheduled" && isStudyReviewDue(entry);
         const method = methods.find(m => m.id === entry.methodId);
-        const description = memoryMeditation ? "Memory meditation" : entry.answers
+        const entryType = memoryMeditation ? "Memory meditation" : entry.answers
           ? "Guided study · " + (method?.short || entry.methodName) : journalHeaderStatus;
+        const description = ["Today","Yesterday"].includes(group.title) ? entryType : entryType + " · " + formatJournalCreatedDate(entry);
         const openPassage = () => ref && openBible(ref, []);
         const reviewNow = () => {
           setMenu("");
@@ -836,8 +860,9 @@ export function JournalTab(props: any) {
           )}
         </View>
       )}
-      {journalLoading ? <Text accessibilityLiveRegion="polite" style={{color:c.muted}}>Loading entries…</Text>
-        : !!loadMoreJournal && <JournalButton label="Load older entries" text="Load older entries" icon="chevron-down-outline" color={c.blue}
+      {resultCount > resultLimit ? <JournalButton label="Show more results" text={`Show more (${resultCount - resultLimit} remaining)`}
+          icon="chevron-down-outline" color={c.blue} style={[j.outline,{borderColor:c.line}]} onPress={() => setResultLimit(n => n + 24)}/>
+        : !journalLoading && !!loadMoreJournal && <JournalButton label="Load complete history" text="Load complete history" icon="chevron-down-outline" color={c.blue}
           style={[j.outline,{borderColor:c.line}]} onPress={loadMoreJournal}/>}
       <Modal transparent visible={!!pendingDeleteJournalEntry} animationType="fade" onRequestClose={closeDeleteJournalDialog}>
         <View {...deleteDialogAccessibilityProps} style={[styles.printOptionsOverlay, styles.editorDialogOverlay]}>

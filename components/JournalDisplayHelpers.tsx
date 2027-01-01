@@ -1,7 +1,7 @@
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "./MeditationIcons";
-import { createElement } from "react";
+import { createElement, useState } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
 import { colors } from "@/components/ui";
@@ -249,22 +249,45 @@ export function PassageMarkupSummary({ styles, markups, darkMode = false }: any)
   );
 }
 
-export function JournalCalendar({ styles, monthStart, items, selectedDateKey, onSelectDate, onPreviousMonth, onNextMonth, darkMode = false }: any) {
+export function JournalCalendar({ styles, monthStart, items, selectedDateKey, onSelectDate, onJumpMonth, onPreviousMonth, onNextMonth, darkMode = false }: any) {
   const cells = buildJournalCalendarCells(monthStart, items);
+  const [choosing, setChoosing] = useState(false);
+  const current = new Date();
+  const thisMonth = new Date(current.getFullYear(), current.getMonth(), 1).getTime();
+  const months = new Set<number>([thisMonth]);
+  if (choosing) for (const item of items) {
+    const date = new Date(item.timestamp);
+    months.add(new Date(date.getFullYear(), date.getMonth(), 1).getTime());
+  }
+  const monthLabel = (value: number) => new Date(value).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
   return (
     <View style={[styles.journalCalendarBox, darkMode && styles.accountDarkSection]}>
       <View style={styles.journalCalendarHeader}>
-        <Pressable onPress={onPreviousMonth} style={[styles.calendarMonthButton, darkMode && styles.homeDarkIconBubble]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Previous month" hitSlop={5} onPress={onPreviousMonth} style={[styles.calendarMonthButton, darkMode && styles.homeDarkIconBubble]}>
           <Ionicons name="chevron-back-outline" size={18} color={darkMode ? "#d4a768" : colors.oliveDark} />
         </Pressable>
-        <Text style={[styles.journalCalendarTitle, darkMode && styles.accountDarkTitle]}>
-          {new Date(monthStart).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
-        </Text>
-        <Pressable onPress={onNextMonth} style={[styles.calendarMonthButton, darkMode && styles.homeDarkIconBubble]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Choose month, ${monthLabel(monthStart)}`}
+          accessibilityState={{expanded:choosing}} onPress={() => setChoosing(open => !open)}
+          style={{flex:1, minHeight:44, flexDirection:"row", alignItems:"center", justifyContent:"center", gap:5}}>
+          <Text style={[styles.journalCalendarTitle, {flexShrink:1,textAlign:"center"}, darkMode && styles.accountDarkTitle]}>{monthLabel(monthStart)}</Text>
+          <Ionicons name={choosing ? "chevron-up-outline" : "chevron-down-outline"} size={16} color={darkMode ? "#d4a768" : colors.oliveDark}/>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Next month" hitSlop={5} onPress={onNextMonth} style={[styles.calendarMonthButton, darkMode && styles.homeDarkIconBubble]}>
           <Ionicons name="chevron-forward-outline" size={18} color={darkMode ? "#d4a768" : colors.oliveDark} />
         </Pressable>
       </View>
+      {choosing && <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
+        {[...months].sort((a,b) => b-a).map(month => (
+          <Pressable key={month} accessibilityRole="button" accessibilityState={{selected:monthStart === month}}
+            onPress={() => {setChoosing(false); onJumpMonth(month);}}
+            style={[styles.readerBookChip, darkMode && styles.printDarkOptionChip, monthStart === month && styles.activeReaderBookChip,{minHeight:44,justifyContent:"center"}]}>
+            <Text style={[styles.readerBookText, darkMode && styles.accountDarkMutedText, monthStart === month && styles.activeReaderBookText]}>
+              {month === thisMonth ? "This month" : monthLabel(month)}
+            </Text>
+          </Pressable>
+        ))}
+      </View>}
       <View style={styles.calendarWeekdayRow}>
         {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
           <Text key={`${day}-${index}`} style={[styles.calendarWeekday, darkMode && styles.accountDarkMutedText]}>{day}</Text>
@@ -276,6 +299,8 @@ export function JournalCalendar({ styles, monthStart, items, selectedDateKey, on
           return (
             <Pressable
               key={cell.dateKey}
+              accessibilityRole="button" accessibilityState={{selected}}
+              accessibilityLabel={`${cell.dateKey}, ${cell.count} ${cell.count === 1 ? "entry" : "entries"}`}
               onPress={() => onSelectDate(selected ? "" : cell.dateKey)}
               style={[
                 styles.calendarDayCell,

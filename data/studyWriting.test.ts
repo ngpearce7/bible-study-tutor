@@ -33,7 +33,8 @@ test("only presentation preferences are read", () => {
 });
 test("small desktop widths constrain both panes without losing the preferred split", () => {
   expect(fitSplit(35, 820)).toBe(41);
-  expect(fitSplit(65, 820)).toBe(59);
+  expect(fitSplit(65, 820)).toBe(52);
+  expect(fitSplit(65, 1000)).toBe(61);
   expect(fitSplit(35, 1200)).toBe(35);
   expect(fitSplit(80, 1200)).toBe(65);
   expect(fitSplit(44.7, 1200)).toBe(45);

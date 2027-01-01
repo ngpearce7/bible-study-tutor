@@ -29,7 +29,7 @@ import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from
 import { styles } from "@/components/appStyles";
 import { EarlierStudyAnswers } from "@/components/EarlierStudyAnswers";
 import { earlierStudyAnswers } from "@/data/studyEarlierAnswers";
-import { StudyHeader, Tool, w, studyPalette, type StudyPanel } from "@/components/StudyWorkspace";
+import { StudyHeader, Tool, w, studyPalette, studyPanelProps, type StudyPanel } from "@/components/StudyWorkspace";
 import { serif } from "@/components/scriptureType";
 import { ScripturePane, WritingContext, WritingSettings, useStudyWriting } from "@/components/StudyWriting";
 import { writingLeading } from "@/data/studyWriting";
@@ -1215,6 +1215,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [studyPanel, openStudyPanel] = useState<StudyPanel>("");
   const [workspaceWidth, setWorkspaceWidth] = useState(0);
   const starterRef = useRef<((text:string)=>void) | null>(null);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [studyBook, setStudyBook] = useState(true);
   const studyPositions = useRef([0, 0]);
   const [showHighlightKey, setShowHighlightKey] = useState(false);
@@ -8594,6 +8595,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     setHistoryKey("");
     openStudyPanel("");
+    setEvidenceOpen(false);
     setStudyBook(step.responseType === "none");
     setShowHighlightKey(false);
     studyPositions.current = [0, 0];
@@ -10249,7 +10251,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <View onLayout={e=>setWorkspaceWidth(e.nativeEvent.layout.width)}
               style={studying && !studyCompact ? {flexDirection:"row",alignItems:"flex-start"} : undefined}>
               {studyPhase !== "saved" && (
-              <ScripturePane desktop={studying && !studyCompact} width={workspaceWidth}
+              <ScripturePane tabbed={studying && studyCompact} desktop={studying && !studyCompact} width={workspaceWidth}
                 writing={studyWriting} dark={studyDarkMode} wide={!!reading.prefs.width}
                 hidden={notebookOnly || (studyCompact && studying && !studyBook)}>
                 {!studyCompact && <View style={[w.row,{justifyContent:"space-between"}]}>
@@ -10377,7 +10379,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
               </ScripturePane>
               )}
-              <View style={studying ? [studyCompact ? w.mobile : [w.pane,{borderLeftWidth:1,borderColor:studyColors.line}],
+              <View {...studyPanelProps(studying && studyCompact, "Notebook")} style={studying ? [studyCompact ? w.mobile : [w.pane,{borderLeftWidth:1,borderColor:studyColors.line}],
                 notebookOnly && {borderLeftWidth:0,maxWidth:950,marginHorizontal:"auto"},
                 studyCompact && studyBook && {display:"none"}] : studyPhase === "review" ? w.mobile : undefined}>
               {studyPhase === "saved" && savedStudySummary ? (
@@ -10563,7 +10565,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             )}
                             {contemplativeTimerSeconds > 0 && (
                               <Pressable accessibilityRole="button" onPress={() => { setContemplativeTimerRunning(false); setContemplativeTimerSeconds(0); }} style={styles.methodSupportClear}>
-                                <Text style={styles.methodSupportClearText}>Reset</Text>
+                                <Text style={[styles.methodSupportClearText, studyDarkMode && styles.studyDarkAccentText]}>Reset</Text>
                               </Pressable>
                             )}
                           </View>
@@ -10579,7 +10581,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                           <Text style={[styles.feedbackTitle, { flexShrink: 1 }, studyDarkMode && styles.studyDarkAccentText]}>Worked example · not your response</Text>
                         </View>
                         <Pressable accessibilityRole="button" accessibilityLabel="Hide worked example" onPress={() => setMethodExampleModeId("")} style={styles.methodSupportClear}>
-                          <Text style={styles.methodSupportClearText}>Hide</Text>
+                          <Text style={[styles.methodSupportClearText, studyDarkMode && styles.studyDarkAccentText]}>Hide</Text>
                         </Pressable>
                       </View>
                       <Text style={[styles.methodGuidedExampleText, studyDarkMode && styles.accountDarkText]}>{step.example}</Text>
@@ -10596,7 +10598,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         {!!studyMethodState.focusText && <Text numberOfLines={4} style={[styles.methodFocusReminderText, studyDarkMode && styles.accountDarkMutedText]}>{studyMethodState.focusText}</Text>}
                       </View>
                       <Pressable accessibilityRole="button" onPress={() => goToStudyStep(0)} style={styles.methodSupportClear}>
-                        <Text style={styles.methodSupportClearText}>Edit</Text>
+                        <Text style={[styles.methodSupportClearText, studyDarkMode && styles.studyDarkAccentText]}>Edit</Text>
                       </Pressable>
                     </View>
                   )}
@@ -10622,30 +10624,46 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         </Pressable>
                         {(studyMethodState.focusText || studyMethodState.focusVerseKeys.length > 0) && (
                           <Pressable accessibilityRole="button" onPress={() => setStudyMethodState((current) => ({ ...current, focusText: "", focusVerseKeys: [] }))} style={styles.methodSupportClear}>
-                            <Text style={styles.methodSupportClearText}>Clear focus</Text>
+                            <Text style={[styles.methodSupportClearText, studyDarkMode && styles.studyDarkAccentText]}>Clear focus</Text>
                           </Pressable>
                         )}
                       </View>
                     </View>
                   )}
                   {method.id === "oia" && step.title === "Interpret" && (
-                    <View style={[styles.methodSupportBox, studyDarkMode && styles.accountDarkSection]}>
-                      <View style={styles.feedbackHeader}>
-                        <Ionicons name="bookmark-outline" size={18} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                        <Text style={[styles.feedbackTitle, studyDarkMode && styles.studyDarkAccentText]}>Verses supporting your interpretation</Text>
-                      </View>
-                      <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Optional: select the verses in Scripture that most clearly support the meaning you wrote. Saving them keeps their references beside your interpretation in Review. It does not insert verse text, create a hyperlink, or share anything.</Text>
-                      {!!evidenceVerses.length && <Text style={[styles.methodSupportReference, studyDarkMode && styles.accountDarkTitle]}>Saved evidence: {formatStudyVerseReferences(evidenceVerses)}</Text>}
-                      <View style={styles.methodSupportActions}>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Save selected verses as evidence for your interpretation" onPress={useSelectedVersesAsEvidence} style={[styles.methodSupportAction, studyDarkMode && styles.homeDarkResumeButton]}>
-                          <Text style={[styles.methodSupportActionText, studyDarkMode && styles.homeDarkResumeButtonText]}>{evidenceVerses.length ? "Add selected as evidence" : "Save selected as evidence"}</Text>
-                        </Pressable>
-                        {!!studyMethodState.evidenceVerseKeys.length && (
-                          <Pressable accessibilityRole="button" accessibilityLabel="Clear saved interpretation evidence" onPress={() => setStudyMethodState((current) => ({ ...current, evidenceVerseKeys: [] }))} style={styles.methodSupportClear}>
-                            <Text style={styles.methodSupportClearText}>Clear evidence</Text>
-                          </Pressable>
-                        )}
-                      </View>
+                    <View style={{ gap: 6 }}>
+                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: evidenceOpen }}
+                        aria-expanded={evidenceOpen} onPress={() => setEvidenceOpen(open => !open)}
+                        style={[w.row, { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, backgroundColor: studyColors.soft }]}>
+                        <Ionicons name="bookmark-outline" size={17} color={studyColors.blue} />
+                        <Text style={{ flex: 1, fontWeight: "600", color: studyColors.blue }}>Supporting verses ({evidenceVerses.length})</Text>
+                        <Ionicons name={evidenceOpen ? "chevron-up" : "chevron-down"} size={18} color={studyColors.blue} />
+                      </Pressable>
+                      {evidenceOpen && (
+                        <View style={[styles.methodSupportBox, studyDarkMode && styles.accountDarkSection]}>
+                          <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>
+                            Select verses in Scripture to save their references beside your interpretation in Review. This keeps your answer unchanged and private.
+                          </Text>
+                          {!!evidenceVerses.length && <Text style={[styles.methodSupportReference, studyDarkMode && styles.accountDarkTitle]}>Saved evidence: {formatStudyVerseReferences(evidenceVerses)}</Text>}
+                          <View style={styles.methodSupportActions}>
+                            {!selectedVerses.length && (studyCompact || notebookOnly) ? (
+                              <Pressable accessibilityRole="button" onPress={() => studyCompact ? switchStudyPane(true) : studyWriting.change({ hidden: false })}
+                                style={[styles.methodSupportAction, studyDarkMode && styles.homeDarkResumeButton, { minHeight: 44 }]}>
+                                <Text style={[styles.methodSupportActionText, studyDarkMode && styles.homeDarkResumeButtonText]}>Show Scripture</Text>
+                              </Pressable>
+                            ) : (
+                              <Pressable accessibilityRole="button" accessibilityLabel="Save selected verses as evidence for your interpretation" onPress={useSelectedVersesAsEvidence} style={[styles.methodSupportAction, studyDarkMode && styles.homeDarkResumeButton, { minHeight: 44 }]}>
+                                <Text style={[styles.methodSupportActionText, studyDarkMode && styles.homeDarkResumeButtonText]}>{evidenceVerses.length ? "Add selected as evidence" : "Save selected as evidence"}</Text>
+                              </Pressable>
+                            )}
+                            {!!studyMethodState.evidenceVerseKeys.length && (
+                              <Pressable accessibilityRole="button" accessibilityLabel="Clear saved interpretation evidence" onPress={() => setStudyMethodState((current) => ({ ...current, evidenceVerseKeys: [] }))} style={[styles.methodSupportClear, { minHeight: 44, justifyContent: "center" }]}>
+                                <Text style={[styles.methodSupportClearText, studyDarkMode && styles.studyDarkAccentText]}>Clear evidence</Text>
+                              </Pressable>
+                            )}
+                          </View>
+                        </View>
+                      )}
                     </View>
                   )}
                   {method.id === "coma" && step.title === "Context" && (
@@ -14443,9 +14461,9 @@ function formatStudyVerseReferences(verses: BibleVerse[]) {
   if (!verses.length) return "";
   const first = verses[0];
   const sameChapter = verses.every((verse) => verse.book_name === first.book_name && verse.chapter === first.chapter);
-  if (!sameChapter) return verses.map((verse) => `${verse.book_name} ${verse.chapter}:${verse.verse}`).join(", ");
+  if (!sameChapter) return verses.map((verse) => `${normalizeBibleBookName(verse.book_name)} ${verse.chapter}:${verse.verse}`).join(", ");
   const verseNumbers = verses.map((verse) => verse.verse);
-  return `${first.book_name} ${first.chapter}:${verseNumbers.join(", ")}`;
+  return `${normalizeBibleBookName(first.book_name)} ${first.chapter}:${verseNumbers.join(", ")}`;
 }
 
 function localDayKey(date = new Date()) {

@@ -36,6 +36,13 @@ export type StudyPanel =
   | "Original language"
   | "Tutor feedback"
   | "";
+export function studyPanelProps(active: boolean, pane: "Scripture" | "Notebook") {
+  return active && Platform.OS === "web"
+    ? { nativeID: "study-panel-" + pane, role: "tabpanel" as const,
+        "aria-labelledby": "study-tab-" + pane, tabIndex: 0 as const }
+    : {};
+}
+
 export function studyPalette(dark: boolean) {
   return dark
     ? {
@@ -282,6 +289,8 @@ export function StudyHeader(p: Props) {
               />
             </View>
             <View
+              accessibilityRole="tablist"
+              accessibilityLabel="Study workspace"
               style={{
                 flexDirection: "row",
                 borderRadius: 30,
@@ -296,6 +305,20 @@ export function StudyHeader(p: Props) {
                   <Pressable
                     key={title}
                     accessibilityRole="tab"
+                    accessibilityLabel={title}
+                    nativeID={"study-tab-" + title}
+                    {...(Platform.OS === "web" && {
+                      "aria-selected": selected,
+                      "aria-controls": "study-panel-" + title,
+                      tabIndex: selected ? 0 as const : -1 as const,
+                      onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+                        if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+                        event.preventDefault();
+                        const nextBook = event.key === "Home" || (event.key !== "End" && i === 1);
+                        p.switchPane(nextBook);
+                        document.getElementById(nextBook ? "study-tab-Scripture" : "study-tab-Notebook")?.focus();
+                      },
+                    })}
                     accessibilityState={{ selected }}
                     onPress={() => p.switchPane(i === 0)}
                     style={[

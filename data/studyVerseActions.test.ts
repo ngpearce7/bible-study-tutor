@@ -25,3 +25,9 @@ test("pins accumulate without duplicates and unpin only the chosen verses", () =
   expect(toggleStudyPins(combined, ["a", "c"])).toEqual(["b"]);
   expect(initial).toEqual(["a", "b"]);
 });
+
+test("Psalm citations use the singular without changing source verse keys", () => {
+  const verses = [3, 4].map(verse => ({ book_name: "Psalms", chapter: 23, verse, text: "Line" }));
+  expect(studyExcerpts(verses, "WEB")[0].reference).toBe("Psalm 23:3–4");
+  expect(verses[0].book_name).toBe("Psalms");
+});

@@ -47,7 +47,9 @@ export function readWritingPrefs(raw: string | null): WritingPrefs {
 export function splitBounds(width: number) {
   const min =
     width > 0 ? Math.min(50, Math.max(35, Math.ceil(33000 / width))) : 35;
-  return { min, max: 100 - min };
+  // Reserve 340px of writing space plus pane padding and borders where possible.
+  const notebook = width > 0 ? Math.min(50, Math.max(35, Math.ceil(39000 / width))) : 35;
+  return { min, max: 100 - notebook };
 }
 export function fitSplit(percent: number, width: number) {
   const { min, max } = splitBounds(width);

@@ -25,7 +25,7 @@ import {
   type WritingPrefs,
 } from "@/data/studyWriting";
 import { serif } from "./scriptureType";
-import { studyPalette, w } from "./StudyWorkspace";
+import { studyPanelProps, studyPalette, w } from "./StudyWorkspace";
 
 export const WritingContext = createContext(writingDefaults);
 export function useStudyWriting(profile: string) {
@@ -65,6 +65,7 @@ type Writing = ReturnType<typeof useStudyWriting>;
 
 // Keep drag frames local. Neither the notebook nor its selection is replaced.
 export function ScripturePane({
+  tabbed,
   children,
   desktop,
   hidden,
@@ -74,6 +75,7 @@ export function ScripturePane({
   width,
 }: {
   children: ReactNode;
+  tabbed: boolean;
   desktop: boolean;
   hidden: boolean;
   wide: boolean;
@@ -112,6 +114,7 @@ export function ScripturePane({
   }, [active, writing.key, width]);
   return (
     <View
+      {...studyPanelProps(tabbed, "Scripture")}
       style={[
         desktop ? w.pane : w.mobile,
         desktop && { zIndex: 1 },
@@ -238,6 +241,7 @@ export function WritingSettings({
             key={s}
             accessibilityRole="button"
             accessibilityState={{ selected: selected === i }}
+            aria-pressed={selected === i}
             onPress={() => select(i)}
             style={{
               flex: 1,
@@ -296,7 +300,7 @@ export function WritingSettings({
         <Ionicons name="options-outline" size={20} color={c.blue} />
       </Pressable>
       {open && (
-        <Modal visible transparent animationType="fade" onRequestClose={close}>
+        <Modal visible transparent aria-labelledby="study-writing-title" animationType="fade" onRequestClose={close}>
           <View
             style={{
               flex: 1,
@@ -312,7 +316,7 @@ export function WritingSettings({
               style={{ position: "absolute", inset: 0 }}
             />
             <View
-              accessibilityViewIsModal
+              accessibilityViewIsModal={Platform.OS !== "web" ? true : undefined}
               style={{
                 backgroundColor: c.surface,
                 width: "100%",
@@ -325,6 +329,7 @@ export function WritingSettings({
             >
               <View style={[w.row, { justifyContent: "space-between" }]}>
                 <Text
+                  nativeID="study-writing-title"
                   accessibilityRole="header"
                   style={{
                     color: c.ink,

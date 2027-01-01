@@ -1,3 +1,4 @@
+import { normalizeBibleBookName } from "./bibleLibrary";
 import type { BibleVerse } from "./biblePassage";
 import { readerLayout } from "./readerLayout";
 
@@ -29,7 +30,7 @@ export function studyExcerpts(
     const end = group.length === 1 ? "" : "–" + group[group.length - 1].verse;
     return {
       reference:
-        first.book_name + " " + first.chapter + ":" + first.verse + end,
+        normalizeBibleBookName(first.book_name) + " " + first.chapter + ":" + first.verse + end,
       text: group
         .map((verse) => readerLayout(verse, translation, false).text.trim())
         .join(" "),

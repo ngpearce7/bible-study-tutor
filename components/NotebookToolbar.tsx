@@ -59,9 +59,9 @@ const css = `
 .bst-tools .book{display:flex;width:36px}
 .bst-tools.small{gap:0;justify-content:space-between;padding:4px 0}
 .bst-tools.small button,.bst-tools.small .book{min-width:44px;height:44px;padding:0 3px}
-.bst-tools-menu{position:fixed;z-index:99999;overflow-y:auto;overscroll-behavior:contain;border-radius:15px;box-shadow:0 12px 42px #071c3630;background:var(--paper);padding:10px;width:min(300px,96vw)}
+.bst-tools-menu{position:fixed;z-index:99999;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:58px 14px;border-radius:15px;box-shadow:0 12px 42px #071c3630;background:linear-gradient(transparent,var(--paper) 65%) bottom/100% 36px no-repeat local,linear-gradient(transparent,var(--line)) bottom/100% 12px no-repeat scroll,var(--paper);padding:10px;width:min(300px,96vw)}
 .bst-tools-menu>button,.bst-tools-menu>label{display:flex;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:0 10px;align-items:center}
-.bst-tools-menu header{display:flex;justify-content:space-between;align-items:center;padding-left:10px}
+.bst-tools-menu header{position:sticky;top:-10px;background:var(--paper);z-index:1;display:flex;justify-content:space-between;align-items:center;padding-left:10px}
 .bst-tools-menu header button{width:44px;height:44px}
 .bst-tools-menu .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:3px 0 6px}
 .bst-tools-menu .swatches button{height:44px}
@@ -110,7 +110,7 @@ export function NotebookToolbar(p: Props) {
         height = view?.height || innerHeight,
         bottom = top + height;
       const sheet = innerWidth < 760;
-      box.style.maxHeight = (height < 450 ? height - 12 : height * 0.75) + "px";
+      box.style.maxHeight = Math.max(0, height - 16) + "px";
       box.style.width = sheet ? "min(96vw,420px)" : "min(96vw,300px)";
       box.style.left =
         (sheet
@@ -127,6 +127,7 @@ export function NotebookToolbar(p: Props) {
               Math.min(r.bottom + 5, bottom - box.offsetHeight - 5),
             )) + "px";
     }
+    if (panel.current) panel.current.scrollTop = 0;
     position();
     const observer = new ResizeObserver(position);
     observer.observe(panel.current!);

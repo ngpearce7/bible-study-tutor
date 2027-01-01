@@ -125,3 +125,40 @@ export function connectedHistory(
     })
     .sort((a, b) => b.date - a.date);
 }
+
+type StudyMemory = {
+  _id: string;
+  profileId: string;
+  reference: string;
+  updatedAt: number;
+  archivedAt?: number;
+  verseText: string;
+  translationName: string;
+  note?: string;
+};
+
+export function relatedStudyHistory(
+  passage: CommunityReference,
+  pages: Parameters<typeof connectedHistory>[1],
+  profileId: string,
+  currentDraftId: string | undefined,
+  memory: StudyMemory[],
+  cache?: WeakMap<HistoryRow, CommunityReference[]>,
+) {
+  const mine = (row: HistoryRow & {profileId?:string; journalArchived?:boolean}) =>
+    row.profileId === profileId && !row.journalArchived;
+  const items = connectedHistory(passage,{
+    sessions: pages.sessions.filter(mine),
+    drafts: pages.drafts.filter(row=>mine(row)&&row._id!==currentDraftId),
+    personalEntries: pages.personalEntries.filter(mine),
+    checkins: pages.checkins.filter(row=>mine(row)&&row.mood==="Highlight reflection")
+  },cache);
+  for(const verse of memory){
+    if(verse.profileId!==profileId || verse.archivedAt || !communityReferences(verse.reference).some(r=>overlaps(passage,r.passage))) continue;
+    items.push({
+      kind:"Memory",date:verse.updatedAt,title:verse.reference+" · "+verse.translationName,marks:[],
+      row:{_id:verse._id,note:[verse.verseText,verse.note].filter(Boolean).join("\n\n")}
+    });
+  }
+  return items.sort((a,b)=>b.date-a.date);
+}

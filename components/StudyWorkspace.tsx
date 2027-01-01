@@ -28,6 +28,7 @@ export type StudyPanel =
   | "Choose passage"
   | "Study steps"
   | "Reading preferences"
+  | "Study drafts"
   | "Resources"
   | "Passage context"
   | "Compare translations"
@@ -70,6 +71,7 @@ export function Tool({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ expanded }}
       onPress={onPress}
       style={[w.tool, expanded && { backgroundColor: c.active }]}
@@ -108,6 +110,7 @@ type Props = {
   open: (p: StudyPanel) => void;
   saved: string;
   actions: ReactNode;
+  drafts: ReactNode;
   resources: ReactNode;
 };
 export function StudyHeader(p: Props) {
@@ -505,6 +508,7 @@ export function StudyHeader(p: Props) {
                       {p.actions}
                     </>
                   )}
+                  {panel === "Study drafts" && p.drafts}
                   {panel === "Resources" && (
                     <>
                       <Text

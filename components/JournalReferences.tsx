@@ -4,6 +4,7 @@ import type { CommunityReference } from "@/data/communityScripture";
 import {
   answerText,
   connectedHistory,
+  relatedStudyHistory,
   journalReferences,
   type HistoryRow,
 } from "@/data/journalReferences";
@@ -53,6 +54,7 @@ export function JournalReferences({
 export function ConnectedJournal({
   profileId,
   archived,
+  study,
   passage,
   dark,
   back,
@@ -60,6 +62,7 @@ export function ConnectedJournal({
 }: {
   profileId: Id<"profiles">;
   archived: boolean;
+  study?: { draftId?:string; memory?:Parameters<typeof relatedStudyHistory>[4] };
   passage: CommunityReference;
   dark: boolean;
   back: () => void;
@@ -71,8 +74,11 @@ export function ConnectedJournal({
   const [cache] = useState(
     () => new WeakMap<HistoryRow, CommunityReference[]>(),
   );
-  const items = connectedHistory(passage, pages, cache);
+  const items = study
+    ? relatedStudyHistory(passage,pages,profileId,study.draftId,study.memory ?? [],cache)
+    : connectedHistory(passage, pages, cache);
   const [expanded, expand] = useState("");
+  const loading = pages.loading || (study && !study.memory);
   const [limit, setLimit] = useState(12);
   const c = journalPalette(dark);
   const counts = new Map<string, number>();
@@ -107,12 +113,12 @@ export function ConnectedJournal({
           }}
         >
           <View style={j.row}>
-            <JournalButton
+            {!study && <JournalButton
               label="Back to Scripture"
               icon="chevron-back-outline"
               color={c.blue}
               onPress={back}
-            />
+            />}
             <Text
               accessibilityRole="header"
               style={[
@@ -137,8 +143,8 @@ export function ConnectedJournal({
               accessibilityLiveRegion="polite"
               style={{ color: c.ink, fontWeight: "700", fontSize: 16 }}
             >
-              {archived ? "Related archive entries" : "Related Journal entries"}{" "}
-              · {pages.loading ? "Checking history…" : items.length}
+              {study ? "Connected history" : archived ? "Related archive entries" : "Related Journal entries"}{" "}
+              · {loading ? "Checking history…" : items.length}
             </Text>
             {!!items.length && (
               <Text style={{ color: c.muted, lineHeight: 21 }}>
@@ -149,8 +155,11 @@ export function ConnectedJournal({
             )}
             <Text style={{ color: c.muted, lineHeight: 21 }}>
               Includes overlapping verses and whole-chapter references in{" "}
-              {archived ? "your archive" : "active entries and drafts"}.
+              {study ? "earlier studies, other drafts, Journal reflections and Memory verses" : archived ? "your archive" : "active entries and drafts"}.
             </Text>
+            {study && !loading && !items.length && (
+              <Text style={{ color:c.ink, lineHeight:22 }}>No earlier entries for this passage yet.</Text>
+            )}
             {items.slice(0, limit).map(({ row, kind, date, title }) => {
               const shown = expanded === row._id;
               return (

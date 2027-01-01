@@ -270,12 +270,12 @@ export const helpGuides = defineGuides([
   {
     id: "method-switch",
     topic: "Study", title: "How do I switch methods or continue my study?", target: "methods",
-    keywords: "use this method try guided example keep draft resume passage review saved study",
+    keywords: "use this method try guided example keep draft resume passage review saved study connected history other drafts",
     steps: [
       "Use this method keeps the passage selected in Study. For example, if you’re reading John 1, choosing SOAP keeps John 1.",
       "Try guided example starts at step one with the passage shown on the button. For SOAP that’s Psalm 23. Sample answers stay separate from your writing.",
       "If prompted, choose Keep draft & continue to save your work before switching. Choose Cancel to stay with your current study.",
-      "Continue study returns to your step. Continue review reopens the review before saving. View saved study opens the saved summary."
+      "Resume the latest draft from Home or choose Study actions → Study drafts. Connected history in Study actions shows related studies, Journal reflections and Memory verses without leaving your work. Continue study returns to your step. Continue review reopens the review before saving. View saved study opens the saved summary."
     ]
   },
   {

@@ -69,6 +69,9 @@ import { DEVOTIONAL_TEXT_SIZE_OPTIONS, DEVOTIONAL_TEXT_SIZE_STYLES } from "@/dat
 
 import { DEFAULT_MEMORY_MILESTONE_IDS, buildMemoryBookOptions, buildMemoryBrowseSections, buildMemoryChapterOptions, buildMemoryCollectionOptions, buildMemoryHistoryEncouragement, buildMemoryHistorySummary, buildMemoryMilestones, buildMemoryPracticeText, buildMemoryPracticeTokens, memoryPracticeProgress, buildMemoryQueueSections, buildMemoryReference, buildMemoryVerseKeySet, buildMemoryWeeklyScripture, buildMemoryWeeklySummary, buildNeglectedMemoryVerses, clampMemoryPracticeLevel, dueMemoryVersesForCollection, getMemoryVerseCollections, includeActiveMemoryPracticeVerse, isMemoryVerseDue, isMemoryVerseMemorized, isTodayLocal, memoryProgressLabel, memoryVersesForCollectionFilters, neglectedMemoryVerseLabel, normalizeMemoryAnswer, normalizeMemoryMilestoneIds, parseMemoryReference, reviewPresetForStoredRhythm, reviewPresetLabel, type MemoryBrowseStatusFilter, type MemoryMilestoneGoalId, type MemoryReviewPreset } from "@/data/memory";
 import { methods } from "@/data/methods";
+import { StudyContinuation, StudyDraftList } from "@/components/StudyContinuation";
+import { draftSummary, draftTargets, pickResumeStepIndex, type DraftTarget } from "@/data/studyContinuation";
+import { communityReferences } from "@/data/communityScripture";
 import { StudyTutor } from "@/components/StudyTutor";
 import { resourceLinkProps } from "@/components/resourceLink";
 import { buildStudyWritingPrompts } from "@/data/studyGuidance";
@@ -151,6 +154,7 @@ const LazyContextHelpDialog = lazy(() => import("@/components/ContextHelpDialog"
 const LazyMethodsTab = lazy(() => import("@/components/MethodsTab"));
 const LazyResourcesTab = lazy(() => import("@/components/ResourcesTab"));
 const LazyHelpTab = lazy(() => import("@/components/HelpTab").then((module) => ({ default: module.HelpTab })));
+const LazyStudyHistory = lazy(() => import("@/components/JournalReferences").then(module => ({default:module.ConnectedJournal})));
 const LazyJournalTab = lazy(() => import("@/components/JournalTab").then((module) => ({ default: module.JournalTab })));
 const MemoryVerseActionDialog = lazy(() => import("@/components/MemoryTab").then(module => ({ default: module.MemoryVerseActionDialog })));
 const MemoryDialog = lazy(() => import("@/components/MemoryTab").then(module => ({ default: module.MemoryDialog })));
@@ -1203,6 +1207,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [stepIndex, setStepIndex] = useState(0);
   const [studyPhase, setStudyPhase] = useState<StudyPhase>("study");
   const [instructionsCollapsed, setInstructionsCollapsed] = useState(true);
+  const [requestedDraft, requestDraft] = useState<DraftTarget | null>(null);
+  const [offerContinuation, setOfferContinuation] = useState(true);
+  const [historyKey, setHistoryKey] = useState("");
   const [studyPanel, openStudyPanel] = useState<StudyPanel>("");
   const [studyBook, setStudyBook] = useState(true);
   const studyPositions = useRef([0, 0]);
@@ -1643,6 +1650,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     const nextTab = privatePreview && requestedTab === "account" ? "account" : publicUrlTabs.has(requestedTab as Tab) ? requestedTab : tabs.includes(pendingTab as Tab) ? pendingTab : "";
     let hasRequestedStudyPassage = false;
     if (nextTab) setTab(nextTab as Tab);
+    if (requestedMethod || requestedPassage || requestedPrint) setOfferContinuation(false);
     if (requestedMethod && methods.some((item) => item.id === requestedMethod)) {
       setRememberedStudyMethod(requestedMethod, 0);
       setStudyPhase("study");
@@ -2126,6 +2134,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     readerSyncQueue.current = createReaderSyncQueue();
     recoveryPlans.current = createRecoveryPlanSync();
     archiveRevision.current = undefined;
+    requestDraft(null);
+    pendingStudyTransitionActionRef.current = null;
+    setPendingStudyTransition(null);
     setLoadedDraftKey("");
     setAnswers({});
     setSkippedStudySteps({});
@@ -2515,7 +2526,19 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     || studyMethodState.evidenceVerseKeys.length > 0
     || studyMethodState.reviewReadActionTomorrow;
   const hasStudyContent = hasStudySubstance || !!shareNote.trim() || hasStudyMethodState;
+  const studyProfile = profileMatchesActiveState && !journalLocked && !anonymous ? activeProfileId : null;
+  const offerDraft = tab === "study" && offerContinuation && studyPhase === "study" && !hasStudyContent &&
+    !studyFocusMode && !methodExampleModeId && stepIndex === 0 && !selectedVerseKeys.length && savedDraft === null;
+  const latestPage = useQuery(api.study.journalPage, studyProfile && (offerDraft || (tab === "home" && isAuthenticated))
+    ? {profileId:studyProfile,source:"drafts",archived:false,paginationOpts:{cursor:null,numItems:1}} : "skip");
+  const latestStudy = studyProfile && draftTargets(latestPage?.page || [],studyProfile)[0];
+  const draftCandidate = useQuery(api.study.draftForPassage, studyProfile && requestedDraft
+    ? {profileId:studyProfile,passage:requestedDraft.passage,methodId:requestedDraft.methodId} : "skip");
+  const draftAvailable = !!requestedDraft && !!draftCandidate && draftCandidate._id === requestedDraft.id &&
+    draftCandidate.profileId === studyProfile && !draftCandidate.journalArchived;
   const studyPassageReference = passageText?.reference || passage;
+  const historyReference = useMemo(() => communityReferences(studyPassageReference)[0]?.passage, [studyPassageReference]);
+  const historyScopeKey = studyProfile && historyReference ? JSON.stringify([studyProfile,currentStudyKey,historyReference.reference]) : "";
   const studyContextReference = useMemo(() => buildStudyContextReference(studyPassageReference), [studyPassageReference]);
   const studyHelps = useMemo(() => buildStudyHelpLinks(passageText?.reference || passage, bibleTranslation), [bibleTranslation, passage, passageText?.reference]);
   const continueLabel = stepIndex === method.steps.length - 1 ? "Review study" : "Continue";
@@ -2969,6 +2992,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     : (memoryVerses || []).filter((item: any) => isMemoryVerseDue(item)).length;
   const reviewedTodayCount = (memoryVerses || []).filter((item: any) => isTodayLocal(item.lastReviewedAt)).length;
   const homeContinueItems = [
+    ...(isAuthenticated && latestStudy ? [{
+      key:"study-draft", title:"Continue studying", icon:"create-outline",
+      detail:latestStudy.reference+" · "+draftSummary(latestStudy),
+      onPress:()=>continueDraft(latestStudy)
+    }] : []),
     ...(isAuthenticated
       ? bibleReadingPlanView.dueReadings.map((reading) => ({
           key: `reading-plan-${reading.planId}`,
@@ -4128,26 +4156,49 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     scrollStudyStepIntoView();
   }
 
-  function resumeDraft(draft: any) {
+  function resumeDraft(draft: Parameters<typeof draftTargets>[0][number]) {
+    const target = studyProfile && draftTargets([draft],studyProfile)[0];
+    if (target) continueDraft(target);
+  }
+
+  function continueDraft(target: DraftTarget) {
+    if (!studyProfile) return;
+    openStudyPanel("");
+    requestDraft(target);
+  }
+
+  // Check the individual record before leaving the current workspace. The list
+  // can be older than another device's archive, deletion or completion.
+  useEffect(() => {
+    if (!studyProfile || !requestedDraft || !draftAvailable) return;
+    requestDraft(null);
+    enterDraft(requestedDraft);
+  }, [studyProfile, requestedDraft, draftAvailable]);
+
+  function enterDraft(target: DraftTarget) {
     if (draftSync.conflict) return reviewOrRetryDraft();
-    if (currentStudyKey === studyKey(draft.passage, draft.methodId) && draftSync.dirty) {
+    const same = currentStudyKey === studyKey(target.passage,target.methodId);
+    const enter = () => {
+      if (activeDraftSync.current !== draftSync) return;
+      setOfferContinuation(false);
       setTab("study");
-      return;
-    }
-    // Opening a saved draft is a read. Wait for its subscription before saving edits.
-    isHydratingDraftRef.current = true;
-    resumeStudy({
-      passage: draft.passage,
-      methodId: draft.methodId,
-      stepIndex: draft.stepIndex,
-      answers: draft.answers,
-      passageMarkups: draft.passageMarkups,
-      shareNote: draft.shareNote,
-      skippedStepTitles: draft.skippedStepTitles,
-      skippedStepIds: draft.skippedStepIds,
-      methodState: draft.methodState,
-      status: "Restored saved draft"
-    });
+      scrollStudyStepIntoView();
+      // Reopening the current workspace must not replace newer in-memory edits.
+      if (same && studyPhase !== "saved" && (hasStudyContent || draftSync.dirty || draftSync.pending)) return;
+      clearStudyWorkspace();
+      setStudyPhase("study");
+      setSavedStudySummary(null);
+      setLoadedDraftKey("");
+      setPassage(target.passage);
+      setPassageQuery(target.passage);
+      setRememberedStudyMethod(target.methodId,target.index);
+      setSaveStatus("Opening draft…");
+      // Restore from draftForPassage, including device recovery and revision checks.
+      setDraftRefresh(n=>n+1);
+    };
+    if (!same && (draftSync.dirty || draftSync.pending || !savedDraft || draftRevision(savedDraft) !== draftSync.base)) {
+      requestStudyTransition("continue "+target.reference,enter);
+    } else enter();
   }
 
   function resumeSession(session: any) {
@@ -4215,7 +4266,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     const restoredAnswers = restoreStudyAnswers(nextMethodId, nextAnswers);
     const resumeStepIndex = pickResumeStepIndex(nextAnswers, nextStepIndex, nextMethodId);
 
+    setOfferContinuation(false);
     setPassage(nextPassage);
+    setPassageQuery(nextPassage);
     setRememberedStudyMethod(nextMethodId, resumeStepIndex);
     setStudyPhase("study");
     setSavedStudySummary(null);
@@ -4361,6 +4414,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   function clearStudyWorkspace() {
+    setOfferContinuation(false);
     setStudyPins([]);
     setAnswers({});
     setSkippedStudySteps({});
@@ -4789,6 +4843,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
   function openStudyFromPublicSource(source: string) {
     trackPublicAnalytics({ eventType: "start_study_clicked", source, ctaTarget: "/?tab=study" });
+    setOfferContinuation(true);
     setTab("study");
   }
 
@@ -8531,11 +8586,20 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const studySaved = isSavingStudyDraft || saveStatus === "Saving draft..." ? "Saving…" : saveStatus.startsWith("Draft saved at ") ? saveStatus : "";
   const routineStatus = !!studySaved || saveStatus.startsWith("Drafts save automatically") || saveStatus.startsWith("Local recovery may");
   useEffect(() => {
+    setHistoryKey("");
     openStudyPanel("");
     setStudyBook(step.responseType === "none");
     setShowHighlightKey(false);
     studyPositions.current = [0, 0];
   }, [answerKey, step.responseType, passage, activeProfileId, studyPhase, tab]);
+
+  useEffect(() => {
+    if (!studyProfile) {
+      requestDraft(null);
+      setHistoryKey("");
+      if (studyPanel === "Study drafts") openStudyPanel("");
+    }
+  }, [studyProfile,studyPanel]);
 
   function switchStudyPane(book: boolean) {
     if (book === studyBook) return;
@@ -9540,6 +9604,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 if (key === "bible") trackPublicAnalytics({ eventType: "bible_reader_opened", source: "main_menu", ctaTarget: "/?tab=bible" });
                 if (key === "plans") trackPublicAnalytics({ eventType: "plans_opened", source: "main_menu", ctaTarget: "/?tab=plans" });
                 if (key === "memory") trackPublicAnalytics({ eventType: "memory_opened", source: "main_menu", ctaTarget: "/?tab=memory" });
+                if (key === "study") setOfferContinuation(true);
                 setTab(key as Tab);
                 if (phoneLayout) setMobileMenuOpen(false);
               }}
@@ -9783,6 +9848,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
         {tab === "study" && (
           <Card style={[styles.fluidCard, studyDarkMode && styles.accountDarkMainCard, {padding:studyPhase==="saved"?16:0,overflow:Platform.OS === "web" && phoneLayout ? ("clip" as any) : "hidden"}]}>
+            {offerDraft && latestStudy && <StudyContinuation target={latestStudy} dark={studyDarkMode}
+              resume={continueDraft} browse={()=>openStudyPanel("Study drafts")}
+              start={()=>{setOfferContinuation(false);setPassageQuery("");openStudyPanel("Choose passage");}} />}
+            {studyProfile && historyReference && historyKey === historyScopeKey && (
+              <TabErrorBoundary resetKey={historyScopeKey} fallback={<Text>Couldn’t load connected history.</Text>}>
+                <Suspense fallback={<Text style={{color:studyColors.muted}}>Opening history…</Text>}>
+                  <LazyStudyHistory key={historyScopeKey} profileId={studyProfile} archived={false} dark={studyDarkMode}
+                    study={{draftId:savedDraft?._id,memory:memoryVerses}} passage={historyReference}
+                    back={()=>setHistoryKey("")} close={()=>setHistoryKey("")}/>
+                </Suspense>
+              </TabErrorBoundary>
+            )}
             {studyPhase !== "saved" && (
               <StudyHeader dark={studyDarkMode} compact={studyCompact} focus={studyFocusMode}
                 toggleFocus={()=>setRememberedStudyFocusMode(!studyFocusMode)} review={!studying}
@@ -9813,7 +9890,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     ))}
                   </View>
                 }
+                drafts={studyPanel === "Study drafts" && studyProfile && <StudyDraftList key={studyProfile} profileId={studyProfile} dark={studyDarkMode} resume={continueDraft}/>}
                 actions={<View style={{gap:12,paddingVertical:12}}>
+                  {studyProfile && <View style={[w.row,{flexWrap:"wrap"}]}>
+                    <Tool dark={studyDarkMode} icon="documents-outline" label="Study drafts" onPress={()=>openStudyPanel("Study drafts")}/>
+                    {!!historyScopeKey && <Tool dark={studyDarkMode} icon="time-outline" label="Connected history" onPress={()=>{openStudyPanel("");setHistoryKey(historyScopeKey);}}/>}
+                  </View>}
                   <Text style={{color:studyColors.muted}}>{pilot ? "With writing sync on, drafts save automatically in Journal → Drafts." : "Drafts save automatically in Journal → Drafts."}</Text>
                     {passageText?.verses?.length ? (
                       <View style={styles.studyPrintRow}>
@@ -10412,6 +10494,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <Text style={{color:studyColors.muted}}>Step {stepIndex+1} of {method.steps.length}</Text>
                   </View>}
                   {studyInstructionPanel}
+                  {!!historyScopeKey && stepIndex === 0 && <Tool dark={studyDarkMode} icon="time-outline" label="Connected history" onPress={()=>setHistoryKey(historyScopeKey)}/>}
                   {!journalLocked && (!activeProfileId || profileMatchesActiveState) && (!loadedDraftKey || loadedDraftKey === currentStudyKey) && (
                     <EarlierStudyAnswers
                       key={JSON.stringify([activeProfileId, currentStudyKey, answerKey])}
@@ -11239,6 +11322,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 })}
                 onStart={id => switchMethod(id, () => {
                   setActiveMethodInfoId("");
+                  setOfferContinuation(false);
                   setTab("study");
                 })}
                 onExample={startMethodExample}
@@ -12323,7 +12407,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         <View style={[styles.quickNav, accountDarkMode && styles.appDarkMobileMenuBar]}>
           {([['home', 'Home'], ['bible', 'Bible'], ['study', 'Study'], ['journal', 'Journal'], ['more', 'More']] as const).map(([key, label]) => (
             <Pressable key={key} accessibilityRole="button" accessibilityLabel={key === 'more' ? 'More navigation options' : `Open ${label} tab`} accessibilityState={{ selected: key === 'more' ? mobileMenuOpen : visibleTab === key }}
-              onPress={() => { if (key === 'more') setMobileMenuOpen(value => !value); else { setTab(key); setMobileMenuOpen(false); } }}
+              onPress={() => { if (key === 'more') setMobileMenuOpen(value => !value); else { if (key === "study") setOfferContinuation(true); setTab(key); setMobileMenuOpen(false); } }}
               style={[styles.quickNavItem, (key === 'more' ? mobileMenuOpen : visibleTab === key) && (accountDarkMode ? styles.appDarkActiveTab : styles.activeTab)]}>
               <Text style={{ color: accountDarkMode ? '#f6f2ed' : colors.oliveDark, fontSize: 12, fontWeight: visibleTab === key ? '700' : '500' }}>{label}{key === 'more' && communityUnread ? ' •' : ''}</Text>
             </Pressable>
@@ -13195,6 +13279,18 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           </View>
         );
       })()}
+      {studyProfile && requestedDraft && !draftAvailable && (
+        <Modal visible transparent onRequestClose={()=>requestDraft(null)}>
+          <View style={w.overlay}>
+            <View accessibilityViewIsModal style={[w.dialog,{backgroundColor:studyColors.surface}]}>
+              <Text accessibilityLiveRegion="polite" style={{color:studyColors.ink,fontSize:16}}>
+                {draftCandidate === undefined ? "Opening draft…" : "This draft is no longer available. Check Journal for the latest entry."}
+              </Text>
+              <Tool label={draftCandidate === undefined ? "Cancel" : "Close"} dark={studyDarkMode} icon="close-outline" onPress={()=>requestDraft(null)}/>
+            </View>
+          </View>
+        </Modal>
+      )}
       {pendingStudyTransition && (
         <View {...modalAccessibilityProps("Protect unfinished study")} style={styles.printOptionsOverlay}>
           <Pressable style={[styles.printOptionsScrim, studyDarkMode && styles.printDarkOptionsScrim]} onPress={cancelPendingStudyTransition} />
@@ -15898,27 +15994,6 @@ function buildVerseRange(startVerse: number, endVerse: number) {
   const start = Math.min(startVerse, endVerse);
   const end = Math.max(startVerse, endVerse);
   return Array.from({ length: end - start + 1 }, (_, index) => start + index);
-}
-
-function pickResumeStepIndex(answers: { stepId?: string; stepTitle?: string; answer: string }[], requestedIndex: number, methodId: string) {
-  const selectedMethod = methods.find((item) => item.id === methodId) || methods[0];
-  const currentIndexForSavedAnswer = (savedIndex: number) => {
-    const saved = answers[savedIndex];
-    if (!saved) return -1;
-    const byId = saved.stepId ? selectedMethod.steps.findIndex((step) => step.id === saved.stepId) : -1;
-    if (byId >= 0) return byId;
-    const byTitle = saved.stepTitle ? selectedMethod.steps.findIndex((step) => step.title === saved.stepTitle) : -1;
-    return byTitle >= 0 ? byTitle : Math.min(savedIndex, selectedMethod.steps.length - 1);
-  };
-
-  if (answers[requestedIndex]?.answer?.trim()) return Math.max(0, currentIndexForSavedAnswer(requestedIndex));
-
-  for (let index = Math.min(requestedIndex, answers.length - 1); index >= 0; index -= 1) {
-    if (answers[index]?.answer?.trim()) return Math.max(0, currentIndexForSavedAnswer(index));
-  }
-
-  const firstAnswered = answers.findIndex((item) => item.answer.trim());
-  return Math.max(0, currentIndexForSavedAnswer(firstAnswered));
 }
 
 function formatQuietTimer(totalSeconds: number) {

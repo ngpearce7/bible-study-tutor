@@ -69,7 +69,9 @@ import { DEVOTIONAL_TEXT_SIZE_OPTIONS, DEVOTIONAL_TEXT_SIZE_STYLES } from "@/dat
 
 import { DEFAULT_MEMORY_MILESTONE_IDS, buildMemoryBookOptions, buildMemoryBrowseSections, buildMemoryChapterOptions, buildMemoryCollectionOptions, buildMemoryHistoryEncouragement, buildMemoryHistorySummary, buildMemoryMilestones, buildMemoryPracticeText, buildMemoryPracticeTokens, memoryPracticeProgress, buildMemoryQueueSections, buildMemoryReference, buildMemoryVerseKeySet, buildMemoryWeeklyScripture, buildMemoryWeeklySummary, buildNeglectedMemoryVerses, clampMemoryPracticeLevel, dueMemoryVersesForCollection, getMemoryVerseCollections, includeActiveMemoryPracticeVerse, isMemoryVerseDue, isMemoryVerseMemorized, isTodayLocal, memoryProgressLabel, memoryVersesForCollectionFilters, neglectedMemoryVerseLabel, normalizeMemoryAnswer, normalizeMemoryMilestoneIds, parseMemoryReference, reviewPresetForStoredRhythm, reviewPresetLabel, type MemoryBrowseStatusFilter, type MemoryMilestoneGoalId, type MemoryReviewPreset } from "@/data/memory";
 import { methods } from "@/data/methods";
-import { buildStudyWritingPrompts, buildCoachingFeedback } from "@/data/studyGuidance";
+import { StudyTutor } from "@/components/StudyTutor";
+import { resourceLinkProps } from "@/components/resourceLink";
+import { buildStudyWritingPrompts } from "@/data/studyGuidance";
 import { buildReaderLoadRequest, buildReaderPlanReading, getReaderPlanDayForChapter, getReaderPlanReadingChunk, isReaderPlanReadingActive, type ReaderPlanReading } from "@/data/biblePlanReader";
 import type { MemoryCardLayout, WorksheetWritingSpace } from "@/data/printableWorksheet";
 import { trackPublicAnalytics } from "@/data/publicAnalytics";
@@ -1204,7 +1206,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [studyPanel, openStudyPanel] = useState<StudyPanel>("");
   const [studyBook, setStudyBook] = useState(true);
   const studyPositions = useRef([0, 0]);
-  const [feedbackExpanded, setFeedbackExpanded] = useState(false);
   const [showHighlightKey, setShowHighlightKey] = useState(false);
   const [methodExampleModeId, setMethodExampleModeId] = useState("");
   const [contemplativeTimerOpen, setContemplativeTimerOpen] = useState(false);
@@ -1266,7 +1267,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [communityHistoryCircleId, setCommunityHistoryCircleId] = useState("all");
   const [shareNote, setShareNote] = useState("");
   const [passageText, setPassageText] = useState<BiblePassage | null>(null);
-  const [studyTranslationComparisonOpen, setStudyTranslationComparisonOpen] = useState(false);
+  const studyTranslationComparisonOpen = studyPanel === "Compare translations";
   const [studyTranslationComparisons, setStudyTranslationComparisons] = useState<BiblePassage[]>([]);
   const [studyTranslationComparisonStatus, setStudyTranslationComparisonStatus] = useState("");
   const [passageMarkups, setPassageMarkups] = useState<PassageMarkupMap>({});
@@ -1532,7 +1533,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [bibleSearchStatus, setBibleSearchStatus] = useState("");
   const [bibleSearchDuration, setBibleSearchDuration] = useState("");
   const [bibleSearchActiveQuery, setBibleSearchActiveQuery] = useState("");
-  const [studyContextOpen, setStudyContextOpen] = useState(false);
+  const [nearbyContextOpen, setNearbyContextOpen] = useState(false);
+  const studyContextOpen = nearbyContextOpen || studyPanel === "Passage context";
   const [studyContextPassage, setStudyContextPassage] = useState<BiblePassage | null>(null);
   const [studyContextStatus, setStudyContextStatus] = useState("");
   const [selectedStudyCrossReference, setSelectedStudyCrossReference] = useState<StudyCrossReference | null>(null);
@@ -2590,7 +2592,12 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const selectedShareInsightFriendNames = selectedShareInsightFriends.map((friend: any) => friend.name).filter(Boolean);
   const activeShareInsightTargetName = shareInsightTargetType === "friend" ? formatNameList(selectedShareInsightFriendNames) : selectedShareInsightCircle?.name;
   const hasShareInsightTarget = !!activeShareInsightTargetName;
-  const currentCoaching = buildCoachingFeedback(method.id, step.title, stripNoteFormatting(answers[answerKey] || ""));
+  function changeStudyCoaching(enabled: boolean) {
+    setShowCoaching(enabled);
+    saveStoredTutorCoachingEnabled(enabled).catch(() => undefined);
+    persistUiPreference("studyCoachingVisible", enabled);
+  }
+
   const shouldPrepareBibleUi = tab === "bible";
   const readerReference = `${readerBook} ${readerChapter}`;
   const readerStudyReference = buildReaderStudyReference(readerBook, readerChapter, selectedReaderVerses);
@@ -3643,6 +3650,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     if (tab !== "study" || !studyTranslationComparisonOpen || !passageText) return;
     const controller = new AbortController();
+    setStudyTranslationComparisons([]);
     setStudyTranslationComparisonStatus("Loading public-domain translations...");
     Promise.allSettled(BIBLE_TRANSLATIONS.map((translation) =>
       translation.id === "bsb"
@@ -3680,7 +3688,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [method.id, passage, passageText, pendingStudyWorksheetPrint, tab]);
 
   useEffect(() => {
-    setStudyContextOpen(false);
+    setNearbyContextOpen(false);
     setStudyContextPassage(null);
     setStudyContextStatus("");
     setSelectedStudyCrossReference(null);
@@ -3744,7 +3752,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }, [bibleTranslation, studyContextOpen, studyContextReference?.reference, tab]);
 
   useEffect(() => {
-    if (tab !== "study" || !selectedStudyCrossReference?.reference) return;
+    if (tab !== "study" || studyPanel !== "Passage context" || !selectedStudyCrossReference?.reference) return;
     const requestId = ++studyCrossReferenceRequestIdRef.current;
     const controller = new AbortController();
 
@@ -3773,7 +3781,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [bibleTranslation, selectedStudyCrossReference?.reference, tab]);
+  }, [bibleTranslation, selectedStudyCrossReference?.reference, studyPanel, tab]);
 
   useEffect(() => {
     if (tab !== "bible") return;
@@ -8525,7 +8533,6 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     openStudyPanel("");
     setStudyBook(step.responseType === "none");
-    setFeedbackExpanded(false);
     setShowHighlightKey(false);
     studyPositions.current = [0, 0];
   }, [answerKey, step.responseType, passage, activeProfileId, studyPhase, tab]);
@@ -9847,6 +9854,132 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     />
                   </View>
                 </View>}
+                verses={passageText?.verses || []} selected={selectedVerses}
+                tutor={studyPanel === "Tutor feedback" && <StudyTutor
+                  dark={studyDarkMode} enabled={showCoaching} change={changeStudyCoaching}
+                  method={method.id} step={step} locked={journalLocked}
+                  answer={showCoaching && !journalLocked ? stripNoteFormatting(answers[answerKey] || "") : ""}
+                  evidence={studying && method.id === "oia" && step.id === "interpret" ? {
+                    label: selectedVerses.length ? "Add selected verses as evidence" : "Choose supporting Scripture",
+                    run: () => {
+                      openStudyPanel("");
+                      if (selectedVerses.length) useSelectedVersesAsEvidence();
+                      else if (studyCompact) switchStudyPane(true);
+                      else appScrollRef.current?.scrollTo({y:0,animated:true});
+                    }
+                  } : undefined}
+                />}
+                passageTools={passageText && <>
+                    {studyTranslationComparisonOpen && (
+                      <View style={[styles.translationComparisonBox, studyDarkMode && styles.accountDarkInsetBox]}>
+                        <View style={styles.translationComparisonHeader}>
+                          <Text style={[styles.studyContextToolTitle, studyDarkMode && styles.accountDarkTitle]}>{studyReference} · Public-domain translation comparison</Text>
+                          <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Compare wording without treating every difference as a different meaning. Read each rendering in the passage’s context.</Text>
+                        </View>
+                        {!!studyTranslationComparisonStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, studyDarkMode && styles.accountDarkMutedText]}>{studyTranslationComparisonStatus}</Text>}
+                        <View style={[styles.translationComparisonGrid, styles.phoneTranslationComparisonGrid]}>
+                          {studyTranslationComparisons.map((comparison) => (
+                            <View key={comparison.translation_id} style={[styles.translationComparisonColumn, studyDarkMode && styles.accountDarkSection]}>
+                              <Text style={[styles.translationComparisonLabel, studyDarkMode && styles.studyDarkAccentText]}>{shortBibleTranslationName(comparison.translation_name)}</Text>
+                              {(comparison.verses || []).map((verse) => (
+                                <Text key={`${comparison.translation_id}-${verse.verse}`} style={[styles.translationComparisonVerse, studyDarkMode && styles.accountDarkText]}>
+                                  <Text style={styles.translationComparisonVerseNumber}>{verse.verse} </Text>{verse.text.trim()}
+                                </Text>
+                              ))}
+                              {!comparison.verses?.length && <Text style={[styles.translationComparisonVerse, studyDarkMode && styles.accountDarkText]}>{comparison.text.trim()}</Text>}
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                    )}
+                    {studyPanel === "Passage context" && (
+                      <View style={[styles.studyContextTools, studyDarkMode && styles.accountDarkInsetBox]}>
+                        <View style={styles.studyContextToolHeader}>
+                          <View style={styles.studyContextToolTitleBlock}>
+                            <Text style={[styles.studyContextToolTitle, studyDarkMode && styles.accountDarkTitle]}>{studyReference}</Text>
+                            <Text style={[styles.studyContextToolIntro, studyDarkMode && styles.accountDarkMutedText]}>
+                              {studyContextReference ? "Read nearby verses first, then compare related passages." : "Read the chapter as a whole before comparing related passages."}
+                            </Text>
+                          </View>
+
+                        </View>
+
+                        {studyContextReference && (
+                          <View style={[styles.studyContextPreviewBox, studyDarkMode && styles.studyDarkPreviewBox]}>
+                            <Text style={[styles.studyContextPreviewLabel, studyDarkMode && styles.studyDarkAccentText]}>{studyContextReference.reference}</Text>
+                            {!!studyContextStatus && <Text style={[styles.helpDescription, studyDarkMode && styles.accountDarkMutedText]}>{studyContextStatus}</Text>}
+                            {studyContextPassage?.verses?.length ? (
+                              <View style={styles.studyContextVerseList}>
+                                {studyContextPassage.verses.map((verse) => {
+                                  const selected = isVerseWithinReference(verse, studyContextReference.selectedReference);
+                                  return (
+                                    <View key={`context-${verse.book_name}-${verse.chapter}-${verse.verse}`} style={[styles.studyContextVerseRow, selected && styles.studyContextSelectedVerseRow, studyDarkMode && styles.studyDarkContextVerseRow, selected && studyDarkMode && styles.studyDarkContextSelectedVerseRow]}>
+                                      <Text style={[styles.studyContextVerseNumber, selected && styles.studyContextSelectedVerseNumber, studyDarkMode && !selected && styles.accountDarkMutedText]}>{verse.verse}</Text>
+                                      <Text style={[styles.studyContextVerseText, selected && styles.studyContextSelectedVerseText, studyDarkMode && !selected && styles.accountDarkText, selected && studyDarkMode && styles.accountDarkTitle]}>{verse.text.trim()}</Text>
+                                    </View>
+                                  );
+                                })}
+                              </View>
+                            ) : null}
+                          </View>
+                        )}
+
+                        {(studyCrossReferenceListStatus || studyCrossReferences.length > 0) && (
+                          <View style={styles.studyCrossReferenceArea}>
+                            <Text style={[styles.studyContextPreviewLabel, studyDarkMode && styles.studyDarkAccentText]}>Cross references</Text>
+                            {!!studyCrossReferenceListStatus && <Text style={[styles.studyCrossReferenceReason, studyDarkMode && styles.accountDarkMutedText]}>{studyCrossReferenceListStatus}</Text>}
+                            <View style={styles.studyCrossReferenceRow}>
+                              {studyCrossReferences.map((item) => {
+                                const selected = selectedStudyCrossReference?.reference === item.reference;
+                                return (
+                                  <Pressable
+                                    key={item.reference}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Open cross reference ${item.reference}`}
+                                    accessibilityState={{ selected }}
+                                    onPress={() => setSelectedStudyCrossReference(selected ? null : item)}
+                                    style={[styles.studyCrossReferenceChip, selected && styles.activeStudyCrossReferenceChip, studyDarkMode && styles.studyDarkCrossReferenceChip, selected && studyDarkMode && styles.studyDarkActiveCrossReferenceChip, {minHeight:44,justifyContent:"center"}]}
+                                  >
+                                    <Text style={[styles.studyCrossReferenceText, selected && styles.activeStudyCrossReferenceText, studyDarkMode && !selected && styles.accountDarkTitle]}>{item.reference}</Text>
+                                  </Pressable>
+                                );
+                              })}
+                            </View>
+                            {selectedStudyCrossReference && (
+                              <View style={[styles.studyContextPreviewBox, styles.studyCrossReferencePreviewBox, studyDarkMode && styles.studyDarkPreviewBox]}>
+                                <View style={styles.studyCrossReferencePreviewHeader}>
+                                  <View style={styles.studyCrossReferencePreviewTitleBlock}>
+                                    <Text style={[styles.studyContextPreviewLabel, studyDarkMode && styles.studyDarkAccentText]}>{selectedStudyCrossReference.title}</Text>
+                                    <Text style={[styles.helpTitle, studyDarkMode && styles.accountDarkTitle]}>{selectedStudyCrossReference.reference} · {bibleTranslation.toUpperCase()}</Text>
+                                    <Text style={[styles.studyCrossReferenceReason, studyDarkMode && styles.accountDarkMutedText]}>{selectedStudyCrossReference.reason}</Text>
+                                  </View>
+                                  <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Close cross reference preview"
+                                    onPress={() => setSelectedStudyCrossReference(null)}
+                                    style={styles.studyCrossReferenceClose}
+                                  >
+                                    <Ionicons name="close-outline" size={18} color={studyDarkMode ? "#d4a768" : colors.muted} />
+                                  </Pressable>
+                                </View>
+                                {!!studyCrossReferenceStatus && <Text style={[styles.helpDescription, studyDarkMode && styles.accountDarkMutedText]}>{studyCrossReferenceStatus}</Text>}
+                                {studyCrossReferencePassage?.verses?.length ? (
+                                  <View style={styles.studyContextVerseList}>
+                                    {studyCrossReferencePassage.verses.map((verse) => (
+                                      <View key={`cross-${verse.book_name}-${verse.chapter}-${verse.verse}`} style={[styles.studyContextVerseRow, studyDarkMode && styles.studyDarkContextVerseRow]}>
+                                        <Text style={[styles.studyContextVerseNumber, studyDarkMode && styles.accountDarkMutedText]}>{verse.verse}</Text>
+                                        <Text style={[styles.studyContextVerseText, studyDarkMode && styles.accountDarkText]}>{verse.text.trim()}</Text>
+                                      </View>
+                                    ))}
+                                  </View>
+                                ) : null}
+                              </View>
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    )}
+                </>}
                 resources={<View>
               <CollapsibleStudyPanel
                 title="Study helps"
@@ -9856,9 +9989,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 style={styles.studyHelpsBox}
                 darkMode={studyDarkMode}
               >
-                <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Use these after you have written your own observations.</Text>
+                <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Write your own observations first. These resources open on external websites.</Text>
                 {studyHelps.map((help) => (
-                  <Pressable key={help.title} onPress={() => Linking.openURL(help.url)} style={[styles.helpLink, studyDarkMode && styles.accountDarkInsetBox]}>
+                  <Pressable key={help.title} accessibilityRole="link" {...resourceLinkProps(help.url)} style={[styles.helpLink, studyDarkMode && styles.accountDarkInsetBox]}>
                     <View style={[styles.helpIcon, studyDarkMode && styles.homeDarkIconBubble]}>
                       <Ionicons name={help.icon as any} size={17} color={studyDarkMode ? "#d4a768" : colors.oliveDark} />
                     </View>
@@ -9984,43 +10117,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                         </View>
                       );
                     })}
-                    <ResumeButton label="Manage plans" icon="list-outline" onPress={() => setTab("plans")} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
+                    <ResumeButton label="Manage plans" icon="list-outline" onPress={() => {openStudyPanel("");setTab("plans");}} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
                   </View>
                 ) : (
                   <View style={[styles.bibleReadingPlanStarter, studyDarkMode && styles.accountDarkSection]}>
                     <Eyebrow>Reading Plans</Eyebrow>
                     <Text style={[styles.readerBookSectionTitle, studyDarkMode && styles.accountDarkTitle]}>Choose a Bible reading plan from the Plans tab.</Text>
                     <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Your followed plans will appear here while you study.</Text>
-                    <ResumeButton label="Browse plans" icon="calendar-outline" onPress={() => setTab("plans")} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
+                    <ResumeButton label="Browse plans" icon="calendar-outline" onPress={() => {openStudyPanel("");setTab("plans");}} style={studyDarkMode && styles.homeDarkResumeButton} labelStyle={studyDarkMode && styles.homeDarkResumeButtonText} iconColor={studyDarkMode ? "#d4a768" : undefined} />
                   </View>
                 )}
-              </CollapsibleStudyPanel>
-              <CollapsibleStudyPanel
-                title="Coaching"
-                icon="bulb-outline"
-                collapsed={collapsedStudyPanels.feedback}
-                onToggle={() => toggleStudyPanel("feedback")}
-                style={styles.feedbackOptionsBox}
-                darkMode={studyDarkMode}
-              >
-                <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>
-                  {showCoaching
-                    ? "Free local coaching is on. It uses built-in prompts only."
-                    : "Free local coaching is off for the study screen."}
-                </Text>
-                <ResumeButton
-                  label={showCoaching ? "Turn off" : "Turn on"}
-                  icon={showCoaching ? "eye-off-outline" : "eye-outline"}
-                  onPress={() => {
-                    const nextValue = !showCoaching;
-                    setShowCoaching(nextValue);
-                    saveStoredTutorCoachingEnabled(nextValue).catch(() => undefined);
-                    persistUiPreference("studyCoachingVisible", nextValue);
-                  }}
-                  style={studyDarkMode && styles.homeDarkResumeButton}
-                  labelStyle={studyDarkMode && styles.homeDarkResumeButtonText}
-                  iconColor={studyDarkMode ? "#d4a768" : undefined}
-                />
               </CollapsibleStudyPanel>
                 </View>}
               />
@@ -10158,119 +10264,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 </ScrollView>
                 {studyCompact && studying && <AppButton label={step.responseType === "none" ? "Open notebook" : "Write your response"} onPress={()=>switchStudyPane(false)}/>}
                 <View style={[w.row,{flexWrap:"wrap",justifyContent:"space-between",borderTopWidth:1,borderColor:studyColors.line,paddingTop:6}]}>
-                  <Tool dark={studyDarkMode} label="Context" icon="git-branch-outline" expanded={studyContextOpen} onPress={()=>setStudyContextOpen(!studyContextOpen)}/>
-                  <Tool dark={studyDarkMode} label="Compare" icon="git-compare-outline" expanded={studyTranslationComparisonOpen} onPress={()=>setStudyTranslationComparisonOpen(!studyTranslationComparisonOpen)}/>
+                  <Tool dark={studyDarkMode} label="Context" icon="git-branch-outline" onPress={()=>openStudyPanel("Passage context")}/>
+                  <Tool dark={studyDarkMode} label="Compare" icon="git-compare-outline" onPress={()=>openStudyPanel("Compare translations")}/>
                   <Tool dark={studyDarkMode} label="Resources" icon="library-outline" onPress={()=>openStudyPanel("Resources")}/>
                 </View>
-                {passageText && <>
-                    {studyTranslationComparisonOpen && (
-                      <View style={[styles.translationComparisonBox, studyDarkMode && styles.accountDarkInsetBox]}>
-                        <View style={styles.translationComparisonHeader}>
-                          <Text style={[styles.studyContextToolTitle, studyDarkMode && styles.accountDarkTitle]}>Public-domain translation comparison</Text>
-                          <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Compare wording without treating every difference as a different meaning. Read each rendering in the passage’s context.</Text>
-                        </View>
-                        {!!studyTranslationComparisonStatus && <Text accessibilityLiveRegion="polite" style={[styles.saveStatus, studyDarkMode && styles.accountDarkMutedText]}>{studyTranslationComparisonStatus}</Text>}
-                        <View style={[styles.translationComparisonGrid, styles.phoneTranslationComparisonGrid]}>
-                          {studyTranslationComparisons.map((comparison) => (
-                            <View key={comparison.translation_id} style={[styles.translationComparisonColumn, studyDarkMode && styles.accountDarkSection]}>
-                              <Text style={[styles.translationComparisonLabel, studyDarkMode && styles.studyDarkAccentText]}>{shortBibleTranslationName(comparison.translation_name)}</Text>
-                              {(comparison.verses || []).map((verse) => (
-                                <Text key={`${comparison.translation_id}-${verse.verse}`} style={[styles.translationComparisonVerse, studyDarkMode && styles.accountDarkText]}>
-                                  <Text style={styles.translationComparisonVerseNumber}>{verse.verse} </Text>{verse.text.trim()}
-                                </Text>
-                              ))}
-                              {!comparison.verses?.length && <Text style={[styles.translationComparisonVerse, studyDarkMode && styles.accountDarkText]}>{comparison.text.trim()}</Text>}
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    )}
-                    {studyContextOpen && (
-                      <View style={[styles.studyContextTools, studyDarkMode && styles.accountDarkInsetBox]}>
-                        <View style={styles.studyContextToolHeader}>
-                          <View style={styles.studyContextToolTitleBlock}>
-                            <Text style={[styles.studyContextToolTitle, studyDarkMode && styles.accountDarkTitle]}>Context and cross references</Text>
-                            {studyContextOpen && <Text style={[styles.studyContextToolIntro, studyDarkMode && styles.accountDarkMutedText]}>Read nearby verses first, then compare related passages.</Text>}
-                          </View>
 
-                        </View>
-
-                        {studyContextOpen && studyContextReference && (
-                          <View style={[styles.studyContextPreviewBox, studyDarkMode && styles.studyDarkPreviewBox]}>
-                            <Text style={[styles.studyContextPreviewLabel, studyDarkMode && styles.studyDarkAccentText]}>{studyContextReference.reference}</Text>
-                            {!!studyContextStatus && <Text style={[styles.helpDescription, studyDarkMode && styles.accountDarkMutedText]}>{studyContextStatus}</Text>}
-                            {studyContextPassage?.verses?.length ? (
-                              <View style={styles.studyContextVerseList}>
-                                {studyContextPassage.verses.map((verse) => {
-                                  const selected = isVerseWithinReference(verse, studyContextReference.selectedReference);
-                                  return (
-                                    <View key={`context-${verse.book_name}-${verse.chapter}-${verse.verse}`} style={[styles.studyContextVerseRow, selected && styles.studyContextSelectedVerseRow, studyDarkMode && styles.studyDarkContextVerseRow, selected && studyDarkMode && styles.studyDarkContextSelectedVerseRow]}>
-                                      <Text style={[styles.studyContextVerseNumber, selected && styles.studyContextSelectedVerseNumber, studyDarkMode && !selected && styles.accountDarkMutedText]}>{verse.verse}</Text>
-                                      <Text style={[styles.studyContextVerseText, selected && styles.studyContextSelectedVerseText, studyDarkMode && !selected && styles.accountDarkText, selected && studyDarkMode && styles.accountDarkTitle]}>{verse.text.trim()}</Text>
-                                    </View>
-                                  );
-                                })}
-                              </View>
-                            ) : null}
-                          </View>
-                        )}
-
-                        {studyContextOpen && (studyCrossReferenceListStatus || studyCrossReferences.length > 0) && (
-                          <View style={styles.studyCrossReferenceArea}>
-                            <Text style={[styles.studyContextPreviewLabel, studyDarkMode && styles.studyDarkAccentText]}>Cross references</Text>
-                            {!!studyCrossReferenceListStatus && <Text style={[styles.studyCrossReferenceReason, studyDarkMode && styles.accountDarkMutedText]}>{studyCrossReferenceListStatus}</Text>}
-                            <View style={styles.studyCrossReferenceRow}>
-                              {studyCrossReferences.map((item) => {
-                                const selected = selectedStudyCrossReference?.reference === item.reference;
-                                return (
-                                  <Pressable
-                                    key={item.reference}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`Open cross reference ${item.reference}`}
-                                    accessibilityState={{ selected }}
-                                    onPress={() => setSelectedStudyCrossReference(selected ? null : item)}
-                                    style={[styles.studyCrossReferenceChip, selected && styles.activeStudyCrossReferenceChip, studyDarkMode && styles.studyDarkCrossReferenceChip, selected && studyDarkMode && styles.studyDarkActiveCrossReferenceChip]}
-                                  >
-                                    <Text style={[styles.studyCrossReferenceText, selected && styles.activeStudyCrossReferenceText, studyDarkMode && !selected && styles.accountDarkTitle]}>{item.reference}</Text>
-                                  </Pressable>
-                                );
-                              })}
-                            </View>
-                            {selectedStudyCrossReference && (
-                              <View style={[styles.studyContextPreviewBox, styles.studyCrossReferencePreviewBox, studyDarkMode && styles.studyDarkPreviewBox]}>
-                                <View style={styles.studyCrossReferencePreviewHeader}>
-                                  <View style={styles.studyCrossReferencePreviewTitleBlock}>
-                                    <Text style={[styles.studyContextPreviewLabel, studyDarkMode && styles.studyDarkAccentText]}>{selectedStudyCrossReference.title}</Text>
-                                    <Text style={[styles.helpTitle, studyDarkMode && styles.accountDarkTitle]}>{selectedStudyCrossReference.reference} · {bibleTranslation.toUpperCase()}</Text>
-                                    <Text style={[styles.studyCrossReferenceReason, studyDarkMode && styles.accountDarkMutedText]}>{selectedStudyCrossReference.reason}</Text>
-                                  </View>
-                                  <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Close cross reference preview"
-                                    onPress={() => setSelectedStudyCrossReference(null)}
-                                    style={styles.studyCrossReferenceClose}
-                                  >
-                                    <Ionicons name="close-outline" size={18} color={studyDarkMode ? "#d4a768" : colors.muted} />
-                                  </Pressable>
-                                </View>
-                                {!!studyCrossReferenceStatus && <Text style={[styles.helpDescription, studyDarkMode && styles.accountDarkMutedText]}>{studyCrossReferenceStatus}</Text>}
-                                {studyCrossReferencePassage?.verses?.length ? (
-                                  <View style={styles.studyContextVerseList}>
-                                    {studyCrossReferencePassage.verses.map((verse) => (
-                                      <View key={`cross-${verse.book_name}-${verse.chapter}-${verse.verse}`} style={[styles.studyContextVerseRow, studyDarkMode && styles.studyDarkContextVerseRow]}>
-                                        <Text style={[styles.studyContextVerseNumber, studyDarkMode && styles.accountDarkMutedText]}>{verse.verse}</Text>
-                                        <Text style={[styles.studyContextVerseText, studyDarkMode && styles.accountDarkText]}>{verse.text.trim()}</Text>
-                                      </View>
-                                    ))}
-                                  </View>
-                                ) : null}
-                              </View>
-                            )}
-                          </View>
-                        )}
-                      </View>
-                    )}
-                </>}
               </View>
               )}
               <View style={studying ? [studyCompact ? w.mobile : [w.pane,{borderLeftWidth:1,borderColor:studyColors.line}],
@@ -10550,10 +10548,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       <Text style={[styles.helpIntro, studyDarkMode && styles.accountDarkMutedText]}>Use the verses before and after the selection to identify the speaker, audience, situation, and flow before writing.</Text>
                       {studyContextReference ? (
                         <>
-                          <Pressable accessibilityRole="button" accessibilityState={{ expanded: studyContextOpen }} onPress={() => setStudyContextOpen((value) => !value)} style={[styles.methodSupportAction, styles.methodSupportContextAction, studyDarkMode && styles.homeDarkResumeButton]}>
-                            <Text style={[styles.methodSupportActionText, studyDarkMode && styles.homeDarkResumeButtonText]}>{studyContextOpen ? "Hide nearby context" : "Show nearby context"}</Text>
+                          <Pressable accessibilityRole="button" accessibilityState={{ expanded: nearbyContextOpen }} onPress={() => setNearbyContextOpen((value) => !value)} style={[styles.methodSupportAction, styles.methodSupportContextAction, studyDarkMode && styles.homeDarkResumeButton]}>
+                            <Text style={[styles.methodSupportActionText, studyDarkMode && styles.homeDarkResumeButtonText]}>{nearbyContextOpen ? "Hide nearby context" : "Show nearby context"}</Text>
                           </Pressable>
-                          {studyContextOpen && (
+                          {nearbyContextOpen && (
                             <View style={[styles.methodContextPreview, studyDarkMode && styles.accountDarkInsetBox]}>
                               {!!studyContextStatus && <Text style={[styles.helpDescription, studyDarkMode && styles.accountDarkMutedText]}>{studyContextStatus}</Text>}
                               {studyContextPassage?.verses?.map((verse) => (
@@ -10611,47 +10609,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             }}
                             darkMode={studyDarkMode}
                           />
-                          <Pressable accessibilityRole="button" accessibilityState={{expanded:feedbackExpanded && showCoaching}}
-                            onPress={()=>{if(!showCoaching){
-                              setShowCoaching(true);
-                              saveStoredTutorCoachingEnabled(true).catch(()=>undefined);
-                              persistUiPreference("studyCoachingVisible",true);
-                            } setFeedbackExpanded(!showCoaching || !feedbackExpanded)}}
+                          <Pressable accessibilityRole="button" accessibilityLabel="Tutor feedback"
+                            onPress={()=>openStudyPanel("Tutor feedback")}
                             style={[w.row,{backgroundColor:studyColors.soft,padding:15,borderRadius:12}]}>
                             <Ionicons name="chatbubbles-outline" size={19} color={studyColors.gold}/>
-                            <Text style={{flex:1,color:studyColors.blue,fontWeight:"600"}}>{showCoaching?"Tutor feedback":"Turn on tutor feedback"}</Text>
-                            <Ionicons name={feedbackExpanded && showCoaching?"chevron-down":"chevron-forward"} size={16} color={studyColors.blue}/>
+                            <Text style={{flex:1,color:studyColors.blue,fontWeight:"600"}}>Tutor feedback</Text>
+                            {!showCoaching && <Text style={{color:studyColors.muted}}>Off</Text>}
+                            <Ionicons name="chevron-forward" size={16} color={studyColors.blue}/>
                           </Pressable>
-                          {showCoaching && feedbackExpanded && (
-                            <View style={[styles.coachingBox, studyDarkMode && styles.accountDarkSection]}>
-                              <View style={styles.coachingHeaderRow}>
-                                <View style={styles.feedbackHeader}>
-                                  <Ionicons name="bulb-outline" size={18} color={studyDarkMode ? "#d4a768" : colors.coral} />
-                                  <Text style={[styles.feedbackTitle, studyDarkMode && styles.studyDarkAccentText]}>Coaching feedback</Text>
-                                </View>
-                                <Pressable onPress={() => {
-                                  setShowCoaching(false);
-                                  saveStoredTutorCoachingEnabled(false).catch(() => undefined);
-                                  persistUiPreference("studyCoachingVisible", false);
-                                }} style={[styles.coachingToggleBadge, styles.activeCoachingToggleBadge]}>
-                                  <Text style={styles.activeCoachingToggleText}>On</Text>
-                                </Pressable>
-                              </View>
-                              {currentCoaching.length > 0 ? (
-                                currentCoaching.map((item) => (
-                                  <View key={item} style={styles.coachingItem}>
-                                    <Ionicons name="ellipse" size={7} color={colors.olive} />
-                                    <Text style={[styles.coachingText, studyDarkMode && styles.accountDarkMutedText]}>{item}</Text>
-                                  </View>
-                                ))
-                              ) : (
-                                <Text style={[styles.coachingText, studyDarkMode && styles.accountDarkMutedText]}>Start writing and local coaching will respond to this step.</Text>
-                              )}
-                            </View>
-                          )}
-                          {feedbackExpanded && <View style={styles.responseFooter}>
-                            <Text style={styles.saveStatus}>{(answers[answerKey] || "").trim().split(/\s+/).filter(Boolean).length} words</Text>
-                          </View>}
                         </View>
                       </View>
                       {stepIndex === method.steps.length - 1 && (
@@ -11963,12 +11928,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       Free local coaching gives gentle prompts while studying. It does not use paid AI credits, send your notes to an AI provider, or require an AI account.
                     </Text>
                     <Pressable accessibilityRole="switch" accessibilityState={{ checked: showCoaching }}
-                      onPress={() => {
-                        const nextValue = !showCoaching;
-                        setShowCoaching(nextValue);
-                        saveStoredTutorCoachingEnabled(nextValue).catch(() => undefined);
-                        persistUiPreference("studyCoachingVisible", nextValue);
-                      }}
+                      onPress={() => changeStudyCoaching(!showCoaching)}
                       style={[styles.aiOptionCard, styles.accountOptionCard, accountDarkMode && styles.accountDarkOptionCard, showCoaching && styles.activeAiOptionCard, accountDarkMode && showCoaching && styles.accountDarkActiveOptionCard]}
                     >
                       <Ionicons name={showCoaching ? "checkmark-circle" : "bulb-outline"} size={20} color={accountDarkMode ? "#d4a768" : colors.oliveDark} />

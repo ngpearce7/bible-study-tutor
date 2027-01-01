@@ -14,6 +14,11 @@ import {
 import { methods, type StudyMethod } from "@/data/methods";
 import { theme } from "./theme";
 import { ReadingPreferences, type Reading } from "./ReadingPreferences";
+import { BookIntroduction } from "./BookIntroduction";
+import { OriginalLanguage } from "./ReaderContext";
+import { languageChapters } from "@/data/studyResources";
+import { displayBibleBookName } from "@/data/bibleLibrary";
+import type { BibleVerse } from "@/data/biblePassage";
 import { serif } from "./scriptureType";
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
@@ -24,6 +29,11 @@ export type StudyPanel =
   | "Study steps"
   | "Reading preferences"
   | "Resources"
+  | "Passage context"
+  | "Compare translations"
+  | "Book introduction"
+  | "Original language"
+  | "Tutor feedback"
   | "";
 export function studyPalette(dark: boolean) {
   return dark
@@ -86,7 +96,11 @@ type Props = {
   query: string;
   setQuery: (v: string) => void;
   apply: () => void;
-  translation: string;
+  translation: "bsb" | "kjv" | "web";
+  verses: BibleVerse[];
+  selected: BibleVerse[];
+  tutor: ReactNode;
+  passageTools: ReactNode;
   translations: ReactNode;
   help: () => void;
   reading: Reading;
@@ -100,6 +114,14 @@ export function StudyHeader(p: Props) {
   const { dark, compact, method, index, book, panel, open } = p,
     c = studyPalette(dark);
   const close = () => open("");
+  const detail =
+    panel === "Passage context" ||
+    panel === "Compare translations" ||
+    panel === "Book introduction" ||
+    panel === "Original language";
+  const drawer = detail || panel === "Resources";
+  const currentBook = displayBibleBookName(p.verses[0]?.book_name || "");
+  const back = () => open("Resources");
   const run = (action: () => void) => () => {
     close();
     action();
@@ -360,19 +382,57 @@ export function StudyHeader(p: Props) {
         <ReadingPreferences reading={p.reading} close={close} />
       ) : (
         !!panel && (
-          <Modal transparent visible onRequestClose={close} animationType="fade">
-            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={w.overlay}>
+          <Modal transparent visible onRequestClose={detail ? back : close} animationType="fade">
+            <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
+              style={[w.overlay, drawer && { alignItems: "flex-end", padding: 0 }]}
+            >
               <Pressable accessible={false} onPress={close} style={StyleSheet.absoluteFill} />
-              <View accessibilityViewIsModal style={[w.dialog, { backgroundColor: c.surface }]}>
+              <View
+                accessibilityViewIsModal
+                style={[
+                  w.dialog,
+                  { backgroundColor: c.surface },
+                  drawer && {
+                    height: "100%",
+                    maxHeight: "100%",
+                    maxWidth: compact ? "100%" : 540,
+                    borderRadius: 0,
+                  },
+                ]}
+              >
                 <View style={[w.row, { justifyContent: "space-between" }]}>
-                  <Text accessibilityRole="header" style={[w.title, { color: c.ink, flexShrink: 1 }]}>
+                  {detail && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Back to resources"
+                      onPress={back}
+                      style={w.icon}
+                    >
+                      <Ionicons name="chevron-back" size={22} color={c.blue} />
+                    </Pressable>
+                  )}
+                  <Text
+                    accessibilityRole="header"
+                    accessibilityLiveRegion="polite"
+                    style={[w.title, { color: c.ink, flexShrink: 1 }]}
+                  >
                     {panel}
                   </Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={w.icon}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Close"
+                    onPress={close}
+                    style={w.icon}
+                  >
                     <Ionicons name="close" size={23} color={c.blue} />
                   </Pressable>
                 </View>
-                <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}>
+                <ScrollView
+                  key={panel}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ paddingBottom: 24 }}
+                >
                   {panel === "Study method" &&
                     methods.map((item) =>
                       row(
@@ -437,7 +497,7 @@ export function StudyHeader(p: Props) {
                         "Resources",
                         () => open("Resources"),
                         undefined,
-                        "Study helps, plans and coaching",
+                        "Context, translations, study helps and plans",
                         "library-outline",
                       )}
                       {row(focusLabel, run(p.toggleFocus), undefined, undefined, "expand-outline")}
@@ -445,7 +505,101 @@ export function StudyHeader(p: Props) {
                       {p.actions}
                     </>
                   )}
-                  {panel === "Resources" && p.resources}
+                  {panel === "Resources" && (
+                    <>
+                      <Text
+                        style={{
+                          color: c.gold,
+                          fontWeight: "700",
+                          paddingBottom: 12,
+                        }}
+                      >
+                        {p.reference}
+                      </Text>
+                      {currentBook ? (
+                        <>
+                          {row(
+                            "Context and cross-references",
+                            () => open("Passage context"),
+                            undefined,
+                            undefined,
+                            "git-branch-outline",
+                          )}
+                          {row(
+                            "Compare translations",
+                            () => open("Compare translations"),
+                            undefined,
+                            undefined,
+                            "git-compare-outline",
+                          )}
+                          {row(
+                            "Introduction to " + currentBook,
+                            () => open("Book introduction"),
+                            undefined,
+                            undefined,
+                            "book-outline",
+                          )}
+                          {row(
+                            "Original language",
+                            () => open("Original language"),
+                            undefined,
+                            undefined,
+                            "language-outline",
+                          )}
+                        </>
+                      ) : (
+                        <Text style={{ color: c.muted }}>
+                          Passage tools are available once Scripture loads.
+                        </Text>
+                      )}
+                      {row(
+                        "Tutor feedback",
+                        () => open("Tutor feedback"),
+                        undefined,
+                        undefined,
+                        "chatbubbles-outline",
+                      )}
+                      {p.resources}
+                    </>
+                  )}
+                  {panel === "Tutor feedback" && p.tutor}
+                  {(panel === "Passage context" || panel === "Compare translations") && p.passageTools}
+                  {panel === "Book introduction" && currentBook && (
+                    <View
+                      style={{
+                        backgroundColor: p.reading.palette.surface,
+                        padding: 10,
+                        borderRadius: 12,
+                      }}
+                    >
+                      <BookIntroduction
+                        key={currentBook}
+                        book={currentBook}
+                        translation={p.translation}
+                        reading={p.reading}
+                        label={(title) => <Text style={[w.label, { color: p.reading.accent }]}>{title}</Text>}
+                        button={(title, press) => row(title, press)}
+                      />
+                    </View>
+                  )}
+                  {panel === "Original language" && (
+                    <View
+                      style={{
+                        backgroundColor: p.reading.palette.surface,
+                        gap: 12,
+                        padding: 8,
+                      }}
+                    >
+                      {languageChapters(p.selected.length ? p.selected : p.verses).map((group) => (
+                        <View key={group.book + group.chapter} style={{ gap: 8 }}>
+                          <Text style={{ color: p.reading.blue, fontWeight: "700" }}>
+                            {group.book} {group.chapter}
+                          </Text>
+                          <OriginalLanguage embedded {...group} reading={p.reading} />
+                        </View>
+                      ))}
+                    </View>
+                  )}
                 </ScrollView>
               </View>
             </KeyboardAvoidingView>
@@ -456,7 +610,13 @@ export function StudyHeader(p: Props) {
   );
 }
 export const w = StyleSheet.create({
-  format: { minHeight: 44, flex: 1, alignItems: "center", justifyContent: "center", borderRadius: 8 },
+  format: {
+    minHeight: 44,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+  },
   header: { flexDirection: "row", alignItems: "center", gap: 5 },
   picker: {
     flexDirection: "row",

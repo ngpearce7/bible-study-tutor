@@ -288,7 +288,7 @@ export const helpGuides = defineGuides([
       "Select one or more verses in Scripture. Pin keeps them above your notebook for this study session. Select a pinned verse and choose Unpin, or use × on the card to remove all pins. On a writing step, Insert adds the selected words to your answer.",
       "Choose Highlight to mark a verse. For a verse note, select one verse and choose Note, under More if needed. Choose a highlight first if the verse has none.",
       "In Observe, write what you see in verse 18. What do Simon and Andrew leave behind? How quickly do they respond? Use Show guidance for extra help. Choose Continue to explore what their response means.",
-      "In Interpret and Apply, open Earlier answers to read your previous responses in this study without leaving your current step. If you’re stuck on a blank answer, open Study actions (••• at the top) and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",
+      "Open Resources for context, cross-references, translations, book introductions and original languages. In Interpret and Apply, open Earlier answers to read your previous responses in this study without leaving your current step. If you’re stuck on a blank answer, open Study actions (••• at the top) and choose Skip for now. You need at least one written response to save. Choose Review study after the last answer.",
       "Check your answers. Choose Back to edit to make changes, or Save study to finish. Wait for “Saved to Journal” before leaving."
     ]
   },
@@ -367,7 +367,7 @@ export const helpGuides = defineGuides([
     keywords: "tutor prompts suggestions feedback AI",
     steps: [
       "Sign in and open Account → App preferences → Coaching preference. Select the switch and check whether it says Coaching is on or Coaching is off.",
-      "With coaching on, start writing in a Study step and open Tutor feedback to see prompts. These are local suggestions. Check your observations against the passage and its context."
+      "Open Tutor feedback below your answer or in Resources. Use the Local coaching switch there to turn suggestions on or off. These are local suggestions. Check your observations against the passage and its context."
     ]
   },
   {

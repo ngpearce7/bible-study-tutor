@@ -224,12 +224,13 @@ export function ReaderContext({ book, chapter, translation, verses, reading, sel
   );
 }
 
-function OriginalLanguage({
+export function OriginalLanguage({
   book,
   chapter,
   reading,
   numbers,
-}: Pick<Props, "book" | "chapter" | "reading"> & { numbers: number[] }) {
+  embedded = false,
+}: Pick<Props, "book" | "chapter" | "reading"> & { numbers: number[]; embedded?: boolean }) {
   const [open, toggle] = useState(false);
   const [choice, choose] = useState(numbers[0]);
   const verse = numbers.includes(choice) ? choice : numbers[0];
@@ -238,7 +239,7 @@ function OriginalLanguage({
   const { palette: c, blue } = reading;
   return (
     <View style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12 }}>
-      <Pressable
+      {!embedded && <Pressable
         accessibilityRole="button"
         accessibilityLabel="Original language"
         accessibilityState={{ expanded: open }}
@@ -247,9 +248,9 @@ function OriginalLanguage({
       >
         <Text style={{ flex: 1, color: blue, fontWeight: "700", fontSize: 16 }}>Original language</Text>
         <Text style={{ color: blue, fontSize: 20 }}>{open ? "−" : "+"}</Text>
-      </Pressable>
-      {open && (
-        <View style={{ gap: 10, paddingBottom: 12 }}>
+      </Pressable>}
+      {(embedded || open) && (
+        <View style={{ gap: 10, paddingTop: embedded ? 12 : 0, paddingBottom: 12 }}>
           {numbers.length > 1 && (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {numbers.map((n) => (

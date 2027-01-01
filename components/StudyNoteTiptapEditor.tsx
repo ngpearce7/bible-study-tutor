@@ -2,7 +2,9 @@ import { editorScrollDelta } from "@/data/studyEditorLayout";
 import { ContextTip } from "./ContextTip";
 import { Node as TiptapNode, Mark, mergeAttributes, Highlight, EditorContent, useEditor, type Editor, studyNoteExtensions } from "@/data/studyEditor";
 import type { StudyInsert } from "@/data/studyVerseActions";
-import { useImperativeHandle, createElement, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { WritingContext } from "./StudyWriting";
+import { writingLeading } from "@/data/studyWriting";
+import { useContext, useImperativeHandle, createElement, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { View } from "react-native";
 
 import { colors } from "@/components/ui";
@@ -490,7 +492,11 @@ export function StudyNoteTiptapEditor({
     syncTiptapState(editor);
   };
 
+  const writing = useContext(WritingContext);
   const editorStyle = {
+    fontSize: writing.size,
+    fontFamily: writing.serif ? "Georgia,serif" : "-apple-system,BlinkMacSystemFont,sans-serif",
+    lineHeight: writingLeading[writing.spacing],
     backgroundColor: darkMode ? theme.dark.surface : theme.light.surface,
     border: `1px solid ${darkMode ? theme.dark.line : theme.light.line}`,
     borderRadius: "0 0 12px 12px",
@@ -514,7 +520,7 @@ export function StudyNoteTiptapEditor({
   return (
     <View ref={wrapRef} style={appStyles.studyNoteEditorWrap}>
       {createElement("style", {
-        children: `${noteThemeCss}${quotationCss}${notebookColourCss(value,darkMode)}.bst-note-editor cite{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.bst-note-editor{box-sizing:border-box;min-height:${editorStyle.minHeight}px;padding:${phoneLayout ? "15px" : "14px"};outline:none;font:16px/1.65 -apple-system,BlinkMacSystemFont,sans-serif;overflow-wrap:anywhere;white-space:pre-wrap;color:inherit}.bst-note-editor p{margin:0 0 10px}.bst-note-editor p:last-child{margin-bottom:0}.bst-note-editor ul,.bst-note-editor ol{margin:0 0 10px 26px;padding:0}.bst-note-editor mark{border-radius:4px;padding:0 2px}.bst-note-editor:empty:before{content:attr(data-placeholder);color:${darkMode ? "#8f8678" : "#7c7162"};pointer-events:none}`
+        children: `${noteThemeCss}${quotationCss}${notebookColourCss(value,darkMode)}.bst-note-editor cite{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.bst-note-editor{box-sizing:border-box;min-height:${editorStyle.minHeight}px;padding:${phoneLayout ? "15px" : "14px"};outline:none;font:inherit;overflow-wrap:anywhere;white-space:pre-wrap;color:inherit}.bst-note-editor p{margin:0 0 10px}.bst-note-editor p:last-child{margin-bottom:0}.bst-note-editor ul,.bst-note-editor ol{margin:0 0 10px 26px;padding:0}.bst-note-editor mark{border-radius:4px;padding:0 2px}.bst-note-editor:empty:before{content:attr(data-placeholder);color:${darkMode ? "#8f8678" : "#7c7162"};pointer-events:none}`
       })}
       <NotebookToolbar scripture={scriptureButton} active={activeNoteFormats} dark={darkMode}
         expanded={noteAreaExpanded} expand={()=>setNoteAreaExpanded(v=>!v)}
@@ -545,9 +551,9 @@ export function StudyNoteTiptapEditor({
       {citation && <NotebookCitation label={citation} dark={darkMode} close={()=>setCitation("")}/>}
       {tips && <EditorTipsDialog compact={phoneLayout} dark={darkMode} onClose={()=>setTips(false)}/>}
       {createElement("div", { className: darkMode ? "bst-note-theme-dark" : "bst-note-theme-light", style: editorStyle, children: createElement(EditorContent, { editor }) })}
-      <div style={{fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif",color:darkMode ? theme.dark.muted : theme.light.muted,fontSize:13,textAlign:"right",marginBottom:6}}>
+      {writing.count && <div style={{fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif",color:darkMode ? theme.dark.muted : theme.light.muted,fontSize:13,textAlign:"right",marginBottom:6}}>
         {wordCount} {wordCount===1?"word":"words"}
-      </div>
+      </div>}
       {phoneLayout && !toolbarVisible && selectedTextActive && dismissedMobileMiniBarKey !== selectedTextRangeKey && (
         <MobileNoteFormatBar
           onFormat={applyTiptapFormat}

@@ -31,6 +31,8 @@ import { EarlierStudyAnswers } from "@/components/EarlierStudyAnswers";
 import { earlierStudyAnswers } from "@/data/studyEarlierAnswers";
 import { StudyHeader, Tool, w, studyPalette, type StudyPanel } from "@/components/StudyWorkspace";
 import { serif } from "@/components/scriptureType";
+import { ScripturePane, WritingContext, WritingSettings, useStudyWriting } from "@/components/StudyWriting";
+import { writingLeading } from "@/data/studyWriting";
 import { useReading } from "@/components/ReadingPreferences";
 import { PinnedScripture, StudyVerseActions } from "@/components/StudyVerseActions";
 import { studyExcerpts, toggleStudyPins, type StudyInsert } from "@/data/studyVerseActions";
@@ -1211,7 +1213,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   const [offerContinuation, setOfferContinuation] = useState(true);
   const [historyKey, setHistoryKey] = useState("");
   const [studyPanel, openStudyPanel] = useState<StudyPanel>("");
-  const [scriptureHidden, setScriptureHidden] = useState(false);
+  const [workspaceWidth, setWorkspaceWidth] = useState(0);
   const starterRef = useRef<((text:string)=>void) | null>(null);
   const [studyBook, setStudyBook] = useState(true);
   const studyPositions = useRef([0, 0]);
@@ -8581,7 +8583,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   }
 
   const studyCompact = layoutWidth < 1080;
-  const notebookOnly = !studyCompact && scriptureHidden && studyPhase === "study" && step.responseType !== "none";
+  const studyWriting = useStudyWriting(String(activeProfileId || "local"));
+  const notebookOnly = !studyCompact && studyWriting.prefs.hidden && studyPhase === "study" && step.responseType !== "none";
   const studying = studyPhase === "study";
   const studyColors = studyPalette(studyDarkMode);
   const reading = useReading(String(activeProfileId || "local"), phoneLayout, accountDarkMode);
@@ -10243,15 +10246,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   </View>
               </View>
             )}
-            <View style={studying && !studyCompact ? {flexDirection:"row",alignItems:"flex-start"} : undefined}>
+            <View onLayout={e=>setWorkspaceWidth(e.nativeEvent.layout.width)}
+              style={studying && !studyCompact ? {flexDirection:"row",alignItems:"flex-start"} : undefined}>
               {studyPhase !== "saved" && (
-              <View style={[studyCompact || !studying ? w.mobile : w.pane,
-                !studyCompact && studying && {zIndex:1,flex:reading.prefs.width ? 1.4 : 1.08},
-                (notebookOnly || (studyCompact && studying && !studyBook)) && {display:"none"}]}>
+              <ScripturePane desktop={studying && !studyCompact} width={workspaceWidth}
+                writing={studyWriting} dark={studyDarkMode} wide={!!reading.prefs.width}
+                hidden={notebookOnly || (studyCompact && studying && !studyBook)}>
                 {!studyCompact && <View style={[w.row,{justifyContent:"space-between"}]}>
                   <Text style={[w.label,{color:studyColors.gold,flex:1}]}>Scripture</Text>
                   {studying && step.responseType !== "none" && <Pressable accessibilityRole="button" accessibilityLabel="Hide Scripture"
-                    onPress={()=>setScriptureHidden(true)} style={[w.icon,{position:"absolute",right:-42,top:60,zIndex:3,borderRadius:10,borderWidth:1,borderColor:studyColors.line,backgroundColor:studyColors.surface,width:36}]}>
+                    onPress={()=>studyWriting.change({hidden:true})} style={[w.icon,{position:"absolute",right:-42,top:60,zIndex:3,borderRadius:10,borderWidth:1,borderColor:studyColors.line,backgroundColor:studyColors.surface,width:36}]}>
                     <Ionicons name="chevron-back" size={18} color={studyColors.blue}/>
                   </Pressable>}
                   <Pressable accessibilityRole="button" accessibilityLabel="Reading preferences" onPress={()=>openStudyPanel("Reading preferences")} style={w.icon}>
@@ -10371,7 +10375,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   <Tool dark={studyDarkMode} label="Resources" icon="library-outline" onPress={()=>openStudyPanel("Resources")}/>
                 </View>
 
-              </View>
+              </ScripturePane>
               )}
               <View style={studying ? [studyCompact ? w.mobile : [w.pane,{borderLeftWidth:1,borderColor:studyColors.line}],
                 notebookOnly && {borderLeftWidth:0,maxWidth:950,marginHorizontal:"auto"},
@@ -10513,12 +10517,15 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   <View style={[w.row,{minHeight:studyCompact ? 30 : 44}]}>
                     <Text style={[w.label,{color:studyColors.gold}]}>Notebook</Text>
                     {step.responseType !== "none" && <EncryptionBadge mode="editor" iconOnly dark={studyDarkMode}/>}
-                    {notebookOnly && <Pressable accessibilityRole="button" accessibilityLabel="Show Scripture" onPress={()=>setScriptureHidden(false)}
+                    {notebookOnly && <Pressable accessibilityRole="button" accessibilityLabel="Show Scripture" onPress={()=>studyWriting.change({hidden:false})}
                       style={[w.row,{flexShrink:1,minHeight:44,marginLeft:12}]}>
                       <Ionicons name="book-outline" size={18} color={studyColors.blue}/>
                       <Text numberOfLines={1} style={{flexShrink:1,color:studyColors.blue,fontWeight:"600"}}>Show Scripture · {studyReference}</Text>
                     </Pressable>}
-                    {!studyCompact && <Text style={{color:studyColors.muted,marginLeft:"auto"}}>Step {stepIndex+1} of {method.steps.length}</Text>}
+                    <View style={[w.row,{marginLeft:"auto"}]}>
+                      {!studyCompact && <Text style={{color:studyColors.muted}}>Step {stepIndex+1} of {method.steps.length}</Text>}
+                      {step.responseType !== "none" && <WritingSettings writing={studyWriting} dark={studyDarkMode} desktop={!studyCompact} width={workspaceWidth}/>}
+                    </View>
                   </View>
                   {studyInstructionPanel}
                   {!!historyScopeKey && stepIndex === 0 && <Tool dark={studyDarkMode} icon="time-outline" label="Connected history" onPress={()=>setHistoryKey(historyScopeKey)}/>}
@@ -10684,6 +10691,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <>
                       <View style={styles.responseWorkspace}>
                         <View style={{minWidth:0,gap:10}}>
+                          <WritingContext.Provider value={studyWriting.prefs}>
                           <StudyNoteEditor
                             starterRef={starterRef}
                             translation={bibleTranslation.toUpperCase()}
@@ -10712,6 +10720,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             }}
                             darkMode={studyDarkMode}
                           />
+                          </WritingContext.Provider>
                           <Pressable accessibilityRole="button" accessibilityLabel="Tutor feedback"
                             onPress={()=>openStudyPanel("Tutor feedback")}
                             style={[w.row,{backgroundColor:studyColors.soft,padding:15,borderRadius:12}]}>
@@ -13695,6 +13704,7 @@ function StudyNoteEditor({
   const nativeSelectionKey = `${nativeSelection.start}:${nativeSelection.end}`;
   const nativeTextSelected = nativeSelection.start !== nativeSelection.end;
   const [dismissedNativeMiniBarKey, setDismissedNativeMiniBarKey] = useState("");
+  const writingPrefs = useContext(WritingContext);
   const [noteAreaExpanded, setNoteAreaExpanded] = useState(false);
 
   useEffect(() => {
@@ -13874,8 +13884,12 @@ function StudyNoteEditor({
         onSelectionChange={(event) => updateNativeSelection(event.nativeEvent.selection)}
         placeholder={placeholder}
         placeholderTextColor={darkMode ? "#8f8678" : undefined}
-        style={[styles.input, styles.textarea, studyFocusMode && styles.focusTextarea, noteAreaExpanded && { minHeight: phoneLayout ? 360 : 520 }, darkMode && styles.accountDarkInput]}
+        style={[styles.input, styles.textarea, studyFocusMode && styles.focusTextarea, noteAreaExpanded && { minHeight: phoneLayout ? 360 : 520 }, darkMode && styles.accountDarkInput,
+          {fontSize:writingPrefs.size,lineHeight:Math.round(writingPrefs.size*writingLeading[writingPrefs.spacing])},writingPrefs.serif && {fontFamily:serif}]}
       />
+      {writingPrefs.count && <Text style={{textAlign:"right",fontSize:13,color:studyPalette(darkMode).muted}}>
+        {(value.match(/\S+/g)||[]).length} {value.trim() && !/\s/.test(value.trim())?"word":"words"}
+      </Text>}
       {phoneLayout && nativeTextSelected && dismissedNativeMiniBarKey !== nativeSelectionKey && (
         <MobileNoteFormatBar
           onFormat={formatNativeNote}

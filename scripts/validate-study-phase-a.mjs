@@ -28,7 +28,7 @@ assertIncludes(app, '{studyPhase !== "saved" && (\n              <StudyHeader', 
 assert(app.includes("Review later (optional)") && app.includes('accessibilityState={{ expanded: reviewLaterPanelOpen }}'), "Review scheduling must be presented as an optional collapsible panel.");
 assert(app.includes('name={reviewLaterPanelOpen ? "remove-circle-outline" : "add-circle-outline"} size={24} color={studyDarkMode ? "#d4a768" : colors.coral}'), "Optional review scheduling needs the theme-aware circular expand control.");
 assert(app.includes("setReviewLaterPanelOpen(readActionReviewFailed)"), "A failed automatic READ follow-up must open the review panel so the error is visible.");
-assertIncludes(app, '{studyPhase !== "saved" && (\n              <View style={[studyCompact || !studying ? w.mobile : w.pane', "The passage workspace must be hidden once the saved confirmation is shown.");
+assertIncludes(app, '{studyPhase !== "saved" && (\n              <ScripturePane desktop={studying && !studyCompact}', "The passage workspace must be hidden once the saved confirmation is shown.");
 assert(app.includes("writing steps completed") && app.includes("Not completed"), "Partial completion must be visible during review.");
 assert(!app.includes("shareNote || suggestedShareNote") && !app.includes("function buildShareNote("), "Private study responses must not automatically populate sharing text.");
 assert(app.includes("Your study responses stay private unless you deliberately share them."), "The sharing privacy explanation is missing.");

@@ -27,6 +27,7 @@ import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from "@/data/noteTheme";
 import { styles } from "@/components/appStyles";
+import { StudyDraftPreview } from "@/components/StudyDraftPreview";
 import { EarlierStudyAnswers } from "@/components/EarlierStudyAnswers";
 import { earlierStudyAnswers } from "@/data/studyEarlierAnswers";
 import { StudyHeader, Tool, w, studyPalette, studyPanelProps, type StudyPanel } from "@/components/StudyWorkspace";
@@ -9470,16 +9471,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>{passage} · {method.name}</Text>
             {!!pendingStudyCopies(studyRecoveryStorageKey(String(activeProfileId), currentStudyKey)).length &&
               <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>Other device copies are waiting. Review one copy at a time before continuing.</Text>}
-            {[
-              { label: "This device", answers: sessionAnswers, shareNote, passageMarkups: passageMarkupRecords, methodState: studyMethodState, stepIndex },
-              { ...savedDraft, label: "Saved copy" }
-            ].map(copy => <View key={copy.label} style={{ gap: 6 }}>
-              <Text style={[styles.bold, accountDarkMode && styles.accountDarkTitle]}>{copy.label}</Text>
-              {copy.answers ? <>
-                <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Step {(copy.stepIndex ?? 0) + 1} · {copy.passageMarkups?.length ?? 0} highlights</Text>
-                <Text selectable style={[styles.body, accountDarkMode && styles.accountDarkText]}>{[copy.methodState?.focusText, ...copy.answers.map((item: { answer: string }) => item.answer), copy.shareNote, ...(copy.passageMarkups ?? []).map((mark: PassageMarkupRecord) => mark.note)].filter(Boolean).join("\n\n") || "No written responses"}</Text>
-              </> : <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>{savedDraft === undefined ? "Checking saved copy…" : "This draft was completed or removed elsewhere."}</Text>}
-            </View>)}
+            <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Sync is paused to protect your work. These previews show plain text. Choosing a draft keeps its original formatting.</Text>
+            <StudyDraftPreview label="This device" dark={accountDarkMode}
+              copy={{ answers: sessionAnswers, shareNote, passageMarkups: passageMarkupRecords, methodState: studyMethodState, stepIndex }} />
+            <StudyDraftPreview label="Saved copy" dark={accountDarkMode} copy={savedDraft} />
             <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Confirming keeps the chosen version of these two drafts, including its highlights and notes. Copy any writing you want to keep first. Completed studies stay in Journal.</Text>
             {draftOption(false, savedDraft ? "Use saved draft" : "Discard device draft")}
             {draftOption(true, savedDraft ? "Replace saved draft" : "Save as a new draft")}

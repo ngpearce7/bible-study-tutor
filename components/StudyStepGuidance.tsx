@@ -1,6 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState, type ReactNode, type ComponentProps } from "react";
 import { Pressable, Text, View } from "react-native";
+import {
+  genreGuides,
+  genres,
+  genrePrompt,
+  suggestGenre,
+  type StudyGenre,
+} from "@/data/studyGenre";
 import type { StudyStep } from "@/data/methods";
 import { studyPalette, w } from "./StudyWorkspace";
 import { serif } from "./scriptureType";
@@ -63,12 +70,14 @@ function Disclosure({
 
 export function StudyStepGuidance({
   step,
+  genreGuide,
   source,
   dark,
   guided,
   children,
 }: {
   step: StudyStep;
+  genreGuide?: ReactNode;
   source?: string;
   dark: boolean;
   guided: boolean;
@@ -125,6 +134,7 @@ export function StudyStepGuidance({
             </View>
           </View>
         ))}
+        {genreGuide}
         <Disclosure
           title="Worked example"
           icon="book-outline"
@@ -229,5 +239,99 @@ export function StudyStepGuidance({
         children
       )}
     </View>
+  );
+}
+
+export function StudyGenreGuide({
+  methodId,
+  stepId,
+  passage,
+  genre,
+  onGenreChange,
+  dark,
+}: {
+  methodId: string;
+  stepId: string;
+  passage: string;
+  genre?: StudyGenre;
+  onGenreChange: (value?: StudyGenre) => void;
+  dark: boolean;
+}) {
+  const c = studyPalette(dark);
+  const label = [w.label, { color: c.gold }];
+  const body = { color: c.ink, fontSize: 15, lineHeight: 23 };
+  const suggested = suggestGenre(passage);
+  const selected = genre ?? suggested;
+  const [choosing, setChoosing] = useState(false);
+  return (
+    <Disclosure
+      title={selected ? "Genre guide · " + selected : "Genre guide"}
+      dark={dark}
+      icon="library-outline"
+    >
+      {selected && (
+        <>
+          <Text accessibilityLiveRegion="polite" style={body}>
+            {genrePrompt(selected, methodId, stepId)}
+          </Text>
+          <Text style={label}>Keep in mind</Text>
+          <Text style={body}>{genreGuides[selected].caution}</Text>
+        </>
+      )}
+      <Text style={{ color: c.ink, lineHeight: 20 }}>
+        {suggested ? "Suggested from the reference · " + suggested + ". " : ""}
+        Passages can combine genres. Choose the best fit for this study.
+      </Text>
+      {selected && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={choosing ? "Hide genres" : "Change genre"}
+          accessibilityState={{ expanded: choosing }}
+          aria-expanded={choosing}
+          onPress={() => setChoosing(!choosing)}
+          style={[w.row, { minHeight: 44, gap: 6 }]}
+        >
+          <Text style={{ color: c.blue, fontWeight: "600" }}>
+            {choosing ? "Hide genres" : "Change genre"}
+          </Text>
+          <Ionicons
+            accessible={false}
+            name={choosing ? "chevron-up" : "chevron-down"}
+            size={16}
+            color={c.blue}
+          />
+        </Pressable>
+      )}
+      {(choosing || !selected) && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {genres.map((item) => (
+            <Pressable
+              key={item}
+              accessibilityLabel={item}
+              accessibilityRole="button"
+              accessibilityState={{ selected: item === selected }}
+              aria-pressed={item === selected}
+              onPress={() => {
+                onGenreChange(item === suggested ? undefined : item);
+                setChoosing(true);
+              }}
+              style={{
+                backgroundColor: item === selected ? c.active : c.soft,
+                minHeight: 44,
+                maxWidth: "100%",
+                justifyContent: "center",
+                paddingHorizontal: 10,
+                borderRadius: 12,
+              }}
+            >
+              <Text style={{ color: c.blue, fontWeight: "600" }}>
+                {item === selected ? "✓ " : ""}
+                {item}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </Disclosure>
   );
 }

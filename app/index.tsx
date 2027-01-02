@@ -77,7 +77,8 @@ import { methods } from "@/data/methods";
 import { StudyContinuation, StudyDraftList } from "@/components/StudyContinuation";
 import { draftSummary, draftTargets, pickResumeStepIndex, type DraftTarget } from "@/data/studyContinuation";
 import { communityReferences } from "@/data/communityScripture";
-import { StudyStepGuidance } from "@/components/StudyStepGuidance";
+import type { StudyGenre } from "@/data/studyGenre";
+import { StudyGenreGuide, StudyStepGuidance } from "@/components/StudyStepGuidance";
 import { StudyTutor } from "@/components/StudyTutor";
 import { resourceLinkProps } from "@/components/resourceLink";
 import { buildStudyWritingPrompts } from "@/data/studyGuidance";
@@ -2387,6 +2388,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     ? method.detail : undefined;
   const answerKey = studyStepKey(method.id, step.id);
   const currentStudyKey = studyKey(passage, method.id);
+  const [studyGenre, setStudyGenre] = useState<StudyGenre>();
+  useEffect(() => setStudyGenre(undefined), [currentStudyKey, activeProfileId, journalLocked]);
   const draftSync = useMemo(() => createDraftSync(), [activeProfileId, currentStudyKey, journalLocked]);
   const activeDraftSync = useRef(draftSync);
   activeDraftSync.current = draftSync;
@@ -8626,6 +8629,16 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         <StudyStepGuidance
           key={JSON.stringify([currentStudyKey, step.id, !!guidedExample])}
           step={step}
+          genreGuide={
+            <StudyGenreGuide
+              methodId={method.id}
+              stepId={step.id}
+              passage={studyReference}
+              genre={studyGenre}
+              onGenreChange={setStudyGenre}
+              dark={studyDarkMode}
+            />
+          }
           source={method.detail?.examplePassage}
           dark={studyDarkMode}
           guided={!!guidedExample}

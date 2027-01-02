@@ -52,3 +52,45 @@ test("OIA teaches each step with a distinct Mark example while keeping ordinary 
     }
   }
 });
+
+test.each(methods)("$short keeps personal instruction separate from the labelled worked passage", method => {
+  const range = method.detail!.examplePassage.match(/:(\d+)-(\d+)$/)!;
+  for (const step of method.steps) {
+    const { general, guided } = step.lesson;
+    expect(general.title).toBe(step.action);
+    expect(JSON.stringify(general)).not.toMatch(/\b(?:Mark [0-9]|David|Paul|James|Galilee|Simon|Euodia|Syntyche|Israel|valley|mirror|weaned child|verses? \d+)\b/i);
+    for (const guide of [general, guided]) {
+      expect(guide.how).toHaveLength(3);
+      expect(new Set(guide.chips).size).toBe(3);
+      expect(guide.hint.trim()).toBeTruthy();
+      for (const [heading, detail] of guide.how) {
+        expect(heading.trim()).toBeTruthy();
+        expect(detail.trim()).toBeTruthy();
+      }
+      const defaults = step.responseType === "text" ? guide.chips : [];
+      expect(buildStudyWritingPrompts(method.id, step.id, ["Custom", "Custom"], guide === guided))
+        .toEqual([...defaults, "Custom"]);
+    }
+    expect(guided.sample.length).toBeGreaterThan(0);
+    for (const [label, line] of guided.sample) {
+      expect(step.example).toContain(line);
+      if (label === "Today") continue;
+      for (const verse of label.split(/[,–] */)) {
+        expect(Number(verse)).toBeGreaterThanOrEqual(Number(range[1]));
+        expect(Number(verse)).toBeLessThanOrEqual(Number(range[2]));
+      }
+    }
+    for (const text of [guided.why, guided.wrong, guided.better, guided.reason, guided.goal]) {
+      expect(text.trim()).toBeTruthy();
+    }
+    expect(guided.wrong).not.toBe(guided.better);
+    expect(step.example).not.toContain(guided.wrong);
+  }
+});
+
+test("brief prayers and quiet responses have no minimum word target", () => {
+  for (const [method, title] of [["soap","Prayer"],["lectio","Pray"],["lectio","Rest"],["hear","Respond"]]) {
+    expect(buildCoachingFeedback(method, title, "Lord, help me.").join(" ")).not.toContain("Add one concrete detail");
+  }
+  expect(buildCoachingFeedback("inductive", "Respond", "Today I will listen.").join(" ")).toContain("summary");
+});

@@ -1,6 +1,19 @@
+import type { LessonCopy, Guide, Example } from "./lessons/types";
+import { soapLessons } from "./lessons/soap";
+import { inductiveLessons } from "./lessons/inductive";
+import { lectioLessons } from "./lessons/lectio";
+import { readLessons } from "./lessons/read";
+import { hearLessons } from "./lessons/hear";
+import { comaLessons } from "./lessons/coma";
 import { oiaExamplePassage, oiaLessons } from "./oiaGuidance";
 
+type Lesson = {
+  general: Guide;
+  guided: Example;
+};
+
 export type StudyStep = {
+  lesson: Lesson;
   id: string;
   title: string;
   action: string;
@@ -31,15 +44,36 @@ export type StudyMethod = {
   steps: StudyStep[];
 };
 
-function oiaStepCopy(id: string) {
-  const { general, mark } = oiaLessons[id];
+function stepCopy(lesson: Lesson) {
+  const { general, guided } = lesson;
   return {
+    lesson,
     action: general.title,
     prompt: general.lead,
     checklist: general.how.map(([heading]) => heading),
-    output: mark.goal,
-    example: mark.sample.map(([ref, text]) => ref === "Today" ? text : `(${ref}) ${text}`).join(" "),
+    output: guided.goal,
+    example: guided.sample.map(([ref, text]) => ref === "Today" ? text : `(${ref}) ${text}`).join(" "),
   };
+}
+
+function oiaStepCopy(id: string) {
+  const { general, mark } = oiaLessons[id];
+  return stepCopy({ general, guided: mark });
+}
+
+function lessonCopy(copy: LessonCopy, lead: string) {
+  return stepCopy({
+    general: {
+      title: copy.title, lead, hint: copy.hint, chips: copy.chips,
+      how: copy.how.map(({ heading, personal }) => [heading, personal]),
+    },
+    guided: {
+      title: copy.question, lead, hint: copy.focusHint, chips: copy.focusChips,
+      how: copy.how.map(({ heading, guided }) => [heading, guided]),
+      sample: copy.sample, why: copy.why, goal: copy.goal,
+      wrong: copy.wrong, better: copy.better, reason: copy.reason,
+    },
+  });
 }
 
 export const methods: StudyMethod[] = [
@@ -107,42 +141,26 @@ export const methods: StudyMethod[] = [
       {
         id: "scripture",
         title: "Read Scripture",
-        action: "Read slowly and choose the verse or phrase you will carry into SOAP.",
-        prompt: "Take in the whole passage, then settle on the Scripture line, verse, or phrase you want to observe, apply, and pray through.",
-        checklist: ["Read the passage from beginning to end", "Choose one verse or phrase to focus on", "Keep the chosen phrase connected to the surrounding passage"],
-        output: "No writing yet. Choose Next when you have chosen your Scripture focus.",
-        example: "Read all six verses. Notice how the shepherd image in verse 1 develops in verses 2–4 and how the scene changes to a table in verse 5.",
+        ...lessonCopy(soapLessons.scripture, "Choose a line you can understand in the light of its neighbours. You’ll return to it as you observe, apply and pray."),
         responseType: "none",
         nextLabel: "I chose a focus"
       },
       {
         id: "observation",
         title: "Observation",
-        action: "Write your observations about the selected verse or passage.",
-        prompt: "Describe what is happening in the Scripture. Stay with what the text says before thinking about your life.",
-        checklist: ["What words or phrases stand out?", "Who is acting, speaking, receiving, or responding?", "Is there a promise, command, warning, prayer, image, or contrast?"],
-        output: "Write 2–4 observations with details from the passage.",
-        example: "David describes the LORD leading and restoring him (2–3). In the valley he addresses the LORD directly and takes courage from His presence (4). The LORD sets a table for David in front of David’s enemies (5).",
+        ...lessonCopy(soapLessons.observation, "Describe what is happening in the Scripture. Stay with what the text says before thinking about your life."),
         responseType: "text"
       },
       {
         id: "application",
         title: "Application",
-        action: "Explain the point of the passage, then apply it.",
-        prompt: "What do your observations show when read together? Explain how that meaning shapes a specific choice or concern today.",
-        checklist: ["Name one real-life situation", "Connect your response to a detail in the passage", "Choose a response that is concrete and doable"],
-        output: "Write 1–3 sentences connecting meaning and response.",
-        example: "For David, lacking nothing (1) includes the LORD’s presence in the valley (4) and His hospitality amid enemies (5). Before tomorrow’s difficult conversation I can ask for His guidance without assuming that the conversation will go well.",
+        ...lessonCopy(soapLessons.application, "What do your observations show when read together? Explain how that meaning shapes a specific choice or concern today."),
         responseType: "text"
       },
       {
         id: "prayer",
         title: "Prayer",
-        action: "Write a prayer based on the passage and your application.",
-        prompt: "Speak directly to God. Use your observations and application as the content of your prayer.",
-        checklist: ["Thank God for something shown in the passage", "Ask for help with your application", "Be honest and specific"],
-        output: "Write a short prayer of 2–5 sentences.",
-        example: "Lord, thank You for staying with Your people in danger. Guide my words tomorrow and help me trust Your presence even if the conversation is hard.",
+        ...lessonCopy(soapLessons.prayer, "Speak directly to God. Use your observations and application as the content of your prayer."),
         responseType: "text"
       }
     ]
@@ -167,62 +185,38 @@ export const methods: StudyMethod[] = [
       {
         id: "context",
         title: "Read for Context",
-        action: "Read the passage and identify its basic setting.",
-        prompt: "Who writes or speaks, and to whom? Look at the previous and following paragraphs. Where does this passage fit in the argument, poem or story?",
-        checklist: ["Read the whole passage carefully", "Identify the speaker, audience, or main person", "Notice whether this is story, poetry, teaching, law, prophecy, or letter"],
-        output: "No writing yet. Choose Next when you are oriented.",
-        example: "In his letter to the Romans, Paul moves from a cry for rescue (7:24) to thanks through Jesus Christ (7:25). Follow the connection to 8:1 and the contrast between flesh and Spirit that continues in 8:5–11.",
+        ...lessonCopy(inductiveLessons.context, "Who writes or speaks, and to whom? Look at the previous and following paragraphs. Where does this passage fit in the argument, poem or story?"),
         responseType: "none",
         nextLabel: "I am oriented"
       },
       {
         id: "divide",
         title: "Divide the Passage",
-        action: "Break the passage into smaller sections.",
-        prompt: "Find where the idea, scene, speaker, command, or image changes.",
-        checklist: ["Create 2–4 sections", "Give each section a short label", "Include verse numbers when possible"],
-        output: "Give each section a verse range and a brief label for its main idea.",
-        example: "Verse 1 gives the verdict. Verse 2 explains freedom through the Spirit. Verse 3 describes what God did through His Son. Verse 4 gives the purpose.",
+        ...lessonCopy(inductiveLessons.divide, "Think of a heading as a signpost. It should help another reader follow the thought from one part to the next."),
         responseType: "text"
       },
       {
         id: "details",
         title: "Mark Key Details",
-        action: "List the details that carry the meaning.",
-        prompt: "Look for repeated words, strong verbs, commands, promises, contrasts, images, and changes in tone.",
-        checklist: ["Look for repeated words or images", "Trace connections such as reasons, contrasts or results", "Identify one detail that seems central"],
-        output: "Write a short list of key details and why they matter.",
-        example: "Paul pairs no condemnation for those in Christ (1) with God condemning sin in the flesh (3). Freedom through the Spirit explains the verdict (2). Verse 4 gives the purpose of God’s action.",
+        ...lessonCopy(inductiveLessons.details, "A detail matters when it helps you explain how the parts fit together. Start with a word that occurs in more than one section."),
         responseType: "text"
       },
       {
         id: "questions",
         title: "Ask Questions",
-        action: "Ask questions raised by the passage.",
-        prompt: "Ask how the parts fit together. Which verses support each answer? Where evidence is limited, say what remains uncertain.",
-        checklist: ["Ask at least two questions", "Include one “why” or “how” question", "Write a first-pass answer for each"],
-        output: "Write 2 questions and a short answer for each.",
-        example: "Who receives the verdict, and what is condemned? Those in Christ face no condemnation (1). God condemned sin in the flesh (3). How did God do what the law could not? The flesh weakened the law, so God sent His own Son as an offering for sin (3).",
+        ...lessonCopy(inductiveLessons.questions, "Ask how the parts fit together. Which verses support each answer? Where evidence is limited, say what remains uncertain."),
         responseType: "text"
       },
       {
         id: "summarize",
         title: "Summarize",
-        action: "Write the main point of the passage.",
-        prompt: "Use your sections, key details, and questions to explain the passage in plain language.",
-        checklist: ["Name the main subject", "Name the main action or claim", "Use “because” or “therefore” if helpful"],
-        output: "Write a one- or two-sentence summary of what the passage teaches.",
-        example: "Those in Christ face no condemnation because the law of the Spirit of life in Christ has freed them from the law of sin and death (1–2). God dealt with sin through His Son so that the law’s righteous requirement might be fulfilled in us, whom Paul describes as walking according to the Spirit (3–4).",
+        ...lessonCopy(inductiveLessons.summarize, "Use your sections, key details, and questions to explain the passage in plain language."),
         responseType: "text"
       },
       {
         id: "respond",
         title: "Respond",
-        action: "Choose a response that grows from the passage’s main point.",
-        prompt: "Keep the passage’s original meaning distinct from your present response. Then name one fitting act of trust, obedience, repentance, prayer, encouragement, or further study.",
-        checklist: ["Begin from your summary, not an isolated phrase", "Name the present situation where the passage matters", "Choose a response that fits what the passage actually teaches"],
-        output: "Write 1–2 sentences connecting your summary to one response.",
-        example: "Because my assurance rests in Christ, I will acknowledge the wrong I did today and seek to put it right. Making amends does not earn that verdict.",
+        ...lessonCopy(inductiveLessons.respond, "Keep the passage’s original meaning distinct from your present response. Then name one fitting act of trust, obedience, repentance, prayer, encouragement, or further study."),
         responseType: "text"
       }
     ]
@@ -247,42 +241,26 @@ export const methods: StudyMethod[] = [
       {
         id: "read",
         title: "Read",
-        action: "Read the whole passage prayerfully, then notice a phrase.",
-        prompt: "Read slowly. Notice who is speaking and what comes before and after the phrase that draws your attention.",
-        checklist: ["Read slowly and prayerfully", "Pause over the words rather than rushing", "Notice one word or phrase that stands out"],
-        output: "No writing yet. Choose Next when you have read and noticed one phrase.",
-        example: "Read the three verses slowly. Notice the image of a weaned child in verse 2 and the change from addressing the LORD to addressing Israel.",
+        ...lessonCopy(lectioLessons.read, "Read slowly. Notice who is speaking and what comes before and after the phrase that draws your attention."),
         responseType: "none",
         nextLabel: "I noticed a phrase"
       },
       {
         id: "meditate",
         title: "Meditate",
-        action: "Stay with the phrase that stood out.",
-        prompt: "How do the surrounding lines shape the phrase? Then name your response honestly. A feeling alone cannot establish what God is saying.",
-        checklist: ["Identify the phrase or image", "Connect it to the surrounding verses", "Describe your response"],
-        output: "Write 2–4 sentences about the image and your response.",
-        example: "The psalmist pictures his quieted soul as a weaned child with its mother (2). Between his rejection of pride (1) and his call for Israel to hope in the LORD (3), the image suggests humble trust. I recognise my impulse to master matters beyond me.",
+        ...lessonCopy(lectioLessons.meditate, "How do the surrounding lines shape the phrase? Then name your response honestly. A feeling alone cannot establish what God is saying."),
         responseType: "text"
       },
       {
         id: "pray",
         title: "Pray",
-        action: "Turn the phrase into prayer.",
-        prompt: "Bring your response to God in light of what the passage teaches. You can pray honestly about questions that remain.",
-        checklist: ["Address God directly", "Use plain honest words", "Ask God for help in responding to the passage"],
-        output: "Write a short prayer.",
-        example: "Lord, humble me where I insist on understanding everything. Help me place my hope in You alongside Your people.",
+        ...lessonCopy(lectioLessons.pray, "Bring your response to God in light of what the passage teaches. You can pray honestly about questions that remain."),
         responseType: "text"
       },
       {
         id: "rest",
         title: "Rest",
-        action: "Receive one truth to carry with you.",
-        prompt: "Be quiet before God. Recall one truth from the passage, even if you do not feel settled.",
-        checklist: ["Keep it to one sentence", "Make it memorable", "Check it against the passage"],
-        output: "Write one sentence to carry through the day.",
-        example: "I can hope in the LORD even when I cannot explain everything.",
+        ...lessonCopy(lectioLessons.rest, "Be quiet before God. Recall one truth from the passage, even if you do not feel settled."),
         responseType: "text"
       }
     ]
@@ -307,42 +285,26 @@ export const methods: StudyMethod[] = [
       {
         id: "read",
         title: "Read",
-        action: "Read the passage and name its main movement.",
-        prompt: "Read for the whole thought. Notice where the passage begins, where it moves, and whether a word, phrase, command, promise, warning, or image seems important.",
-        checklist: ["Read the passage for the whole thought", "Notice one word or phrase that stands out", "Name the main movement of the passage"],
-        output: "No writing yet. Choose Next when you can name the basic flow.",
-        example: "Follow James from listening and receiving the word (19–21) to doing it (22–25). Notice the examples of speech and practical care in verses 26–27.",
+        ...lessonCopy(readLessons.read, "Follow an idea from the first lines to the last. Notice how the writer develops it before choosing a detail to explore."),
         responseType: "none",
         nextLabel: "I see the flow"
       },
       {
         id: "explore",
         title: "Explore",
-        action: "Explore what stands out and why it matters.",
-        prompt: "Which detail explains the main point? Look for a reason, contrast or illustration nearby and explain how it helps.",
-        checklist: ["Identify a key word, phrase or image", "Explain what is happening around it", "Name what it reveals about God, people, wisdom, or faith"],
-        output: "Write 2–4 sentences explaining a detail in context.",
-        example: "James compares hearing without doing to looking in a mirror and immediately forgetting one’s appearance (23–24). The other person keeps looking into the law of freedom and acts on it (25). Verse 26 shows how uncontrolled speech can expose self-deception.",
+        ...lessonCopy(readLessons.explore, "Which detail explains the main point? Look for a reason, contrast or illustration nearby and explain how it helps."),
         responseType: "text"
       },
       {
         id: "apply",
         title: "Apply",
-        action: "Connect the passage to one real area of life.",
-        prompt: "Ask where this passage touches your thoughts, choices, relationships, habits, or fears today.",
-        checklist: ["Name one real situation", "Say what the passage invites you to believe or change", "Keep it personal and specific"],
-        output: "Describe one situation in 1–3 sentences.",
-        example: "I often agree that I should listen patiently (19), yet I interrupt people when they question my decisions.",
+        ...lessonCopy(readLessons.apply, "Look for a moment when what you believe and what you usually do pull in different directions."),
         responseType: "text"
       },
       {
         id: "do",
         title: "Do",
-        action: "Choose one concrete response.",
-        prompt: "What will you actually do, when and for whom? Show how that action follows from the passage.",
-        checklist: ["Choose one action", "Make it doable today", "Use plain concrete language"],
-        output: "Name the action and when you will take it.",
-        example: "Today, when my colleague raises a concern, I will let them finish and ask a clarifying question before defending myself.",
+        ...lessonCopy(readLessons.do, "What will you actually do, when and for whom? Show how that action follows from the passage."),
         responseType: "text"
       }
     ]
@@ -367,42 +329,26 @@ export const methods: StudyMethod[] = [
       {
         id: "highlight",
         title: "Highlight",
-        action: "Choose one word or phrase from the passage.",
-        prompt: "Read the whole paragraph or poem first. Choose a phrase and notice its role in the sentence or image.",
-        checklist: ["Read the passage slowly", "Choose one phrase", "Notice why it drew your attention"],
-        output: "No writing yet. Choose Next when you have chosen a phrase.",
-        example: "I would highlight the clause in verse 4 about the LORD being with David. It explains why David can face danger.",
+        ...lessonCopy(hearLessons.highlight, "A useful highlight keeps enough of the sentence to show how the words fit together. Read the whole paragraph or poem first."),
         responseType: "none",
         nextLabel: "I chose a phrase"
       },
       {
         id: "explain",
         title: "Explain",
-        action: "Explain the phrase in your own words.",
-        prompt: "Use the surrounding passage to explain what the phrase means. Keep it simple and grounded.",
-        checklist: ["Identify the phrase", "Explain it in plain language", "Use one clue from the passage"],
-        output: "Explain the phrase in 2–3 sentences using a nearby clue.",
-        example: "David speaks about the LORD in verses 1–3 and speaks directly to Him in verse 4. David grounds his courage in the Shepherd’s presence in the valley. The rod and staff reinforce the picture of His care.",
+        ...lessonCopy(hearLessons.explain, "Use the surrounding passage to explain what the phrase means. Keep it simple and grounded."),
         responseType: "text"
       },
       {
         id: "apply",
         title: "Apply",
-        action: "Apply the phrase to your current life.",
-        prompt: "Ask how this phrase speaks to your day, relationships, decisions, fears, habits, or hopes.",
-        checklist: ["Name one real area of life", "Say what the phrase challenges or comforts", "Make the application specific"],
-        output: "Connect the phrase to your life in 1–3 sentences.",
-        example: "As I wait for tomorrow’s appointment, I can bring my fear to the LORD without assuming that faith requires me to feel calm.",
+        ...lessonCopy(hearLessons.apply, "Ask how this phrase speaks to your day, relationships, decisions, fears, habits, or hopes."),
         responseType: "text"
       },
       {
         id: "respond",
         title: "Respond",
-        action: "Respond to God in prayer or obedience.",
-        prompt: "Turn your application into a short prayer, confession, thanksgiving, or action.",
-        checklist: ["Address God honestly", "Name the help you need", "Choose one response if action is needed"],
-        output: "Write a short response to God.",
-        example: "Lord, as I wait for the result, help me remember that You are with me. Give me courage to take the next step.",
+        ...lessonCopy(hearLessons.respond, "Turn your application into a short prayer, confession, thanksgiving, or action."),
         responseType: "text"
       }
     ]
@@ -427,41 +373,25 @@ export const methods: StudyMethod[] = [
       {
         id: "context",
         title: "Context",
-        action: "Notice where the passage sits and what is happening around it.",
-        prompt: "Who speaks or writes, to whom and in what situation? Read the surrounding section. Separate what it tells you from what you can only guess.",
-        checklist: ["Read the selected passage", "Identify the kind of writing", "Notice the nearby theme or situation"],
-        output: "Describe the setting in 1–2 sentences.",
-        example: "In his letter to the Philippians, Paul urges Euodia and Syntyche to agree in the Lord and asks a fellow worker to help them (2–3). He then calls the community to rejoice and show gentleness, reminding them that the Lord is near (4–5).",
+        ...lessonCopy(comaLessons.context, "Who speaks or writes, to whom and in what situation? Read the surrounding section. Separate what it tells you from what you can only guess."),
         responseType: "text"
       },
       {
         id: "observation",
         title: "Observation",
-        action: "List what the passage says.",
-        prompt: "Who does what? Look for contrasts and connecting words. Where instructions and promises appear together, identify each separately.",
-        checklist: ["List repeated or important words", "Notice commands or promises", "Identify contrasts or causes"],
-        output: "Write 3–5 observations.",
-        example: "Paul contrasts anxiety with bringing requests to God (6). Thanksgiving accompanies the requests (6). God’s peace guards hearts and minds in Christ Jesus (7). Paul then turns to thought and practice (8–9).",
+        ...lessonCopy(comaLessons.observation, "List what you can point to in the text. Pay special attention to who gives an instruction and who makes a promise."),
         responseType: "text"
       },
       {
         id: "meaning",
         title: "Meaning",
-        action: "Summarize what the passage teaches.",
-        prompt: "What did the author communicate to the original audience? Use a detail from the text and avoid adding promises the passage does not make.",
-        checklist: ["Use at least one observation", "Name the main claim or invitation", "Keep it tied to the passage"],
-        output: "State the main point in 1–2 sentences.",
-        example: "Paul directs believers to bring their concerns to God with thanksgiving. God’s peace will guard their hearts and minds in Christ Jesus (7), even if their situation remains unresolved.",
+        ...lessonCopy(comaLessons.meaning, "What did the author communicate to the original audience? Use a detail from the text and avoid adding promises the passage does not make."),
         responseType: "text"
       },
       {
         id: "application",
         title: "Application",
-        action: "Choose a wise response.",
-        prompt: "Name one response grounded in that meaning. In a group, leave personal disclosure optional.",
-        checklist: ["Name the situation", "Choose one response", "Make it concrete for today or this week"],
-        output: "Name one response and explain how it follows from the text.",
-        example: "Because Paul connects prayer with thanksgiving and calls for gentleness, I will thank God for the person I am meeting tonight, ask for wisdom and speak gently.",
+        ...lessonCopy(comaLessons.application, "Name one response grounded in that meaning. In a group, leave personal disclosure optional."),
         responseType: "text"
       }
     ]

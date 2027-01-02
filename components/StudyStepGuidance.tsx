@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState, type ReactNode, type ComponentProps } from "react";
 import { Pressable, Text, View } from "react-native";
-import { oiaLessons, oiaExamplePassage } from "@/data/oiaGuidance";
+import type { StudyStep } from "@/data/methods";
 import { studyPalette, w } from "./StudyWorkspace";
 import { serif } from "./scriptureType";
 
@@ -26,11 +26,13 @@ function Disclosure({
     >
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={title}
+        aria-expanded={open}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)}
         style={[w.row, { minHeight: 48, gap: 8, paddingVertical: 6 }]}
       >
-        <Ionicons name={icon} size={18} color={c.gold} />
+        <Ionicons accessible={false} name={icon} size={18} color={c.gold} />
         <Text
           style={{ flex: 1, fontWeight: "600", color: c.blue, lineHeight: 21 }}
         >
@@ -59,24 +61,26 @@ function Disclosure({
   );
 }
 
-export function OiaGuidance({
-  id,
+export function StudyStepGuidance({
+  step,
+  source,
   dark,
   guided,
   children,
 }: {
-  id: string;
+  step: StudyStep;
+  source?: string;
   dark: boolean;
   guided: boolean;
   children?: ReactNode;
 }) {
   const c = studyPalette(dark);
-  const { general, mark } = oiaLessons[id];
-  const guide = guided ? mark : general;
-  const read = id === "read";
+  const { general, guided: example } = step.lesson;
+  const guide = guided ? example : general;
+  const read = step.responseType === "none";
   const label = [w.label, { color: c.gold }];
   const body = { color: c.ink, fontSize: 15, lineHeight: 23 };
-  const source = oiaExamplePassage.replace("-", "–");
+  const reference = source?.replace("-", "–") ?? "Example";
   return (
     <View style={{ gap: 12 }}>
       <View
@@ -128,9 +132,9 @@ export function OiaGuidance({
           initial={guided}
         >
           <Text style={label}>
-            {source} · {id}
+            {reference} · {step.title}
           </Text>
-          {mark.sample.map(([ref, text]) => (
+          {example.sample.map(([ref, text]) => (
             <View key={ref} style={{ flexDirection: "row", gap: 8 }}>
               <Text
                 style={{
@@ -160,7 +164,7 @@ export function OiaGuidance({
             <Text style={[body, { fontWeight: "700" }]}>
               {read ? "A question to carry forward" : "Why this works"}
             </Text>
-            <Text style={[body, { color: c.muted }]}>{mark.why}</Text>
+            <Text style={[body, { color: c.muted }]}>{example.why}</Text>
           </View>
         </Disclosure>
         <Disclosure
@@ -168,10 +172,10 @@ export function OiaGuidance({
           icon="alert-circle-outline"
           dark={dark}
         >
-          <Text style={label}>{source} · A common misstep</Text>
-          <Text style={body}>{mark.wrong}</Text>
+          <Text style={label}>{reference} · A common misstep</Text>
+          <Text style={body}>{example.wrong}</Text>
           <Text style={label}>Try instead</Text>
-          <Text style={body}>{mark.better}</Text>
+          <Text style={body}>{example.better}</Text>
           <Text
             style={[
               body,
@@ -183,7 +187,7 @@ export function OiaGuidance({
               },
             ]}
           >
-            {mark.reason}
+            {example.reason}
           </Text>
         </Disclosure>
         <Disclosure
@@ -198,7 +202,7 @@ export function OiaGuidance({
         <Text style={label}>
           {read ? "Before you move on" : "What to write"}
         </Text>
-        <Text style={body}>{mark.goal}</Text>
+        <Text style={body}>{step.output}</Text>
       </View>
       {read ? (
         <View style={{ gap: 6 }}>

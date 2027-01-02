@@ -1,48 +1,9 @@
-import { oiaLessons } from "./oiaGuidance";
+import { methods } from "./methods";
 
 export function buildStudyWritingPrompts(methodId: string, stepId: string, customPrompts: string[] = [], guided = false) {
-  if (methodId === "oia") {
-    const lesson = oiaLessons[stepId];
-    const defaults = stepId === "read" || !lesson ? [] : (guided ? lesson.mark : lesson.general).chips;
-    return Array.from(new Set([...defaults, ...customPrompts]));
-  }
-  const promptsByMethod: Record<string, Record<string, string[]>> = {
-    soap: {
-      observation: ["I notice...", "The phrase that stands out is...", "In verse ... I notice..."],
-      application: ["Taken together, these observations show...", "I can apply this by...", "This speaks to my...", "Today I need to..."],
-      prayer: ["Lord, thank You for...", "Please help me...", "Teach me to..."]
-    },
-    inductive: {
-      divide: ["Verses ... focus on...", "This section changes when...", "A good section label is..."],
-      details: ["A key detail is...", "This matters because...", "I see a contrast between..."],
-      questions: ["Why does the passage...?", "How does this show...?", "A first answer might be..."],
-      summarize: ["The main point is...", "This passage teaches that...", "Because..., therefore..."],
-      respond: ["Because this passage teaches...", "I will respond by..."]
-    },
-    lectio: {
-      meditate: ["The phrase I am holding is...", "The surrounding verses show...", "In light of these verses, I want to pray..."],
-      pray: ["God, I bring You...", "Help me receive...", "I ask for grace to..."],
-      rest: ["Today I will carry...", "The truth I want to remember is...", "I can rest in..."]
-    },
-    read: {
-      explore: ["I noticed...", "This stands out because...", "The main movement is..."],
-      apply: ["This applies to...", "I need to receive...", "This challenges me to..."],
-      do: ["Today I will...", "One concrete response is...", "Before the day ends I will..."]
-    },
-    hear: {
-      explain: ["This means...", "In my own words...", "The passage shows..."],
-      apply: ["This speaks to...", "I see this in my life when...", "The invitation here is..."],
-      respond: ["Lord, help me...", "Thank You for...", "I respond by..."]
-    },
-    coma: {
-      context: ["In context...", "This passage sits within...", "The situation appears to be..."],
-      observation: ["I notice...", "A repeated idea is...", "The contrast is..."],
-      meaning: ["This passage means...", "The main point is...", "This teaches that..."],
-      application: ["Because of this...", "I can respond by...", "This changes how I..."]
-    }
-  };
-
-  return Array.from(new Set([...(promptsByMethod[methodId]?.[stepId] ?? []), ...customPrompts]));
+  const step = methods.find(method => method.id === methodId)?.steps.find(item => item.id === stepId);
+  const defaults = step?.responseType === "text" ? (guided ? step.lesson.guided : step.lesson.general).chips : [];
+  return Array.from(new Set([...defaults, ...customPrompts]));
 }
 
 export function buildCoachingFeedback(methodId: string, stepTitle: string, answer: string) {
@@ -72,13 +33,16 @@ export function buildCoachingFeedback(methodId: string, stepTitle: string, answe
   const isPrayerful = hasAnyPattern(trimmed, [/\bgod\b/i, /\blord\b/i, /\bfather\b/i, /\bjesus\b/i, /\bholy spirit\b/i, /\bamen\b/i]);
   const feedback: string[] = [];
 
-  if (wordCount < 8) feedback.push("This is a good start. Add one concrete detail so future you can remember what stood out.");
-  if (wordCount >= 8 && wordCount <= 45) feedback.push(pickCoachingLine(trimmed, [
+  const briefReflection = (methodId === "lectio" && ["pray", "rest"].includes(lowerStep))
+    || (methodId === "soap" && lowerStep === "prayer")
+    || (methodId === "hear" && lowerStep === "respond");
+  if (!briefReflection && wordCount < 8) feedback.push("This is a good start. Add one concrete detail so future you can remember what stood out.");
+  if (!briefReflection && wordCount >= 8 && wordCount <= 45) feedback.push(pickCoachingLine(trimmed, [
     "Good pace. You are keeping this focused enough to revisit later.",
     "This is clear and usable. One small text detail could make it even stronger.",
     "You are building a thoughtful note without overcomplicating it."
   ]));
-  if (wordCount > 90) feedback.push("Strong engagement. Consider tightening this to the clearest one or two insights before moving on.");
+  if (!briefReflection && wordCount > 90) feedback.push("Strong engagement. Consider tightening this to the clearest one or two insights before moving on.");
 
   if (methodId === "soap") {
     addSoapCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, hasAction, isPrayerful });
@@ -109,7 +73,7 @@ function addSoapCoaching(
 ) {
   if (lowerStep.includes("observation")) {
     if (!checks.hasTextAnchor) feedback.push("For SOAP observation, name one word, image, command, or contrast from the Scripture itself.");
-    else feedback.push("Check that you have two to four observations from the passage.");
+    else feedback.push("Which nearby detail helps you understand the phrase you chose?");
     if (/i will|today|my life|apply/i.test(answer)) feedback.push("This may be application. Keep it handy, but first write what the passage says.");
     return;
   }
@@ -122,7 +86,7 @@ function addSoapCoaching(
 
   if (lowerStep.includes("prayer")) {
     if (!checks.isPrayerful) feedback.push("Turn this directly toward God with simple prayer language, not just thoughts about prayer.");
-    else feedback.push("Good prayerful response. Keep it honest, specific, and connected to your application.");
+    else feedback.push("How does this prayer draw on your Scripture focus or your application?");
   }
 }
 
@@ -170,7 +134,12 @@ function addInductiveCoaching(
   }
 
   if (lowerStep.includes("question")) {
-    feedback.push("Check that you have two questions, including one asking why or how. Give a tentative answer to each using nearby verses.");
+    feedback.push("Try two questions, including one asking why or how. Which verses help you answer them? What remains uncertain?");
+    return;
+  }
+
+  if (lowerStep === "respond") {
+    feedback.push("Which part of your summary supports this response? What could it look like in your situation?");
     return;
   }
 
@@ -212,7 +181,7 @@ function addReadCoaching(
 ) {
   if (lowerStep.includes("explore")) {
     if (!checks.hasTextAnchor) feedback.push("For Explore, name the word, phrase, command, warning, promise, or image that stood out.");
-    else if (!checks.hasMeaningBridge) feedback.push("Good noticing. Add why it matters in the passage before moving to action.");
+    else if (!checks.hasMeaningBridge) feedback.push("How does this detail clarify the surrounding thought?");
     else feedback.push("Good exploring. You are noticing and beginning to explain why it matters.");
     return;
   }
@@ -237,7 +206,7 @@ function addHearCoaching(
 ) {
   if (lowerStep.includes("explain")) {
     if (!checks.hasTextAnchor) feedback.push("For Explain, include the phrase you highlighted and one clue from the surrounding passage.");
-    else if (!checks.hasMeaningBridge) feedback.push("Good phrase choice. Now explain what it means in plain words.");
+    else if (!checks.hasMeaningBridge) feedback.push("Which nearby words help explain the role of this phrase in its sentence?");
     else feedback.push("Which nearby words support your explanation?");
     return;
   }
@@ -268,12 +237,12 @@ function addComaCoaching(
 
   if (lowerStep.includes("observation")) {
     if (!checks.hasTextAnchor) feedback.push("For Observation, list details the passage actually says before deciding what it means.");
-    else feedback.push("Check your three to five observations against the passage.");
+    else feedback.push("Check who acts in each observation. Have you kept any instructions and promises distinct?");
     return;
   }
 
   if (lowerStep.includes("meaning")) {
-    if (!checks.hasMeaningBridge) feedback.push("For Meaning, state the main point with language like 'This passage means...' or 'This teaches...'.");
+    if (!checks.hasMeaningBridge) feedback.push("How would the first hearers have understood this point? Which detail supports it?");
     else feedback.push("Which detail supports your reading? Distinguish any instruction from any promise.");
     return;
   }

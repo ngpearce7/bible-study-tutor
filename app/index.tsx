@@ -77,8 +77,7 @@ import { methods } from "@/data/methods";
 import { StudyContinuation, StudyDraftList } from "@/components/StudyContinuation";
 import { draftSummary, draftTargets, pickResumeStepIndex, type DraftTarget } from "@/data/studyContinuation";
 import { communityReferences } from "@/data/communityScripture";
-import { OiaGuidance } from "@/components/OiaGuidance";
-import { oiaLessons } from "@/data/oiaGuidance";
+import { StudyStepGuidance } from "@/components/StudyStepGuidance";
 import { StudyTutor } from "@/components/StudyTutor";
 import { resourceLinkProps } from "@/components/resourceLink";
 import { buildStudyWritingPrompts } from "@/data/studyGuidance";
@@ -8591,8 +8590,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return skippedStudySteps[key] ? "skipped" : "upcoming";
   }
 
-  const oiaLesson = method.id === "oia" ? oiaLessons[step.id] : undefined;
-  const studyQuestion = guidedExample && oiaLesson ? oiaLesson.mark.title : step.action;
+  const studyQuestion = guidedExample ? step.lesson.guided.title : step.action;
   const studyPrompts = buildStudyWritingPrompts(method.id, step.id, customWritingPrompts, !!guidedExample);
   const studyStarters = studying && step.responseType === "text" && (
     <WritingPromptChips
@@ -8612,7 +8610,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       </Text>
       <EarlierStudyAnswers
         key={JSON.stringify([activeProfileId, currentStudyKey, answerKey, journalLocked])}
-        guidance={<Pressable accessibilityRole="button" accessibilityState={{expanded: !instructionsCollapsed}}
+        guidance={<Pressable accessibilityRole="button" accessibilityLabel={instructionsCollapsed ? "Show guidance" : "Hide guidance"}
+        aria-expanded={!instructionsCollapsed} accessibilityState={{expanded: !instructionsCollapsed}}
         onPress={() => toggleRememberedPanel(setInstructionsCollapsed, "studyInstructionsCollapsed")} style={[w.row,{minHeight:44,gap:4,alignSelf:"flex-start"}]}>
         <Ionicons name="bulb-outline" size={19} color={studyColors.gold}/>
         <Text style={{color:studyColors.blue,fontSize:14,fontWeight:"600"}}>{instructionsCollapsed ? "Show guidance" : "Hide guidance"}</Text>
@@ -8623,30 +8622,17 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         dark={studyDarkMode}
         evidence={method.id === "oia" && step.id === "apply" && reading.prefs.marks && evidenceVerses.length ? formatStudyVerseReferences(evidenceVerses) : undefined}
       />
-      {!instructionsCollapsed && (oiaLesson ? (
-        <OiaGuidance key={JSON.stringify([currentStudyKey,step.id,!!guidedExample])} id={step.id} dark={studyDarkMode} guided={!!guidedExample}>
+      {!instructionsCollapsed && (
+        <StudyStepGuidance
+          key={JSON.stringify([currentStudyKey, step.id, !!guidedExample])}
+          step={step}
+          source={method.detail?.examplePassage}
+          dark={studyDarkMode}
+          guided={!!guidedExample}
+        >
           {studyStarters}
-        </OiaGuidance>
-      ) : (
-        <View style={{backgroundColor: studyDarkMode ? "#393229" : "#fbf2e6",padding:14,borderRadius:12,gap:10}}>
-          <Text style={[styles.body, studyDarkMode && styles.accountDarkMutedText]}>{step.prompt}</Text>
-          {studyStarters}
-          <View style={styles.checklist}>
-            {step.checklist.map((item) => (
-              <View key={item} style={styles.checkItem}>
-                <Ionicons name="ellipse-outline" size={15} color={studyDarkMode ? "#b8c8a5" : colors.olive} />
-                <Text style={[styles.checkText, studyDarkMode && styles.accountDarkMutedText]}>{item}</Text>
-              </View>
-            ))}
-          </View>
-          {step.responseType === "text" && (
-            <View style={[styles.outputBox, studyDarkMode && styles.accountDarkInsetBox]}>
-              <Text style={[styles.outputLabel, studyDarkMode && styles.studyDarkAccentText]}>What to write</Text>
-              <Text style={[styles.outputText, studyDarkMode && styles.accountDarkText]}>{step.output}</Text>
-            </View>
-          )}
-        </View>
-      ))}
+        </StudyStepGuidance>
+      )}
     </View>
   ) : null;
 
@@ -10225,9 +10211,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <View style={{backgroundColor:reading.palette.surface, borderRadius:12, padding:reading.palette.surface !== studyColors.surface ? (phoneLayout?10:16) : 0}}>
                       <StudyScripture reading={reading} passage={passageText}
                         selected={selectedVerseKeys} active={activeStudyMarkupVerseKey} toggle={toggleVerseSelection}
-                        guidance={guidedExample && (oiaLesson
-                          ? (studyCompact && step.responseType === "none" ? undefined : studyQuestion)
-                          : `Focus on ${guidedExample.exampleFocus} · ${guidedExample.exampleQuestion}`)}
+                        guidance={guidedExample && !(studyCompact && step.responseType === "none") ? studyQuestion : undefined}
                         details={verse=>{
                           const key = verseMarkupKey(verse);
                           return {
@@ -10528,7 +10512,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       )}
                     </View>
                   )}
-                  {guidedExample && step?.example && (!oiaLesson || instructionsCollapsed) && (
+                  {guidedExample && step?.example && instructionsCollapsed && (
                     <View style={[styles.methodGuidedExampleBox, studyDarkMode && styles.accountDarkSection]}>
                       <View style={styles.methodGuidedExampleHeader}>
                         <View style={[styles.feedbackHeader, { flex: 1 }]}>
@@ -10653,7 +10637,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   {pinnedPassage && <PinnedScripture key={pinnedPassage.reference} reading={reading}
                     passage={pinnedPassage} clear={() => setStudyPins([])} />}
                   {step.responseType === "none" ? (
-                    (!oiaLesson || instructionsCollapsed) && <View style={[styles.readyBox, studyDarkMode && styles.accountDarkSection]}>
+                    instructionsCollapsed && <View style={[styles.readyBox, studyDarkMode && styles.accountDarkSection]}>
                       <Ionicons name="book-outline" size={22} color={studyDarkMode ? "#d4a768" : colors.coral} />
                       <View style={styles.readyCopy}>
                         <Text style={[styles.readyTitle, studyDarkMode && styles.accountDarkTitle]}>No response needed for this step.</Text>

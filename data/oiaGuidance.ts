@@ -1,19 +1,5 @@
+import type { Guide, Example } from "./lessons/types";
 export const oiaExamplePassage = "Mark 1:29-39";
-type Guide = {
-  title: string;
-  lead: string;
-  how: [string, string][];
-  hint: string;
-  chips: string[];
-};
-type Example = Guide & {
-  sample: [string, string][];
-  why: string;
-  wrong: string;
-  better: string;
-  reason: string;
-  goal: string;
-};
 export const oiaLessons: Record<string, { general: Guide; mark: Example }> = {
   read: {
     general: {

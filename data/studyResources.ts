@@ -19,15 +19,18 @@ export function languageChapters(verses: BibleVerse[]) {
 
 export function studyTutor(
   method: string,
-  title: string,
+  stepIdOrTitle: string,
   answer: string,
   enabled: boolean,
   locked: boolean,
 ) {
   if (!enabled || locked) return null;
-  const value = answer.trim();
+  const value = answer
+    .replace(/[\u200B\uFEFF]/g, "")
+    .replace(/^[^\S\r\n]*[-•][^\S\r\n]*$/gm, "")
+    .trim();
   return {
     words: value ? value.split(/\s+/).length : 0,
-    prompts: buildCoachingFeedback(method, title, value),
+    prompts: buildCoachingFeedback(method, stepIdOrTitle, value),
   };
 }

@@ -8593,6 +8593,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return skippedStudySteps[key] ? "skipped" : "upcoming";
   }
 
+  const canReadStudyAnswers = !journalLocked && (!activeProfileId || profileMatchesActiveState)
+    && (!loadedDraftKey || loadedDraftKey === currentStudyKey);
   const studyQuestion = guidedExample ? step.lesson.guided.title : step.action;
   const studyPrompts = buildStudyWritingPrompts(method.id, step.id, customWritingPrompts, !!guidedExample);
   const studyStarters = studying && step.responseType === "text" && (
@@ -8621,7 +8623,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         <Text style={{color:studyColors.blue,fontSize:14,fontWeight:"600"}}>{instructionsCollapsed ? "Show guidance" : "Hide guidance"}</Text>
         <Ionicons name={instructionsCollapsed ? "chevron-down" : "chevron-up"} size={16} color={studyColors.blue}/>
       </Pressable>}
-        responses={!journalLocked && (!activeProfileId || profileMatchesActiveState) && (!loadedDraftKey || loadedDraftKey === currentStudyKey)
+        responses={canReadStudyAnswers
           ? earlierStudyAnswers(method.steps, sessionAnswers, stepIndex) : []}
         dark={studyDarkMode}
         evidence={method.id === "oia" && step.id === "apply" && reading.prefs.marks && evidenceVerses.length ? formatStudyVerseReferences(evidenceVerses) : undefined}
@@ -9912,9 +9914,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 </View>}
                 verses={passageText?.verses || []} selected={selectedVerses}
                 tutor={studyPanel === "Tutor feedback" && <StudyTutor
+                  key={JSON.stringify([activeProfileId, currentStudyKey, answerKey, canReadStudyAnswers])}
+                  guided={!!guidedExample}
                   dark={studyDarkMode} enabled={showCoaching} change={changeStudyCoaching}
                   method={method.id} step={step} locked={journalLocked}
-                  answer={showCoaching && !journalLocked ? stripNoteFormatting(answers[answerKey] || "") : ""}
+                  answer={showCoaching && canReadStudyAnswers && step.responseType === "text" ? stripNoteFormatting(answers[answerKey] || "") : ""}
                   evidence={studying && method.id === "oia" && step.id === "interpret" ? {
                     label: selectedVerses.length ? "Add selected verses as evidence" : "Choose supporting Scripture",
                     run: () => {

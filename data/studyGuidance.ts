@@ -1,263 +1,174 @@
 import { methods } from "./methods";
 
-export function buildStudyWritingPrompts(methodId: string, stepId: string, customPrompts: string[] = [], guided = false) {
-  const step = methods.find(method => method.id === methodId)?.steps.find(item => item.id === stepId);
-  const defaults = step?.responseType === "text" ? (guided ? step.lesson.guided : step.lesson.general).chips : [];
+export function buildStudyWritingPrompts(
+  methodId: string,
+  stepId: string,
+  customPrompts: string[] = [],
+  guided = false,
+) {
+  const step = methods
+    .find((method) => method.id === methodId)
+    ?.steps.find((item) => item.id === stepId);
+  const defaults =
+    step?.responseType === "text"
+      ? (guided ? step.lesson.guided : step.lesson.general).chips
+      : [];
   return Array.from(new Set([...defaults, ...customPrompts]));
 }
 
-export function buildCoachingFeedback(methodId: string, stepTitle: string, answer: string) {
-  const trimmed = answer.trim();
-  if (!trimmed) return [];
+// A cue can change the order of two invitations, never mark an answer right or wrong.
+// Neither prompt contains the reader’s words. IDs remain stable when titles change.
+type Coaching = readonly [first: string, alternative: string, cue?: RegExp];
+const citation = /\b(?:vv?\.?|verses?)\s*\d+|\b\d+:\d+|[“"][^”"\n]+[”"]/i;
+const question = /[?？]/;
+const coaching: Record<string, Record<string, Coaching>> = {
+  oia: {
+    observe: [
+      "Pick one detail in your note. Which words could another reader find in the passage? You can put the verse number beside them.",
+      "Read the lines around a detail you noticed. Who is speaking or acting, and what changes from one line to the next?",
+      citation,
+    ],
+    interpret: [
+      "Choose one observation. How does the sentence before or after it support your understanding of the passage?",
+      "Which part of your explanation does the text state directly? Where are you drawing an inference, and what supports it?",
+      citation,
+    ],
+    apply: [
+      "Picture one situation where this passage matters. What could you say or do differently when it happens?",
+      "Look back at Interpret. Which part of the meaning gives you a reason for this response?",
+      citation,
+    ],
+  },
+  soap: {
+    observation: [
+      "Read your chosen line with the one beside it. What does the second line add to the first?",
+      "Who speaks or acts in the words you chose? Try describing the action in the order it happens.",
+      citation,
+    ],
+    application: [
+      "How does your observation shape the meaning of the line you chose? Think of one decision that meaning could affect.",
+      "What is similar between your situation and the setting of the passage? Where might the differences matter?",
+      question,
+    ],
+    prayer: [
+      "You can leave your prayer as it is. If it helps, return to one word from your Scripture focus and pray with it.",
+      "Is there a concern from Application you would like to bring to God? A few words are enough.",
+    ],
+  },
+  inductive: {
+    divide: [
+      "Read your passage aloud. Where would a change in speaker, setting or thought give you a reason to pause? A short passage may form one unit.",
+      "Try reading just your headings in order. How do the opening and closing lines support your choice of headings?",
+      citation,
+    ],
+    details: [
+      "Choose one word or action. What would change in this part of the passage if you left it out?",
+      "Compare one detail with another in the same section. Do they reinforce each other, introduce a contrast or explain a change?",
+      citation,
+    ],
+    questions: [
+      "Try two questions about one detail. What happens here, and how or why might it matter in this passage?",
+      "Take your two questions in turn. Which verses could help answer each one? It is fine to leave a question open when the passage gives only part of the answer.",
+      /[?？][^?？]*[?？]/,
+    ],
+    summarize: [
+      "Read your section headings together. How would you explain the thought that holds the passage together to someone hearing it for the first time?",
+      "Which words in the passage support your main point? Where could you leave room for a question you could not resolve?",
+      question,
+    ],
+    respond: [
+      "Which part of your summary gives you a reason to respond? Think of a moment when that response could take shape.",
+      "Compare your summary with the passage again. What can you put into practice while leaving room for further understanding?",
+      question,
+    ],
+  },
+  lectio: {
+    meditate: [
+      "Return to the surrounding verses. How do they shape the meaning of the words you are lingering over?",
+      "What do the surrounding verses say, and what do you notice in yourself as you read them? You can name each separately.",
+      citation,
+    ],
+    pray: [
+      "You can speak to God in your own words, even if a question remains unanswered. There is no need to lengthen your prayer.",
+      "If you wish, read the phrase from Meditate once more. Is there something you would like to thank God for or ask Him about?",
+    ],
+    rest: [
+      "You can pause here in silence. If your attention wanders, gently return to the words you chose.",
+      "If it helps, carry a phrase from the passage into your day. You can finish without writing anything more.",
+    ],
+  },
+  read: {
+    explore: [
+      "Choose one detail and read it in the whole paragraph. What would be harder to understand without that detail?",
+      "How does one detail connect the opening thought to what follows? Try explaining that connection in your own words.",
+      citation,
+    ],
+    apply: [
+      "Where does the point you explored meet an everyday habit? Recall one moment when you noticed that habit.",
+      "What makes this teaching difficult or encouraging in your situation? You can save a plan of action for Do.",
+      question,
+    ],
+    do: [
+      "Think of the situation you named in Apply. What is the first thing you could do, and when will the opportunity arise?",
+      "What might get in the way? Choose a reminder that connects your next action with the passage.",
+      /\b(?:when|before|after|during|next time)\b/i,
+    ],
+  },
+  hear: {
+    explain: [
+      "Read your highlighted phrase in its sentence. What does it help the reader understand about the words around it?",
+      "Try saying the sentence without the phrase. What reason, contrast or assurance would a listener miss?",
+      citation,
+    ],
+    apply: [
+      "Where might the meaning you explained meet a real need or choice? You can describe a situation without naming anyone.",
+      "What grounds for trust or action does the phrase give you? Which outcomes does it leave open?",
+      question,
+    ],
+    respond: [
+      "A prayer or a practical response can stand on its own. Which best expresses what you want to do with the words you chose?",
+      "If you wish, return to the need you named in Apply. What could you bring to God or put into practice in that situation?",
+    ],
+  },
+  coma: {
+    context: [
+      "Read a few lines before and after the passage. What clues identify the speaker, the audience or the occasion?",
+      "Which parts of the setting are stated in the text? What would you need more evidence to establish?",
+      citation,
+    ],
+    observation: [
+      "Choose one sentence and name who does what. What do you notice when you compare it with the next sentence?",
+      "If you see an instruction or a promise, who is asked to act and who gives the assurance? Keep their roles distinct.",
+      citation,
+    ],
+    meaning: [
+      "Bring together one clue from Context and one from Observation. How might the first hearers have understood the point?",
+      "Which words best support your reading for the original audience? What might go beyond what the passage actually says?",
+      citation,
+    ],
+    application: [
+      "How does the meaning for the first hearers guide a personal or shared response today? You can keep identifying details private.",
+      "What would this look like in a group with different circumstances? Consider one way to respond together without asking anyone to disclose private experiences.",
+      /\b(?:we|our|group|together)\b/i,
+    ],
+  },
+};
 
-  const lowerStep = stepTitle.toLowerCase();
-  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
-  const sentenceCount = trimmed.split(/[.!?]+/).filter((item) => item.trim().length > 0).length;
-  const hasTextAnchor = hasAnyPattern(trimmed, [
-    /\(\d+(?:[–-]\d+)?\)/,
-    /\bverse\b/i,
-    /\bpassage\b/i,
-    /\bscripture\b/i,
-    /\bi notice\b/i,
-    /\bi noticed\b/i,
-    /\bstands out\b/i,
-    /\bsays\b/i,
-    /\bshows\b/i,
-    /\bteaches\b/i,
-    /\bmeans\b/i,
-    /["'][^"']+["']/,
-    /\b(v|vv|verse|verses)\.?\s*\d+/i
-  ]);
-  const hasMeaningBridge = hasAnyPattern(trimmed, [/\bbecause\b/i, /\btherefore\b/i, /\bso that\b/i, /\bthis means\b/i, /\bthis shows\b/i, /\bthis teaches\b/i, /\breveals\b/i]);
-  const hasAction = hasAnyPattern(trimmed, [/\btoday\b/i, /\bthis week\b/i, /\bi will\b/i, /\bi can\b/i, /\bi need to\b/i, /\bi am going to\b/i, /\bask\b/i, /\bchoose\b/i, /\bstop\b/i, /\bstart\b/i, /\bpractice\b/i]);
-  const isPrayerful = hasAnyPattern(trimmed, [/\bgod\b/i, /\blord\b/i, /\bfather\b/i, /\bjesus\b/i, /\bholy spirit\b/i, /\bamen\b/i]);
-  const feedback: string[] = [];
-
-  const briefReflection = (methodId === "lectio" && ["pray", "rest"].includes(lowerStep))
-    || (methodId === "soap" && lowerStep === "prayer")
-    || (methodId === "hear" && lowerStep === "respond");
-  if (!briefReflection && wordCount < 8) feedback.push("This is a good start. Add one concrete detail so future you can remember what stood out.");
-  if (!briefReflection && wordCount >= 8 && wordCount <= 45) feedback.push(pickCoachingLine(trimmed, [
-    "Good pace. You are keeping this focused enough to revisit later.",
-    "This is clear and usable. One small text detail could make it even stronger.",
-    "You are building a thoughtful note without overcomplicating it."
-  ]));
-  if (!briefReflection && wordCount > 90) feedback.push("Strong engagement. Consider tightening this to the clearest one or two insights before moving on.");
-
-  if (methodId === "soap") {
-    addSoapCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, hasAction, isPrayerful });
-  } else if (methodId === "oia") {
-    addOiaCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, hasMeaningBridge, hasAction });
-  } else if (methodId === "inductive") {
-    addInductiveCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, hasMeaningBridge, sentenceCount });
-  } else if (methodId === "lectio") {
-    addLectioCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, isPrayerful, sentenceCount });
-  } else if (methodId === "read") {
-    addReadCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, hasMeaningBridge, hasAction });
-  } else if (methodId === "hear") {
-    addHearCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, hasMeaningBridge, hasAction, isPrayerful });
-  } else if (methodId === "coma") {
-    addComaCoaching(lowerStep, trimmed, feedback, { hasTextAnchor, hasMeaningBridge, hasAction });
-  } else {
-    feedback.push("Good work. Before moving on, ask whether this answer is tied to the passage and clear enough to revisit later.");
-  }
-
-  return Array.from(new Set(feedback)).slice(0, 3);
-}
-
-function addSoapCoaching(
-  lowerStep: string,
+export function buildCoachingFeedback(
+  methodId: string,
+  stepIdOrTitle: string,
   answer: string,
-  feedback: string[],
-  checks: { hasTextAnchor: boolean; hasAction: boolean; isPrayerful: boolean }
 ) {
-  if (lowerStep.includes("observation")) {
-    if (!checks.hasTextAnchor) feedback.push("For SOAP observation, name one word, image, command, or contrast from the Scripture itself.");
-    else feedback.push("Which nearby detail helps you understand the phrase you chose?");
-    if (/i will|today|my life|apply/i.test(answer)) feedback.push("This may be application. Keep it handy, but first write what the passage says.");
-    return;
-  }
-
-  if (lowerStep.includes("application")) {
-    if (!checks.hasAction) feedback.push("What do your observations show together? How might that shape a choice today?");
-    else feedback.push("Explain what your observations show together and how that shapes your response.");
-    return;
-  }
-
-  if (lowerStep.includes("prayer")) {
-    if (!checks.isPrayerful) feedback.push("Turn this directly toward God with simple prayer language, not just thoughts about prayer.");
-    else feedback.push("How does this prayer draw on your Scripture focus or your application?");
-  }
-}
-
-function addOiaCoaching(
-  lowerStep: string,
-  answer: string,
-  feedback: string[],
-  checks: { hasTextAnchor: boolean; hasMeaningBridge: boolean; hasAction: boolean }
-) {
-  if (lowerStep.includes("observe")) {
-    if (/i think this means|this teaches|therefore|i will/i.test(answer)) feedback.push("You may be moving ahead. In Observation, stay with details you can point to in the passage.");
-    else if (!checks.hasTextAnchor) feedback.push("Try adding one visible detail: a repeated word, action, speaker, contrast, promise, or command.");
-    else feedback.push("Check for three to five observations with verse references.");
-    return;
-  }
-
-  if (lowerStep.includes("interpret")) {
-    if (!checks.hasMeaningBridge) feedback.push("For Interpretation, connect your point with meaning using a phrase like 'This shows...' or 'This teaches...'.");
-    else feedback.push("Which verse supports your interpretation? What does it state, and what have you inferred?");
-    return;
-  }
-
-  if (lowerStep.includes("apply")) {
-    if (!checks.hasAction) feedback.push("For Application, make the response concrete enough to act on in the next 24 hours.");
-    else feedback.push("Good application. It is specific enough to become more than a general idea.");
-  }
-}
-
-function addInductiveCoaching(
-  lowerStep: string,
-  answer: string,
-  feedback: string[],
-  checks: { hasTextAnchor: boolean; hasMeaningBridge: boolean; sentenceCount: number }
-) {
-  if (lowerStep.includes("divide")) {
-    if (!/\b\d+\b|verse|verses|vv/i.test(answer)) feedback.push("For dividing the passage, include verse numbers or small section labels so the structure is easy to follow.");
-    else feedback.push("Good structure. Section labels make the passage easier to study and teach later.");
-    return;
-  }
-
-  if (lowerStep.includes("mark")) {
-    if (!checks.hasTextAnchor) feedback.push("Mark one concrete detail from the passage: a repeated word, command, promise, contrast, or strong verb.");
-    else feedback.push("Good inductive detail. Now ask why that detail matters in the flow of the passage.");
-    return;
-  }
-
-  if (lowerStep.includes("question")) {
-    feedback.push("Try two questions, including one asking why or how. Which verses help you answer them? What remains uncertain?");
-    return;
-  }
-
-  if (lowerStep === "respond") {
-    feedback.push("Which part of your summary supports this response? What could it look like in your situation?");
-    return;
-  }
-
-  if (lowerStep.includes("summarize")) {
-    if (!checks.hasMeaningBridge || checks.sentenceCount > 2) feedback.push("For the summary, aim for one or two sentences that explain the main claim of the passage.");
-    else feedback.push("Good summary. It is beginning to gather the passage into one clear main point.");
-  }
-}
-
-function addLectioCoaching(
-  lowerStep: string,
-  answer: string,
-  feedback: string[],
-  checks: { hasTextAnchor: boolean; isPrayerful: boolean; sentenceCount: number }
-) {
-  if (lowerStep.includes("meditate")) {
-    if (!checks.hasTextAnchor) feedback.push("Choose a phrase. How do the surrounding verses shape its meaning?");
-    else feedback.push("Check the phrase against the surrounding verses. Distinguish what the text says from what you feel.");
-    return;
-  }
-
-  if (lowerStep.includes("pray")) {
-    if (!checks.isPrayerful) feedback.push("Let this become direct prayer: speak to God from the phrase that stood out.");
-    else feedback.push("Keep your prayer connected to the passage, even if questions remain.");
-    return;
-  }
-
-  if (lowerStep.includes("rest")) {
-    if (checks.sentenceCount > 1) feedback.push("For Rest, simplify this to one truth you can carry quietly through the day.");
-    else feedback.push("Check your sentence against the passage. You can still pray if you feel unsettled.");
-  }
-}
-
-function addReadCoaching(
-  lowerStep: string,
-  answer: string,
-  feedback: string[],
-  checks: { hasTextAnchor: boolean; hasMeaningBridge: boolean; hasAction: boolean }
-) {
-  if (lowerStep.includes("explore")) {
-    if (!checks.hasTextAnchor) feedback.push("For Explore, name the word, phrase, command, warning, promise, or image that stood out.");
-    else if (!checks.hasMeaningBridge) feedback.push("How does this detail clarify the surrounding thought?");
-    else feedback.push("Good exploring. You are noticing and beginning to explain why it matters.");
-    return;
-  }
-
-  if (lowerStep.includes("apply")) {
-    if (!/this applies|my|i\b/i.test(answer)) feedback.push("For Apply, connect the passage to one real area of your own life.");
-    else feedback.push("Good application. You are making the passage personal without skipping the text.");
-    return;
-  }
-
-  if (lowerStep.includes("do")) {
-    if (!checks.hasAction) feedback.push("For Do, write one small action you can actually take today.");
-    else feedback.push("Check that you named the action and when you will take it today.");
-  }
-}
-
-function addHearCoaching(
-  lowerStep: string,
-  answer: string,
-  feedback: string[],
-  checks: { hasTextAnchor: boolean; hasMeaningBridge: boolean; hasAction: boolean; isPrayerful: boolean }
-) {
-  if (lowerStep.includes("explain")) {
-    if (!checks.hasTextAnchor) feedback.push("For Explain, include the phrase you highlighted and one clue from the surrounding passage.");
-    else if (!checks.hasMeaningBridge) feedback.push("Which nearby words help explain the role of this phrase in its sentence?");
-    else feedback.push("Which nearby words support your explanation?");
-    return;
-  }
-
-  if (lowerStep.includes("apply")) {
-    if (!checks.hasAction && !/my|me|i\b/i.test(answer)) feedback.push("For Apply, name where this phrase touches your actual day, fear, habit, relationship, or hope.");
-    else feedback.push("Good personal connection. The highlighted phrase is beginning to speak into real life.");
-    return;
-  }
-
-  if (lowerStep.includes("respond")) {
-    if (!checks.isPrayerful && !checks.hasAction) feedback.push("For Respond, turn this into either a short prayer or one concrete act of obedience.");
-    else feedback.push("Good response. You are letting the passage move you toward God or action.");
-  }
-}
-
-function addComaCoaching(
-  lowerStep: string,
-  answer: string,
-  feedback: string[],
-  checks: { hasTextAnchor: boolean; hasMeaningBridge: boolean; hasAction: boolean }
-) {
-  if (lowerStep.includes("context")) {
-    if (!/context|before|after|speaker|audience|letter|poem|story|teaching/i.test(answer)) feedback.push("For Context, note the setting, speaker, audience, nearby flow, or type of writing.");
-    else feedback.push("Good context. This will help your meaning and application stay grounded.");
-    return;
-  }
-
-  if (lowerStep.includes("observation")) {
-    if (!checks.hasTextAnchor) feedback.push("For Observation, list details the passage actually says before deciding what it means.");
-    else feedback.push("Check who acts in each observation. Have you kept any instructions and promises distinct?");
-    return;
-  }
-
-  if (lowerStep.includes("meaning")) {
-    if (!checks.hasMeaningBridge) feedback.push("How would the first hearers have understood this point? Which detail supports it?");
-    else feedback.push("Which detail supports your reading? Distinguish any instruction from any promise.");
-    return;
-  }
-
-  if (lowerStep.includes("application")) {
-    if (!checks.hasAction) feedback.push("For Application, choose one wise response for today or this week.");
-    else feedback.push("How does this follow from the passage? You can keep personal details private.");
-  }
-}
-
-function hasAnyPattern(value: string, patterns: RegExp[]) {
-  return patterns.some((pattern) => pattern.test(value));
-}
-
-function pickCoachingLine(seed: string, lines: string[]) {
-  const total = seed.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return lines[total % lines.length];
+  const value = answer.trim();
+  if (!value) return [];
+  const method = methods.find((item) => item.id === methodId);
+  const key = stepIdOrTitle.trim().toLowerCase();
+  const step = method?.steps.find(
+    (item) => item.id === key || item.title.toLowerCase() === key,
+  );
+  if (!step || step.responseType !== "text") return [];
+  const prompts = coaching[methodId]?.[step.id];
+  if (!prompts) return [step.lesson.general.hint];
+  const [first, alternative, cue] = prompts;
+  return cue?.test(value) ? [alternative, first] : [first, alternative];
 }

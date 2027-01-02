@@ -15,6 +15,7 @@ export function createDraftSync() {
   let conflict = false;
   return {
     dirty: false,
+    reviewRemaining: false,
     edit: 0,
     get base() { return base; },
     get pending() { return pending > 0; },

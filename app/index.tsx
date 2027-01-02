@@ -45,7 +45,10 @@ import { planStudyMethodGuidance } from "@/data/planStudyMethodGuidance";
 import { createDraftSync, draftRevision, isDraftConflict } from "@/data/draftRevision";
 import { comparePlans, readReaderPatch } from "@/data/readerRecovery";
 import { createReaderSyncQueue, createRecoveryPlanSync } from "@/data/readerSync";
-import { clearRecoveryCache, hydratePrivateStorage, prepareLockedStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
+import { assertStudySize, studyTooLarge, studyFits } from "@/data/journalFormat";
+import { type PassageMarkupRecord, type StudyMethodState, type StudyRecoveryDraft, normalizeStudyMethodState,
+  studyRecoveryStorageKey, readStudyRecoveryDraft, saveStudyRecoveryDraft, clearStudyRecoveryDraft } from "@/data/studyRecovery";
+import { pendingStudyCopies, clearRecoveryCache, hydratePrivateStorage, prepareLockedStorage, readRecoveryValue, writeRecoveryValue, removeRecoveryValue } from "@/data/privateStorage";
 import { setStorageProfile, importLegacyDevicePreferences } from "@/data/feedbackPreferences";
 import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -541,101 +544,6 @@ type LegalSection = "privacy" | "terms" | "";
 type PassageMarkupKind = "notice" | "question" | "truth" | "apply";
 type PassageMarkupMap = Record<string, PassageMarkupKind>;
 type PassageMarkupNoteMap = Record<string, string>;
-type PassageMarkupRecord = {
-  key: string;
-  kind: PassageMarkupKind;
-  label: string;
-  note?: string;
-  reference: string;
-  verse: number;
-};
-type StudyMethodState = {
-  focusText: string;
-  focusVerseKeys: string[];
-  evidenceVerseKeys: string[];
-  reviewReadActionTomorrow: boolean;
-};
-type StudyRecoveryDraft = {
-  baseRevision?: string;
-  version: 1;
-  profileId: string;
-  studyKey: string;
-  passage: string;
-  methodId: string;
-  stepIndex: number;
-  answers: AnswerMap;
-  passageMarkups: PassageMarkupRecord[];
-  shareNote: string;
-  skippedStepTitles: string[];
-  skippedStepIds: string[];
-  methodState: StudyMethodState;
-  updatedAt: number;
-};
-
-function normalizeStudyMethodState(value: unknown): StudyMethodState {
-  const state = value && typeof value === "object" ? value as Partial<StudyMethodState> : {};
-  const cleanKeys = (keys: unknown) => Array.isArray(keys)
-    ? keys.filter((key): key is string => typeof key === "string").slice(0, 40)
-    : [];
-  return {
-    focusText: typeof state.focusText === "string" ? state.focusText.slice(0, 1200) : "",
-    focusVerseKeys: cleanKeys(state.focusVerseKeys),
-    evidenceVerseKeys: cleanKeys(state.evidenceVerseKeys),
-    reviewReadActionTomorrow: state.reviewReadActionTomorrow === true
-  };
-}
-
-function studyRecoveryStorageKey(profileId: string, currentStudyKey: string) {
-  return `bible-study-tutor-study-recovery-${profileId}-${currentStudyKey}`;
-}
-
-function readStudyRecoveryDraft(profileId: string, currentStudyKey: string): StudyRecoveryDraft | null {
-  const stored = readRecoveryValue(studyRecoveryStorageKey(profileId, currentStudyKey));
-  if (!stored) return null;
-
-  try {
-    const parsed = JSON.parse(stored);
-    if (
-      parsed?.version !== 1 ||
-      parsed?.profileId !== profileId ||
-      parsed?.studyKey !== currentStudyKey ||
-      typeof parsed?.passage !== "string" ||
-      typeof parsed?.methodId !== "string" ||
-      !Number.isFinite(parsed?.stepIndex) ||
-      !parsed?.answers ||
-      typeof parsed.answers !== "object" ||
-      !Array.isArray(parsed?.passageMarkups) ||
-      typeof parsed?.updatedAt !== "number"
-    ) return null;
-
-    return {
-      version: 1,
-      profileId,
-      studyKey: currentStudyKey,
-      baseRevision: typeof parsed.baseRevision === "string" ? parsed.baseRevision : undefined,
-      passage: parsed.passage.slice(0, 160),
-      methodId: parsed.methodId.slice(0, 80),
-      stepIndex: Math.max(0, Math.min(20, Math.round(parsed.stepIndex))),
-      answers: Object.entries(parsed.answers).slice(0, 20).reduce<AnswerMap>((map, [key, value]) => {
-        if (typeof value === "string") map[key] = value.slice(0, 12000);
-        return map;
-      }, {}),
-      passageMarkups: parsed.passageMarkups.slice(0, 300),
-      shareNote: typeof parsed?.shareNote === "string" ? parsed.shareNote.slice(0, 1200) : "",
-      skippedStepTitles: Array.isArray(parsed?.skippedStepTitles)
-        ? parsed.skippedStepTitles.filter((title: unknown): title is string => typeof title === "string").slice(0, 20)
-        : [],
-      skippedStepIds: Array.isArray(parsed?.skippedStepIds)
-        ? parsed.skippedStepIds.filter((id: unknown): id is string => typeof id === "string").slice(0, 20)
-        : [],
-      methodState: normalizeStudyMethodState(parsed?.methodState),
-      updatedAt: parsed.updatedAt
-    };
-  } catch {
-    return null;
-  }
-}
-
 function studyStepKey(methodId: string, stepId: string) {
   return `${methodId}:${stepId}`;
 }
@@ -659,18 +567,6 @@ function normalizeStudyAnswerMap(methodId: string, savedAnswers: AnswerMap) {
     if (value) map[stableKey] = value;
     return map;
   }, {});
-}
-
-function saveStudyRecoveryDraft(draft: StudyRecoveryDraft) {
-  return writeRecoveryValue(studyRecoveryStorageKey(draft.profileId, draft.studyKey), JSON.stringify(draft));
-}
-
-function clearStudyRecoveryDraft(profileId: string, currentStudyKey: string, savedThrough?: number) {
-  if (savedThrough) {
-    const latest = readStudyRecoveryDraft(profileId, currentStudyKey);
-    if (latest && latest.updatedAt > savedThrough) return;
-  }
-  removeRecoveryValue(studyRecoveryStorageKey(profileId, currentStudyKey));
 }
 
 function formatStudySavedTime(timestamp: number) {
@@ -3552,7 +3448,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       } else if (draftSync.base !== revision) pauseDraft();
       return;
     }
-    const recoveryDraft = activeProfileId ? readStudyRecoveryDraft(String(activeProfileId), currentStudyKey) : null;
+    const recoveryDraft = activeProfileId ? readStudyRecoveryDraft(String(activeProfileId), currentStudyKey, true) : null;
     if (recoveryDraft) {
       draftSync.adopt(recoveryDraft.baseRevision ?? "new");
       draftSync.dirty = true;
@@ -3568,7 +3464,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       setStudyMethodState(recoveryDraft.methodState);
       setStepIndex(Math.min(recoveryDraft.stepIndex, Math.max(0, method.steps.length - 1)));
       setStudyPhase("study");
-      if (draftSync.base !== revision) pauseDraft();
+      const otherCopies = pendingStudyCopies(studyRecoveryStorageKey(String(activeProfileId), currentStudyKey));
+      if (draftSync.base !== revision || draftSync.reviewRemaining || otherCopies.length) pauseDraft();
+      draftSync.reviewRemaining = false;
       setLoadedDraftKey(currentStudyKey);
       if (!draftSync.conflict) setSaveStatus("Recovered unsaved work from this device. Saving when connected...");
       setShareNote(recoveryDraft.shareNote);
@@ -3910,6 +3808,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     draftSync.dirty = true;
     draftSync.edit++;
     const recoveryUpdatedAt = Date.now();
+    const edit = draftSync.edit;
     if (activeProfileId) {
       saveStudyRecoveryDraft({
         baseRevision: draftSync.base,
@@ -3926,7 +3825,11 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         skippedStepIds,
         methodState: studyMethodState,
         updatedAt: recoveryUpdatedAt
-      }).catch(() => setSaveStatus("Device storage is unavailable. Keep this screen open until your draft syncs."));
+      }).catch(() => {
+        if (activeDraftSync.current === draftSync && draftSync.dirty && draftSync.edit === edit) {
+          setSaveStatus("Device storage is unavailable. Keep this screen open until your draft syncs.");
+        }
+      });
     }
 
     if (draftSync.conflict) return;
@@ -3951,6 +3854,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
     const shouldWarn = hasStudyContent && (
+      saveStatus.includes("Keep this screen open") ||
       isSavingStudyDraft ||
       saveStatus === "Saving draft..." ||
       saveStatus.startsWith("Could not sync") ||
@@ -3965,6 +3869,19 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     window.addEventListener("beforeunload", warnBeforeLeaving);
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
   }, [hasStudyContent, isSavingStudyDraft, saveStatus]);
+
+  function checkWritingSize(payload: Record<string, unknown>) {
+    if (!journalKey) assertStudySize(payload);
+    else if (!studyFits(payload)) throw Error("STUDY_TOO_LARGE");
+  }
+
+  function reviewOtherCopies() {
+    if (!activeProfileId || !pendingStudyCopies(studyRecoveryStorageKey(String(activeProfileId), currentStudyKey)).length) return false;
+    draftSync.reviewRemaining = true;
+    setLoadedDraftKey("");
+    setDraftRefresh(value => value + 1);
+    return true;
+  }
 
   async function saveCurrentStudyDraft(recoveryUpdatedAt = Date.now()) {
     if (!hasStudyContent) return true;
@@ -4001,7 +3918,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     setSaveStatus("Saving draft...");
     const savePromise = draftSync.save(async expectedDraft => {
       if (activeDraftSync.current !== draftSync) throw Error("Study changed");
-      const result = await saveDraft({
+      const payload = {
         expectedDraft,
         profileId: activeProfileId,
         passage: passage.trim() || "Selected passage",
@@ -4017,7 +3934,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         methodState: hasStudyMethodState ? studyMethodState : undefined,
         stepIndex,
         answers: sessionAnswers
-      });
+      };
+      checkWritingSize(payload);
+      const result = await saveDraft(payload);
       if (typeof result === "string") throw Error("Draft revision unavailable");
       return result;
     });
@@ -4033,6 +3952,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       }
       draftSync.dirty = false;
       clearStudyRecoveryDraft(String(activeProfileId), currentStudyKey, recoveryUpdatedAt);
+      if (reviewOtherCopies()) return false;
       const newerRecovery = readStudyRecoveryDraft(String(activeProfileId), currentStudyKey);
       if (!newerRecovery || newerRecovery.updatedAt <= recoveryUpdatedAt) {
         setSaveStatus(`Draft saved at ${formatStudySavedTime(recoveryUpdatedAt)}`);
@@ -4042,6 +3962,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
       if (activeDraftSync.current !== draftSync) return false;
       if (isDraftConflict(error)) { pauseDraft(); return false; }
       const recoveryPersisted = await persisted;
+      if (activeDraftSync.current !== draftSync || edit !== draftSync.edit) return false;
+      if (studyTooLarge(error)) {
+        setSaveStatus(recoveryPersisted
+          ? "This study is too large to sync. Your full draft is saved on this device. Copy your writing before shortening it."
+          : "This study is too large to sync and device storage is unavailable. Keep this screen open and copy your writing.");
+        return false;
+      }
       if (error instanceof WritingSyncOff) {
         setSaveStatus(recoveryPersisted ? "Draft saved on this device. Writing sync is off in Account → Privacy & data." : "Writing sync is off. Keep this screen open to avoid losing changes.");
         return recoveryPersisted;
@@ -4086,7 +4013,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
     try {
       if (draftSync.conflict || activeDraftSync.current !== draftSync) throw Error("DRAFT_CONFLICT");
-      savedSessionId = await saveSession({
+      const completion = {
         expectedDraft: draftSync.base ?? "new",
         profileId: activeProfileId,
         localDayKey: localDateKey(),
@@ -4100,11 +4027,17 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         passageMarkups: passageMarkupRecords,
         minutes: Math.max(5, sessionAnswers.filter((item) => item.answer.trim()).length * 6),
         answers: sessionAnswers
-      });
+      };
+      checkWritingSize(completion);
+      savedSessionId = await saveSession(completion);
     } catch (error) {
       suppressStudyDraftSaveRef.current = false;
       setIsCompletingStudy(false);
       if (isDraftConflict(error)) return pauseDraft();
+      if (studyTooLarge(error)) {
+        setSaveStatus("This study is too large to submit. Keep this screen open and copy your writing before shortening it.");
+        return;
+      }
       setSaveStatus(error instanceof WritingSyncOff ? "Study not submitted. Enable writing sync in Account to save it to Journal." : "We could not save your study. Your writing is still here—check your connection and try again.");
       return;
     }
@@ -6879,6 +6812,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
 
     try {
       await saveSession({
+        expectedDraft: "new",
         profileId: activeProfileId,
         localDayKey: localDateKey(),
         passage: verse.reference,
@@ -9428,8 +9362,10 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         } else {
           draftSync.dirty = false;
           clearStudyRecoveryDraft(String(activeProfileId), currentStudyKey);
-          setLoadedDraftKey("");
-          setDraftRefresh(value => value + 1);
+          if (!reviewOtherCopies()) {
+            setLoadedDraftKey("");
+            setDraftRefresh(value => value + 1);
+          }
         }
       }} />;
   }
@@ -9515,6 +9451,8 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
           <ScrollView style={{ width: "100%", maxWidth: 520, maxHeight: "90%", flexGrow: 0, borderRadius: 16, backgroundColor: accountDarkMode ? "#202021" : colors.panel }} contentContainerStyle={{ padding: 20, gap: 16 }}>
             <Text accessibilityRole="header" style={[styles.feedbackTitle, accountDarkMode && styles.accountDarkTitle]}>Review Study drafts</Text>
             <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>{passage} · {method.name}</Text>
+            {!!pendingStudyCopies(studyRecoveryStorageKey(String(activeProfileId), currentStudyKey)).length &&
+              <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>Other device copies are waiting. Review one copy at a time before continuing.</Text>}
             {[
               { label: "This device", answers: sessionAnswers, shareNote, passageMarkups: passageMarkupRecords, methodState: studyMethodState, stepIndex },
               { ...savedDraft, label: "Saved copy" }
@@ -9525,7 +9463,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                 <Text selectable style={[styles.body, accountDarkMode && styles.accountDarkText]}>{[copy.methodState?.focusText, ...copy.answers.map((item: { answer: string }) => item.answer), copy.shareNote, ...(copy.passageMarkups ?? []).map((mark: PassageMarkupRecord) => mark.note)].filter(Boolean).join("\n\n") || "No written responses"}</Text>
               </> : <Text style={[styles.body, accountDarkMode && styles.accountDarkText]}>{savedDraft === undefined ? "Checking saved copy…" : "This draft was completed or removed elsewhere."}</Text>}
             </View>)}
-            <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Confirming keeps only the chosen draft, including its highlights and notes. Copy any writing you want to keep first. Completed studies stay in Journal.</Text>
+            <Text style={[styles.muted, accountDarkMode && styles.accountDarkMutedText]}>Confirming keeps the chosen version of these two drafts, including its highlights and notes. Copy any writing you want to keep first. Completed studies stay in Journal.</Text>
             {draftOption(false, savedDraft ? "Use saved draft" : "Discard device draft")}
             {draftOption(true, savedDraft ? "Replace saved draft" : "Save as a new draft")}
             <AppButton variant="secondary" label="Decide later" onPress={() => setDraftReview(null)} />

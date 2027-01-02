@@ -29,7 +29,7 @@ test("migration is owner-only, resumable, conflict-safe and covers private text"
   const hash = verifier(key.code, profileId);
   const proof = { verifier: hash };
   const text = "My private prayer 🙏";
-  const base = { profileId, methodId: "soap", methodName: "SOAP", passage: "John 1", shareNote: text,
+  const base = { expectedDraft: "new", profileId, methodId: "soap", methodName: "SOAP", passage: "John 1", shareNote: text,
     answers: [{ stepTitle: "Prayer", answer: text }], methodState: { focusText: text } };
   const session = { ...base, minutes: 5 };
   await owner.mutation(api.journal.setWritingConsent, { profileId, allowed: true, version: WRITING_CONSENT_VERSION });
@@ -175,14 +175,15 @@ test("writing permission is optional, profile scoped, versioned and reversible",
   const profileId = await t.mutation(api.study.ensureProfile, { clientKey });
   const profile = { profileId, clientKey };
   const choice = { ...profile, version: WRITING_CONSENT_VERSION, allowed: true };
-  const draft = { ...profile, passage: "Luke 1", methodId: "soap", methodName: "SOAP", stepIndex: 0,
+  const draft = { expectedDraft: "new", ...profile, passage: "Luke 1", methodId: "soap", methodName: "SOAP", stepIndex: 0,
     answers: [{ stepTitle: "Prayer", answer: "A private thought" }] };
   expect(await t.query(api.journal.writingConsent, profile)).toBeNull();
   await expect(t.mutation(api.study.saveDraft, draft)).rejects.toThrow("Writing sync is off");
   await expect(db.mutation(api.journal.setWritingConsent, { ...choice, clientKey: "different" })).rejects.toThrow("Unauthorized");
   await expect(t.mutation(api.journal.setWritingConsent, { ...choice, version: "old" })).rejects.toThrow("latest");
   await t.mutation(api.journal.setWritingConsent, choice);
-  await t.mutation(api.study.saveDraft, draft);
+  const saved = await t.mutation(api.study.saveDraft, draft);
+  draft.expectedDraft = saved.revision;
   await t.mutation(api.journal.setWritingConsent, { ...choice, allowed: false });
   expect(await t.query(api.journal.writingConsent, profile)).toBe(false);
   await expect(t.mutation(api.study.saveDraft, draft)).rejects.toThrow("Writing sync is off");

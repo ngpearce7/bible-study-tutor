@@ -29,9 +29,8 @@ test("private sign-in migrates a real draft, authenticates a fresh client and re
   await admin.mutation(api.journal.setWritingConsent, { profileId: profile, allowed: true, version: WRITING_CONSENT_VERSION });
   const key = { profile, code: newKey() };
   const proof = { verifier: verifier(key.code, profile) };
-  const draftId = await admin.mutation(api.study.saveDraft, { profileId: profile, passage: "John 1", methodId: "soap",
+  const { id: draftId } = await admin.mutation(api.study.saveDraft, { expectedDraft: "new", profileId: profile, passage: "John 1", methodId: "soap",
     methodName: "SOAP", stepIndex: 0, answers: [{ stepTitle: "Prayer", answer: "Synthetic test draft" }] });
-  if (typeof draftId !== "string") throw Error("Legacy draft save must return an ID");
   await admin.mutation(api.journal.checkStudies, { profile });
   await admin.mutation(api.journal.checkStudies, { profile });
   await admin.mutation(api.journal.enable, { profile, ...proof });

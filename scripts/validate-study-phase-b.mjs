@@ -13,12 +13,12 @@ for (const field of ["focusText", "focusVerseKeys", "evidenceVerseKeys", "review
   assert(schema.includes(`${field}: v.optional(`), `${field} must remain optional for existing study documents.`);
   assert(study.includes(field), `${field} must be accepted and cleaned by study mutations.`);
 }
-assert(app.includes("normalizeStudyMethodState(parsed?.methodState)"), "Older local drafts need a safe method-state fallback.");
+assert(read("data/studyRecovery.ts").includes("normalizeStudyMethodState(parsed?.methodState)"), "Older local drafts need a safe method-state fallback.");
 assert(app.includes("methodState: hasStudyMethodState ? studyMethodState : undefined"), "Method-specific state must be persisted only when used.");
 assert(app.includes("Your Scripture focus") && app.includes("useSelectedVersesAsFocus"), "SOAP, Lectio, and HEAR need a persistent Scripture focus.");
 assert(app.includes("Verses supporting your interpretation") && app.includes("useSelectedVersesAsEvidence"), "OIA needs clearly explained passage evidence.");
 assert(app.includes("...current.evidenceVerseKeys") && app.includes("Add selected as evidence"), "OIA evidence references must accumulate instead of replacing earlier verses.");
-assert(app.includes("It does not insert verse text, create a hyperlink, or share anything."), "OIA evidence must explain what saving a reference does not do.");
+assert(app.includes("save their references beside your interpretation in Review.") && app.includes("This keeps your answer unchanged and private."), "OIA evidence must explain reference-only saving and privacy.");
 assert(app.includes('studyCompact && studying && !studyBook') && app.includes('studyCompact && studyBook') && app.includes('studyInstructionPanel}'), "The compact layout must keep Scripture and the guided notebook available in separate panes.");
 assert(app.includes('studying && !studyCompact ? {flexDirection:"row"') && app.includes('borderLeftWidth:1,borderColor:studyColors.line'), "Desktop Study needs side-by-side Scripture and notebook panes with a divider.");
 assert(app.includes("Read the nearby context") && app.includes("studyContextPassage?.verses?.map"), "COMA needs nearby context in the active step.");

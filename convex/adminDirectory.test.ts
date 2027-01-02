@@ -107,7 +107,7 @@ test("guest breakdown separates content and activity from visits and excludes ac
   await t.mutation(api.study.restoreGuest, { clientKey: "empty" });
   const activity = await t.mutation(api.study.ensureProfile, { clientKey: "activity" });
   const content = await t.mutation(api.study.ensureProfile, { clientKey: "content" });
-  await t.mutation(api.study.saveSession, { profileId: content, clientKey: "content", passage: "John 1", methodId: "soap", methodName: "SOAP", minutes: 5, answers: [{ stepTitle: "Observe", answer: "The Word was with God." }] });
+  await t.mutation(api.study.saveSession, { expectedDraft: "new", profileId: content, clientKey: "content", passage: "John 1", methodId: "soap", methodName: "SOAP", minutes: 5, answers: [{ stepTitle: "Observe", answer: "The Word was with God." }] });
   await t.run(async ctx => {
     for (const profileId of [activity, content]) await ctx.db.insert("usageEvents", {
       profileId, eventType: "chapter_read", createdAt: Date.now()

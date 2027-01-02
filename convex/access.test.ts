@@ -19,7 +19,7 @@ describe("profile boundaries", () => {
     const t = convexTest(schema, modules);
     const clientKey = "guest-conversion-secret";
     const profileId = await t.mutation(api.study.ensureProfile, { clientKey });
-    await t.mutation(api.study.saveSession, { profileId, clientKey, passage: "John 1", methodId: "soap", methodName: "SOAP", minutes: 5, answers: [{ stepTitle: "Observe", answer: "The Word was with God." }] });
+    await t.mutation(api.study.saveSession, { expectedDraft: "new", profileId, clientKey, passage: "John 1", methodId: "soap", methodName: "SOAP", minutes: 5, answers: [{ stepTitle: "Observe", answer: "The Word was with God." }] });
     const userId = await t.run(ctx => ctx.db.insert("users", { name: "Reader" }));
     const signed = t.withIdentity({ subject: `${userId}|session` });
     expect(await signed.mutation(api.study.ensureProfile, { clientKey })).toEqual(profileId);

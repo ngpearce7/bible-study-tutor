@@ -30,7 +30,7 @@ test("statistics change when supplied day advances without another write", async
   const profileId = await t.mutation(api.study.ensureProfile, { clientKey });
   await t.mutation(api.statistics.ensureStats, { profileId, clientKey });
   await t.finishAllScheduledFunctions(() => vi.runAllTimers());
-  await t.mutation(api.study.saveSession, { profileId, clientKey, passage: "John 1", methodId: "soap", methodName: "SOAP", minutes: 5, localDayKey: "2026-09-12", answers: [{ stepTitle: "Observe", answer: "The Word" }] });
+  await t.mutation(api.study.saveSession, { expectedDraft: "new", profileId, clientKey, passage: "John 1", methodId: "soap", methodName: "SOAP", minutes: 5, localDayKey: "2026-09-12", answers: [{ stepTitle: "Observe", answer: "The Word" }] });
   const today = await t.query(api.study.stats, { profileId, clientKey, now: Date.parse("2026-09-12T12:00:00Z") });
   const later = await t.query(api.study.stats, { profileId, clientKey, now: Date.parse("2026-09-22T12:00:00Z") });
   expect(today.currentStreak).toBe(1);

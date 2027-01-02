@@ -9,14 +9,18 @@ import { assertProfileCanWrite, enforceRecentLimit } from "./security";
 import { journalDay, recordJournalChange, adjustStudyTotals, recordStudyActivity } from "./statisticsModel";
 import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
+import { assertStudySize } from "../data/journalFormat";
 import { draftRevision } from "../data/draftRevision";
 
-// Keep the legacy response for installed clients. A guarded edit must refer
-// to exactly the draft that was displayed, including the no-draft case.
+// Accept old request shapes only to return an actionable update error.
 function checkDraft(expected: string | undefined, draft: Doc<"drafts"> | null) {
-  if (expected !== undefined && expected !== draftRevision(draft)) {
-    throw new ConvexError("DRAFT_CONFLICT");
-  }
+  if (!expected) throw new ConvexError("Update the app before saving. Keep this tab open and copy your writing first.");
+  if (expected !== draftRevision(draft)) throw new ConvexError("DRAFT_CONFLICT");
+}
+
+function checkStudySize(row: Record<string, unknown>) {
+  try { assertStudySize(row); }
+  catch { throw new ConvexError("STUDY_TOO_LARGE"); }
 }
 
 const passageMarkup = v.object({
@@ -274,10 +278,11 @@ export const saveSession = mutation({
       privateVersion: profile.journalVerifier ? 1 as const : undefined,
       answers: cleanAnswers(args.answers)
     };
+    checkStudySize(cleaned);
     // In encrypted mode validateStudy checks the envelope. Only the device
     // can verify that the original contains a written response.
     if (!profile.journalVerifier) {
-      if (!cleaned.answers.some((item) => item.answer.length > 0)) {
+      if (!cleaned.answers.some((item) => item.answer.trim().length > 0)) {
         throw new Error("Complete at least one written response before saving this study.");
       }
     }
@@ -376,9 +381,9 @@ export const saveDraft = mutation({
       )
       .first();
     checkDraft(args.expectedDraft, existing);
+    checkStudySize(cleaned);
     const now = Math.max(Date.now(), (existing?.updatedAt ?? 0) + 1);
-    const result = (id: Id<"drafts">) => args.expectedDraft === undefined
-      ? id : { id, revision: draftRevision({ _id: id, updatedAt: now }) };
+    const result = (id: Id<"drafts">) => ({ id, revision: draftRevision({ _id: id, updatedAt: now }) });
 
     if (existing) {
       await ctx.db.patch(existing._id, {
@@ -791,10 +796,11 @@ function clampNumber(value: number, min: number, max: number) {
 }
 
 function cleanAnswers(answers: { stepId?: string; stepTitle: string; answer: string }[]) {
-  return answers.slice(0, 20).map((item) => ({
+  if (answers.length > 20) throw new ConvexError("STUDY_TOO_LARGE");
+  return answers.map((item) => ({
     stepId: clampOptionalText(item.stepId, 80),
     stepTitle: clampText(item.stepTitle, 120),
-    answer: clampText(item.answer, 12000)
+    answer: item.answer
   }));
 }
 

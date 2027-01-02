@@ -97,7 +97,7 @@ test("encrypted drafts keep revision checks outside private writing", async () =
     if (await phone.mutation(api.journal.replace, { ...proof, ...migrationWrite(key, item, proof.verifier) })) break;
   }
   const where = { profileId, passage: "John 1", methodId: "soap" };
-  const text = "Private synthetic observation";
+  const text = "Private synthetic observation".repeat(550) + "END";
   const write = encryptWrite(key, "study:saveDraft", {
     ...where, methodName: "SOAP", expectedDraft: "new", stepIndex: 0,
     answers: [{ stepTitle: "Observe", answer: text }]
@@ -111,5 +111,36 @@ test("encrypted drafts keep revision checks outside private writing", async () =
   expect(decoded.answers[0].answer).toBe(text);
   expect(draftRevision(decoded)).toBe(first.revision);
   await desktop.mutation(api.study.deleteDraft, { profileId, draftId: first.id, expectedDraft: first.revision });
+  expect(await phone.query(api.study.draftForPassage, where)).toBeNull();
+});
+
+test("missing revisions cannot create, replace, complete, resurrect or remove drafts", async () => {
+  const { phone, desktop, profileId, t } = await fixture();
+  const where = { profileId, passage: "Luke 2", methodId: "soap" };
+  const common = { ...where, methodName: "SOAP", answers: [{ stepTitle: "Observe", answer: "Original" }] };
+  const legacy = { ...common, stepIndex: 1 };
+  await expect(desktop.mutation(api.study.saveDraft, legacy)).rejects.toThrow("Update the app");
+  const first = await phone.mutation(api.study.saveDraft, { ...legacy, expectedDraft: "new" });
+  await expect(desktop.mutation(api.study.saveDraft, { ...legacy, stepIndex: 2 })).rejects.toThrow("Update the app");
+  await expect(desktop.mutation(api.study.saveSession, { ...common, minutes: 5 })).rejects.toThrow("Update the app");
+  await expect(desktop.mutation(api.study.deleteDraft, { profileId, draftId: first.id })).rejects.toThrow("Update the app");
+  expect(await t.run(ctx => ctx.db.query("sessions").first())).toBeNull();
+  expect(draftRevision(await phone.query(api.study.draftForPassage, where))).toBe(first.revision);
+  await phone.mutation(api.study.deleteDraft, { profileId, draftId: first.id, expectedDraft: first.revision });
+  await expect(desktop.mutation(api.study.saveDraft, legacy)).rejects.toThrow("Update the app");
+});
+
+test("long formatted answers round-trip intact and oversized submissions leave the last good draft alone", async () => {
+  const { phone, desktop, profileId, t } = await fixture();
+  const where = { profileId, passage: "John 2", methodId: "soap" };
+  const text = "<p>" + "🙏祈".repeat(10000) + "END</p>";
+  const shared = { ...where, methodName: "SOAP", answers: [{ stepTitle: "Observe", answer: text }] };
+  const first = await phone.mutation(api.study.saveDraft, { ...shared, stepIndex: 1, expectedDraft: "new" });
+  const oversized = { ...shared, expectedDraft: first.revision, answers: [{ stepTitle: "Observe", answer: "祈".repeat(301000) }] };
+  await expect(desktop.mutation(api.study.saveDraft, { ...oversized, stepIndex: 1 })).rejects.toThrow("STUDY_TOO_LARGE");
+  await expect(desktop.mutation(api.study.saveSession, { ...oversized, minutes: 5 })).rejects.toThrow("STUDY_TOO_LARGE");
+  expect((await desktop.query(api.study.draftForPassage, where))?.answers[0].answer).toBe(text);
+  const sessionId = await desktop.mutation(api.study.saveSession, { ...shared, minutes: 5, expectedDraft: first.revision });
+  expect((await t.run(ctx => ctx.db.get(sessionId)))?.answers[0].answer).toBe(text);
   expect(await phone.query(api.study.draftForPassage, where)).toBeNull();
 });

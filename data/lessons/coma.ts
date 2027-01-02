@@ -27,7 +27,7 @@ export const comaLessons = {
     chips: [
       "The writer addresses…",
       "Immediately before this…",
-      "The text leaves open…",
+      "The setting is unclear to me because…",
     ],
     focusChips: [
       "Paul asks the women…",
@@ -83,9 +83,9 @@ export const comaLessons = {
       "Complete “The congregation is asked to …” and “The peace of God will …”",
     goal: "List a few details with verse numbers. Where possible, separate instructions from assurances.",
     chips: [
-      "The speaker asks…",
+      "The person acting here is…",
       "The assurance is…",
-      "The contrast appears in…",
+      "The words used to describe the action are…",
     ],
     focusChips: ["Paul asks them to…", "God’s peace will…", "In verses 8–9…"],
     how: [
@@ -195,7 +195,7 @@ export const comaLessons = {
     goal: "Explain how one personal or shared action follows from the passage. Personal details are optional.",
     chips: [
       "Because the passage teaches…",
-      "One thing I can do…",
+      "In my own situation, I could…",
       "As a group we could…",
     ],
     focusChips: [

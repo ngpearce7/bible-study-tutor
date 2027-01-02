@@ -74,9 +74,9 @@ export const soapLessons = {
       "Start with verse 2. Where does the LORD lead David? Now compare verse 4.",
     goal: "Write two or three details about your chosen phrase and its surroundings. Include verse numbers where helpful.",
     chips: [
-      "My focus names…",
+      "In the line I chose, the speaker…",
       "The next line describes…",
-      "The image changes when…",
+      "A word that connects these lines is…",
     ],
     focusChips: ["The LORD leads…", "In the valley David…", "At the table…"],
     how: [
@@ -127,7 +127,7 @@ export const soapLessons = {
     goal: "Connect one detail to one choice or concern in a few sentences.",
     chips: [
       "Taken together, these details show…",
-      "This matters when…",
+      "A decision this could change is…",
       "In that situation I can…",
     ],
     focusChips: [
@@ -178,7 +178,7 @@ export const soapLessons = {
     focusHint:
       "Read verse 4 slowly. Tell the LORD where you need courage today.",
     goal: "Write a prayer shaped by your focus and your response. A single sentence is enough.",
-    chips: ["Lord, thank You for…", "I bring You…", "Please help me to…"],
+    chips: ["Lord, thank You for…", "Lord, I bring You…", "Please help me to…"],
     focusChips: [
       "Lord, stay close as…",
       "I am afraid of…",

@@ -1,17 +1,26 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import type { StudyResponse } from "@/data/studyEarlierAnswers";
+import {
+  studyConnection,
+  type StudyResponse,
+} from "@/data/studyEarlierAnswers";
 import { styles } from "./appStyles";
 import { FormattedNoteText } from "./StudyReviewHelpers";
 import { studyPalette, w } from "./StudyWorkspace";
 
 export function EarlierStudyAnswers({
+  writing,
   guidance,
   responses,
   dark,
   evidence,
 }: {
+  writing?: {
+    methodId: string;
+    stepId: string;
+    onInsert: (starter: string) => void;
+  };
   guidance: ReactNode;
   responses: StudyResponse[];
   dark: boolean;
@@ -24,6 +33,9 @@ export function EarlierStudyAnswers({
     responses[responses.length - 1];
   if (!current) return <>{guidance}</>;
   const c = studyPalette(dark);
+  const connection =
+    writing &&
+    studyConnection(writing.methodId, current.stepId, writing.stepId);
   const preview = open && (
     <FormattedNoteText styles={styles} text={current.answer} darkMode={dark} />
   );
@@ -39,6 +51,7 @@ export function EarlierStudyAnswers({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Earlier answers"
+          aria-expanded={open}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((value) => !value)}
           style={[w.row, { minHeight: 44, gap: 5 }]}
@@ -74,6 +87,7 @@ export function EarlierStudyAnswers({
                   <Pressable
                     key={item.stepId}
                     accessibilityRole="button"
+                    aria-pressed={active}
                     accessibilityState={{ selected: active }}
                     onPress={() => setSelected(item.stepId)}
                     style={{
@@ -111,6 +125,58 @@ export function EarlierStudyAnswers({
             <Text style={{ color: c.muted }}>
               Supporting Scripture · {evidence}
             </Text>
+          )}
+          {writing && connection && (
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderColor: c.line,
+                paddingTop: 10,
+                gap: 8,
+              }}
+            >
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ color: c.ink, fontSize: 15, lineHeight: 22 }}
+              >
+                {connection[0]}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Insert note starter: ${connection[1]}`}
+                onPress={() => writing.onInsert(connection[1])}
+                style={[
+                  w.row,
+                  {
+                    alignSelf: "flex-start",
+                    maxWidth: "100%",
+                    minHeight: 44,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    gap: 6,
+                    borderRadius: 18,
+                    backgroundColor: c.soft,
+                  },
+                ]}
+              >
+                <Ionicons
+                  accessible={false}
+                  name="add-circle-outline"
+                  size={18}
+                  color={c.blue}
+                />
+                <Text
+                  style={{
+                    flexShrink: 1,
+                    color: c.blue,
+                    fontWeight: "600",
+                    lineHeight: 20,
+                  }}
+                >
+                  {connection[1]}
+                </Text>
+              </Pressable>
+            </View>
           )}
         </View>
       )}

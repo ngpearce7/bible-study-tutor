@@ -86,7 +86,7 @@ export const oiaLessons: Record<string, { general: Guide; mark: Example }> = {
       ],
       hint: "Pick one verse and finish “In this verse, I see…” with a person, action or image. Add the verse number. That’s your first observation.",
       chips: [
-        "In verse …, I notice…",
+        "The first action I notice is…",
         "The wording changes when…",
         "Both lines mention…",
       ],
@@ -135,9 +135,9 @@ export const oiaLessons: Record<string, { general: Guide; mark: Example }> = {
       hint: "Read verse 35. Where does Jesus go, and what does He go there to do? Write those two details together.",
       goal: "Start with one detail and its verse number. Aim for three to five observations if the passage allows.",
       chips: [
-        "In verse …, Jesus…",
+        "When Jesus enters the house…",
         "The speakers change when…",
-        "Verses … and … both mention…",
+        "At the house and in the towns, Jesus…",
       ],
     },
   },
@@ -162,7 +162,7 @@ export const oiaLessons: Record<string, { general: Guide; mark: Example }> = {
       hint: "Try “I think the writer wants us to understand … because verse … says …” If two explanations seem possible, note what supports each.",
       chips: [
         "These details suggest…",
-        "Verse … helps explain…",
+        "The surrounding verses help explain…",
         "I’m less certain about…",
       ],
     },
@@ -204,7 +204,7 @@ export const oiaLessons: Record<string, { general: Guide; mark: Example }> = {
       goal: "Explain the main point in one or two sentences. Include a verse and show how it supports your conclusion.",
       chips: [
         "Jesus gives this reason…",
-        "Verse … helps explain…",
+        "The surrounding verses help explain…",
         "I’m less certain about…",
       ],
     },
@@ -231,7 +231,7 @@ export const oiaLessons: Record<string, { general: Guide; mark: Example }> = {
       chips: [
         "Because this passage shows…",
         "This changes how I…",
-        "When …, I will…",
+        "The next time this happens, I will…",
       ],
     },
     mark: {
@@ -270,7 +270,7 @@ export const oiaLessons: Record<string, { general: Guide; mark: Example }> = {
         "Mark describes Jesus’ practice here. He gives no universal rule about the hour of prayer. Ask whether a detail is an example, a command or part of the setting.",
       hint: "Think of one community beyond your own. What could you ask God to do there? Choose a moment today to pray for it.",
       goal: "Connect one truth from the passage to a response you can make. Include a time or situation if that helps.",
-      chips: ["Because Jesus…", "This changes how I…", "When …, I will…"],
+      chips: ["Because Jesus…", "This changes how I…", "The next time this happens, I will…"],
     },
   },
 };

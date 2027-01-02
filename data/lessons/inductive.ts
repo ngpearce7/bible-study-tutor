@@ -73,7 +73,7 @@ export const inductiveLessons = {
       "Give verse 1 a title of five words or fewer. Does it still describe what verse 2 is doing?",
     goal: "Give each natural unit a brief label and its verse range. One unit may be enough.",
     chips: [
-      "Verses … describe…",
+      "The opening lines describe…",
       "The thought turns at…",
       "These belong together because…",
     ],
@@ -126,7 +126,7 @@ export const inductiveLessons = {
       "Put “those in Christ” and “sin” on separate lines. What does Paul say about each?",
     goal: "List two or three details with references and a brief reason each matters.",
     chips: [
-      "The term … occurs in…",
+      "The word I see more than once is…",
       "The contrast is between…",
       "This connection matters because…",
     ],
@@ -183,14 +183,14 @@ export const inductiveLessons = {
       "Begin with “What could the law not do?” Underline the words that describe God’s action.",
     goal: "Try two questions, including one how or why question. Give a tentative answer or say what remains unclear.",
     chips: [
-      "Why does the writer…?",
-      "How does … explain…?",
+      "Why does the writer mention…",
+      "How does the next line explain…",
       "The evidence so far is…",
     ],
     focusChips: [
-      "Who receives…?",
-      "How did God…?",
-      "Verse … supports this because…",
+      "Who receives…",
+      "How did God…",
+      "The wording that supports my answer is…",
     ],
     how: [
       {
@@ -285,11 +285,11 @@ export const inductiveLessons = {
     goal: "Connect your summary to one response and explain why it fits.",
     chips: [
       "My summary reminds me…",
-      "Because of this…",
+      "My first step in response will be…",
       "One fitting response is…",
     ],
     focusChips: [
-      "Because I am in Christ…",
+      "Paul’s words about those in Christ lead me to…",
       "I can acknowledge…",
       "Today I will…",
     ],

@@ -8612,6 +8612,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         {studyQuestion}
       </Text>
       <EarlierStudyAnswers
+        writing={{ methodId: method.id, stepId: step.id, onInsert: text => starterRef.current?.(text) }}
         key={JSON.stringify([activeProfileId, currentStudyKey, answerKey, journalLocked])}
         guidance={<Pressable accessibilityRole="button" accessibilityLabel={instructionsCollapsed ? "Show guidance" : "Hide guidance"}
         aria-expanded={!instructionsCollapsed} accessibilityState={{expanded: !instructionsCollapsed}}

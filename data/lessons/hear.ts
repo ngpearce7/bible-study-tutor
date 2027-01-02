@@ -69,8 +69,8 @@ export const hearLessons = {
       "Who gives comfort in verse 4? What two objects help picture that comfort?",
     goal: "Explain the phrase in two or three sentences using a nearby clue.",
     chips: [
-      "Here the speaker…",
-      "This explains why…",
+      "In this sentence, the phrase refers to…",
+      "The phrase helps explain why…",
       "The nearby words show…",
     ],
     focusChips: [
@@ -174,7 +174,7 @@ export const hearLessons = {
     focusChips: [
       "Lord, as I wait…",
       "Thank You for being with me…",
-      "Before the appointment I will…",
+      "The next time I feel afraid, I will…",
     ],
     how: [
       {

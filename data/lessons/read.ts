@@ -78,8 +78,8 @@ export const readLessons = {
       "List the actions in verses 24 and 25. Which action is missing from the first list?",
     goal: "Explain the detail and its connection to the main point in a few sentences.",
     chips: [
-      "The illustration shows…",
-      "The difference is…",
+      "The detail that clarifies the main point is…",
+      "The contrast helps me see…",
       "This helps explain…",
     ],
     focusChips: [
@@ -130,7 +130,7 @@ export const readLessons = {
       "Think about the first few seconds after criticism. What do you usually say or do?",
     goal: "Describe one real situation and the habit or attitude the passage brings to light.",
     chips: [
-      "When this happens…",
+      "One situation where I struggle with this is…",
       "I often assume…",
       "What I find difficult is…",
     ],
@@ -181,7 +181,7 @@ export const readLessons = {
     hint: "Try “When … happens, I will … because …” Choose something you can actually do.",
     focusHint: "Choose one question you can ask before offering your view.",
     goal: "Name one action, when you will take it and how it follows from the passage.",
-    chips: ["At my next…", "When I notice…", "I will practise this by…"],
+    chips: ["Today I will make time to…", "My reminder to act will be…", "I will practise this by…"],
     focusChips: [
       "Before I reply…",
       "I’ll ask…",

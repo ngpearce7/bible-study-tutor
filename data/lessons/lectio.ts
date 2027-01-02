@@ -73,7 +73,7 @@ export const lectioLessons = {
       "What does verse 1 add to your understanding of the child in verse 2?",
     goal: "Describe the phrase, one nearby clue and your response in a few lines.",
     chips: [
-      "The image I keep returning to is…",
+      "The words I keep returning to are…",
       "The surrounding words suggest…",
       "In light of these verses, I want to pray...",
     ],
@@ -124,7 +124,7 @@ export const lectioLessons = {
     focusHint:
       "Use the closing invitation as a request. “LORD, help us hope in You when …”",
     goal: "Write a brief prayer in your own words. A single honest line is enough.",
-    chips: ["Lord, as I read…", "I find it difficult to…", "Please teach me…"],
+    chips: ["Lord, as I read…", "Lord, I find it difficult to…", "Please teach me…"],
     focusChips: [
       "LORD, I cannot explain…",
       "Humble me where…",
@@ -172,7 +172,7 @@ export const lectioLessons = {
     focusHint:
       "Read the invitation to hope in verse 3 once more. Allow a little silence afterwards.",
     goal: "If helpful, write one line to remember. To leave this step blank, choose “Skip for now” in Study actions. Saving a study requires at least one written response.",
-    chips: ["Today I can remember…", "I leave with God…", "I return to…"],
+    chips: ["Today I can remember…", "I leave with God…", "One phrase I can return to is…"],
     focusChips: ["My hope is in…", "Even while I wait…", "I can rest with…"],
     how: [
       {

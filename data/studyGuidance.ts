@@ -1,10 +1,12 @@
-export function buildStudyWritingPrompts(methodId: string, stepId: string, customPrompts: string[] = []) {
+import { oiaLessons } from "./oiaGuidance";
+
+export function buildStudyWritingPrompts(methodId: string, stepId: string, customPrompts: string[] = [], guided = false) {
+  if (methodId === "oia") {
+    const lesson = oiaLessons[stepId];
+    const defaults = stepId === "read" || !lesson ? [] : (guided ? lesson.mark : lesson.general).chips;
+    return Array.from(new Set([...defaults, ...customPrompts]));
+  }
   const promptsByMethod: Record<string, Record<string, string[]>> = {
-    oia: {
-      observe: ["I notice...", "The repeated word is...", "The main action is..."],
-      interpret: ["This passage teaches...", "This shows me that God...", "Because of this, I understand..."],
-      apply: ["Today I will...", "I need to trust God with...", "One practical response is..."]
-    },
     soap: {
       observation: ["I notice...", "The phrase that stands out is...", "In verse ... I notice..."],
       application: ["Taken together, these observations show...", "I can apply this by...", "This speaks to my...", "Today I need to..."],

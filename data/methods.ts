@@ -1,3 +1,5 @@
+import { oiaExamplePassage, oiaLessons } from "./oiaGuidance";
+
 export type StudyStep = {
   id: string;
   title: string;
@@ -29,6 +31,17 @@ export type StudyMethod = {
   steps: StudyStep[];
 };
 
+function oiaStepCopy(id: string) {
+  const { general, mark } = oiaLessons[id];
+  return {
+    action: general.title,
+    prompt: general.lead,
+    checklist: general.how.map(([heading]) => heading),
+    output: mark.goal,
+    example: mark.sample.map(([ref, text]) => ref === "Today" ? text : `(${ref}) ${text}`).join(" "),
+  };
+}
+
 export const methods: StudyMethod[] = [
   {
     id: "oia",
@@ -42,7 +55,7 @@ export const methods: StudyMethod[] = [
       bestFor: ["Beginners", "Daily Bible study", "Small groups", "Readers learning to separate observation from application"],
       duration: "15–25 minutes",
       watchFor: "Distinguish what the narrator reports from what you infer. Mark tells us why Jesus goes to other towns, but does not record His prayer or prescribe a morning routine.",
-      examplePassage: "Mark 1:29-39",
+      examplePassage: oiaExamplePassage,
       exampleFocus: "Mark 1:35-39",
       exampleQuestion: "What do Simon and his companions tell Jesus in verse 37? How does His reply in verses 38–39 redirect the scene?"
     },
@@ -50,42 +63,26 @@ export const methods: StudyMethod[] = [
       {
         id: "read",
         title: "Read Slowly",
-        action: "Read the whole thought, then look closely at the details.",
-        prompt: "Read the surrounding paragraph or scene. On the second reading, notice who speaks, what happens and where the emphasis changes.",
-        checklist: ["Read the whole passage once", "Read it again looking for details", "Notice one phrase, action, or contrast that seems important"],
-        output: "No writing yet. Choose Next when you have read and noticed details.",
-        example: "Follow the changes of time and place from Simon and Andrew’s house to the solitary place and then to the towns of Galilee.",
+        ...oiaStepCopy("read"),
         responseType: "none",
         nextLabel: "I noticed details"
       },
       {
         id: "observe",
         title: "Observe",
-        action: "Write what you see in the passage.",
-        prompt: "What can another reader check in these verses? Record the words or actions and their verse numbers before explaining them.",
-        checklist: ["Identify significant words or phrases", "Name who is speaking or acting", "Notice commands, promises, contrasts, emotions, or images"],
-        output: "Write 3–5 observations with verse references where possible.",
-        example: "I notice the town gathers at the door that evening (32–34). I notice Jesus goes out to pray before daylight (35). I notice Simon and his companions report that everyone is looking for Jesus (36–37). I notice Jesus goes on to preach elsewhere (38–39).",
+        ...oiaStepCopy("observe"),
         responseType: "text"
       },
       {
         id: "interpret",
         title: "Interpret",
-        action: "Write the main meaning of the passage.",
-        prompt: "How do the details fit together? Support your reading with a verse. Distinguish what the author states from what you infer.",
-        checklist: ["Use at least one observation as evidence", "Say what this shows about God, people, faith, sin, wisdom, or obedience", "Avoid application until the next step"],
-        output: "Write 1–2 sentences with a supporting verse.",
-        example: "Jesus has cared for people in this town. His reply in verse 38 shows that His mission includes preaching in other towns even while people here are looking for Him.",
+        ...oiaStepCopy("interpret"),
         responseType: "text"
       },
       {
         id: "apply",
         title: "Apply",
-        action: "Choose one specific response for today.",
-        prompt: "What fitting response follows from that meaning? When reading a story, consider whether it describes an event or gives a command.",
-        checklist: ["Name the real situation where this matters", "Choose one response you can actually do", "Make it specific to the next 24 hours"],
-        output: "Name one response you can make today.",
-        example: "Today I will pray about two competing demands on my time and consider which responsibility I may be neglecting.",
+        ...oiaStepCopy("apply"),
         responseType: "text"
       }
     ]

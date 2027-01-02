@@ -77,6 +77,8 @@ import { methods } from "@/data/methods";
 import { StudyContinuation, StudyDraftList } from "@/components/StudyContinuation";
 import { draftSummary, draftTargets, pickResumeStepIndex, type DraftTarget } from "@/data/studyContinuation";
 import { communityReferences } from "@/data/communityScripture";
+import { OiaGuidance } from "@/components/OiaGuidance";
+import { oiaLessons } from "@/data/oiaGuidance";
 import { StudyTutor } from "@/components/StudyTutor";
 import { resourceLinkProps } from "@/components/resourceLink";
 import { buildStudyWritingPrompts } from "@/data/studyGuidance";
@@ -8589,10 +8591,24 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
     return skippedStudySteps[key] ? "skipped" : "upcoming";
   }
 
+  const oiaLesson = method.id === "oia" ? oiaLessons[step.id] : undefined;
+  const studyQuestion = guidedExample && oiaLesson ? oiaLesson.mark.title : step.action;
+  const studyPrompts = buildStudyWritingPrompts(method.id, step.id, customWritingPrompts, !!guidedExample);
+  const studyStarters = studying && step.responseType === "text" && (
+    <WritingPromptChips
+      prompts={studyPrompts}
+      customPrompts={customWritingPrompts}
+      status={writingPromptStatus}
+      onInsert={text => starterRef.current?.(text)}
+      onAddCustomPrompt={addCustomWritingPrompt}
+      onRemoveCustomPrompt={removeCustomWritingPrompt}
+      darkMode={studyDarkMode}
+    />
+  );
   const studyInstructionPanel = studying ? (
     <View style={{gap: 6}}>
       <Text accessibilityRole="header" style={[w.title, {color: studyColors.ink, lineHeight: 29}]}>
-        {method.id === "oia" && step.id === "observe" ? "What do you notice in this passage?" : step.action}
+        {studyQuestion}
       </Text>
       <EarlierStudyAnswers
         key={JSON.stringify([activeProfileId, currentStudyKey, answerKey, journalLocked])}
@@ -8607,15 +8623,14 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
         dark={studyDarkMode}
         evidence={method.id === "oia" && step.id === "apply" && reading.prefs.marks && evidenceVerses.length ? formatStudyVerseReferences(evidenceVerses) : undefined}
       />
-      {!instructionsCollapsed && (
+      {!instructionsCollapsed && (oiaLesson ? (
+        <OiaGuidance key={JSON.stringify([currentStudyKey,step.id,!!guidedExample])} id={step.id} dark={studyDarkMode} guided={!!guidedExample}>
+          {studyStarters}
+        </OiaGuidance>
+      ) : (
         <View style={{backgroundColor: studyDarkMode ? "#393229" : "#fbf2e6",padding:14,borderRadius:12,gap:10}}>
           <Text style={[styles.body, studyDarkMode && styles.accountDarkMutedText]}>{step.prompt}</Text>
-          {step.responseType === "text" && <WritingPromptChips
-            prompts={buildStudyWritingPrompts(method.id, step.id, customWritingPrompts)}
-            customPrompts={customWritingPrompts} status={writingPromptStatus}
-            onInsert={text=>starterRef.current?.(text)}
-            onAddCustomPrompt={addCustomWritingPrompt} onRemoveCustomPrompt={removeCustomWritingPrompt}
-            compact={false} darkMode={studyDarkMode} />}
+          {studyStarters}
           <View style={styles.checklist}>
             {step.checklist.map((item) => (
               <View key={item} style={styles.checkItem}>
@@ -8631,7 +8646,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
             </View>
           )}
         </View>
-      )}
+      ))}
     </View>
   ) : null;
 
@@ -10202,7 +10217,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <Text style={{fontFamily:serif,fontSize:21,color:studyColors.blue,fontWeight:"700"}}>Aa</Text>
                   </Pressable>
                 </View>}
-                {studyCompact && studying && step.responseType === "none" && <Text style={{color:studyColors.muted,lineHeight:21}}>{step.action}</Text>}
+                {studyCompact && studying && step.responseType === "none" && <Text style={{color:studyColors.muted,lineHeight:21}}>{studyQuestion}</Text>}
                 <ScrollView key={studyReference} nestedScrollEnabled keyboardShouldPersistTaps="handled"
                   style={!studyCompact && studying ? {maxHeight:Math.max(450, layoutHeight-350)} : undefined}>
                 {passageText ? (
@@ -10210,7 +10225,9 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     <View style={{backgroundColor:reading.palette.surface, borderRadius:12, padding:reading.palette.surface !== studyColors.surface ? (phoneLayout?10:16) : 0}}>
                       <StudyScripture reading={reading} passage={passageText}
                         selected={selectedVerseKeys} active={activeStudyMarkupVerseKey} toggle={toggleVerseSelection}
-                        guidance={guidedExample ? `Focus on ${guidedExample.exampleFocus} · ${guidedExample.exampleQuestion}` : undefined}
+                        guidance={guidedExample && (oiaLesson
+                          ? (studyCompact && step.responseType === "none" ? undefined : studyQuestion)
+                          : `Focus on ${guidedExample.exampleFocus} · ${guidedExample.exampleQuestion}`)}
                         details={verse=>{
                           const key = verseMarkupKey(verse);
                           return {
@@ -10511,7 +10528,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                       )}
                     </View>
                   )}
-                  {guidedExample && step?.example && (
+                  {guidedExample && step?.example && (!oiaLesson || instructionsCollapsed) && (
                     <View style={[styles.methodGuidedExampleBox, studyDarkMode && styles.accountDarkSection]}>
                       <View style={styles.methodGuidedExampleHeader}>
                         <View style={[styles.feedbackHeader, { flex: 1 }]}>
@@ -10636,7 +10653,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                   {pinnedPassage && <PinnedScripture key={pinnedPassage.reference} reading={reading}
                     passage={pinnedPassage} clear={() => setStudyPins([])} />}
                   {step.responseType === "none" ? (
-                    <View style={[styles.readyBox, studyDarkMode && styles.accountDarkSection]}>
+                    (!oiaLesson || instructionsCollapsed) && <View style={[styles.readyBox, studyDarkMode && styles.accountDarkSection]}>
                       <Ionicons name="book-outline" size={22} color={studyDarkMode ? "#d4a768" : colors.coral} />
                       <View style={styles.readyCopy}>
                         <Text style={[styles.readyTitle, studyDarkMode && styles.accountDarkTitle]}>No response needed for this step.</Text>
@@ -10660,7 +10677,7 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                             placeholder={step.output}
                             studyFocusMode={studyFocusMode}
                             phoneLayout={phoneLayout}
-                            writingPrompts={buildStudyWritingPrompts(method.id, step.id, customWritingPrompts)}
+                            writingPrompts={studyPrompts}
                             customWritingPrompts={customWritingPrompts}
                             writingPromptStatus={writingPromptStatus}
                             onAddCustomWritingPrompt={addCustomWritingPrompt}
@@ -14325,13 +14342,13 @@ function WritingPromptChips({
       {panelOpen && (
         <View style={[styles.writingPromptRow, compact && styles.compactWritingPromptRow]}>
           {prompts.map((prompt) => (
-            <View key={prompt} style={[styles.writingPromptChip, compact && styles.compactWritingPromptChip, darkMode && styles.studyDarkMethodChip]}>
-              <Pressable onPress={() => onInsert(prompt)} style={[styles.writingPromptInsert, compact && styles.compactWritingPromptInsert]}>
+            <View key={prompt} style={[styles.writingPromptChip, { maxWidth: "100%" }, compact && styles.compactWritingPromptChip, darkMode && styles.studyDarkMethodChip]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Insert note starter: ${prompt}`} onPress={() => onInsert(prompt)} style={[styles.writingPromptInsert, { flexShrink: 1, minHeight: 44 }, compact && styles.compactWritingPromptInsert]}>
                 {!compact && <Ionicons name="add-circle-outline" size={15} color={darkMode ? "#d4a768" : colors.oliveDark} />}
-                <Text style={[styles.writingPromptText, compact && styles.compactWritingPromptText, darkMode && styles.accountDarkText]} numberOfLines={compact ? 2 : 1}>{prompt}</Text>
+                <Text style={[styles.writingPromptText, { flexShrink: 1 }, compact && styles.compactWritingPromptText, darkMode && styles.accountDarkText]} numberOfLines={compact ? 2 : undefined}>{prompt}</Text>
               </Pressable>
               {customPromptSet.has(prompt) && !!onRemoveCustomPrompt && (
-                <Pressable onPress={() => onRemoveCustomPrompt(prompt)} style={[styles.removePromptButton, compact && styles.compactRemovePromptButton]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Remove note starter: ${prompt}`} onPress={() => onRemoveCustomPrompt(prompt)} style={[styles.removePromptButton, compact && styles.compactRemovePromptButton]}>
                   <Ionicons name="close-outline" size={14} color={darkMode ? "#d4a768" : colors.oliveDark} />
                 </Pressable>
               )}

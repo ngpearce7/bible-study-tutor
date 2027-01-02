@@ -27,6 +27,7 @@ import { AppearanceControl } from "@/components/AppearanceControl";
 import { sanitizeEditorHtml } from "@/data/noteHtml";
 import { scripturePalette, normalizeScriptureColor, scriptureDisplayColor } from "@/data/noteTheme";
 import { styles } from "@/components/appStyles";
+import { SignInHelp } from "@/components/SignInHelp";
 import { StudyDraftPreview } from "@/components/StudyDraftPreview";
 import { EarlierStudyAnswers } from "@/components/EarlierStudyAnswers";
 import { earlierStudyAnswers } from "@/data/studyEarlierAnswers";
@@ -11804,18 +11805,13 @@ function HomeScreen({ primaryPassword = false, startup, initialTab, initialDrawe
                     )}
                     <AppButton label={authBusy ? (authFlow === "signIn" ? "Signing in…" : "Creating account…") : authFlow === "signIn" ? "Sign in" : "Create account"} disabled={authBusy} onPress={submitAuth} />
                     {!!authStatus && <Text accessibilityLiveRegion="polite" style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>{authStatus}</Text>}
-                    {authFlow === "signIn" && <View style={styles.accountRecoveryOptions}>
-                      <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>Need help signing in?</Text>
+                    {authFlow === "signIn" && <SignInHelp dark={accountDarkMode}>
                       <Suspense fallback={<Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkText]}>Loading recovery options…</Text>}>
                         <PasswordRecovery enabled={recoveryAvailable === true} darkMode={accountDarkMode} />
                         <RecoveryCode darkMode={accountDarkMode} />
                       </Suspense>
-                    </View>}
+                    </SignInHelp>}
                     </>}
-                    {Platform.OS === "web" && typeof window !== "undefined" && window.location.origin === "https://biblestudytutor.org" && (
-                      <AppButton variant="secondary" label="Recover guest progress from pages.dev"
-                        onPress={() => window.location.assign("/guest-recovery")} />
-                    )}
                     <Text style={[styles.authFeedback, accountDarkMode && styles.accountDarkMutedText]}>Empty local profiles may be removed after 60 days without a recorded online visit. Local profiles with saved work are kept. Returning after an empty profile is removed starts a new local profile.</Text>
                   </>
                 )}

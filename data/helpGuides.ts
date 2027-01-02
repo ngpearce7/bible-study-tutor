@@ -621,7 +621,7 @@ export const helpGuides = defineGuides([
     keywords: "reset password email sign in login recovery code",
     steps: [
       "If you use journal encryption, locate your journal recovery key before resetting your password. A reset code is for your account and cannot decrypt your writing.",
-      "At sign-in, choose Reset password by email if available. Enter the email used to create the account and choose Send reset code.",
+      "At sign-in, select “Need help signing in?” to see both recovery options. Choose Reset password by email if available. Enter the email used to create the account and choose Send reset code.",
       "Enter the emailed code and your new password, then choose Reset password. Username-only accounts cannot receive email resets. Use a saved account recovery code if that option is available to you."
     ]
   },
